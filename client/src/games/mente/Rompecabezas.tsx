@@ -1,10 +1,10 @@
 /** El rompecabezas: una pintura en 16, 36 o 64 piezas que encajan. Las reglas están en shared/mente/rompecabezas.ts. */
-import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Toque } from "react";
 import { ChevronDown, Eye, Frame, Loader2 } from "lucide-react";
 import { PINTURAS } from "@shared/mente/pinturas";
 import { ROMPECABEZAS, esBorde, type EstadoRompecabezas } from "@shared/mente/rompecabezas";
 import { t, tf } from "@/idioma/contexto";
-import { quieto, sacude, useEscondidos, useLado, useTeclas } from "./piezas";
+import { agarra, quieto, sacude, useEscondidos, useLado, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
 import "./mente-2.css";
@@ -65,9 +65,9 @@ const Pieza = memo(function Pieza({ e, i, img, lado, sombra }: { e: Cortes; i: n
 export default function Rompecabezas({ e, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoRompecabezas>) {
   const [caja, lado] = useLado(e.n, e.n, 150, 14), tablero = useRef<HTMLDivElement>(null), bandeja = useRef<HTMLDivElement>(null), vuelo = useRef<HTMLDivElement>(null);
   const [img, setImg] = useState<HTMLImageElement | "no" | null>(null), [vez, setVez] = useState(0), [ve, setVe] = useState(false), [sel, setSel] = useState<number | null>(null), [mano, setMano] = useState<number | null>(null), [ult, setUlt] = useState<number | null>(null), [cursor, setCursor] = useState<number | null>(null);
-  const dedo = useRef<{ i: number; x0: number; y0: number; raton: boolean; alza: boolean; sube: number } | null>(null), espera = useRef(0);
+  const dedo = useRef<{ id: number; i: number; x0: number; y0: number; raton: boolean; alza: boolean; sube: number } | null>(null), espera = useRef(0);
   const acabo = e.fin !== null, pintura = PINTURAS.find((p) => p.id === e.pintura)!, src = `/arte-juegos/v1/mente/cuadro-${e.pintura}.webp`;
-  const faltan = e.orden.filter((i) => !e.puestas[i]), orillas = faltan.filter((i) => esBorde(e.n, i)), solo = !!extra?.bordes && orillas.length > 0, vienen = solo ? orillas : faltan, escondidas = useEscondidos(bandeja, vienen.length, "[data-suelta]");
+  const faltan = e.orden.filter((i) => !e.puestas[i]), orillas = faltan.filter((i) => esBorde(e.n, i)), solo = !!extra?.bordes && orillas.length > 0, vienen = solo ? orillas : faltan, escondidas = useEscondidos(bandeja, "[data-suelta]");
   const chica = Math.max(46, Math.min(64, lado));
   useEffect(() => {
     const x = new Image();
@@ -120,15 +120,17 @@ export default function Rompecabezas({ e, juega, quieta, extra, guarda, ponPista
     const r = tablero.current!.getBoundingClientRect();
     return x > r.left && x < r.right && y > r.top && y < r.bottom;
   };
-  const baja = (ev: PointerEvent<HTMLElement>, i: number) => {
-    if (quieta || dedo.current || ev.button) return;
+  /** Cuándo tocó por última vez con el dedo, y si entonces se veía la pintura: el lector de pantalla manda después también un clic. */
+  const tocado = useRef({ en: -1e4, ve: false });
+  const baja = (ev: Toque<HTMLElement>, i: number) => {
+    if (quieta || (dedo.current && !ev.isPrimary) || ev.button) return;
     const raton = ev.pointerType === "mouse";
-    dedo.current = { i, x0: ev.clientX, y0: ev.clientY, raton, alza: false, sube: raton ? 0 : lado * 0.5 + 34 };
-    ev.currentTarget.setPointerCapture(ev.pointerId);
+    dedo.current = { id: ev.pointerId, i, x0: ev.clientX, y0: ev.clientY, raton, alza: false, sube: raton ? 0 : lado * 0.5 + 34 };
+    agarra(ev.currentTarget, ev.pointerId);
   };
   const mueve = (ev: PointerEvent) => {
     const d = dedo.current;
-    if (!d) return;
+    if (!d || d.id !== ev.pointerId) return;
     if (!d.alza) {
       // con el dedo, a lo largo de la bandeja se pasa a otras piezas; hacia el tablero, se levanta
       const dx = Math.abs(ev.clientX - d.x0), dy = Math.abs(ev.clientY - d.y0), echada = getComputedStyle(bandeja.current!).touchAction === "pan-x";
@@ -143,8 +145,10 @@ export default function Rompecabezas({ e, juega, quieta, extra, guarda, ponPista
   };
   const suelta = (ev: PointerEvent) => {
     const d = dedo.current;
+    // otro dedo que se levanta no suelta la pieza que lleva este
+    if (!d || d.id !== ev.pointerId) return;
     dedo.current = null;
-    if (!d) return;
+    tocado.current.en = ev.timeStamp;
     setMano(null);
     if (quieta || ev.type === "pointercancel") return;
     if (!d.alza) return suena.toca(), setSel(sel === d.i ? null : d.i);
@@ -153,7 +157,21 @@ export default function Rompecabezas({ e, juega, quieta, extra, guarda, ponPista
     else if (dentro(x, y)) no();
     else suena.papel();
   };
-  const toca = (ev: PointerEvent) => {
+  // se escucha en toda la ventana: si la pieza se va de la bandeja a mitad de camino, el dedo se suelta igual
+  const manos = useRef({ mueve, suelta });
+  manos.current = { mueve, suelta };
+  useEffect(() => {
+    const m = (ev: PointerEvent) => manos.current.mueve(ev), s = (ev: PointerEvent) => manos.current.suelta(ev);
+    addEventListener("pointermove", m);
+    addEventListener("pointerup", s);
+    addEventListener("pointercancel", s);
+    return () => {
+      removeEventListener("pointermove", m);
+      removeEventListener("pointerup", s);
+      removeEventListener("pointercancel", s);
+    };
+  }, []);
+  const toca = (ev: Toque) => {
     if (quieta || sel === null) return;
     if (cae(sel, ev.clientX, ev.clientY, 0.75)) pone(sel);
     else no();
@@ -201,12 +219,12 @@ export default function Rompecabezas({ e, juega, quieta, extra, guarda, ponPista
         <div className="mn-lateral">
           <div className="mn-mandos mn-dos">
             <button type="button" aria-pressed={solo} disabled={quieta || !orillas.length} onClick={() => (suena.toca(), setSel(null), guarda({ bordes: !solo }), bandeja.current?.scrollTo(0, 0))} data-testid="puzle-bordes"><Frame aria-hidden="true" /> Solo bordes</button>
-            <button type="button" aria-pressed={ve} disabled={quieta} onPointerDown={mira(true)} onPointerUp={mira(false)} onPointerLeave={mira(false)} onPointerCancel={mira(false)} onContextMenu={(ev) => ev.preventDefault()} onClick={(ev) => ev.detail === 0 && setVe(!ve)} data-testid="puzle-ver"><Eye aria-hidden="true" /> Ver pintura</button>
+            <button type="button" aria-pressed={ve} disabled={quieta} onPointerDown={(ev) => ((tocado.current = { en: ev.timeStamp, ve }), mira(true)())} onPointerUp={mira(false)} onPointerLeave={mira(false)} onPointerCancel={mira(false)} onContextMenu={(ev) => ev.preventDefault()} onClick={(ev) => ev.detail === 0 && setVe(!(ev.timeStamp - tocado.current.en < 700 ? tocado.current.ve : ve))} data-testid="puzle-ver"><Eye aria-hidden="true" /> Ver pintura</button>
           </div>
           <div className="mn-bandeja" ref={bandeja} role="group" aria-label={tf("Faltan {0} piezas", faltan.length)} style={{ "--p": `${Math.ceil(chica * (1 + 2 * ASOMA))}px` } as React.CSSProperties}>
             {img && img !== "no" && vienen.map((i, k) => (
               <button key={i} type="button" disabled={quieta} aria-pressed={sel === i} aria-label={tf(esBorde(e.n, i) ? "Pieza {0}, de la orilla" : "Pieza {0}", k + 1)} data-suelta={i} data-mano={mano === i || undefined} data-luz={e.dadas.includes(i) || undefined}
-                onPointerDown={(ev) => baja(ev, i)} onPointerMove={mueve} onPointerUp={suelta} onPointerCancel={suelta} onClick={(ev) => ev.detail === 0 && (sel === i && cursor !== null ? coloca() : (setSel(sel === i ? null : i), setCursor(null), suena.toca()))}><Pieza e={e} i={i} img={img} lado={chica} sombra /></button>
+                onPointerDown={(ev) => baja(ev, i)} onClick={(ev) => ev.detail === 0 && ev.timeStamp - tocado.current.en > 700 && (sel === i && cursor !== null ? coloca() : (setSel(sel === i ? null : i), setCursor(null), suena.toca()))}><Pieza e={e} i={i} img={img} lado={chica} sombra /></button>
             ))}
           </div>
           <p className="mn-quedan" aria-hidden="true">{tf("Faltan {0}", faltan.length)} {escondidas > 0 && <ChevronDown />}</p>

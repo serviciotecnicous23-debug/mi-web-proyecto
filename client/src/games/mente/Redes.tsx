@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Shuffle, X } from "lucide-react";
 import { OPORTUNIDADES, REDES, type EstadoRedes } from "@shared/mente/redes";
 import { t, tf } from "@/idioma/contexto";
-import { Errores, sacude, useTeclas } from "./piezas";
+import { Errores, sacude, useDoble, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
 import "./mente-2.css";
@@ -13,10 +13,13 @@ const ARTE = "/arte-juegos/v1/mente/";
 /** Las palabras largas van en letra más chica (se parten solo por donde lo dice su guion escondido). */
 const largo = (w: string) => w.split(/[ \u00ad]/).some((x) => x.length > 9);
 
+/** Para leerla en voz alta, sin los guiones escondidos. */
+const dicho = (w: string) => w.replace(/\u00ad/g, "");
+
 export default function Redes({ e, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoRedes>) {
   const orden: number[] = extra?.orden ?? e.peces.map((_, i) => i), acabo = e.fin !== null, red = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<number[]>([]), [dice, setDice] = useState<string | null>(null), [cursor, setCursor] = useState<number | null>(null);
-  const libres = orden.filter((i) => !e.cestas[e.peces[i].c]?.hecha);
+  const libres = orden.filter((i) => !e.cestas[e.peces[i].c]?.hecha), doble = useDoble();
   useEffect(() => {
     if (!dice) return;
     const x = setTimeout(() => setDice(null), 2400);
@@ -33,7 +36,7 @@ export default function Redes({ e, juega, quieta, extra, guarda, ponPista, vuela
   };
   const mal = () => (suena.no(), sacude(red.current?.querySelectorAll("[aria-pressed=true]")));
   const echa = () => {
-    if (quieta || sel.length !== 4) return;
+    if (quieta || sel.length !== 4 || doble()) return;
     const antes = { puntos: e.puntos, hechas: e.cestas.filter((c) => c.hecha).length };
     if (!juega({ g: sel })) return mal(), setDice(t("Esos cuatro ya los echaste juntos"));
     if (e.cestas.filter((c) => c.hecha).length > antes.hechas) {
@@ -64,7 +67,7 @@ export default function Redes({ e, juega, quieta, extra, guarda, ponPista, vuela
     if (!juega({ p: 1 })) return;
     suena.ayuda();
     const c = e.cestas.find((x, i) => x.ve > antes[i])!;
-    di(c.ve === 1 ? tf("Una cesta lleva: {0}", c.nombre) : tf("Se marcaron peces de: {0}", c.nombre));
+    di(c.ve === 1 ? tf("Una cesta lleva: {0}", c.nombre) : tf("Van en «{0}»: {1}", c.nombre, e.peces.filter((_, i) => marcado(i) === e.cestas.indexOf(c)).map((p) => dicho(p.w)).join(", ")));
   } : null));
   useTeclas(quieta, {
     borra: () => setSel(sel.slice(0, -1)),
@@ -91,7 +94,7 @@ export default function Redes({ e, juega, quieta, extra, guarda, ponPista, vuela
       {(!acabo || libres.some((i) => e.peces[i].c < 0)) && (
         <div className="mn-malla" ref={red} role="group" aria-label={t("Los peces")} data-no-traducir>
           {libres.filter((i) => !acabo || e.peces[i].c < 0).map((i, n) => (
-            <button key={i} type="button" disabled={quieta} aria-pressed={sel.includes(i)} data-cursor={cursor === n || undefined} data-tono={marcado(i)} data-largo={largo(e.peces[i].w) || undefined} onClick={() => toca(i)} style={{ "--i": n } as React.CSSProperties} data-testid={`pez-${i}`}><span>{e.peces[i].w}</span></button>
+            <button key={i} type="button" disabled={quieta} aria-pressed={sel.includes(i)} aria-label={marcado(i) === undefined ? undefined : tf("{0}: va en «{1}»", dicho(e.peces[i].w), e.cestas[marcado(i)!].nombre)} data-cursor={cursor === n || undefined} data-tono={marcado(i)} data-largo={largo(e.peces[i].w) || undefined} onClick={() => toca(i)} style={{ "--i": n } as React.CSSProperties} data-testid={`pez-${i}`}><span>{e.peces[i].w}</span></button>
           ))}
         </div>
       )}

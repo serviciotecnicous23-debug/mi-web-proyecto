@@ -4,7 +4,7 @@ import { Square, X } from "lucide-react";
 import { COLORES, CUADROS } from "@shared/mente/cuadros";
 import { MOSAICO, lineasDe, sigueEn, type EstadoMosaico, type Linea } from "@shared/mente/mosaico";
 import { t, tf } from "@/idioma/contexto";
-import { useLado, useTeclas } from "./piezas";
+import { agarra, useLado, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
 import "./mente-2.css";
@@ -17,7 +17,7 @@ export default function Mosaico({ e, juega, quieta, extra, guarda, ponPista, vue
   const [caja, lado] = useLado(e.w, e.h, 46, ancho + 14, alto + 14), tablero = useRef<HTMLDivElement>(null);
   const equis: number[] = extra?.equis ?? [], acabo = e.fin !== null, cuadro = CUADROS.find((q) => q.id === e.cuadro)!;
   const [pone, setPone] = useState<"llena" | "equis">("llena"), [previa, setPrevia] = useState<number[]>([]), [cursor, setCursor] = useState<number | null>(null), [luz, setLuz] = useState<Linea | null>(null), [mal, setMal] = useState<number | null>(null);
-  const dedo = useRef<{ a: number; equis: boolean; van: number[] } | null>(null);
+  const dedo = useRef<{ id: number; a: number; equis: boolean; van: number[] } | null>(null);
   const lista = (l: Linea) => l.c.every((i) => !e.color[i] || e.puestas[i] === 1);
   const hechas = new Set(lineas.filter(lista).flatMap((l) => l.c));
   const mira = previa.at(-1) ?? cursor;
@@ -66,26 +66,28 @@ export default function Mosaico({ e, juega, quieta, extra, guarda, ponPista, vue
   };
   const pinta = (van: number[]) => ((dedo.current!.van = van), setPrevia(van));
   const baja = (ev: PointerEvent) => {
-    if (quieta || dedo.current) return;
+    if (quieta || (dedo.current && !ev.isPrimary)) return;
     const a = celda(ev);
     if (a === null) return;
-    tablero.current!.setPointerCapture(ev.pointerId);
-    dedo.current = { a, equis: pone === "equis" || ev.button === 2, van: [] };
+    agarra(tablero.current!, ev.pointerId);
+    dedo.current = { id: ev.pointerId, a, equis: pone === "equis" || ev.button === 2, van: [] };
     setCursor(null);
     pinta([a]);
   };
   const mueve = (ev: PointerEvent) => {
     const d = dedo.current;
-    if (!d) return;
+    if (!d || d.id !== ev.pointerId) return;
     // fuera del tablero se suelta sin poner nada
     const b = celda(ev), van = b === null ? [] : tramo(d.a, b);
     if (van.length !== d.van.length || van.at(-1) !== d.van.at(-1)) pinta(van);
   };
   const suelta = (ev: PointerEvent) => {
     const d = dedo.current;
+    // otro dedo que se levanta no suelta lo que pinta este
+    if (!d || d.id !== ev.pointerId) return;
     dedo.current = null;
     setPrevia([]);
-    if (!d || quieta || !d.van.length || ev.type === "pointercancel") return;
+    if (quieta || !d.van.length || ev.type === "pointercancel") return;
     if (d.equis) marca(d.van);
     else llena(d.van);
   };

@@ -4,7 +4,7 @@ import { Check, ChevronDown, Lock, MoveHorizontal, X } from "lucide-react";
 import { ASIENTOS, cumple, type EstadoAsientos, type Mesa, type PistaDeMesa } from "@shared/mente/asientos";
 import { NARRADORES } from "@shared/mesa/caminos";
 import { t, tf } from "@/idioma/contexto";
-import { quieto, useEscondidos, useTeclas } from "./piezas";
+import { agarra, quieto, useDoble, useEscondidos, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
 import "./mente-2.css";
@@ -31,10 +31,10 @@ type Extra = { k: number; o: number[]; usadas: number[] };
 export default function Asientos({ e, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoAsientos>) {
   /** La mesa recién completa se queda un momento a la vista. */
   const [vista, setVista] = useState<number | null>(null), [sel, setSel] = useState<number | null>(null), [dice, setDice] = useState<string | null>(null), [malas, setMalas] = useState(false), [jala, setJala] = useState<{ s: number; x: number } | null>(null);
-  const fila = useRef<HTMLDivElement>(null), dedo = useRef<{ s: number; x0: number; antes: number | null } | null>(null);
+  const fila = useRef<HTMLDivElement>(null), dedo = useRef<{ id: number; s: number; x0: number; antes: number | null } | null>(null), tocado = useRef(-1e4), doble = useDoble();
   const acabo = e.fin !== null, k = Math.min(vista ?? e.k, e.mesas.length - 1), m = e.mesas[k], n = m.gente.length, parada = quieta || vista !== null;
   const x: Extra = extra?.k === k ? extra : { k, o: empieza(m), usadas: [] }, o = m.hecha || (acabo && e.fin !== 1) ? m.sol : conDados(m, x.o);
-  const viva = e.nivel === "facil" && !m.hecha, indicios = useRef<HTMLDivElement>(null), abajo = useEscondidos(indicios, k);
+  const viva = e.nivel === "facil" && !m.hecha, indicios = useRef<HTMLDivElement>(null), abajo = useEscondidos(indicios);
   // cada mesa se empieza a leer por su primera pista
   useEffect(() => { indicios.current?.scrollTo(0, 0); }, [k]);
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function Asientos({ e, juega, quieta, extra, guarda, ponPista, vu
     di(t("¡Todos en su lugar!"));
   };
   const revisa = () => {
-    if (parada) return;
+    if (parada || doble()) return;
     const antes = { k: e.k, puntos: e.puntos };
     if (!juega({ o })) return suena.no(), setDice(t("Así ya lo probaste"));
     if (e.k > antes.k) return lista(antes);
@@ -91,19 +91,22 @@ export default function Asientos({ e, juega, quieta, extra, guarda, ponPista, vu
   // tocar a uno y luego a otro, o llevarlo con el dedo: es lo mismo
   const asiento = (px: number) => { const r = fila.current!.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor(((px - r.left) / r.width) * n))); };
   const baja = (ev: PointerEvent, s: number) => {
-    if (parada || dedo.current || m.dados[s]) return;
-    fila.current!.setPointerCapture(ev.pointerId);
-    dedo.current = { s, x0: ev.clientX, antes: sel };
+    if (parada || (dedo.current && !ev.isPrimary) || m.dados[s]) return;
+    agarra(fila.current!, ev.pointerId);
+    dedo.current = { id: ev.pointerId, s, x0: ev.clientX, antes: sel };
     setSel(s);
     suena.toca();
   };
-  const mueve = (ev: PointerEvent) => dedo.current && Math.abs(ev.clientX - dedo.current.x0) > 8 && setJala({ s: dedo.current.s, x: ev.clientX - dedo.current.x0 });
+  const mueve = (ev: PointerEvent) => dedo.current?.id === ev.pointerId && Math.abs(ev.clientX - dedo.current.x0) > 8 && setJala({ s: dedo.current.s, x: ev.clientX - dedo.current.x0 });
   const suelta = (ev: PointerEvent) => {
     const d = dedo.current;
+    // otro dedo que se levanta no suelta lo que lleva este
+    if (!d || d.id !== ev.pointerId) return;
     dedo.current = null;
+    tocado.current = ev.timeStamp;
     setJala(null);
-    if (!d || parada) return;
-    const a = ev.type === "pointercancel" ? d.s : asiento(ev.clientX);
+    if (parada) return;
+    const a = ev.type === "pointercancel" || Math.abs(ev.clientX - d.x0) <= 8 ? d.s : asiento(ev.clientX);
     if (a !== d.s) return m.dados[a] ? setSel(null) : cambia(d.s, a);
     if (d.antes === d.s) setSel(null);
     else if (d.antes !== null) cambia(d.antes, d.s);
@@ -125,7 +128,7 @@ export default function Asientos({ e, juega, quieta, extra, guarda, ponPista, vu
         <div className="mn-sillas" ref={fila} onPointerMove={mueve} onPointerUp={suelta} onPointerCancel={suelta} style={{ "--n": n } as React.CSSProperties} role="group" aria-label={t("La mesa, de izquierda a derecha")}>
           {o.map((g, s) => (
             <button key={s} type="button" className="mn-silla" disabled={parada} aria-pressed={sel === s} data-dado={m.dados[s] || undefined} data-jala={jala?.s === s || undefined} style={{ "--i": s, translate: jala?.s === s ? `${jala.x}px -10px` : undefined } as React.CSSProperties}
-              onPointerDown={(ev) => baja(ev, s)} onClick={(ev) => ev.detail === 0 && (sel === null || sel === s ? setSel(sel === s ? null : s) : cambia(sel, s))} aria-label={tf("Asiento {0}: {1}", s + 1, nombre(m.gente[g]))} data-testid={`silla-${s}`}>
+              onPointerDown={(ev) => baja(ev, s)} onClick={(ev) => ev.detail === 0 && ev.timeStamp - tocado.current > 700 && (sel === null || sel === s ? setSel(sel === s ? null : s) : cambia(sel, s))} aria-label={tf("Asiento {0}: {1}", s + 1, nombre(m.gente[g]))} data-testid={`silla-${s}`}>
               <img src={cara(m.gente[g])} alt="" draggable={false} /><b data-no-traducir>{nombre(m.gente[g])}</b>{m.dados[s] && <Lock aria-hidden="true" />}
             </button>
           ))}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Delete, Shuffle, Users } from "lucide-react";
 import { CESTAS, GENTE, PANES, comieron, faltanDe, racionDe, type EstadoPanes } from "@shared/mente/panes";
 import { t, tf } from "@/idioma/contexto";
-import { num, useTeclas } from "./piezas";
+import { num, useTeclas, useToque } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
 import "./mente-2.css";
@@ -16,7 +16,7 @@ const LUGARES = [0, 1, 2, 5, 3, 4, 6];
 
 export default function Panes({ e, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoPanes>) {
   const orden: number[] = extra?.orden ?? [0, 1, 2, 3, 4, 5, 6], acabo = e.fin !== null, gente = comieron(e);
-  const [va, setVa] = useState(""), [dice, setDice] = useState<string | null>(null), mesa = useRef<HTMLDivElement>(null), lista = useRef<HTMLUListElement>(null);
+  const [va, setVa] = useState(""), [dice, setDice] = useState<string | null>(null), mesa = useRef<HTMLDivElement>(null), lista = useRef<HTMLUListElement>(null), con = useToque();
   useEffect(() => {
     if (!dice) return;
     const x = setTimeout(() => setDice(null), 1700);
@@ -93,7 +93,7 @@ export default function Panes({ e, juega, quieta, extra, guarda, ponPista, vuela
         </p>
         <div className="mn-panecillos">
           {LUGARES.map((k) => (
-            <button key={k} type="button" disabled={quieta} data-pez={k > 4 || undefined} onPointerDown={(ev) => (ev.preventDefault(), pulsa(e.letras[orden[k]]))} onClick={(ev) => ev.detail === 0 && pulsa(e.letras[orden[k]])} translate="no" aria-label={e.letras[orden[k]]} data-testid={`pan-${e.letras[orden[k]]}`}>
+            <button key={k} type="button" disabled={quieta} data-pez={k > 4 || undefined} {...con(() => pulsa(e.letras[orden[k]]))} translate="no" aria-label={e.letras[orden[k]]} data-testid={`pan-${e.letras[orden[k]]}`}>
               <img src={`${ARTE}${PIEZAS[k]}.webp`} alt="" draggable={false} /><b>{e.letras[orden[k]]}</b>
             </button>
           ))}

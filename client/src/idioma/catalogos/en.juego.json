@@ -12062,7 +12062,6 @@
 "Saqué la red a tierra: ciento cincuenta y tres peces grandes, y la red no se rompió. En la orilla ya había brasas, con un pez encima, y pan. En esta red se cuelan dos peces que no van en ninguna cesta. Que no te engañen.":"I drew the net to land: full of great fishes, an hundred and fifty and three, and the net was not broken. On the shore there was already a fire of coals, with fish laid thereon, and bread. Two fish slip into this net that belong in no basket. Don’t be fooled.",
 "Se cuelan dos que no van":"Two don’t belong",
 "Se cumple":"Fits",
-"Se marcaron peces de: {0}":"Fish marked from: {0}",
 "Se puede con {0} piedras":"{0} stones will do",
 "Seguidas de prisa":"Quick streak",
 "Seguidos sin fallar":"In a row, no misses",
@@ -12122,4 +12121,6 @@
 "Yo gobernaba a Israel en aquel tiempo. Acostumbraba sentarme en el mismo lugar, en el monte de Efraín, y el pueblo subía a mí a juicio. Hasta le pusieron mi nombre. ¿Qué me daba sombra?":"I judged Israel at that time. I used to sit in the same place, in mount Ephraim, and the people came up to me for judgment. They even gave it my name. What gave me shade?",
 "Zaqueo en el árbol":"Zacchaeus in the tree",
 "Hay una pista más abajo":"1 more clue below",
-"Hay {0} pistas más abajo":"{0} more clues below"}
+"Hay {0} pistas más abajo":"{0} more clues below",
+"Van en «{0}»: {1}":"In “{0}”: {1}",
+"{0}: va en «{1}»":"{0}: goes in “{1}”"}

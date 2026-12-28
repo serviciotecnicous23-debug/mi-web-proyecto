@@ -232,6 +232,32 @@ test("los frutos: una sola solución, y en Fácil y Normal sale mirando", () => 
     }
 });
 
+/** Los segundos que tarda por jugada quien ya es muy bueno. */
+const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, rollo: 5, pared: 9, frutos: 8, panes: 7, piedras: 10, redes: 28, cordon: 9, asientos: 55, mosaico: 3, rompecabezas: 6 };
+test("la medalla de oro por puntos se gana jugando muy bien, y no solo a toda carrera", () => {
+  for (const id of Object.keys(MENTE)) {
+    const oro = CAMINOS[id].logros.find((x) => x.id === "marca")!.metas[2];
+    for (const l of LENGUAS) {
+      const v = semillas(id === "crucigrama" ? 3 : 15).map((s) => resuelve(id, inicio(id, s, "dificil", l), RITMO[id] * 1000).e.puntos).sort((a, b) => a - b), medio = v[v.length >> 1];
+      assert.ok(medio >= oro, `${id} (${l}): el oro pide ${oro}, y jugando muy bien salen ${medio}`);
+    }
+  }
+});
+
+test("doce piedras: la pista que se deshace no quita las piedras que puso quien juega", () => {
+  const o: InicioMente = { semilla: 11, nivel: "facil", opciones: { l: "es" } }, p = MENTE.piedras, e = empieza(p, o) as any;
+  // tres veces la misma pista, y la deshace
+  for (let n = 0; n < 3; n++) assert.ok(juega(p, e, { p: 1 }, 1000) && juega(p, e, { u: 1 }, 1000));
+  const c = e.cruces[0], total = c.par;
+  while (!c.hecho) assert.ok(juega(p, e, SIGUE.piedras(e), 2000));
+  assert.ok(total > 1 && e.puntos > 0);
+  const h = p.hechos(e) as Record<string, number>;
+  assert.equal(h.cruces, 1);
+  // todas menos la que decía la pista
+  assert.equal(h.piedras, c.pasos.filter((w: string) => !c.dadas.includes(w)).length);
+  assert.ok(h.piedras >= total - 1);
+});
+
 test("pidiendo solo pistas también se termina, pero sin puntos ni logros", () => {
   for (const id of ["panes", "piedras", "asientos", "mosaico", "rompecabezas"])
     for (const nivel of NIVELES)

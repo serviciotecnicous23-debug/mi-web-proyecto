@@ -34,7 +34,7 @@ export const CAMINOS_DE_MENTE_2: Record<string, Camino> = {
       { id: "completas", nombre: "Las siete letras", metas: [1, 15, 80] },
       { id: "cestas", nombre: "Doce cestas", metas: [12, 120, 700] },
       { id: "deHoy", nombre: "El pan de cada día", metas: [3, 30, 120] },
-      { id: "marca", nombre: "Comieron y se saciaron", metas: [450, 1200, 2100] },
+      { id: "marca", nombre: "Comieron y se saciaron", metas: [250, 800, 1550] },
     ],
   },
   piedras: {
@@ -66,7 +66,7 @@ export const CAMINOS_DE_MENTE_2: Record<string, Camino> = {
       { id: "directos", nombre: "En línea recta", metas: [3, 40, 200] },
       { id: "sinVolver", nombre: "Sin mirar atrás", metas: [1, 20, 100] },
       { id: "deHoy", nombre: "Cada día un paso", metas: [3, 30, 120] },
-      { id: "marca", nombre: "En seco", metas: [500, 1000, 1600] },
+      { id: "marca", nombre: "En seco", metas: [400, 800, 1350] },
     ],
   },
   redes: {
@@ -98,7 +98,7 @@ export const CAMINOS_DE_MENTE_2: Record<string, Camino> = {
       { id: "sinError", nombre: "Ni uno de más", metas: [1, 20, 100] },
       { id: "dificiles", nombre: "Mar adentro", metas: [1, 15, 70] },
       { id: "deHoy", nombre: "Cada día la red", metas: [3, 30, 120] },
-      { id: "marca", nombre: "Ciento cincuenta y tres", metas: [450, 800, 1250] },
+      { id: "marca", nombre: "Ciento cincuenta y tres", metas: [300, 600, 950] },
     ],
   },
   cordon: {
@@ -129,7 +129,7 @@ export const CAMINOS_DE_MENTE_2: Record<string, Camino> = {
       { id: "sinError", nombre: "Memoria segura", metas: [1, 25, 120] },
       { id: "dificiles", nombre: "Hasta los detalles", metas: [1, 15, 70] },
       { id: "deHoy", nombre: "Cada día una historia", metas: [3, 30, 120] },
-      { id: "marca", nombre: "Todo a su tiempo", metas: [400, 700, 1100] },
+      { id: "marca", nombre: "Todo a su tiempo", metas: [330, 600, 950] },
     ],
   },
   asientos: {
@@ -160,7 +160,7 @@ export const CAMINOS_DE_MENTE_2: Record<string, Camino> = {
       { id: "sinError", nombre: "Buen anfitrión", metas: [1, 20, 100] },
       { id: "dificiles", nombre: "La mesa larga", metas: [1, 12, 50] },
       { id: "deHoy", nombre: "Cada día un banquete", metas: [3, 30, 120] },
-      { id: "marca", nombre: "El banquete del rey", metas: [450, 950, 1700] },
+      { id: "marca", nombre: "El banquete del rey", metas: [200, 700, 1500] },
     ],
   },
   mosaico: {
@@ -224,7 +224,7 @@ export const CAMINOS_DE_MENTE_2: Record<string, Camino> = {
       { id: "borde", nombre: "Del borde al centro", metas: [1, 20, 100] },
       { id: "grandes", nombre: "Sesenta y cuatro", metas: [1, 12, 60] },
       { id: "deHoy", nombre: "Cada día una pintura", metas: [3, 30, 120] },
-      { id: "marca", nombre: "El cuadro entero", metas: [220, 850, 1900] },
+      { id: "marca", nombre: "El cuadro entero", metas: [180, 750, 1900] },
     ],
   },
 };

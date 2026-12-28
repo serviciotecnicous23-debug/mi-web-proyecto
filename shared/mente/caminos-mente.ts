@@ -104,7 +104,7 @@ export const CAMINOS_DE_MENTE: Record<string, Camino> = {
       { id: "encendidas", nombre: "Diez de diez", metas: [7, 9, 10] },
       { id: "hilo", nombre: "Una noche clara", metas: [2, 4, 5] },
       { id: "deHoy", nombre: "Cada noche", metas: [3, 30, 120] },
-      { id: "marca", nombre: "Luz del mundo", metas: [900, 1500, 2100] },
+      { id: "marca", nombre: "Luz del mundo", metas: [700, 1200, 1600] },
     ],
   },
   rollo: {
@@ -137,7 +137,7 @@ export const CAMINOS_DE_MENTE: Record<string, Camino> = {
       { id: "citas", nombre: "Libro, capítulo y versículo", metas: [10, 100, 600] },
       { id: "sinError", nombre: "Mano firme", metas: [1, 20, 100] },
       { id: "deHoy", nombre: "Cada día un rollo", metas: [3, 30, 120] },
-      { id: "marca", nombre: "Tinta que no se borra", metas: [700, 1250, 1800] },
+      { id: "marca", nombre: "Tinta que no se borra", metas: [700, 1200, 1700] },
     ],
   },
   pared: {
@@ -169,7 +169,7 @@ export const CAMINOS_DE_MENTE: Record<string, Camino> = {
       { id: "sinError", nombre: "Pesado y exacto", metas: [1, 25, 120] },
       { id: "largos", nombre: "Hasta el final", metas: [1, 20, 80] },
       { id: "deHoy", nombre: "Cada día un enigma", metas: [3, 30, 120] },
-      { id: "marca", nombre: "Espíritu superior", metas: [800, 1600, 2500] },
+      { id: "marca", nombre: "Espíritu superior", metas: [600, 1300, 2300] },
     ],
   },
   frutos: {

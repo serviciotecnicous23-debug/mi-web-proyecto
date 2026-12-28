@@ -35,14 +35,14 @@ export function lejosDe(r: Rio, b: string, corrientes: boolean, sin: readonly st
   for (const x of cola) for (const y of r.v.get(x) ?? []) if (!d.has(y) && (!corrientes || r.c.has(y)) && !sin.includes(y)) d.set(y, d.get(x)! + 1), cola.push(y);
   return d;
 }
-export type Cruce = { a: string; b: string; /** Lo menos que se puede, por palabras corrientes. */ par: number; pasos: string[]; ayuda: number; vueltas: number; hecho: boolean };
+export type Cruce = { a: string; b: string; /** Lo menos que se puede, por palabras corrientes. */ par: number; pasos: string[]; /** Cuántas pistas pidió, y las palabras que le dieron. */ ayuda: number; dadas: string[]; vueltas: number; hecho: boolean };
 export type EstadoPiedras = EstadoMente & { l: Lengua; cruces: Cruce[]; k: number; nivel: NivelBot };
 export type JugadaPiedras = { w: string } | { u: 1 } | { p: 1 };
 export const enQueVa = (c: Cruce) => c.pasos.at(-1) ?? c.a;
 const cambiaUna = (a: string, b: string) => a.length === b.length && [...a].filter((x, i) => x !== b[i]).length === 1;
 
-/** Las piedras que puso quien juega, y no una pista. */
-const suyas = (c: Cruce) => Math.max(0, c.pasos.length - c.ayuda);
+/** Las piedras que puso quien juega. La que dio una pista no es suya aunque la quite y la vuelva a poner; las demás, sí. */
+const suyas = (c: Cruce) => c.pasos.filter((w) => !c.dadas.includes(w)).length;
 
 function pisa(e: EstadoPiedras, w: string, t: number) {
   const c = e.cruces[e.k], v = POR_NIVEL[e.nivel];
@@ -62,7 +62,7 @@ export const PIEDRAS = registraMente<EstadoPiedras, JugadaPiedras>({
       if (cruces.length === PASOS) break;
       if (ya.has(a) || ya.has(b)) continue;
       ya.add(a).add(b);
-      cruces.push({ a: letrasDe(a), b: letrasDe(b), par, pasos: [], ayuda: 0, vueltas: 0, hecho: false });
+      cruces.push({ a: letrasDe(a), b: letrasDe(b), par, pasos: [], ayuda: 0, dadas: [], vueltas: 0, hecho: false });
     }
     return { ...NADA_HECHO, l, cruces, k: 0, nivel: o.nivel };
   },
@@ -84,7 +84,7 @@ export const PIEDRAS = registraMente<EstadoPiedras, JugadaPiedras>({
       c.ayuda++;
       e.pistas++;
       // si por aquí ya no alcanzan las piedras, la ayuda es volver una atrás
-      if (x) pisa(e, x, t);
+      if (x) (c.dadas.push(x), pisa(e, x, t));
       else c.pasos.pop();
       return true;
     }

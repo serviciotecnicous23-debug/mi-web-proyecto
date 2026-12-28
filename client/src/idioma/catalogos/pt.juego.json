@@ -12062,7 +12062,6 @@
 "Saqué la red a tierra: ciento cincuenta y tres peces grandes, y la red no se rompió. En la orilla ya había brasas, con un pez encima, y pan. En esta red se cuelan dos peces que no van en ninguna cesta. Que no te engañen.":"Puxei a rede para a terra: cento e cinquenta e três grandes peixes, e a rede não se rompeu. Na praia já havia brasas, com um peixe em cima, e pão. Nesta rede há dois peixes intrusos, que não vão em nenhum cesto. Não se deixe enganar.",
 "Se cuelan dos que no van":"Há dois intrusos",
 "Se cumple":"Se cumpre",
-"Se marcaron peces de: {0}":"Peixes marcados de: {0}",
 "Se puede con {0} piedras":"Dá com {0} pedras",
 "Seguidas de prisa":"Seguidas e rápidas",
 "Seguidos sin fallar":"Seguidos sem errar",
@@ -12122,4 +12121,6 @@
 "Yo gobernaba a Israel en aquel tiempo. Acostumbraba sentarme en el mismo lugar, en el monte de Efraín, y el pueblo subía a mí a juicio. Hasta le pusieron mi nombre. ¿Qué me daba sombra?":"Eu julgava Israel naquele tempo. Costumava assentar-me no mesmo lugar, nas montanhas de Efraim, e o povo subia a mim a juízo. Até puseram nele o meu nome. O que me dava sombra?",
 "Zaqueo en el árbol":"Zaqueu na árvore",
 "Hay una pista más abajo":"Mais 1 pista abaixo",
-"Hay {0} pistas más abajo":"Mais {0} pistas abaixo"}
+"Hay {0} pistas más abajo":"Mais {0} pistas abaixo",
+"Van en «{0}»: {1}":"Vão em “{0}”: {1}",
+"{0}: va en «{1}»":"{0}: vai em “{1}”"}

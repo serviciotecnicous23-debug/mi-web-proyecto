@@ -16,6 +16,10 @@ export default function Cordon({ e, juega, quieta, ponPista, vuela, di }: PropsD
   useEffect(() => {
     if (ult !== null) tira.current?.querySelector(`[data-hecho="${ult}"]`)?.scrollIntoView({ block: "center", behavior: quieto() ? "auto" : "smooth" });
   }, [ult]);
+  // y también el lugar que se escoge con las flechas (de una vez: se pulsan muchas seguidas)
+  useEffect(() => {
+    if (aqui !== null) tira.current?.querySelector("[data-aqui]")?.scrollIntoView({ block: "center" });
+  }, [aqui]);
   const puede = (d: number) => !acabo && (!e.entre || (d >= e.entre[0] && d <= e.entre[1]));
   const cuelga = (d: number) => {
     if (quieta || !toca) return;

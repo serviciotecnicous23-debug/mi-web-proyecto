@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { SOPA, type EstadoSopa } from "@shared/mente/sopa";
 import { t, tf } from "@/idioma/contexto";
-import { Papelito, Pistero, quieto, useLado, useTeclas } from "./piezas";
+import { Papelito, Pistero, agarra, quieto, useLado, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
 
@@ -21,7 +21,7 @@ function hasta(e: EstadoSopa, a: number, x: number, y: number): number {
 }
 
 export default function Sopa({ e, juega, quieta, ponPista, vuela, di }: PropsDeMente<EstadoSopa>) {
-  const [caja, lado] = useLado(e.w, e.h, 50, 20), tablero = useRef<HTMLDivElement>(null), dedo = useRef<{ a: number; b: number } | null>(null);
+  const [caja, lado] = useLado(e.w, e.h, 50, 20), tablero = useRef<HTMLDivElement>(null), dedo = useRef<{ a: number; b: number } | null>(null), cual = useRef(-1);
   const [trazo, setTrazo] = useState<{ a: number; b: number } | null>(null), [punta, setPunta] = useState<number | null>(null), [mala, setMala] = useState<{ a: number; b: number; n: number } | null>(null);
   const [mira, setMira] = useState<number | null>(null), [cursor, setCursor] = useState<number | null>(null);
   const faltan = e.palabras.filter((p) => !p.hallada).length, acabo = e.fin !== null;
@@ -67,23 +67,25 @@ export default function Sopa({ e, juega, quieta, ponPista, vuela, di }: PropsDeM
   // el trazo vive en `dedo`: un dedo rápido suelta antes de que la pantalla se vuelva a pintar
   const pinta = (x: { a: number; b: number } | null) => ((dedo.current = x), setTrazo(x));
   const baja = (ev: PointerEvent) => {
-    if (quieta || dedo.current) return;
+    if (quieta || (dedo.current && !ev.isPrimary)) return;
     const [x, y] = donde(ev), a = Math.min(e.h - 1, Math.max(0, Math.floor(y))) * e.w + Math.min(e.w - 1, Math.max(0, Math.floor(x)));
-    tablero.current!.setPointerCapture(ev.pointerId);
+    cual.current = ev.pointerId;
+    agarra(tablero.current!, ev.pointerId);
     setCursor(null);
     pinta({ a, b: a });
     suena.pasa(0);
   };
   const mueve = (ev: PointerEvent) => {
     const d = dedo.current;
-    if (!d) return;
+    if (!d || cual.current !== ev.pointerId) return;
     const [x, y] = donde(ev), b = hasta(e, d.a, x, y);
     if (b === d.b) return;
     pinta({ a: d.a, b });
     suena.pasa(Math.max(Math.abs((b % e.w) - (d.a % e.w)), Math.abs(Math.floor(b / e.w) - Math.floor(d.a / e.w))));
   };
-  const suelta = () => {
-    if (!dedo.current) return;
+  const suelta = (ev: PointerEvent) => {
+    // otro dedo que se levanta no suelta lo que raya este
+    if (!dedo.current || cual.current !== ev.pointerId) return;
     const { a, b } = dedo.current;
     pinta(null);
     if (quieta) return;
@@ -126,7 +128,7 @@ export default function Sopa({ e, juega, quieta, ponPista, vuela, di }: PropsDeM
         )}
       </div>
       <div className="mn-hueco" ref={caja}>
-        <div ref={tablero} className="mn-hoja" data-fin={e.fin ?? undefined} style={{ "--lado": `${lado}px`, "--w": e.w, width: lado * e.w, height: lado * e.h } as React.CSSProperties} role="grid" aria-label={t("El tablero de letras")} tabIndex={0} translate="no" onPointerDown={baja} onPointerMove={mueve} onPointerUp={suelta} onPointerCancel={() => pinta(null)} data-testid="sopa-tablero">
+        <div ref={tablero} className="mn-hoja" data-fin={e.fin ?? undefined} style={{ "--lado": `${lado}px`, "--w": e.w, width: lado * e.w, height: lado * e.h } as React.CSSProperties} role="grid" aria-label={t("El tablero de letras")} tabIndex={0} translate="no" onPointerDown={baja} onPointerMove={mueve} onPointerUp={suelta} onPointerCancel={(ev) => cual.current === ev.pointerId && pinta(null)} data-testid="sopa-tablero">
           <svg viewBox={`0 0 ${e.w} ${e.h}`} aria-hidden="true">
             {e.palabras.map((p, i) => (p.hallada || acabo) && <line key={p.l} {...linea(p.c[0], p.c.at(-1)!)} stroke={p.hallada ? TINTAS[i] : "#8d8072"} pathLength={1} className="mn-capsula" data-falto={!p.hallada || undefined} />)}
             {mala && <line key={mala.n} {...linea(mala.a, mala.b)} className="mn-capsula mn-mala" stroke="#c0392b" onAnimationEnd={() => setMala(null)} />}
