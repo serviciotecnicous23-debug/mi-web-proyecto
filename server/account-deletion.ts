@@ -69,7 +69,8 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["academia_estudio_meta", (id) => sql`user_id = ${id}`],
   ["academia_actividades", (id) => sql`user_id = ${id}`],
   ["academia_laboratorio", (id) => sql`user_id = ${id}`],
-  // el motor de prácticas de las lecciones (server/academia-practicas.ts)
+  // el motor de prácticas de las lecciones (server/academia-practicas.ts) y lo que la Administración revisó en ellas
+  ["academia_practicas_revisiones", (id) => sql`user_id = ${id}`],
   ["academia_practicas_respuestas", (id) => sql`user_id = ${id}`],
   ["academia_practicas_intentos", (id) => sql`user_id = ${id}`],
   ["academia_practicas_lecciones", (id) => sql`user_id = ${id}`],

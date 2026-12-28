@@ -24,6 +24,8 @@ const SOLO_ADMIN = [
   // la tabla de alumnos y el seguimiento de cada uno (panel de la academia)
   /^client\/src\/components\/academia\/direccion\//,
   /^(shared|server)\/academia-(tabla|vistazo)\.ts$/,
+  // las prácticas finales que revisa la Administración
+  /^(shared|server)\/academia-(practica-final|practicas-hoja|practicas-revision)\.ts$/,
   // los correos listos: los elige y los envía la Administración, y salen en español
   /^(shared|server)\/correos?(-html)?\.ts$/,
   // el inicio del panel general, las visitas que cuenta la web y cómo llegó cada persona

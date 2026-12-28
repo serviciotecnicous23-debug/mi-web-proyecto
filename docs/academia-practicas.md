@@ -269,6 +269,8 @@ Cuando todas las lecciones de una materia tienen práctica, la materia queda **c
   Como se puede repetir (vale la mejor), ayuda a subir la nota a quien va abajo, según su peso.
 - **El tutor virtual** (17-dic, docs/academia-tutor.md) sube el componente «Prácticas» en 1 por cada lección con un
   error corregido con él, hasta 3 por materia y sin pasar de 100. No toca la nota de ninguna lección.
+- **La práctica final que no llega a 100** (27-dic) pasa sola a la Administración, que le deja esa nota o se la sube, sin
+  avisarle al alumno (docs/academia-panel.md, «Las prácticas finales»).
 - **Los puntos extra** se suman a la nota de la materia aprobada (`recalcularMateria` y `reconsiderarMateria`):
   `nota = nota sin extra + extra`, hasta 100. Las aprobadas por suficiencia o convalidadas no tienen reto.
 - Pesos por defecto (`PESOS_CON_PRACTICAS`, en %, equilibrados el 23-nov): Nivel 1: final 40, prácticas 30, repasos
@@ -316,7 +318,8 @@ La revisión doctrinal de cada materia (`/admin/academia/contenido/<id>`) tiene 
 Tablas (aditivas; se borran con la cuenta): `academia_practicas_intentos` (cada intento con el estado de sus
 actividades, su forma y su modalidad), `academia_practicas_respuestas` (cada respuesta, para el panel),
 `academia_practicas_lecciones` (lo de cada lección: guiada, mejor, estrellas y lo de cada objetivo),
-`academia_practicas_items` (el calendario de cada actividad), `academia_practicas_marcas`, `academia_practicas_medallas`,
+`academia_practicas_items` (el calendario de cada actividad), `academia_practicas_revisiones` (lo que la Administración
+decidió en cada práctica final), `academia_practicas_marcas`, `academia_practicas_medallas`,
 `academia_practicas_config` y `academia_practicas_pesos`.
 
 Rutas del alumno (`/api/academia/practicas/…`): `leccion/:id`, `leccion/:id/empezar`, `intento/:id/responder`,

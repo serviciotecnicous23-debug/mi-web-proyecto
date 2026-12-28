@@ -95,7 +95,6 @@
 "{0} h {1} min":"{0} h {1} min",
 "{0} horas de práctica confirmada":"{0} hours of confirmed practice",
 "{0} parecen incompletos.":"{0} appear to be incomplete.",
-"{0} respuestas {1} ({2} minutos cada una)":"{0} {1} answers ({2} minutes each)",
 "{0} semanas sin cumplir su meta de estudio":"{0} weeks without meeting their study goal",
 "{0} sermones evaluados con rúbrica":"{0} sermons evaluated with a rubric",
 "{0}: apréndelo para poder dar el examen final.":"{0}: learn it so you can take the final exam.",
@@ -4794,4 +4793,6 @@
 "Toca las frases que van en la cesta y deja fuera las demás.":"Tap the phrases that go in the basket and leave the others out.",
 "En el mapa":"On the map",
 "Lee la pregunta y toca el lugar en el mapa.":"Read the question and tap the place on the map.",
-"Recuerda qué cuenta la lección de cada lugar antes de tocar el mapa.":"Remember what the lesson says about each place before tapping the map."}
+"Recuerda qué cuenta la lección de cada lugar antes de tocar el mapa.":"Remember what the lesson says about each place before tapping the map.",
+"{0} respuestas cortas ({1} minutos cada una)":"{0} short answers ({1} minutes each)",
+"{0} respuestas escritas ({1} minutos cada una)":"{0} written answers ({1} minutes each)"}

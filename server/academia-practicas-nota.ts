@@ -203,3 +203,31 @@ export async function practicaFinalHecha(userId: number, m: Pick<MateriaDef, "id
   const { rows } = await pool.query(`SELECT 1 FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id = $2 AND mejor IS NOT NULL`, [userId, `mision:${m.id}`]);
   return rows.length > 0;
 }
+
+/**
+ * (27-dic) Las prácticas finales que cuentan en la nota de su materia: de cada alumno y materia, la que vale (la de mejor
+ * nota, con la que dejó la Administración si ya la revisó; a igual nota, la revisada). Las que no llegaron a 100 y nadie
+ * miró todavía esperan en «Pendientes» (server/academia-practicas-revision.ts): si la repite y saca 100, sale sola; si
+ * saca más sin llegar, entra la nueva. Quien aprobó por suficiencia o por convalidación, o antes de que las prácticas
+ * contaran, tiene su nota fija: las suyas no esperan a nadie.
+ */
+export const FINALES_QUE_CUENTAN = `
+  SELECT * FROM (
+    SELECT i.id, i.user_id, i.materia_id, i.puntaje, i.terminado_at, i.items, r.nota_final, r.buenas, r.motivo, r.revisada_por, r.revisada_at,
+           row_number() OVER (PARTITION BY i.user_id, i.materia_id ORDER BY COALESCE(r.nota_final, i.puntaje) DESC, (r.intento_id IS NULL), i.id DESC) AS puesto
+      FROM academia_practicas_intentos i
+      JOIN academia_materias m ON m.user_id = i.user_id AND m.materia_id = i.materia_id
+      LEFT JOIN academia_practicas_config c ON c.materia_id = i.materia_id
+      LEFT JOIN academia_practicas_revisiones r ON r.intento_id = i.id
+     WHERE i.modo = 'mision' AND NOT i.prueba AND i.terminado_at IS NOT NULL AND i.puntaje IS NOT NULL
+       AND CASE WHEN m.estado = 'aprobada' THEN COALESCE(m.via, '') NOT IN ('suficiencia', 'convalidada') AND COALESCE((m.pesos_aprobada->>'practicas')::numeric, 0) > 0
+                ELSE COALESCE(c.cuenta, true) END
+  ) x WHERE x.puesto = 1`;
+/** De esas, las que esperan a la Administración. */
+export const FINALES_POR_REVISAR = `${FINALES_QUE_CUENTAN} AND x.puntaje < 100 AND x.revisada_at IS NULL`;
+
+/** Cuántas prácticas finales sin 100 esperan que la Administración las mire. */
+export async function finalesPorRevisar(): Promise<number> {
+  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM (${FINALES_POR_REVISAR}) f`);
+  return Number(rows[0]?.n ?? 0);
+}

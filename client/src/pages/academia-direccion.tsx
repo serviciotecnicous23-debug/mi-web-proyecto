@@ -21,9 +21,10 @@ import { NOMBRE_ACADEMIA } from "@shared/academia-base";
 import { CAPACIDADES, ROLES_ACADEMIA, revisaLoSuyo, rolAcademia, textoCelda, type RolAcademia } from "@shared/academia-permisos";
 import { useArea } from "@/components/academia/area";
 import type { ActividadItem, DireccionResumen } from "@shared/academia-direccion";
+import type { PracticaFinalFila } from "@shared/academia-practica-final";
 import {
   useAcompanar,
-  cambiarApertura, enlaceReporte, useContenido, useDireccionActividad, useDireccionResumen, useHistorial, useRevision, type ReporteCsv,
+  cambiarApertura, enlaceReporte, useContenido, useDireccionActividad, useDireccionResumen, useHistorial, usePracticasFinales, useRevision, type ReporteCsv,
 } from "@/components/academia/api";
 import { GrupoPendientes, MarcaLoSuyo, TarjetaApelacion, TarjetaRevision } from "@/components/academia/revision";
 import { ActividadesPorConfirmar } from "@/components/academia/actividades-panel";
@@ -33,6 +34,7 @@ import { ActividadYDatos, Cifras, LoQueTeToca, NecesitanAyuda, Tendencias, type 
 import { PanelMaterias, TarjetaDeclaracionSimple, type VerMaterias } from "@/components/academia/panel-materias";
 import { PanelPracticas } from "@/components/practicas/panel";
 import { PanelMensajes } from "@/components/academia/panel-mensajes";
+import { NoLlego, RenglonFinal, VentanaFinal } from "@/components/academia/direccion/practicas-finales";
 import { TablaAlumnos, type FiltroAlumnos } from "@/components/academia/direccion/tabla-alumnos";
 import { TiraPestanas } from "@/components/academia/direccion/tira";
 import { FotoAlumno, TituloParte } from "@/components/academia/direccion/graficos-alumno";
@@ -239,9 +241,15 @@ function AQuienAcompanar() {
   );
 }
 
+/** Cuántas prácticas finales se ven de una vez (las demás, con «Ver más»). */
+const DE_FINALES = 6;
+
 function Revisar() {
   const { user } = useAuth();
   const q = useRevision();
+  const finales = usePracticasFinales();
+  const [abierta, setAbierta] = useState<{ lista: PracticaFinalFila[]; desde: number } | null>(null);
+  const [cuantas, setCuantas] = useState(DE_FINALES);
   // (9-dic) Lo de los demás se revisa siempre; lo suyo, solo la Administración (antes salía sin botones y sin decir por
   // qué). Lo que hace en lo suyo queda marcado en el historial, y su tarjeta lo dice.
   const propia = (userId: number) => !!user && user.id === userId;
@@ -251,8 +259,33 @@ function Revisar() {
   const { pendientes, apelaciones, recientes } = q.data;
   const abiertas = apelaciones.filter((a) => a.estado === "pendiente");
   const cerradas = apelaciones.filter((a) => a.estado !== "pendiente");
+  const f = finales.data;
+  const revisadas = f?.revisadas ?? [];
+  const deAntes = cerradas.length + recientes.length + revisadas.length;
   return (
     <div className="space-y-6" data-testid="direccion-revisar">
+      {/* (27-dic) las prácticas finales que no llegaron a 100 entran solas; al alumno no se le avisa */}
+      {!f && !finales.isLoading ? (
+        <section id="pendientes-finales" className="space-y-2.5 scroll-mt-24" data-testid="pendientes-finales">
+          <h2 className="pa-grupo pt-0!"><b>Prácticas finales</b></h2>
+          <NoLlego mensaje={finales.error?.message} alIntentar={() => void finales.refetch()} />
+        </section>
+      ) : (
+      <GrupoPendientes
+        id="pendientes-finales"
+        testId="pendientes-finales"
+        titulo="Prácticas finales"
+        n={f?.total ?? 0}
+        vacio={f ? "Nada pendiente." : "Mirando si hay alguna…"}
+        corto="No llegaron a 100. Mira si el corrector fue muy exigente: puedes dejar la nota o subirla. Al alumno no le llega ningún aviso."
+        mas={{ pregunta: "Cuáles entran aquí", texto: <>De cada alumno, la mejor práctica final de cada materia, si cuenta en su nota y no llegó a 100. Si la repite y saca 100, sale sola; si saca más sin llegar, entra la nueva. No entran las materias que aprobó por suficiencia o por convalidación, ni las que aprobó antes de que las prácticas contaran.</> }}
+      >
+        {f?.pendientes.slice(0, cuantas).map((x) => <RenglonFinal key={x.id} f={x} alAbrir={() => setAbierta({ lista: f.pendientes, desde: x.id })} />)}
+        {f && f.pendientes.length > cuantas && (
+          <button type="button" className="pa-boton w-full!" onClick={() => setCuantas(cuantas + DE_FINALES)} data-testid="finales-mas">Ver más ({f.pendientes.length - cuantas})</button>
+        )}
+      </GrupoPendientes>
+      )}
       <GrupoPendientes
         id="pendientes-escritas"
         titulo="Respuestas escritas"
@@ -272,19 +305,21 @@ function Revisar() {
         {abiertas.map((a) => <TarjetaApelacion key={a.id} a={a} puedeRevisar={puede(a.alumno.userId)} propia={propia(a.alumno.userId)} />)}
       </GrupoPendientes>
       <ActividadesPorConfirmar puede={puede} propia={propia} />
-      {(cerradas.length > 0 || recientes.length > 0) && (
+      {deAntes > 0 && (
         <details className="group space-y-2.5">
           <summary className="pa-tarea cursor-pointer list-none [&::-webkit-details-marker]:hidden">
             <i aria-hidden="true"><History /></i>
-            <span><b>Lo que ya se revisó hace poco</b><small>{cerradas.length + recientes.length} {cerradas.length + recientes.length === 1 ? "revisión" : "revisiones"}</small></span>
+            <span><b>Lo que ya se revisó hace poco</b><small>{deAntes} {deAntes === 1 ? "revisión" : "revisiones"}</small></span>
             <ChevronRight className="transition group-open:rotate-90" aria-hidden="true" />
           </summary>
           <div className="space-y-2.5">
+            {revisadas.map((x) => <RenglonFinal key={`f${x.id}`} f={x} alAbrir={() => setAbierta({ lista: [x], desde: x.id })} />)}
             {cerradas.map((a) => <TarjetaApelacion key={a.id} a={a} puedeRevisar={false} />)}
             {recientes.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={puede(it.alumno.userId)} propia={propia(it.alumno.userId)} />)}
           </div>
         </details>
       )}
+      {abierta && <VentanaFinal lista={abierta.lista} desde={abierta.desde} puede={puede} propia={propia} alCerrar={() => setAbierta(null)} />}
     </div>
   );
 }
@@ -537,7 +572,7 @@ export default function AcademiaDireccion() {
   const administra = d.rol === "direccion";
   const c = contenido.data;
   const porAprobar = c ? c.total - c.aprobadas + (c.declaracion.aprobacion?.vigente ? 0 : 1) : 0;
-  const pendientes = (d.puede.revisar ? d.pendientes.escritas + d.pendientes.apelaciones + d.pendientes.actividades + (d.pendientes.acompanar ?? 0) : 0) + (d.puede.contenido ? porAprobar : 0);
+  const pendientes = (d.puede.revisar ? d.pendientes.escritas + (d.pendientes.finales ?? 0) + d.pendientes.apelaciones + d.pendientes.actividades + (d.pendientes.acompanar ?? 0) : 0) + (d.puede.contenido ? porAprobar : 0);
   const items: { id: Seccion; texto: string; icono: typeof Inbox; badge?: number; si?: boolean }[] = [
     { id: "inicio", texto: "Inicio", icono: LayoutDashboard },
     { id: "pendientes", texto: "Pendientes", icono: Inbox, badge: pendientes, si: d.puede.revisar || d.puede.contenido },

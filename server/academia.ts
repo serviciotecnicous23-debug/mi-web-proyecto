@@ -37,6 +37,7 @@ import { registerAcademiaVistazoRoutes } from "./academia-vistazo";
 import { registerAcademiaRevisionRoutes } from "./academia-revision";
 import { registerAcademiaGestionRoutes } from "./academia-gestion";
 import { registerAcademiaPracticasRoutes } from "./academia-practicas";
+import { registerAcademiaFinalesRoutes } from "./academia-practicas-revision";
 import { registerAcademiaLogrosRoutes } from "./academia-logros";
 import { registerAcademiaHonorRoutes } from "./academia-honor";
 import { registerAcademiaRecursosRoutes } from "./academia-recursos";
@@ -748,6 +749,7 @@ export function registerAcademiaRoutes(app: Express) {
   registerAcademiaRevisionRoutes(app);
   registerAcademiaGestionRoutes(app);
   registerAcademiaPracticasRoutes(app);
+  registerAcademiaFinalesRoutes(app);
   registerAcademiaLogrosRoutes(app);
   registerAcademiaHonorRoutes(app);
   registerAcademiaRecursosRoutes(app);

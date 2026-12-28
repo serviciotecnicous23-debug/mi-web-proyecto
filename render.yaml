@@ -12,7 +12,10 @@ services:
     plan: starter
     region: oregon # Closest to US Spanish-speaking community
     numInstances: 1
-    buildCommand: npm install --include=dev && npm run build && npx drizzle-kit push --config=drizzle.config.mjs
+    # Las tablas y columnas las crea el propio servidor al encenderse (server/ensure-schema.ts). Aquí no va `drizzle-kit
+    # push`: tardaba 2 min 36 s de los 3 min 50 s de cada publicación, fallaba siempre y, si un día no fallara, querría
+    # borrar las tablas que no están en shared/schema.ts. Lo vigila server/base-completa.test.ts.
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm run start
     envVars:
       - key: NODE_ENV

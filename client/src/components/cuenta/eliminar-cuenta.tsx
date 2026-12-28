@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { borrarSinEnviar } from "@/lib/cuaderno-sin-enviar";
 import { marcarCuentaEliminada } from "@/lib/cuenta-eliminada";
+import { confirmaEliminar } from "@/lib/palabra-eliminar";
 import { trasCerrarCapa } from "@/lib/navegacion";
 // las piezas del sitio (ps-tarjeta, ps-suave): la tarjeta lleva su propia raíz .pa-sitio, también en /eliminar-cuenta
 import "@/components/admin/personas-piezas";
@@ -47,7 +48,8 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ password: clave, confirm: confirmacion.trim().toUpperCase() }),
+        // (la palabra se escribe en la lengua de la página; el servidor espera siempre la misma)
+        body: JSON.stringify({ password: clave, confirm: confirmaEliminar(confirmacion) ? "ELIMINAR" : confirmacion.trim() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "No se pudo eliminar la cuenta.");
@@ -138,7 +140,7 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
             <Button
               variant="destructive"
               className="min-h-11"
-              disabled={eliminar.isPending || !clave || confirmacion.trim().toUpperCase() !== "ELIMINAR"}
+              disabled={eliminar.isPending || !clave || !confirmaEliminar(confirmacion)}
               onClick={() => eliminar.mutate()}
               data-testid="button-confirmar-eliminar"
             >

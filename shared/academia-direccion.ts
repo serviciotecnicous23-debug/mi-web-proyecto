@@ -84,6 +84,8 @@ export type DireccionResumen = {
    */
   pendientes: {
     escritas: number; apelaciones: number; actividades: number; porTipo?: { tipo: string; n: number }[];
+    /** (27-dic) Prácticas finales que no llegaron a 100 y nadie miró todavía. */
+    finales?: number;
     /** Alumnos del Nivel 5 que pidieron a quién acompañar y todavía esperan. */
     acompanar?: number;
   };

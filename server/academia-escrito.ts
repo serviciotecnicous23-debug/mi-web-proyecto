@@ -16,7 +16,7 @@ import {
 } from "@shared/academia";
 import { BANCOS } from "./academia/index";
 import { alumnoDe, asegurarMateria, claveBreve, enFila, estaInscrito, faltanLecciones, frenar, inscritoEnMateriaDe, marcarEstudio, recalcularMateria } from "./academia-comun";
-import { corregirEscrita } from "./academia-correccion";
+import { corregirEscrita, paraElAlumno } from "./academia-correccion";
 import { filaDe } from "./academia-examen";
 
 const palabras = (t: string) => t.split(/\s+/).filter(Boolean).length;
@@ -109,7 +109,7 @@ export function registerAcademiaEscritoRoutes(app: Express) {
         );
         await asegurarMateria(a.userId, m.id);
         const mat = await recalcularMateria(a.userId, m);
-        const { detalle: _d, ...correccion } = r;
+        const correccion = paraElAlumno(r);
         const resultado: ResultadoExamen = {
           intento,
           nota: r.nota,

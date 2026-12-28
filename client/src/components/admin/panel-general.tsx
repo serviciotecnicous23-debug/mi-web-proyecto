@@ -97,7 +97,7 @@ export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos:
               <i aria-hidden="true"><GraduationCap /></i>
               <span>
                 <b>{academia} {academia === 1 ? "cosa espera en la academia" : "cosas esperan en la academia"}</b>
-                <small>Respuestas escritas, pedidos de revisión, actividades de los niveles o materias por aprobar.</small>
+                <small>Prácticas finales, respuestas escritas, pedidos de revisión, actividades de los niveles o materias por aprobar.</small>
               </span>
               <ChevronRight aria-hidden="true" />
             </Link>

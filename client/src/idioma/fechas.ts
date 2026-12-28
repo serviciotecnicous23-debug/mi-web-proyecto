@@ -13,6 +13,19 @@ function conIdioma(locales?: string | readonly string[]): string | readonly stri
   return locales;
 }
 
+// Los navegadores no traen las fechas en criollo haitiano: salen del francés de Haití, con los meses y los días en criollo.
+const EN_CRIOLLO = "fr-HT";
+const CRIOLLO: Record<string, string> = Object.fromEntries(
+  (
+    "janvier:janvye février:fevriye mars:mas mai:me juin:jen juillet:jiyè août:out septembre:septanm octobre:oktòb novembre:novanm décembre:desanm févr:fevr juil:jiy oct:okt déc:des " +
+    "lundi:lendi mardi:madi mercredi:mèkredi jeudi:jedi vendredi:vandredi samedi:samdi dimanche:dimanch lun:len mar:mad mer:mèk jeu:jed ven:van er:ye à:a"
+  ).split(" ").map((p) => p.split(":") as [string, string]),
+);
+export const enCriollo = (s: string) => s.replace(/\p{L}+/gu, (p) => {
+  const c = CRIOLLO[p.toLowerCase()];
+  return !c ? p : /^\p{Lu}/u.test(p) ? c[0].toUpperCase() + c.slice(1) : c;
+});
+
 let parcheado = false;
 function parchear(): void {
   if (parcheado || typeof window === "undefined") return;
@@ -21,27 +34,34 @@ function parchear(): void {
   const fecha = d.toLocaleDateString;
   const hora = d.toLocaleTimeString;
   const ambas = d.toLocaleString;
-  d.toLocaleDateString = function (this: Date, l?: string | string[], o?: Intl.DateTimeFormatOptions) {
-    return fecha.call(this, conIdioma(l) as string, o);
-  };
-  d.toLocaleTimeString = function (this: Date, l?: string | string[], o?: Intl.DateTimeFormatOptions) {
-    return hora.call(this, conIdioma(l) as string, o);
-  };
-  d.toLocaleString = function (this: Date, l?: string | string[], o?: Intl.DateTimeFormatOptions) {
-    return ambas.call(this, conIdioma(l) as string, o);
-  };
+  const escribir = (como: typeof fecha) =>
+    function (this: Date, l?: string | string[], o?: Intl.DateTimeFormatOptions) {
+      const suyo = conIdioma(l) as string;
+      const s = como.call(this, suyo, o);
+      return suyo === EN_CRIOLLO ? enCriollo(s) : s;
+    } as typeof fecha;
+  d.toLocaleDateString = escribir(fecha);
+  d.toLocaleTimeString = escribir(hora);
+  d.toLocaleString = escribir(ambas);
   const numero = Number.prototype.toLocaleString;
   Number.prototype.toLocaleString = function (this: number, l?: string | string[], o?: Intl.NumberFormatOptions) {
     return numero.call(this, conIdioma(l) as string, o);
   };
   const envolver = <C extends abstract new (...a: never[]) => unknown>(Orig: C): C => {
     const Nuevo = function (this: unknown, l?: string | string[], o?: unknown) {
-      return new (Orig as unknown as new (l?: unknown, o?: unknown) => unknown)(conIdioma(l), o);
+      const suyo = conIdioma(l);
+      const f = new (Orig as unknown as new (l?: unknown, o?: unknown) => object)(suyo, o);
+      if (suyo === EN_CRIOLLO && f instanceof FormatoDeFechas) {
+        const escribe = f.format;
+        Object.defineProperty(f, "format", { value: (x?: Date | number) => enCriollo(escribe(x)) });
+      }
+      return f;
     } as unknown as C & { supportedLocalesOf?: unknown };
     Nuevo.prototype = Orig.prototype;
     (Nuevo as { supportedLocalesOf?: unknown }).supportedLocalesOf = (Orig as unknown as { supportedLocalesOf: unknown }).supportedLocalesOf;
     return Nuevo;
   };
+  const FormatoDeFechas = Intl.DateTimeFormat;
   Intl.DateTimeFormat = envolver(Intl.DateTimeFormat) as typeof Intl.DateTimeFormat;
   Intl.NumberFormat = envolver(Intl.NumberFormat) as typeof Intl.NumberFormat;
   if (Intl.RelativeTimeFormat) (Intl as { RelativeTimeFormat: typeof Intl.RelativeTimeFormat }).RelativeTimeFormat = envolver(Intl.RelativeTimeFormat) as typeof Intl.RelativeTimeFormat;

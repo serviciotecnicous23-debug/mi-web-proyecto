@@ -55,29 +55,47 @@ export function pareceNombre(v: string): boolean {
 }
 
 // Una fecha que la página ya escribió en su lengua («1 de dezembro de 2026», «Friday, December 25, 2026»; ver fechas.ts):
-// no lleva español que traducir. Los meses y los días del inglés y del portugués, también abreviados, y lo que los une.
-const DE_FECHA = new Set(
-  (
-    "january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec " +
-    "monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun " +
-    "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro fev abr mai ago set out dez " +
-    "segunda terça quarta quinta sexta sábado domingo feira seg ter qua qui sex sáb dom"
-  ).split(" "),
-);
-const UNE_FECHA = new Set("de of at às am pm".split(" "));
-/** ¿Es una fecha ya escrita en la lengua de la página? Solo números, meses, días y sus uniones. */
-export function pareceFecha(v: string): boolean {
+// no lleva español que traducir. De cada lengua con catálogo, sus meses y sus días (también abreviados) y, después de la
+// barra, lo que los une. Una lengua nueva suma aquí la suya: sin ella, la frase que lleva la fecha se queda en español.
+const FECHAS: Record<string, Set<string>[]> = Object.fromEntries(Object.entries({
+  en: "january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec " +
+    "monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun|of at am pm",
+  pt: "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro jan fev mar abr mai jun jul ago set out nov dez " +
+    "segunda terça quarta quinta sexta sábado domingo feira seg ter qua qui sex sáb dom|de às",
+  fr: "janvier février mars avril mai juin juillet août septembre octobre novembre décembre janv févr avr juil sept oct nov déc " +
+    "lundi mardi mercredi jeudi vendredi samedi dimanche lun mar mer jeu ven sam dim|er à h",
+  it: "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre gen feb mar apr mag giu lug ago set ott nov dic " +
+    "lunedì martedì mercoledì giovedì venerdì sabato domenica lun mar mer gio ven sab dom|alle ore",
+  de: "januar februar märz april mai juni juli august september oktober november dezember jan feb mär apr jun jul aug sep sept okt nov dez " +
+    "montag dienstag mittwoch donnerstag freitag samstag sonntag mo di mi do fr sa so|um uhr",
+  ht: "janvye fevriye mas avril me jen jiyè out septanm oktòb novanm desanm janv fevr avr jiy sept okt nov des " +
+    "lendi madi mèkredi jedi vandredi samdi dimanch len mad mèk jed van sam dim|ye a",
+}).map(([lengua, s]) => [lengua, s.split("|").map((p) => new Set(p.split(" ")))]));
+/** ¿Es una fecha ya escrita en esa lengua (la de la página)? Solo números, meses, días y sus uniones. Sin lengua, en cualquiera. */
+export function pareceFecha(v: string, lengua?: string): boolean {
   const ps = v.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? [];
-  return /\d/.test(v) && ps.some((p) => DE_FECHA.has(p)) && ps.every((p) => /^\d/.test(p) || DE_FECHA.has(p) || UNE_FECHA.has(p));
+  return /\d/.test(v) && (lengua ? [FECHAS[lengua] ?? []] : Object.values(FECHAS)).some(([dias, unen]) => !!dias && ps.some((p) => dias.has(p)) && ps.every((p) => /^\d/.test(p) || dias.has(p) || unen.has(p)));
 }
 const MESES_ES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
-/** Una fecha que el código escribió en español («9 de enero de 2027»), en la lengua elegida (la pone fechas.ts); null si no lo es. */
+const DIAS_ES = "domingo lunes martes miércoles jueves viernes sábado".split(" ");
+/**
+ * Una fecha escrita en español («9 de enero de 2027», «Lunes, 28 de diciembre»: la escribió el código, o ya estaba en la
+ * página cuando se cambió de lengua), en la lengua elegida (la pone fechas.ts); null si no lo es.
+ */
 function fechaDelCodigo(v: string): string | null {
-  const m = v.match(/^(\d{1,2}) de (\p{L}+)(?: de (\d{4}))?$/u);
-  const mes = m ? MESES_ES.indexOf(m[2]) : -1;
+  const m = v.match(/^(?:(\p{L}+),? )?(\d{1,2}) de (\p{L}+)(?: de (\d{4}))?$/u);
+  const mes = m ? MESES_ES.indexOf(m[3]) : -1;
   if (!m || mes < 0) return null;
-  const f = new Date(Number(m[3] ?? 2024), mes, Number(m[1]), 12).toLocaleDateString("es", { day: "numeric", month: "long", ...(m[3] ? { year: "numeric" } : {}) });
-  return f === v ? null : f;
+  const dia = m[1] ? DIAS_ES.indexOf(m[1].toLowerCase()) : -1;
+  if (m[1] && dia < 0) return null;
+  // sin año, uno en el que ese día cayó en ese día de la semana (del que viene hacia atrás)
+  const de = (a: number) => new Date(a, mes, Number(m[2]), 12);
+  const anos = m[4] ? [Number(m[4])] : dia < 0 ? [2024] : Array.from({ length: 12 }, (_, k) => new Date().getFullYear() + 1 - k);
+  const ano = anos.find((a) => dia < 0 || de(a).getDay() === dia);
+  if (ano === undefined) return null;
+  const f = de(ano).toLocaleDateString("es", { day: "numeric", month: "long", ...(m[4] ? { year: "numeric" } : {}), ...(dia < 0 ? {} : { weekday: "long" }) });
+  if (f === v || f === v.charAt(0).toLowerCase() + v.slice(1)) return null;
+  return m[1] && m[1] !== m[1].toLowerCase() ? f.charAt(0).toUpperCase() + f.slice(1) : f;
 }
 /** Una cita de la Biblia sola: su libro y lo demás («1 Juan», «1:9»; «Gálatas», «5:22-23»). */
 const CITA = /^((?:[1-3] )?\p{Lu}[\p{L} ]*) (\d{1,3}:\d{1,3}(?:[-–]\d{1,3}(?::\d{1,3})?)?(?:, ?\d{1,3}(?:[-–]\d{1,3})?)*)$/u;
@@ -87,8 +105,11 @@ const LIBROS = new Set(Object.keys(BIBLE_BOOK_CHAPTERS).map(bibleBookLabel));
 /** Un nombre, o varios separados por « · » («Hno. Marcos · Hna. Elena»). */
 const pareceNombres = (v: string) => v.split(" · ").every(pareceNombre);
 
-/** (débil: lo fijo son solo palabras cortas, como «{0} de {1}»; ver esDebil) */
-type Patron = { re: RegExp; traduccion: string; es: string; debil: boolean };
+/** (débil: lo fijo son solo palabras cortas, como «{0} de {1}»; ver esDebil. letras: cuántas trae lo fijo; ver porPatron) */
+type Patron = { re: RegExp; traduccion: string; es: string; debil: boolean; letras: number };
+
+/** El «y» de cada lengua con catálogo, para las listas que el código arma con « y » (ver porPiezas). Una lengua nueva suma el suyo. */
+export const CONJUNCION: Record<string, string> = { en: "and", pt: "e", fr: "et", it: "e", de: "und", ht: "ak" };
 
 export class Traductor {
   private exactas = new Map<string, string>();
@@ -107,6 +128,8 @@ export class Traductor {
   private tituloOriginal: string | null = null;
   private tituloPuesto: string | null = null;
   private raiz: HTMLElement | null = null;
+  /** La lengua de la página: con ella se reconocen sus fechas y se unen las listas con su «y» (CONJUNCION). */
+  lengua: string | undefined;
 
   get activo(): boolean {
     return this.observador !== null;
@@ -130,7 +153,7 @@ export class Traductor {
     this.exactas.set(es, otra);
     if (!/\{\d+\}/.test(es)) return;
     for (const p of piezasDe(es)) if ("texto" in p && tieneLetras(p.texto)) this.fragmentos.add(normalizar(p.texto));
-    const id = this.patrones.push({ re: expresionDe(es), traduccion: otra, es, debil: esDebil(es) }) - 1;
+    const id = this.patrones.push({ re: expresionDe(es), traduccion: otra, es, debil: esDebil(es), letras: letrasFijas(es) }) - 1;
     const clave = palabraClave(es);
     if (clave) (this.indice.get(clave) ?? this.indice.set(clave, []).get(clave)!).push(id);
     else this.sinIndice.push(id);
@@ -224,7 +247,7 @@ export class Traductor {
    * («pan, aceite», «Presenta 5 ofrendas · Enciende el fuego»).
    */
   private suelto(n: string): string | null {
-    return this.pieza(n) ?? this.porPiezas(n, true);
+    return this.pieza(n) ?? this.porPiezas(n, true) ?? (CONJUNCION[this.lengua ?? ""] && / y /.test(n) && /^[\p{Ll}\d]/u.test(n) ? this.porPiezas(n, true, true) : null);
   }
 
   /** Una frase del catálogo escrita con minúscula al principio: su traducción, también con minúscula al principio. */
@@ -253,10 +276,11 @@ export class Traductor {
   /**
    * Una lista: cada pieza con letras traducida (un nombre queda igual). Si alguna no se puede, nada: mejor la lista
    * entera en español que una mezcla. Con `comas`, también separada por comas (solo en los huecos, donde no es una
-   * oración: «Sí, señor» suelto no se parte).
+   * oración: «Sí, señor» suelto no se parte). Con `conY`, también por « y », si por comas no salió: «una respuesta corta
+   * (6 minutos) y un escrito breve». Un título («La fe y las obras») no se parte (ver suelto).
    */
-  private porPiezas(n: string, comas: boolean): string | null {
-    const partes = n.split(comas ? /( · |, )/ : /( · )/);
+  private porPiezas(n: string, comas: boolean, conY = false): string | null {
+    const partes = n.split(conY ? /( · |, | y )/ : comas ? /( · |, )/ : /( · )/);
     if (partes.length < 3 || partes.length > 41) return null;
     let cambio = false;
     for (let k = 0; k < partes.length; k += 2) {
@@ -270,21 +294,20 @@ export class Traductor {
       if (r !== p) cambio = true;
       partes[k] = r;
     }
+    if (conY) for (let k = 1; k < partes.length; k += 2) if (partes[k] === " y ") partes[k] = ` ${CONJUNCION[this.lengua ?? ""]} `;
     return cambio ? partes.join("") : null;
   }
 
   /**
-   * La frase con huecos que calza con el texto. Se prefiere una «limpia», donde cada hueco quedó traducido o es un
-   * número o un nombre («Página {0}» con «3»); si solo hay sucias («Página {0}» con «no encontrada — …»), se usa la
+   * La frase con huecos que calza con el texto. Se prueban de la más precisa a la más general («Llevas {0} de 100 puntos»
+   * antes que «Llevas {0} de {1}») y se prefiere una «limpia», donde cada hueco quedó traducido o es un número o un nombre
+   * («Página {0}» con «3»); si solo hay sucias («Página {0}» con «no encontrada — …»), se usa la
    * primera, salvo con `soloLimpio` y salvo que la frase sea débil («{0} de {1}», «En {0}»: ver esDebil).
    */
   private porPatron(n: string, soloLimpio = false, hondo = true, enZona = false): string | null {
     if (!this.patrones.length) return null;
-    const vistos = new Set<number>();
     let sucia: string | null = null;
     const probar = (id: number): string | null => {
-      if (vistos.has(id)) return null;
-      vistos.add(id);
       const p = this.patrones[id];
       if (enZona && !this.fijos.has(p.es)) return null;
       const m = n.match(p.re);
@@ -294,21 +317,23 @@ export class Traductor {
       if (enZona) return rellenar(p.traduccion, crudos);
       const puestos = crudos.map((v) => this.valor(v, hondo));
       const frase = rellenar(p.traduccion, puestos);
-      const limpia = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || esNombre(normalizar(v)) || pareceFecha(v) || this.esIgual(v));
+      const limpia = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || esNombre(normalizar(v)) || pareceFecha(v, this.lengua) || this.esIgual(v));
       if (limpia) return frase;
       // Sucia solo vale si lo que queda en español parece un nombre o un dato («Hola, {0}» con «Luis Rodríguez»).
       // Con una frase del contenido en un hueco («Responder {0}» con «a tiempo»), o con una débil, saldría una
       // mezcla («Reply to a tiempo», «…en tres days», «of» en medio de la oración): mejor dejarla entera en español.
       // (lo que va entre comillas es el título de algo: «¿Borrar «Clase de repaso»?»)
-      const nombres = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || pareceNombres(v) || pareceFecha(v) || p.es.includes(`«{${k}}»`));
+      const nombres = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || pareceNombres(v) || pareceFecha(v, this.lengua) || p.es.includes(`«{${k}}»`));
       if (!p.debil && nombres) sucia ??= frase;
       return null;
     };
-    for (const w of palabrasDe(n)) {
-      for (const id of this.indice.get(w) ?? []) {
-        const r = probar(id);
-        if (r !== null) return r;
-      }
+    // (el texto trae al menos las letras fijas de la frase: con menos no puede calzar y no se prueba)
+    const largo = n.length;
+    const candidatas = new Set<number>();
+    for (const w of palabrasDe(n)) for (const id of this.indice.get(w) ?? []) if (this.patrones[id].letras <= largo) candidatas.add(id);
+    for (const id of [...candidatas].sort((a, b) => this.patrones[b].letras - this.patrones[a].letras || a - b)) {
+      const r = probar(id);
+      if (r !== null) return r;
     }
     for (const id of this.sinIndice) {
       const r = probar(id);

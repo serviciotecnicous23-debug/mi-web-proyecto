@@ -9,6 +9,7 @@ import type {
   AcompanarPendientes, ActividadItem, AlumnoDetalle, ApelacionItem, DireccionResumen, GestionMateria, HistorialItem, ItemRevision, MateriaSeguimiento,
   ResultadoGestion, ResultadoRevision, RevisionPanel,
 } from "@shared/academia-direccion";
+import type { PracticaFinalHoja, PracticasFinalesPanel, ResultadoPracticaFinal, RevisarPracticaFinal } from "@shared/academia-practica-final";
 import type { MiAvance } from "@shared/academia-mi-avance";
 import type { AlumnoTabla } from "@shared/academia-tabla";
 import type { ContenidoDetalle, ContenidoLista } from "@shared/academia-calidad";
@@ -250,6 +251,18 @@ export function useMiAvance(activo = true) {
 export function useRevision(activo = true) {
   return useQuery<RevisionPanel, ErrorAcademia>({ queryKey: ["academia", "direccion", "revision"], queryFn: () => pedir("GET", "/api/academia/direccion/revision"), enabled: activo, retry: reintentar });
 }
+
+/** Las prácticas finales sin 100 que esperan revisión y las revisadas hace poco (server/academia-practicas-revision.ts). */
+export function usePracticasFinales(activo = true) {
+  return useQuery<PracticasFinalesPanel, ErrorAcademia>({ queryKey: ["academia", "direccion", "finales"], queryFn: () => pedir("GET", "/api/academia/direccion/finales"), enabled: activo, retry: reintentar });
+}
+/** Una práctica final con cada actividad: qué respondió y qué se esperaba. */
+export const practicaFinal = (id: number) => ({ queryKey: ["academia", "direccion", "finales", id], queryFn: () => pedir<PracticaFinalHoja>("GET", `/api/academia/direccion/finales/${id}`) });
+export function usePracticaFinal(id: number) {
+  return useQuery<PracticaFinalHoja, ErrorAcademia>({ ...practicaFinal(id), retry: reintentar });
+}
+/** Dejar la nota de una práctica final o subirla (el servidor recalcula la materia, el nivel y la especialidad). */
+export const revisarPracticaFinal = (id: number, cuerpo: RevisarPracticaFinal) => pedir<ResultadoPracticaFinal>("POST", `/api/academia/direccion/finales/${id}`, cuerpo);
 
 export function useEscritasAlumno(id: string | undefined, activo = true) {
   return useQuery<{ escritas: ItemRevision[] }, ErrorAcademia>({
