@@ -10,6 +10,7 @@ import { ponDonde } from "./donde";
 import { ponTrigo } from "./trigo";
 import "./oveja";
 import "./graneros";
+import "./viajes";
 import { ponLibros } from "./libros";
 import { ponFamilias } from "./familias";
 import palabrasEs from "./datos/palabras-es.json";

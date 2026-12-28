@@ -19,6 +19,7 @@ import type { EstadoRollo } from "@shared/mente/rollo";
 import type { EstadoRompecabezas } from "@shared/mente/rompecabezas";
 import type { EstadoGraneros } from "@shared/mente/graneros";
 import type { EstadoOveja } from "@shared/mente/oveja";
+import type { EstadoViajes } from "@shared/mente/viajes";
 import type { EstadoSopa } from "@shared/mente/sopa";
 import { MAPAS_DONDE, lugarDe, ponDonde, type EstadoDonde } from "@shared/mente/donde";
 import { ponFamilias, type EstadoFamilias } from "@shared/mente/familias";
@@ -458,5 +459,27 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     filas: (e: EstadoGraneros) => [{ t: "Trigo guardado", v: String(e.guardado) }, { t: "Años sin hambre", v: `${Math.max(0, Math.min(e.malos, e.ano - e.buenos + Number(e.fin !== 1 && e.fin !== null)) - e.conHambre)} / ${e.malos}` }],
     verso: cierra("graneros"),
     carga: () => import("./Graneros"),
+  },
+  viajes: {
+    id: "viajes",
+    nombre: "Los viajes de Pablo",
+    corto: "Lleva el evangelio de ciudad en ciudad, por tierra y por mar, antes de que se acaben las semanas",
+    grupo: "mente",
+    carpeta: "aventura",
+    niveles: { facil: "El primer viaje: 3 iglesias y volver", normal: "Grecia o Asia: 5 iglesias", dificil: "De Antioquía a Jerusalén: 7 iglesias" },
+    como: [
+      "Toca en el mapa una de las ciudades que brillan y luego «Ir». Cada camino dice cuántas semanas toma, y cada semana de camino gasta una provisión.",
+      "En una ciudad, «Anunciar» lleva el evangelio. Los círculos dicen cuántas semanas hacen falta para que nazca una iglesia.",
+      "«Trabajar» haciendo tiendas da provisiones. «Descansar» da ánimo, y el doble donde hay hermanos.",
+      "En rojo hay peligro: tempestad en el mar o ladrones en los montes. Puedes esperar a que pase o ir por otro lado.",
+      "Si una iglesia está en apuros, escríbele una carta o vuelve a visitarla antes de que sea tarde.",
+      "Junta las iglesias que pide el viaje y llega a la ciudad de la bandera. Si te sobran semanas, puedes seguir.",
+    ],
+    deHoy: true,
+    celebra: 2400,
+    logrado: "¡Viaje cumplido!",
+    filas: (e: EstadoViajes) => [{ t: "Iglesias", v: `${e.lugares.filter((l) => l.hecha).length}` }, { t: "Semanas de viaje", v: `${e.semana}` }],
+    verso: cierra("viajes"),
+    carga: () => import("./Viajes"),
   },
 };

@@ -242,4 +242,13 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "Génesis 47:12": "Y alimentaba José a su padre y a sus hermanos, y a toda la casa de su padre, con pan, según el número de los hijos.",
   "Génesis 45:7": "Y Dios me envió delante de vosotros, para preservaros posteridad sobre la tierra, y para daros vida por medio de gran liberación.",
   "Génesis 41:36": "Y esté aquella provisión en depósito para el país, para los siete años de hambre que habrá en la tierra de Egipto; y el país no perecerá de hambre.",
+  "Hechos 13:2": "Ministrando éstos al Señor, y ayunando, dijo el Espíritu Santo: Apartadme a Bernabé y a Saulo para la obra a que los he llamado.",
+  "Hechos 13:4": "Ellos, entonces, enviados por el Espíritu Santo, descendieron a Seleucia, y de allí navegaron a Chipre.",
+  "Hechos 14:27": "Y habiendo llegado, y reunido a la iglesia, refirieron cuán grandes cosas había hecho Dios con ellos, y cómo había abierto la puerta de la fe a los gentiles.",
+  "Hechos 15:36": "Después de algunos días, Pablo dijo a Bernabé: Volvamos a visitar a los hermanos en todas las ciudades en que hemos anunciado la palabra del Señor, para ver cómo están.",
+  "Hechos 16:9": "Y se le mostró a Pablo una visión de noche: un varón macedonio estaba en pie, rogándole y diciendo: Pasa a Macedonia y ayúdanos.",
+  "Hechos 18:9": "Entonces el Señor dijo a Pablo en visión de noche: No temas, sino habla, y no calles…",
+  "Hechos 20:24": "Pero de ninguna cosa hago caso, ni estimo preciosa mi vida para mí mismo, con tal que acabe mi carrera con gozo, y el ministerio que recibí del Señor Jesús, para dar testimonio del evangelio de la gracia de Dios.",
+  "Hechos 27:25": "Por tanto, oh varones, tened buen ánimo; porque yo confío en Dios que será así como se me ha dicho.",
+  "Hechos 28:31": "…predicando el reino de Dios y enseñando acerca del Señor Jesucristo, abiertamente y sin impedimento.",
 };

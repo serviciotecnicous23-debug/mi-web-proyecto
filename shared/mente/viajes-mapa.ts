@@ -1,0 +1,85 @@
+/** Las ciudades y los caminos de «Los viajes de Pablo». Los lugares y las rutas son los del atlas de la academia (server/academia/atlas), ya revisados. */
+import type { Coordenada } from "../academia-atlas";
+
+/** `dicho` y `ref`: lo que se cuenta cuando ahí nace o se confirma una iglesia. Sin `dicho`, es un puerto de paso. */
+export type Sitio = { nombre: string; en: Coordenada; dicho?: string; ref?: string };
+const s = (nombre: string, lon: number, lat: number, dicho?: string, ref?: string): Sitio => ({ nombre, en: [lon, lat], dicho, ref });
+export const SITIOS: Record<string, Sitio> = {
+  antioquia: s("Antioquía de Siria", 36.16, 36.2, "Los hermanos ayunan y oran contigo, y te despiden", "Hechos 13:3"),
+  salamina: s("Salamina", 33.9, 35.185, "La palabra de Dios se anuncia en las sinagogas", "Hechos 13:5"),
+  pafos: s("Pafos", 32.405, 34.757, "Cree Sergio Paulo, el procónsul", "Hechos 13:12"),
+  perge: s("Perge", 30.854, 36.961, "La palabra se predica en Perge", "Hechos 14:25"),
+  "antioquia-pisidia": s("Antioquía de Pisidia", 31.189, 38.306, "Casi toda la ciudad se junta para oír la palabra", "Hechos 13:44"),
+  iconio: s("Iconio", 32.492, 37.872, "Cree una gran multitud de judíos y de griegos", "Hechos 14:1"),
+  listra: s("Listra", 32.35, 37.602, "Un cojo de nacimiento salta y anda", "Hechos 14:10"),
+  derbe: s("Derbe", 33.36, 37.35, "Se hacen muchos discípulos", "Hechos 14:21"),
+  tarso: s("Tarso", 34.895, 36.917, "Las iglesias de Cilicia quedan confirmadas", "Hechos 15:41"),
+  troas: s("Troas", 26.16, 39.752, "Se abre una puerta en el Señor", "2 Corintios 2:12"),
+  filipos: s("Filipos", 24.286, 41.013, "Cree Lidia, y después el carcelero con toda su casa", "Hechos 16:34"),
+  tesalonica: s("Tesalónica", 22.944, 40.64, "Jasón te recibe en su casa", "Hechos 17:7"),
+  berea: s("Berea", 22.202, 40.524, "Escudriñan cada día las Escrituras", "Hechos 17:11"),
+  atenas: s("Atenas", 23.726, 37.975, "Creen Dionisio y una mujer llamada Dámaris", "Hechos 17:34"),
+  corinto: s("Corinto", 22.88, 37.906, "Cree Crispo con toda su casa, y muchos de los corintios", "Hechos 18:8"),
+  efeso: s("Éfeso", 27.341, 37.941, "Todos los que viven en Asia oyen la palabra", "Hechos 19:10"),
+  colosas: s("Colosas", 29.26, 37.787, "Epafras les enseña el evangelio", "Colosenses 1:7"),
+  mileto: s("Mileto", 27.278, 37.53),
+  rodas: s("Rodas", 28.224, 36.444),
+  sidon: s("Sidón", 35.37, 33.563, "Los amigos te reciben y te atienden", "Hechos 27:3"),
+  tiro: s("Tiro", 35.195, 33.27, "Oran contigo de rodillas en la playa", "Hechos 21:5"),
+  cesarea: s("Cesarea", 34.892, 32.5, "Te hospeda Felipe el evangelista", "Hechos 21:8"),
+  jerusalen: s("Jerusalén", 35.235, 31.777, "Los hermanos te reciben con gozo", "Hechos 21:17"),
+  mira: s("Mira", 29.985, 36.259),
+  gnido: s("Gnido", 27.374, 36.686),
+  "buenos-puertos": s("Buenos Puertos", 24.8, 34.93),
+  malta: s("Malta", 14.4, 35.94, "Sana el padre de Publio, y después otros enfermos de la isla", "Hechos 28:8"),
+  siracusa: s("Siracusa", 15.287, 37.063),
+  regio: s("Regio", 15.645, 38.108),
+  puteoli: s("Puteoli", 14.12, 40.824, "Hallas hermanos, y te ruegan que te quedes siete días", "Hechos 28:14"),
+  roma: s("Roma", 12.486, 41.892, "Los hermanos salen a recibirte, y cobras aliento", "Hechos 28:15"),
+};
+
+/** De `a` hacia `b`, en semanas. `mar`: en barco; `sierra`: por los montes, donde puede haber ladrones. `por`: por dónde pasa la línea. */
+export type Via = { a: string; b: string; s: number; por: Coordenada[]; mar?: true; sierra?: true };
+const tierra = (a: string, b: string, n: number, ...por: Coordenada[]): Via => ({ a, b, s: n, por });
+const sierra = (a: string, b: string, n: number, ...por: Coordenada[]): Via => ({ a, b, s: n, por, sierra: true });
+const mar = (a: string, b: string, n: number, ...por: Coordenada[]): Via => ({ a, b, s: n, por, mar: true });
+export const VIAS: Via[] = [
+  mar("antioquia", "salamina", 1, [35.92, 36.12], [35.2, 35.66], [34.5, 35.36]),
+  tierra("salamina", "pafos", 1, [33.63, 34.95], [33.05, 34.74]),
+  mar("pafos", "perge", 1, [31.4, 35.7], [30.88, 36.8]),
+  mar("perge", "antioquia", 2, [30.705, 36.885], [30.95, 36.35], [32.3, 35.75], [34.4, 35.92], [35.7, 35.98], [35.92, 36.12]),
+  sierra("perge", "antioquia-pisidia", 2, [30.65, 37.55]),
+  tierra("antioquia-pisidia", "iconio", 1, [31.9, 38.25]),
+  tierra("iconio", "listra", 1),
+  tierra("listra", "derbe", 1),
+  sierra("derbe", "tarso", 2, [34.1, 37.52], [34.75, 37.3]),
+  tierra("tarso", "antioquia", 1, [35.32, 37.0], [35.75, 36.99], [36.2, 36.95], [36.28, 36.75], [36.25, 36.5]),
+  sierra("antioquia-pisidia", "troas", 3, [30.2, 39.3], [28.4, 39.75]),
+  tierra("antioquia-pisidia", "colosas", 2, [30.0, 38.25]),
+  tierra("colosas", "efeso", 1, [29.108, 37.836], [28.6, 38.05]),
+  tierra("efeso", "troas", 2, [27.3, 38.4], [27.2, 39.12], [27.05, 39.55], [26.85, 39.66], [26.5, 39.68]),
+  mar("troas", "filipos", 1, [25.85, 39.95], [25.58, 40.12], [25.38, 40.36], [25.34, 40.53], [25.0, 40.74], [24.7, 40.825], [24.411, 40.936]),
+  tierra("filipos", "tesalonica", 1, [23.841, 40.82], [23.47, 40.624]),
+  tierra("tesalonica", "berea", 1, [22.6, 40.68]),
+  mar("berea", "atenas", 2, [22.45, 40.42], [22.585, 40.36], [22.95, 39.95], [23.55, 39.3], [24.4, 38.5], [24.66, 38.12], [24.62, 37.96], [24.3, 37.62], [23.95, 37.56], [23.66, 37.84]),
+  sierra("berea", "corinto", 3, [22.25, 40.0], [22.42, 39.64], [22.38, 39.0], [22.36, 38.78], [22.75, 38.55], [23.2, 38.36], [23.42, 38.12], [23.2, 38.0]),
+  tierra("atenas", "corinto", 1, [23.6, 38.07], [23.35, 38.05], [23.2, 38.0]),
+  mar("corinto", "efeso", 2, [22.993, 37.884], [23.35, 37.76], [23.7, 37.58], [24.2, 37.5], [24.8, 37.43], [25.3, 37.42], [25.75, 37.76], [26.4, 37.9], [27.0, 37.9]),
+  tierra("efeso", "mileto", 1),
+  mar("troas", "mileto", 2, [26.24, 39.58], [26.337, 39.49], [26.66, 39.28], [26.555, 39.107], [26.68, 38.88], [26.2, 38.72], [26.22, 38.36], [26.25, 38.0], [26.5, 37.88], [27.0, 37.86], [27.1, 37.76], [27.0, 37.62], [27.1, 37.56]),
+  mar("mileto", "rodas", 1, [27.12, 37.35], [27.05, 37.02], [27.288, 36.893], [27.4, 36.6], [27.9, 36.52]),
+  mar("rodas", "tiro", 2, [28.8, 36.2], [29.317, 36.2], [30.4, 35.4], [32.2, 34.3], [34.0, 33.6]),
+  tierra("antioquia", "sidon", 2, [36.0, 35.5], [35.9, 34.9], [35.75, 34.45], [35.55, 33.95]),
+  tierra("sidon", "tiro", 1),
+  tierra("tiro", "cesarea", 1, [35.07, 32.922], [34.93, 32.65]),
+  tierra("cesarea", "jerusalen", 1, [35.0, 32.1]),
+  mar("cesarea", "sidon", 1, [34.75, 32.7], [34.95, 33.1], [35.15, 33.42]),
+  mar("sidon", "mira", 2, [35.25, 34.6], [35.0, 35.7], [33.8, 35.8], [32.2, 35.75], [30.8, 36.0]),
+  mar("mira", "gnido", 1, [29.9, 36.1], [29.2, 36.1], [28.55, 36.58], [28.2, 36.52], [27.92, 36.5], [27.5, 36.6]),
+  mar("gnido", "buenos-puertos", 1, [27.25, 36.55], [26.85, 35.9], [26.48, 35.35], [26.4, 35.0], [25.8, 34.86], [25.2, 34.84]),
+  mar("buenos-puertos", "malta", 3, [24.45, 34.82], [24.08, 34.75], [22.6, 34.75], [20.6, 35.3], [18.4, 35.6], [16.4, 35.85]),
+  mar("malta", "siracusa", 1, [14.75, 36.25], [15.35, 36.7]),
+  mar("siracusa", "regio", 1, [15.45, 37.6]),
+  mar("regio", "puteoli", 1, [15.62, 38.28], [15.2, 39.2], [14.45, 40.3]),
+  tierra("puteoli", "roma", 1, [14.0, 41.12], [13.45, 41.33], [12.874, 41.562]),
+];
