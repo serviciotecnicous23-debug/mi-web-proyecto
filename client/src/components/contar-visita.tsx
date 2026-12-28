@@ -7,6 +7,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { antesDeSalir } from "@/lib/antes-de-salir";
 import { Cronometro, PASO_MS, QUIZAS_MS, SONANDO_MS, type Mundo } from "@/lib/cronometro";
 import { CADA_CUANTO_MS, type ParteRato } from "@shared/ratos";
 import { EN_UN_PANEL, avisoDe, contarVisita, diaDeLaSede, leerMarca, type ParteWeb } from "@shared/visitas";
@@ -40,15 +41,20 @@ const mirarVideo = (e: MessageEvent) => {
 };
 
 /**
- * Con la persona quieta, ¿hay algo corriendo? Un video o un audio de la página se sabe seguro. Lo que va en un marco de otro
- * sitio (la radio, un video de otra red, un documento) no dice si está en pausa: se cuenta por menos tiempo.
+ * Con la persona quieta, ¿hay algo corriendo? Un video o un audio de la página, la voz del aparato leyendo la Biblia y una sala
+ * de video abierta se saben seguro. Lo que va en un marco de otro sitio (la radio, un video de otra red, un documento) no dice
+ * si está en pausa: se cuenta por menos tiempo.
  */
 const sigue: Mundo["sigue"] = (parte) => {
   const suena = [...document.querySelectorAll<HTMLMediaElement>("audio,video")].some((m) => !m.paused && !m.ended && !m.muted);
-  if (suena || Date.now() - video.visto < 1.5 * PASO_MS) return { parte, tope: SONANDO_MS };
+  const enSala = !!document.querySelector("[data-sala-abierta]");
+  if (suena || enSala || window.speechSynthesis?.speaking || Date.now() - video.visto < 1.5 * PASO_MS) return { parte, tope: SONANDO_MS };
   if (parte === "en-vivo" || document.activeElement instanceof HTMLIFrameElement || document.querySelector(".media-dock iframe")) return { parte, tope: QUIZAS_MS };
   return document.querySelector(".radio-dock iframe") ? { parte: "radio", tope: QUIZAS_MS } : null;
 };
+
+/** El iPad se presenta como una Mac: lo delata la pantalla táctil. */
+const tableta = () => (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || undefined;
 
 const GESTOS = ["pointerdown", "pointermove", "touchmove", "keydown", "wheel"] as const;
 
@@ -66,20 +72,20 @@ function useTiempoEnLaWeb(parte: ParteRato | null) {
     const pagina = Math.random().toString(36).slice(2, 14).padEnd(4, "0");
     cronometro.current = c;
     c.ir(laParte.current);
-    const avisar = () => {
+    const avisar = async () => {
       const lotes = c.sacar();
       if (!lotes.length) return;
-      void fetch("/api/visita/rato", { method: "POST", credentials: "include", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cuenta, pagina, lotes }) }).then(
+      await fetch("/api/visita/rato", { method: "POST", credentials: "include", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cuenta, pagina, lotes, tableta: tableta() }) }).then(
         (r) => {
           if (r.status !== 429 && r.status < 500) c.llego(lotes.at(-1)!.n);
         },
         () => undefined, // sin señal: va con el siguiente
       );
     };
+    // (también al volver: lo que se quedó sin mandar tiene que llegar antes de que empiece otra visita)
     const alVerse = () => {
-      const seVe = document.visibilityState !== "hidden";
-      c.ver(seVe);
-      if (!seVe) avisar();
+      c.ver(document.visibilityState !== "hidden");
+      void avisar();
     };
     let ultimo = 0;
     let punto = "";
@@ -97,15 +103,19 @@ function useTiempoEnLaWeb(parte: ParteRato | null) {
     for (const g of GESTOS) window.addEventListener(g, alTocar, { passive: true, capture: true });
     window.addEventListener("message", mirarVideo);
     window.addEventListener("pagehide", avisar);
+    window.addEventListener("online", avisar);
     document.addEventListener("visibilitychange", alVerse);
+    const alSalir = antesDeSalir(avisar);
     return () => {
       window.clearInterval(pasos);
       window.clearInterval(avisos);
       for (const g of GESTOS) window.removeEventListener(g, alTocar, { capture: true });
       window.removeEventListener("message", mirarVideo);
       window.removeEventListener("pagehide", avisar);
+      window.removeEventListener("online", avisar);
       document.removeEventListener("visibilitychange", alVerse);
-      avisar();
+      alSalir();
+      void avisar();
       cronometro.current = null;
     };
   }, [cuenta]);
@@ -124,7 +134,7 @@ export function ContarVisita() {
         credentials: "include",
         keepalive: true,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parte === EN_UN_PANEL ? { parte } : { parte, ...primeraVez(parte) }),
+        body: JSON.stringify({ parte, ...(parte === EN_UN_PANEL ? {} : primeraVez(parte)), tableta: tableta() }),
       }).catch(() => undefined);
     }, ESPERA_MS);
     return () => window.clearTimeout(avisar);

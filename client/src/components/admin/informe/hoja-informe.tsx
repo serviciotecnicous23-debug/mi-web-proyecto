@@ -39,7 +39,7 @@ export function HojaInforme({ i }: { i: Informe }) {
                 {listas.map((l) => (
                   <section key={l.id}>
                     <h3>{l.titulo}</h3>
-                    <ul>{l.filas.map((f) => <li key={f.enlace ?? f.nombre}><span>{f.nombre}</span><b>{cifraDe(l, f.n)}</b></li>)}</ul>
+                    <ul>{l.filas.map((f, k) => <li key={`${f.enlace ?? f.nombre}-${k}`}><span>{f.nombre}</span><b>{cifraDe(l, f.n)}</b></li>)}</ul>
                   </section>
                 ))}
               </div>

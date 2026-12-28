@@ -3,7 +3,6 @@
 // reporte, ligada a la materia: la crea la primera vez, con las preguntas, y después abre la misma.
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useQueryClient } from "@tanstack/react-query";
 import { BookMarked, ChevronDown, NotebookPen } from "lucide-react";
 import type { LecturaAmpliada } from "@shared/academia-base";
 import { LIMITES, bloque, type CuadernoLista } from "@shared/cuaderno";
@@ -23,7 +22,6 @@ export function tituloDelReporte(lectura: string): string {
 
 export function LecturaAmpliadaCard({ a, materiaId, conSesion }: { a: LecturaAmpliada; materiaId: string; conSesion: boolean }) {
   const [, navegar] = useLocation();
-  const qc = useQueryClient();
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const escribir = async () => {
@@ -47,9 +45,6 @@ export function LecturaAmpliadaCard({ a, materiaId, conSesion }: { a: LecturaAmp
           ...a.reporte.flatMap((p) => [bloque("subtitulo", p), bloque("texto", "")]),
         ],
       });
-      // como al crear una nota en el cuaderno: la nota queda a mano y la lista se vuelve a pedir
-      qc.setQueryData(["cuaderno", "nota", nota.id], nota);
-      await qc.invalidateQueries({ queryKey: ["cuaderno", "lista"] });
       navegar(`/academia/cuaderno?nota=${nota.id}`);
     } catch (e) {
       setError(e instanceof ErrorCuaderno ? e.message : "No se pudo abrir el cuaderno. Revisa tu conexión e inténtalo otra vez.");

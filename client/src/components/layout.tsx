@@ -57,6 +57,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { ROLES } from "@shared/roles";
 import { useAcademiaVisible } from "@/lib/academia-visible";
+import { hayReflexiones, haySinEnviar, recordarCuenta } from "@/lib/cuaderno-sin-enviar";
 import { conMiIglesia } from "@/lib/secciones";
 import { isAdminRole, isTeacherOrAdminRole } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeProvider";
@@ -775,8 +776,28 @@ function AvisoEnRevision() {
   );
 }
 
+/** (27-dic) Lo que se escribió sin señal en el cuaderno o en «Para la vida» se guarda solo al abrir cualquier página o al volver la conexión. */
+function useMandarSinEnviar() {
+  const cuenta = useAuth().user?.id as number | undefined;
+  useEffect(() => {
+    if (!cuenta) return;
+    recordarCuenta(cuenta);
+    const mandar = () => {
+      if (haySinEnviar(cuenta)) import("@/components/cuaderno/escritorio").then((m) => m.escritorio.mandarTodo()).catch(() => undefined);
+      if (hayReflexiones(cuenta)) import("@/lib/reflexion-sin-enviar").then((m) => m.buzon.mandarTodo(cuenta)).catch(() => undefined);
+    };
+    const t = window.setTimeout(mandar, 3000);
+    window.addEventListener("online", mandar);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("online", mandar);
+    };
+  }, [cuenta]);
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  useMandarSinEnviar();
   // una página nueva abre arriba; a la que se vuelve, queda donde estaba (lib/navegacion.ts)
   useMemoriaDeScroll();
   const radio = enLaRadio();

@@ -326,6 +326,7 @@ export default function LiveRoom({
                 )}
                 <div
                   ref={jitsiContainerRef}
+                  data-sala-abierta // (quien solo escucha también está: components/contar-visita.tsx)
                   className={`rounded-lg overflow-hidden ${isFullscreen ? "h-[calc(100vh-120px)]" : compact ? "h-[400px]" : "h-[500px]"}`}
                 />
                 <div className="flex justify-center">

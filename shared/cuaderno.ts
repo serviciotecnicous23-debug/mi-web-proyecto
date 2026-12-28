@@ -63,8 +63,19 @@ export type NotaResumen = {
   actualizada: string;
   /** En la papelera desde esta fecha (null si no está). */
   borrada: string | null;
+  /** (27-dic) La pone la página al empezarla: mandarla dos veces no crea dos notas. Las de antes no tienen. */
+  clave?: string | null;
 };
-export type NotaCompleta = NotaResumen & { bloques: BloqueCuaderno[]; version: number; creada: string };
+export type NotaCompleta = NotaResumen & {
+  bloques: BloqueCuaderno[];
+  version: number;
+  creada: string;
+};
+/**
+ * Lo que responde crear una nota. Con `hallada` no se creó otra: ya estaba guardada («misma», por su clave: se había
+ * perdido la respuesta) o la lección ya tenía su nota («leccion»), y la página suma ahí lo suyo.
+ */
+export type NotaCreada = NotaCompleta & { hallada?: "misma" | "leccion" };
 
 /** Un resaltado de una lección: el texto marcado, su color y una nota opcional. */
 export type ResaltadoLeccion = {
@@ -93,6 +104,12 @@ export type CuadernoLista = {
 export function idBloque(): string {
   return Math.random().toString(36).slice(2, 10);
 }
+
+/** La clave de una nota nueva, al azar (idBloque dos veces: hasta 16 letras). */
+export const claveDeNota = () => `${idBloque()}${idBloque()}`;
+/** Si dos son la misma nota. Por la clave se sabe aunque una todavía no tenga su número (se guardó y se perdió la respuesta). */
+export const mismaNota = (a: Pick<NotaResumen, "id" | "clave">, b: Pick<NotaResumen, "id" | "clave">) => (!!a.id && a.id === b.id) || (!!a.clave && a.clave === b.clave);
+export const claveValida = (x: unknown): string | null => (typeof x === "string" && /^[a-z0-9]{8,32}$/i.test(x) ? x : null);
 
 export function bloque(t: TipoBloque, texto = "", extra: Partial<BloqueCuaderno> = {}): BloqueCuaderno {
   return { id: idBloque(), t, texto, ...extra };
@@ -185,6 +202,22 @@ export function textoPlano(bloques: BloqueCuaderno[]): string {
     .join("\n");
 }
 
+/** Un texto largo en pedazos que caben en un bloque: mejor en un cambio de renglón; si no, entre palabras. */
+export function enPedazos(texto: string, tope: number = LIMITES.textoBloque): string[] {
+  const out: string[] = [];
+  let resto = texto;
+  while (resto.length > tope) {
+    const trozo = resto.slice(0, tope);
+    const corte = Math.max(trozo.lastIndexOf("\n"), 0) || Math.max(trozo.lastIndexOf(" "), 0);
+    out.push(resto.slice(0, corte || tope));
+    resto = resto.slice(corte ? corte + 1 : tope);
+  }
+  return [...out, resto];
+}
+
+/** Lo que se ve de la nota en la lista, debajo del título. */
+export const extractoDe = (bloques: BloqueCuaderno[]) => textoPlano(bloques).replace(/\s+/g, " ").trim().slice(0, 180);
+
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /**
@@ -213,30 +246,38 @@ export function paraBuscar(s: string): string {
 const TIPOS = new Set<string>(TIPOS_BLOQUE);
 const COLOR = new Set<string>(COLORES);
 
+/** Sin lo que la base no puede guardar (el carácter nulo y los medios emojis, que a veces vienen al pegar de otro programa). */
+const guardable = (s: string) => s.replace(/\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+
+/** El título como se guarda: sin espacios de más y hasta 160 letras. */
+export function tituloLimpio(t: unknown): string {
+  return typeof t === "string" ? guardable(guardable(t).replace(/\s+/g, " ").trim().slice(0, LIMITES.titulo)).trim() : "";
+}
+
 /**
  * Deja solo lo que un bloque puede tener (quita lo demás) o dice por qué no sirve. Lo usa el servidor antes de guardar.
  */
 export function bloquesValidos(entrada: unknown): { bloques: BloqueCuaderno[] } | { error: string } {
   if (!Array.isArray(entrada)) return { error: "La nota no tiene el formato esperado." };
-  if (entrada.length > LIMITES.bloques) return { error: `Una nota puede tener hasta ${LIMITES.bloques} bloques.` };
+  if (entrada.length > LIMITES.bloques) return { error: `Una nota puede tener hasta ${LIMITES.bloques} renglones.` };
   const out: BloqueCuaderno[] = [];
   const ids = new Set<string>();
   for (const x of entrada as any[]) {
     if (!x || typeof x !== "object" || !TIPOS.has(x.t)) return { error: "La nota tiene un bloque que no se reconoce." };
-    const texto = typeof x.texto === "string" ? x.texto : "";
-    if (texto.length > LIMITES.textoBloque) return { error: `Un bloque puede tener hasta ${LIMITES.textoBloque} letras.` };
+    const texto = typeof x.texto === "string" ? guardable(x.texto) : "";
+    if (texto.length > LIMITES.textoBloque) return { error: `Un renglón puede tener hasta ${LIMITES.textoBloque} letras.` };
     let id = typeof x.id === "string" && /^[a-z0-9]{1,16}$/i.test(x.id) ? x.id : idBloque();
     while (ids.has(id)) id = idBloque();
     ids.add(id);
     const b: BloqueCuaderno = { id, t: x.t, texto };
     if (x.t === "tarea") b.hecho = !!x.hecho;
-    if (typeof x.ref === "string" && x.ref.length <= 40) b.ref = x.ref.trim();
+    if (typeof x.ref === "string" && x.ref.length <= 40) b.ref = guardable(x.ref).trim();
     if (typeof x.color === "string" && COLOR.has(x.color)) b.color = x.color;
     if (Number.isInteger(x.nivel) && x.nivel > 0 && x.nivel <= 2) b.nivel = x.nivel;
     const f = x.fuente;
     if (f && typeof f === "object") {
-      if (f.tipo === "leccion" && typeof f.id === "string" && f.id.length <= 60 && typeof f.titulo === "string") b.fuente = { tipo: "leccion", id: f.id, titulo: f.titulo.slice(0, 160) };
-      else if (f.tipo === "biblia" && typeof f.ref === "string" && f.ref.length <= 40) b.fuente = { tipo: "biblia", ref: f.ref };
+      if (f.tipo === "leccion" && typeof f.id === "string" && f.id.length <= 60 && typeof f.titulo === "string") b.fuente = { tipo: "leccion", id: guardable(f.id), titulo: guardable(guardable(f.titulo).slice(0, 160)) };
+      else if (f.tipo === "biblia" && typeof f.ref === "string" && f.ref.length <= 40) b.fuente = { tipo: "biblia", ref: guardable(f.ref) };
     }
     out.push(b);
   }
