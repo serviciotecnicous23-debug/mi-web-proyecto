@@ -14,14 +14,16 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
-    id: "2026-12-27-de-la-biblia",
-    fecha: "27 de diciembre de 2026",
-    titulo: "Dieciocho juegos nuevos, además de Jerusalén",
+    id: "2026-12-28-juegos-nuevos",
+    fecha: "28 de diciembre de 2026",
+    titulo: "Veinticuatro juegos nuevos, además de Jerusalén",
     puntos: [
       "👤 «¿Quién soy?»: alguien de la Biblia habla detrás del velo, y con cada pista se abre un poco más.",
       "🗺️ «¿Dónde fue?»: lee lo que pasó y tócalo en el mapa, de Ur de los caldeos a Roma.",
       "🌾 «El trigo y la cizaña» es para manos rápidas, y en «Los sesenta y seis» cada libro va a su lugar del estante.",
       "👪 «De generación en generación»: arma los árboles de las familias, de Adán a Timoteo.",
+      "🍇 En Arcade: junta las frutas de «El racimo de Escol», sigue los salmos con «El salterio» y cruza «En seco» el mar Rojo.",
+      "⛵ En Aventura: busca de noche «La oveja perdida», guarda trigo en «Los graneros de José» y acompaña «Los viajes de Pablo» hasta Roma.",
       "📜 La carpeta «Palabras y mente» trae trece más: sopa de letras, crucigrama, rompecabezas y otros. Todos tienen un tablero nuevo cada día.",
     ],
   },
