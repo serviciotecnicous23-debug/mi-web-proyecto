@@ -8980,6 +8980,8 @@
 "Tómate un momento para responder.":"Take a moment to answer.",
 "Aquí responde cada alumno.":"Each student answers here.",
 "Con tu cuenta puedes guardar tu respuesta.":"With your account you can save your answer.",
+"Arcade":"Arcade",
+"De la Biblia":"Bible",
 "{0} AND x.puntaje < 100 AND x.revisada_at IS NULL":"{0} AND x.puntaje < 100 AND x.revisada_at IS NULL",
 "nota baja":"low score",
 "Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"It scored below 40 even though the answer was long enough: the grader may not have understood it.",

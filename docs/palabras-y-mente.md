@@ -21,6 +21,22 @@ los arcades y los juegos de la Biblia.
 | `mosaico` | Mosaicos | Los números de cada fila y columna descubren un dibujo de la Biblia, sin adivinar |
 | `rompecabezas` | Rompecabezas | Veintiocho pinturas de la Biblia en 16, 36 o 64 piezas que encajan |
 
+### Los que viven en otra carpeta
+Con el mismo motor hay juegos en «De la Biblia» (`/juegos/biblia/<id>`) y en «Aventura» (`/juegos/aventura/<id>`). La carpeta la dice su
+ficha (`carpeta: "biblia"` o `"aventura"`), y la dirección
+vieja `/juegos/mente/<id>` lleva a la suya.
+
+| Id | Nombre | Qué se hace |
+|---|---|---|
+| `soy` | ¿Quién soy? | Alguien habla detrás de un velo. Cada pista lo abre un poco más y vale menos; un nombre equivocado sale de la lista |
+| `donde` | ¿Dónde fue? | Leer lo que pasó y tocarlo en el mapa. Vale por lo cerca que se queda; en Fácil se escoge entre varios puntos |
+| `trigo` | El trigo y la cizaña | Separar cartas deprisa en dos cestas: ¿está en la Biblia?, ¿antes o después del diluvio?… (Mateo 13) |
+| `libros` | Los sesenta y seis | Los libros de la Biblia, a su lugar del estante; cada uno dice de qué trata |
+| `familias` | De generación en generación | Diecisiete árboles de familia de la Biblia, con sus esposas y sus hijos |
+| `oveja` | La oveja perdida | Aventura: ir de noche con la lámpara por el monte, siguiendo huellas y balidos, y volver con ella (Lucas 15) |
+| `graneros` | Los graneros de José | Aventura: siete años de cosecha y siete de hambre en las ciudades de Egipto (Génesis 41) |
+| `viajes` | Los viajes de Pablo | Aventura: de ciudad en ciudad por tierra y por mar, con las semanas contadas (Hechos 13 a 28) |
+
 Todos traen lo mismo que los de mesa (`docs/camino-de-los-juegos.md`): historia de 6 capítulos con tres estrellas, tres misiones al día,
 medallas, rangos y tabla. Y además:
 - **El de hoy**: un tablero nuevo cada día, el mismo para todos. La fila «Los de hoy» sale arriba de la carpeta. Cuenta una vez, y vale
@@ -48,12 +64,13 @@ una partida jugada más rápido de lo que una persona puede tocar.
 | Los tableros de `panes`, `piedras`, `redes` y `cordon`, y el versículo del final de los que no salen de uno | `shared/mente/datos/<cual>-<lengua>.json` (`citas-` son los versículos) |
 | Los dibujos de los mosaicos y las pinturas del rompecabezas | `shared/mente/cuadros.ts` y `shared/mente/pinturas.ts` |
 | Los temas y lo que se puede elegir en cada juego | `shared/mente/temas.ts` |
-| Historias, misiones, medallas y rangos | `shared/mente/caminos-mente.ts` y, de `panes` en adelante, `caminos-mente-2.ts` |
+| Historias, misiones, medallas y rangos | `shared/mente/caminos-mente.ts`; de `panes` en adelante, `caminos-mente-2.ts`; los de la Biblia, `caminos-mente-3.ts` (con los versículos que cierran cada partida); los de Aventura, `caminos-aventura.ts` |
+| Los cien lugares de `donde`, con su mapa y sus coordenadas | `shared/mente/donde-lugares.ts` |
 | La portada de cada juego | `client/src/pages/juegos-de-mente.tsx` |
 | La mesa: reloj, pausa, pista, guardado, resultado | `client/src/games/mente/partida.tsx` |
 | Cada pantalla | `client/src/games/mente/<Juego>.tsx` (contrato en `tipos.ts`) |
-| El estilo (clases `mn-`) | `client/src/games/mente/mente.css` (lo común y la portada) y `mente-2.css` (de `panes` en adelante; la portada no lo carga) |
-| Las pruebas | `shared/mente.test.ts` y `client/src/games/catalogo.test.ts` |
+| El estilo (clases `mn-`) | `client/src/games/mente/mente.css` (lo común y la portada) `mente-2.css` (de `panes` en adelante) `mente-3.css` (los de la Biblia) y `mente-4.css` y `mente-5.css` (los de Aventura); la portada solo carga el primero |
+| Las pruebas | `shared/mente.test.ts`, `shared/mente-biblia.test.ts` (los datos: que ninguna pista valga para dos) y `client/src/games/catalogo.test.ts` |
 
 Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de la lengua de quien juega.
 
@@ -66,6 +83,13 @@ Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de
 5. En `shared/mente.test.ts`, en `SIGUE`, cuál es la jugada correcta que sigue: con eso la prueba lo juega entero en los tres niveles y las
    tres lenguas, y comprueba que el servidor da lo mismo.
 6. Los textos nuevos, a los catálogos de inglés y portugués (`docs/idiomas.md`).
+
+Los juegos de pensar con botones (graneros, viajes):
+- Los botones llevan `useUnToque`: el segundo toque de un toque doble no cuenta, aunque la pantalla ya haya puesto otro botón en ese lugar.
+- Todo lo que cuesta algo se dice antes de hacerlo, y lo que llevaría a perder sin remedio no se deja hacer (`freno` en `viajes.ts`).
+- El que aconseja busca un buen plan entero sobre una copia de la partida, y con esa misma búsqueda `empezar` comprueba que el tablero tenga
+  salida. Si se tocan las reglas, hay que volver a mirar que se gane siempre siguiendo el consejo y que las metas de los capítulos se puedan.
+- Los caminos de `viajes-mapa.ts` son los del atlas de la academia (`server/academia/atlas/viajes-de-pablo.ts`).
 
 Dos trampas que ya nos pasaron:
 - `useEffect(() => caja.scrollTo(…))`, sin llaves, tumba la pantalla en los navegadores nuevos: correr la página ahora devuelve una
@@ -89,3 +113,11 @@ Dos trampas que ya nos pasaron:
 - **Doce piedras**: las parejas se cruzan solo con palabras corrientes, en tres a siete pasos.
 - **Mosaicos**: basta con escribir el dibujo en `cuadros.ts`; la prueba dice si se puede resolver sin adivinar.
 - **Rompecabezas**: la pintura en `arte-juegos/v1/mente/cuadro-<id>.webp`, la pequeña con `-p`, y su línea en `pinturas.ts` con su cita.
+- **¿Quién soy?**: las pistas van de la más difícil a la más fácil, y ninguna puede valer también para otra persona de la lista
+  («Me casé a los cuarenta años» sirve para Isaac y para Esaú). La primera no dice el nombre de nadie que lo delate.
+- **¿Dónde fue?**: el lugar sale de `donde-lugares.ts`; la cita tiene que decir lo que pasó, y el hecho no puede haber pasado también en
+  otro lugar de la lista.
+- **El trigo y la cizaña**: las cartas de «¿Está en la Biblia?» que no están son dichos que mucha gente cree que sí; se pone de dónde vienen
+  o qué dice de verdad la Biblia.
+- **De generación en generación**: el árbol se escribe de arriba abajo; `[de, nombres, 1]` es una esposa de quien está arriba. Los nombres
+  «que no son de esta familia» salen de árboles que no comparten a nadie con ese.

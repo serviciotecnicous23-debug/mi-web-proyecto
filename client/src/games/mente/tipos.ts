@@ -14,6 +14,8 @@ export type PropsDeMente<E extends EstadoMente = any> = {
   /** Lo que la pantalla guarda aparte de las jugadas (letras sueltas, notas), para seguir otro día. */
   extra: any;
   guarda: (extra: unknown) => void;
+  /** Mientras se lee la respuesta, el reloj no anda (y el tablero queda quieto). */
+  lee: (si: boolean) => void;
   /** Qué hace el botón «Pista» (null: apagado). Se pone en cada pintada. */
   ponPista: (f: (() => void) | null) => void;
   /** Un aviso que sube y se borra solo; con `de`, sale de ese elemento. */
@@ -30,16 +32,20 @@ export type DefMente = {
   nombre: string;
   corto: string;
   grupo: "palabras" | "mente";
+  /** En qué carpeta de /juegos vive (si no se dice, «Palabras y mente»). */
+  carpeta?: "biblia" | "aventura";
   niveles: Record<NivelBot, string>;
   como: string[];
   /** Trae uno nuevo cada día, igual para todos. */
   deHoy?: true;
   /** Cuánto espera la ventana del final, para que se vea terminar el tablero. */
   celebra: number;
+  /** No tiene una sola solución que enseñar: en la pausa no se ofrece verla. */
+  sinSolucion?: true;
   /** Cómo se llama lo que se resuelve: «Encontraste todas las palabras». */
   logrado: string;
   filas: (e: any) => Fila[];
-  /** El versículo que cierra la partida, en la lengua del tablero. */
+  /** El versículo que cierra la partida: en la lengua del tablero, o en español si está en el catálogo de traducciones. */
   verso?: (e: any) => { t: string; ref: string } | undefined;
   /** Las citas de lo que salió, para leerlas en la Biblia. */
   leer?: (e: any) => ParaLeer[];

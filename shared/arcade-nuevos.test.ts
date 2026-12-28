@@ -1,0 +1,151 @@
+/** «El racimo de Escol», «El salterio» y «En seco»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { azarConSemilla, type NivelBot } from "./mesa";
+import type { Hechos } from "./mesa/avance";
+import { Grabadora, partidaDe, rejuegaDeAccion, type Estado, type Inicio } from "./arcade/base";
+import { CAMINOS_DE_ACCION } from "./arcade/caminos-accion";
+import { ESCOL, LADOS, PARRAS, VID, juntas, quedan, type EstadoEscol } from "./arcade/escol";
+import { HIMNOS, leeNotas } from "./arcade/himnos";
+import { MAR, MARROJO, TRAMOS, type EstadoMar } from "./arcade/marrojo";
+import { SALTERIO, partitura } from "./arcade/salterio";
+
+type Jugada = { e: Estado; cinta: string; h: Hechos };
+/** Cada capítulo: la partida se repite igual, sin el final no cuenta, y entre varias semillas se logran las tres estrellas. */
+function recorre(id: string, juega: (o: Inicio) => Jugada, veces = 6) {
+  const { historia, hechos } = CAMINOS_DE_ACCION[id];
+  for (const [i, c] of historia!.capitulos.entries()) {
+    const falta = new Set(["gano", ...c.metas.map(([m]) => m)]);
+    for (let k = 0; k < veces && falta.size; k++) {
+      const o: Inicio = { semilla: 500 + k * 7, nivel: c.nivel, opciones: c.opciones! }, { e, cinta, h } = juega(o);
+      assert.notEqual(e.fin, null, `${id} ${i + 1} termina`);
+      if (!k) {
+        assert.deepEqual(rejuegaDeAccion(id, partidaDe(o, cinta))?.h, h, `${id} ${i + 1} repetida da lo mismo`);
+        assert.equal(rejuegaDeAccion(id, partidaDe(o, cinta.slice(0, Math.floor(cinta.length / 3)))), null, `${id} ${i + 1} sin el final no cuenta`);
+      }
+      if (h.gano !== 1) continue;
+      falta.delete("gano");
+      for (const [m, n] of c.metas) if (hechos[m].tipo === "menor" ? h[m] !== undefined && h[m] <= n : (h[m] ?? 0) >= n) falta.delete(m);
+    }
+    assert.deepEqual([...falta], [], `${id}, «${c.titulo}»: no se alcanza`);
+  }
+}
+const cierra = <E extends Estado>(motor: { cuadro(e: E, m: number): void; hechos(e: E): Hechos }, e: E, mano: (e: E) => number, tope = 3600 * 12): Jugada => {
+  const g = new Grabadora();
+  while (e.fin === null && e.n < tope) {
+    const m = mano(e);
+    g.anota(m);
+    motor.cuadro(e, m);
+    e.sucesos.length = 0;
+  }
+  return { e, cinta: g.cinta(), h: motor.hechos(e) };
+};
+
+function juegaEscol(o: Inicio): Jugada {
+  const az = azarConSemilla(o.semilla + 5);
+  let espera = 30;
+  const mejor = (e: EstadoEscol, m0 = 0) => {
+    let b = { m: LADOS / 2 + 1, v: -1e9 };
+    for (let a = 0; a <= LADOS; a += 14) {
+      const c: EstadoEscol = { ...e, red: e.red.map((r) => [...r]), caen: [], canasta: { ...e.canasta }, sucesos: [], cuenta: {}, tiro: null, azar: () => 0.5 }, antes = quedan(c), p = c.puntos, n = c.red.flat().filter((k) => k >= 0).length;
+      if (m0) ESCOL.cuadro(c, m0);
+      ESCOL.cuadro(c, a + 1);
+      const f = c.tiro?.k ?? 0;
+      let fila = 0;
+      for (let k = 0; c.tiro && k < 400; k++) {
+        ESCOL.cuadro(c, 0);
+        for (const s of c.sucesos.splice(0)) if (s.t === "pega") fila = s.n!;
+      }
+      let junta = 0;
+      c.red[fila]?.forEach((x, i) => x === f && (junta = Math.max(junta, juntas(c, fila, i).filter(([q, w]) => c.red[q]?.[w] === f).length)));
+      const v = (antes - quedan(c)) * 60 + (c.puntos - p) * 0.05 + (n - c.red.flat().filter((x) => x >= 0).length) * 1.4 + junta * 1.2 - fila * 0.35 - (c.fin === 0 ? 1000 : 0);
+      if (v > b.v) b = { m: a + 1, v };
+    }
+    return b;
+  };
+  return cierra(ESCOL, ESCOL.empezar(o), (e) => {
+    if (e.fase !== "juego" || e.tiro || --espera > 0) return 0;
+    const { m, v } = mejor(e);
+    // con la jarra llena, una vez miel y otra podadera
+    if (e.jarra >= 30 && e.mano < 6) {
+      const que = (e.cuenta.miel ?? 0) <= (e.cuenta.podas ?? 0) ? -2 : -3;
+      if (mejor(e, que).v > v - 6) return (espera = 10), que;
+    }
+    espera = 45;
+    return Math.max(1, Math.min(LADOS + 1, Math.round(m + (az() + az() - 1) * 10)));
+  });
+}
+function juegaSalterio(o: Inicio, error = 1.5, van = 0): Jugada {
+  const e = SALTERIO.empezar(o), az = azarConSemilla(o.semilla + 9), baja = new Map<number, number>();
+  for (const c of e.p.cuentas) {
+    if (az() < van) continue;
+    const n = Math.max(1, Math.round(c.n + 2 + ((az() + az() + az()) / 1.5 - 1) * error * 1.7));
+    for (let k = n; k < (c.dura ? c.n + c.dura + 3 : n + 5); k++) baja.set(k, (baja.get(k) ?? 0) | (1 << c.c));
+  }
+  return cierra(SALTERIO, e, (x) => baja.get(x.n + 1) ?? 0);
+}
+function juegaMar(o: Inicio, torpe = 0.4): Jugada {
+  const az = azarConSemilla(o.semilla + 3);
+  let m = 101, falta = 0;
+  return cierra(MARROJO, MARROJO.empezar(o), (e: EstadoMar) => {
+    if (--falta > 0) return m;
+    falta = 6 + Math.floor(az() * 8);
+    let b = 0, bv = -1e9;
+    for (let x = -MAR.medio; x <= MAR.medio + 0.01; x += 0.35) {
+      let v = -Math.abs(x - e.x) * 0.35 - Math.abs(x) * 0.05;
+      for (let i = e.i; i < e.cosas.length && e.cosas[i].z < e.z + 13; i++) {
+        const c = e.cosas[i], dz = c.z - e.z, dx = Math.abs(c.x - x), q = 1 / (1 + dz * 0.22);
+        if (c.ya || dz < 0) continue;
+        if (c.t === "r") v -= !e.columna && dx < c.r + 0.45 ? 30 * q : 0;
+        else if (c.t === "h" || c.t === "c" || c.t === "o") v -= dx < c.r + 0.2 ? 6 * q : 0;
+        else if (dx < 0.88) v += (c.t === "b" ? 2 : c.t === "p" ? 9 : 8) * q;
+      }
+      if (v > bv) (bv = v), (b = x);
+    }
+    return (m = Math.max(1, Math.min(201, Math.round(((b + (az() + az() - 1) * torpe) / MAR.medio) * 100 + 101))));
+  });
+}
+
+test("El racimo de Escol: cada parra se cosecha y sus estrellas se alcanzan", () => {
+  assert.equal(CAMINOS_DE_ACCION.escol.historia!.capitulos.length, PARRAS.length);
+  recorre("escol", juegaEscol);
+  // una mano rara no lo tumba, y dejar caer la parra se pierde
+  const e = ESCOL.empezar({ semilla: 3, nivel: "dificil", opciones: { parra: "1" } });
+  for (const m of [-9, 0, 1e9, -1, -2, -3, 0.5, NaN]) ESCOL.cuadro(e, m);
+  const { h } = cierra(ESCOL, ESCOL.empezar({ semilla: 3, nivel: "dificil", opciones: { parra: "1" } }), (x) => (x.n % 50 ? 0 : 2));
+  assert.ok((h.gano ?? 0) < 1);
+  assert.ok(VID.pierde > 8);
+});
+
+test("El salterio: los himnos cuadran con sus acordes y sus estrellas se alcanzan", () => {
+  for (const h of HIMNOS) {
+    const notas = leeNotas(h.notas, h.tono);
+    assert.ok(notas.length > 20, h.id);
+    for (const nivel of ["facil", "normal", "dificil"] as NivelBot[]) {
+      const p = partitura(h, nivel), l = p.cuentas;
+      assert.ok(l.length > 18 && l.length + p.solas.length >= notas.filter((n) => n.m).length, `${h.id} ${nivel}`);
+      assert.ok(l.every((c, i) => !i || c.n >= l[i - 1].n), `${h.id} ${nivel} va en orden`);
+      // en la misma cuerda siempre queda tiempo de levantar el dedo
+      for (let c = 0; c < 4; c++) l.filter((x) => x.c === c).reduce((a, b) => (assert.ok(b.n - a.n - a.dura >= 8, `${h.id} ${nivel}: dos notas pegadas en la cuerda ${c}`), b));
+    }
+  }
+  recorre("salterio", juegaSalterio);
+  // quien toca más o menos también da alivio en fácil
+  assert.equal(juegaSalterio({ semilla: 8, nivel: "facil", opciones: { himno: "cristo" } }, 6, 0.15).h.gano, 1);
+});
+
+test("En seco: cada tramo se cruza, sus estrellas se alcanzan y chocar siempre tiene su precio", () => {
+  assert.equal(CAMINOS_DE_ACCION.marrojo.historia!.capitulos.length, TRAMOS.length);
+  recorre("marrojo", juegaMar);
+  // quien guía sin mirar pierde en difícil; en fácil, llega
+  const recto = (nivel: NivelBot, semilla: number) => {
+    const e = MARROJO.empezar({ semilla, nivel, opciones: { tramo: "7" } });
+    return cierra(MARROJO, e, (x) => (x.n % 90 < 45 ? 40 : 160)).h.gano;
+  };
+  assert.ok([1, 2, 3, 4].some((s) => recto("dificil", s) !== 1));
+  // las cosas del camino van en orden y dentro de él
+  for (let s = 0; s < 20; s++) {
+    const { cosas, largo } = MARROJO.empezar({ semilla: s, nivel: "dificil", opciones: { tramo: String(1 + (s % 7)) } });
+    assert.ok(cosas.every((c, i) => (!i || c.z >= cosas[i - 1].z) && Math.abs(c.x) <= MAR.medio && c.z > 15 && c.z < largo + 6), `semilla ${s}`);
+  }
+});

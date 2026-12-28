@@ -21,9 +21,22 @@ const mesa = (id: string, nombre: string, texto: string, nuevo?: boolean): Tarje
 
 const accion = (id: string, nombre: string, texto: string): Tarjeta => ({ id, ir: `/juegos/accion/${id}`, nombre, texto, arte: `accion-${id}`, clase: "arcade", nuevo: true });
 
+/** Los que usan el motor de «Palabras y mente» pero viven en otra carpeta (`carpeta` en games/mente/juegos.ts). */
+const biblia = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/biblia/${id}`, nombre, texto, arte: `mente-${id}`, clase: "preguntas", nuevo: true, hoy });
+
+const aventura = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/aventura/${id}`, nombre, texto, arte: `mente-${id}`, clase: "aventura", nuevo: true, hoy });
+
 const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: `mente-${id}`, clase: "mente", nuevo: true, hoy });
 
 export const CATALOGO: Tarjeta[] = [
+  aventura("oveja", "La oveja perdida", "Sal de noche con tu lámpara a buscarla", "La oveja"),
+  aventura("graneros", "Los graneros de José", "Guarda trigo para los años de hambre", "Los graneros"),
+  aventura("viajes", "Los viajes de Pablo", "Por tierra y por mar, de ciudad en ciudad", "Los viajes"),
+  biblia("soy", "¿Quién soy?", "Alguien habla detrás del velo", "¿Quién soy?"),
+  biblia("donde", "¿Dónde fue?", "Lee lo que pasó y tócalo en el mapa", "¿Dónde?"),
+  biblia("trigo", "El trigo y la cizaña", "¿Está en la Biblia? Sepáralo deprisa", "Trigo"),
+  biblia("libros", "Los sesenta y seis", "Cada libro en su lugar del estante", "Libros"),
+  biblia("familias", "De generación en generación", "Arma los árboles de las familias", "Familias"),
   mente("sopa", "Sopa de letras", "Halla las palabras y lee lo que sobra", "Sopa"),
   mente("crucigrama", "Crucigrama", "Pistas de toda la Biblia, con su cita", "Crucigrama"),
   mente("lamparas", "Diez lámparas", "Adivina antes de que se apaguen", "Lámparas"),
@@ -37,6 +50,9 @@ export const CATALOGO: Tarjeta[] = [
   mente("asientos", "Los asientos del banquete", "Con las pistas, sienta a cada uno", "Asientos"),
   mente("mosaico", "Mosaicos", "Llena los cuadritos y descubre el dibujo", "Mosaico"),
   mente("rompecabezas", "Rompecabezas", "28 pinturas de la Biblia, pieza por pieza", "Pintura"),
+  accion("marrojo", "En seco", "Guía al pueblo por el fondo del mar"),
+  accion("escol", "El racimo de Escol", "Junta la fruta y baja los racimos gigantes"),
+  accion("salterio", "El salterio", "Toca himnos con cuatro cuerdas para el rey Saúl"),
   accion("honda", "La honda de David", "Cinco piedras lisas contra el gigante Goliat"),
   accion("jerico", "Las murallas de Jericó", "Rompe el muro, enciende las bocinas y grita"),
   mesa("ajedrez", "Ajedrez", "Gana piezas de colección"),
@@ -68,10 +84,11 @@ export function aMedias(): { t: Tarjeta; at: number }[] {
   const x: { t: Tarjeta; at: number }[] = [];
   try {
     for (const t of CATALOGO) {
-      if (t.clase !== "mesa" && t.clase !== "mente") continue;
+      const clave = t.ir.startsWith("/juegos/mesa/") ? "mesa" : /^\/juegos\/(mente|biblia|aventura)\//.test(t.ir) ? "mente" : null;
+      if (!clave) continue;
       // los de «Palabras y mente» guardan aparte la del día y la de la historia: aquí sale el juego una vez, con la más reciente
-      const ats = (t.clase === "mente" ? ["", ":hoy", ":historia"] : [""]).flatMap((l) => {
-        const g = JSON.parse(localStorage.getItem(`${t.clase}-partida-v1:${t.id}${l}`) || "null") as { at?: number; e?: unknown; jugadas?: unknown[]; extra?: unknown } | null;
+      const ats = (clave === "mente" ? ["", ":hoy", ":historia"] : [""]).flatMap((l) => {
+        const g = JSON.parse(localStorage.getItem(`${clave}-partida-v1:${t.id}${l}`) || "null") as { at?: number; e?: unknown; jugadas?: unknown[]; extra?: unknown } | null;
         return g?.e || g?.jugadas?.length || g?.extra ? [Number(g.at) || 0] : [];
       });
       if (ats.length) x.push({ t, at: Math.max(...ats) });
@@ -81,9 +98,9 @@ export function aMedias(): { t: Tarjeta; at: number }[] {
   }
   return x.sort((a, b) => b.at - a.at);
 }
-/** Los de «Palabras y mente» que traen un tablero nuevo cada día, y si ya se resolvió el de `dia` (lo anota games/mente/guardado.ts). */
-export function losDeHoy(dia: string): { t: Tarjeta; hecho: boolean }[] {
-  return CATALOGO.filter((t) => t.hoy).map((t) => {
+/** Los de esa carpeta que traen un tablero nuevo cada día, y si ya se resolvió el de `dia` (lo anota games/mente/guardado.ts). */
+export function losDeHoy(dia: string, clase: Clase): { t: Tarjeta; hecho: boolean }[] {
+  return CATALOGO.filter((t) => t.hoy && t.clase === clase).map((t) => {
     try {
       return { t, hecho: JSON.parse(localStorage.getItem(`mente-hoy:${t.id}`) || "null")?.dia === dia };
     } catch {

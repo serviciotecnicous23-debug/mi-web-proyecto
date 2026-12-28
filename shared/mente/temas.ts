@@ -48,6 +48,8 @@ export const CON_TEMA = ["sopa", "crucigrama"];
 export const CON_CUADRO: Record<string, (nivel: NivelBot) => { id: string; nombre: string; ref: string }[]> = { mosaico: cuadrosDe, rompecabezas: () => PINTURAS };
 export const OPCIONES_MENTE: Record<string, OpcionMente[]> = {
   sopa: [{ id: "modo", nombre: "Qué te damos", valores: [{ id: "lista", nombre: "Las palabras", detalle: "Las ves y las buscas" }, { id: "pistas", nombre: "Solo pistas", detalle: "Primero adivina cuál es" }] }],
+  donde: [{ id: "mapa", nombre: "Qué tierras", valores: [{ id: "todo", nombre: "Todas", detalle: "De Ur a Roma" }, { id: "israel", nombre: "Israel", detalle: "De Dan a Beerseba" }, { id: "antiguo", nombre: "Oriente", detalle: "Egipto, Sinaí y Babilonia" }, { id: "pablo", nombre: "Los viajes", detalle: "De Antioquía a Roma" }] }],
+  libros: [{ id: "parte", nombre: "Qué parte", valores: [{ id: "biblia", nombre: "Toda la Biblia", detalle: "Los 66 libros" }, { id: "antiguo", nombre: "El Antiguo", detalle: "39, hasta Malaquías" }, { id: "nuevo", nombre: "El Nuevo", detalle: "27, desde Mateo" }] }],
 };
 /** Lo elegido, en palabras: «Tema: La creación». */
 export function textosDeOpciones(juego: string, o: Record<string, string>): [opcion: string, valor: string][] {

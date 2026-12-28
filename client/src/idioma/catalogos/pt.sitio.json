@@ -8980,6 +8980,8 @@
 "Tómate un momento para responder.":"Tire um momento para responder.",
 "Aquí responde cada alumno.":"Aqui cada aluno responde.",
 "Con tu cuenta puedes guardar tu respuesta.":"Com a sua conta você pode salvar sua resposta.",
+"Arcade":"Arcade",
+"De la Biblia":"Da Bíblia",
 "{0} AND x.puntaje < 100 AND x.revisada_at IS NULL":"{0} AND x.puntaje < 100 AND x.revisada_at IS NULL",
 "nota baja":"nota baixa",
 "Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"Tirou menos de 40, embora tenha escrito o suficiente: talvez o corretor não a tenha entendido.",

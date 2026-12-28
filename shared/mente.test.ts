@@ -1,4 +1,6 @@
 /** Los juegos de «Palabras y mente» (shared/mente): tableros que siempre se pueden resolver, y que el servidor repite igual. */
+import { cabe } from "./mente/familias";
+import { lugarDe } from "./mente/donde";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
@@ -14,6 +16,9 @@ import { LARGO, hechosDelCordon, suLugar } from "./mente/cordon";
 import { COLORES, CUADROS, cuadrosDe } from "./mente/cuadros";
 import { FRUTOS, HUERTOS, saleMirando, soluciones } from "./mente/frutos";
 import { colorea, piensa, sigueEn } from "./mente/mosaico";
+import { aconseja } from "./mente/graneros";
+import { aconseja as aconsejaViaje } from "./mente/viajes";
+import { MATA, RUMBOS, camino, cercana } from "./mente/oveja";
 import { faltanDe, panesDe, racionDe } from "./mente/panes";
 import { MEDIDAS_PARED, SENALES } from "./mente/pared";
 import { DOCE, enQueVa, lejosDe, rioDe } from "./mente/piedras";
@@ -41,6 +46,20 @@ const SIGUE: Record<string, (e: any) => unknown> = {
   asientos: (e) => ({ o: e.mesas[e.k].sol }),
   mosaico: (e) => ({ c: sigueEn(e).c }),
   rompecabezas: (e) => ({ i: e.orden.find((i: number) => !e.puestas[i] && esBorde(e.n, i)) ?? e.orden.find((i: number) => !e.puestas[i]) }),
+  soy: (e) => ({ o: e.van[e.k].si }),
+  donde: (e) => { const x = e.van[e.k], [a, b] = lugarDe(x.l).en; return x.entre.length ? { i: x.entre.indexOf(x.l) } : { x: Math.round(a * 1000), y: Math.round(b * 1000) }; },
+  trigo: (e) => (e.i < 0 ? { s: 1 } : { l: e.tandas[e.k].cartas[e.i].l }),
+  libros: (e) => { const x = e.estantes[e.k], b = x.faltan.find((y: number) => !x.puestos.includes(y)); return { b, d: b }; },
+  graneros: aconseja,
+  viajes: aconsejaViaje,
+  // a la más cercana que se pueda traer; si no alcanza el aceite para ir y volver, a casa
+  oveja: (e) => {
+    const gasta = (l: [number, number][]) => l.reduce((a, [x, y]) => a + (e.suelo[y * e.w + x] === MATA ? 2 : 1), 0), casa = camino(e, e.x, e.y, e.puerta.x, e.puerta.y), c = cercana(e, true);
+    const va = c && camino(e, e.x, e.y, c.x, c.y), alcanza = va && e.aceite > gasta(va) + gasta(camino(e, c.x, c.y, e.puerta.x, e.puerta.y)) + 2;
+    const [x, y] = (alcanza && e.fila.length < 2) || !casa.length ? va![0] : casa[0];
+    return { d: RUMBOS.findIndex(([a, b]) => e.x + a === x && e.y + b === y), n: e.pasos };
+  },
+  familias: (e) => { const r = e.ramas[e.k], d = r.puesto.indexOf(null); return { d, g: r.mano.find((g: number) => g < r.gente.length && cabe(r, r.puesto.map((y: number | null, i: number) => (i === d ? g : y)))) }; },
 };
 const semillas = (n: number) => Array.from({ length: n }, (_, i) => (i + 1) * 7919);
 const inicio = (id: string, semilla: number, nivel: NivelBot, l: Lengua): InicioMente => ({ semilla, nivel, opciones: { l, ...Object.fromEntries((OPCIONES_MENTE[id] ?? []).map((o) => [o.id, o.valores[semilla % o.valores.length].id])) } });
@@ -233,7 +252,7 @@ test("los frutos: una sola solución, y en Fácil y Normal sale mirando", () => 
 });
 
 /** Los segundos que tarda por jugada quien ya es muy bueno. */
-const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, rollo: 5, pared: 9, frutos: 8, panes: 7, piedras: 10, redes: 28, cordon: 9, asientos: 55, mosaico: 3, rompecabezas: 6 };
+const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, rollo: 5, pared: 9, frutos: 8, panes: 7, piedras: 10, redes: 28, cordon: 9, asientos: 55, mosaico: 3, rompecabezas: 6, soy: 14, donde: 11, trigo: 2.8, libros: 6, familias: 6, oveja: 0.9, graneros: 3, viajes: 5 };
 test("la medalla de oro por puntos se gana jugando muy bien, y no solo a toda carrera", () => {
   for (const id of Object.keys(MENTE)) {
     const oro = CAMINOS[id].logros.find((x) => x.id === "marca")!.metas[2];

@@ -1,6 +1,6 @@
 /**
  * Los juegos de palabras y mente (/juegos/mente/…, pedido de Luis, 27-dic-2026): sopa de letras, crucigrama y los demás, todos con
- * la Biblia. Cada uno con su portada, el tablero del día, su historia, sus misiones y sus récords.
+ * la Biblia. También los de las carpetas «De la Biblia» (/juegos/biblia/…) y «Aventura» (/juegos/aventura/…), que usan el mismo motor. Cada uno con su portada, el tablero del día, su historia, sus misiones y sus récords.
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, Redirect, useRoute } from "wouter";
@@ -25,6 +25,7 @@ import "@/games/accion/accion.css";
 import "@/games/mente/mente.css";
 
 const ARTE = "/arte-juegos/v1/";
+const CARPETAS: Record<string, string> = { mente: "Palabras y mente", biblia: "De la Biblia", aventura: "Aventura" };
 type Ver = "jugar" | "historia" | "misiones" | "tabla";
 const PESTANAS: { id: Ver; nombre: string; Icono: typeof Play }[] = [
   { id: "jugar", nombre: "Jugar", Icono: Play },
@@ -91,7 +92,7 @@ function Juego({ d }: { d: DefMente }) {
   const tema = TEMAS.find((x) => x.id === opcion("tema"));
   return (
     <div className="jm mn-portada">
-      <div className="jm-cabeza"><Link href="/juegos/mente"><ArrowLeft aria-hidden="true" /> Palabras y mente</Link></div>
+      <div className="jm-cabeza"><Link href={`/juegos/${d.carpeta ?? "mente"}`}><ArrowLeft aria-hidden="true" /> {CARPETAS[d.carpeta ?? "mente"]}</Link></div>
       <div className="jm-preparar">
         <div className="jm-lado">
           <div className="jm-cubierta">
@@ -160,10 +161,13 @@ function Juego({ d }: { d: DefMente }) {
 
 export default function JuegosDeMente() {
   usarCatalogo("juego");
-  const [, r] = useRoute("/juegos/mente/:juego");
+  const [, r] = useRoute("/juegos/:carpeta/:juego");
   const d = r?.juego && Object.hasOwn(JUEGOS_DE_MENTE, r.juego) ? JUEGOS_DE_MENTE[r.juego] : null;
   useEffect(() => {
     if (d) document.title = `${d.nombre} · Juegos · Avivando el Fuego`;
   }, [d]);
-  return d ? <><Juego key={d.id} d={d} /><AvisosDeJuegos /></> : <Redirect to="/juegos/mente" />;
+  if (!d) return <Redirect to={`/juegos/${r && Object.hasOwn(CARPETAS, r.carpeta) ? r.carpeta : "mente"}`} />;
+  // cada juego vive en una sola carpeta
+  if ((d.carpeta ?? "mente") !== r!.carpeta) return <Redirect to={`/juegos/${d.carpeta ?? "mente"}/${d.id}${location.search}`} />;
+  return <><Juego key={d.id} d={d} /><AvisosDeJuegos /></>;
 }

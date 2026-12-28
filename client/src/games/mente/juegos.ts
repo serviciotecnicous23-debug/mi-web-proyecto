@@ -17,7 +17,17 @@ import { PINTURAS } from "@shared/mente/pinturas";
 import { ponRedes, type EstadoRedes } from "@shared/mente/redes";
 import type { EstadoRollo } from "@shared/mente/rollo";
 import type { EstadoRompecabezas } from "@shared/mente/rompecabezas";
+import type { EstadoGraneros } from "@shared/mente/graneros";
+import type { EstadoOveja } from "@shared/mente/oveja";
+import type { EstadoViajes } from "@shared/mente/viajes";
 import type { EstadoSopa } from "@shared/mente/sopa";
+import { MAPAS_DONDE, lugarDe, ponDonde, type EstadoDonde } from "@shared/mente/donde";
+import { ponFamilias, type EstadoFamilias } from "@shared/mente/familias";
+import { ponLibros, type EstadoLibros } from "@shared/mente/libros";
+import { ponSoy, type EstadoSoy } from "@shared/mente/soy";
+import { ponTrigo, type EstadoTrigo } from "@shared/mente/trigo";
+import { CIERRES } from "@shared/mente/caminos-mente-3";
+import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
 import type { DefMente } from "./tipos";
 
 const palabras = async (l: Lengua) => ponBanco(l, (await (l === "en" ? import("@shared/mente/datos/palabras-en.json") : l === "pt" ? import("@shared/mente/datos/palabras-pt.json") : import("@shared/mente/datos/palabras-es.json"))).default);
@@ -27,6 +37,16 @@ const piedras = async (l: Lengua) => ponPiedras(l, (await (l === "en" ? import("
 const redes = async (l: Lengua) => ponRedes(l, (await (l === "en" ? import("@shared/mente/datos/redes-en.json") : l === "pt" ? import("@shared/mente/datos/redes-pt.json") : import("@shared/mente/datos/redes-es.json"))).default);
 const cordon = async (l: Lengua) => ponCordon(l, (await (l === "en" ? import("@shared/mente/datos/cordon-en.json") : l === "pt" ? import("@shared/mente/datos/cordon-pt.json") : import("@shared/mente/datos/cordon-es.json"))).default);
 const citas = async (l: Lengua) => ponCitas(l, (await (l === "en" ? import("@shared/mente/datos/citas-en.json") : l === "pt" ? import("@shared/mente/datos/citas-pt.json") : import("@shared/mente/datos/citas-es.json"))).default);
+const soy = async (l: Lengua) => ponSoy(l, (await (l === "en" ? import("@shared/mente/datos/soy-en.json") : l === "pt" ? import("@shared/mente/datos/soy-pt.json") : import("@shared/mente/datos/soy-es.json"))).default);
+const donde = async (l: Lengua) => ponDonde(l, (await (l === "en" ? import("@shared/mente/datos/donde-en.json") : l === "pt" ? import("@shared/mente/datos/donde-pt.json") : import("@shared/mente/datos/donde-es.json"))).default);
+const trigo = async (l: Lengua) => ponTrigo(l, (await (l === "en" ? import("@shared/mente/datos/trigo-en.json") : l === "pt" ? import("@shared/mente/datos/trigo-pt.json") : import("@shared/mente/datos/trigo-es.json"))).default);
+const libros = async (l: Lengua) => ponLibros(l, (await (l === "en" ? import("@shared/mente/datos/libros-en.json") : l === "pt" ? import("@shared/mente/datos/libros-pt.json") : import("@shared/mente/datos/libros-es.json"))).default);
+const familias = async (l: Lengua) => ponFamilias(l, (await (l === "en" ? import("@shared/mente/datos/familias-en.json") : l === "pt" ? import("@shared/mente/datos/familias-pt.json") : import("@shared/mente/datos/familias-es.json"))).default);
+/** Uno de sus versículos para cerrar la partida: va cambiando con los puntos. */
+const cierra = (id: string) => (e: { puntos: number }) => {
+  const r = CIERRES[id][e.puntos % CIERRES[id].length];
+  return { t: VERSOS_CAMINO[r], ref: r };
+};
 
 export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
   sopa: {
@@ -287,5 +307,181 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     filas: (e: EstadoRompecabezas) => [{ t: "Piezas", v: `${e.van} / ${e.puestas.length}` }, { t: "Seguidas de prisa", v: String(e.mejorHilo) }],
     verso: (e: EstadoRompecabezas) => citaDe(PINTURAS.find((p) => p.id === e.pintura)?.ref),
     carga: async (l) => (await Promise.all([import("./Rompecabezas"), citas(l)]))[0],
+  },
+  soy: {
+    id: "soy",
+    nombre: "¿Quién soy?",
+    corto: "Más de cincuenta personajes de la Biblia te dicen quiénes son, pista por pista",
+    grupo: "mente",
+    carpeta: "biblia",
+    niveles: { facil: "5, entre 4 nombres", normal: "6, entre 6 nombres", dificil: "8 entre 9, y el velo cerrado" },
+    como: [
+      "Detrás del velo hay alguien de la Biblia. Lee lo que dice y toca su nombre.",
+      "La primera pista es la más difícil. Con «Otra pista» dice algo más fácil y el velo se abre un poco, pero vale menos.",
+      "Si tocas un nombre que no es, se tacha, cuenta como error y sale otra pista.",
+      "«Pista», arriba, tacha la mitad de los nombres que no son. Descubrirlo así vale la mitad.",
+      "Cuando aciertas, debajo de cada pista sale dónde está en la Biblia.",
+    ],
+    deHoy: true,
+    celebra: 2600,
+    logrado: "¡Los conoces a todos!",
+    filas: (e: EstadoSoy) => [{ t: "Descubiertos", v: `${e.van.filter((x) => x.hecho).length} / ${e.van.length}` }, { t: "Con la primera pista", v: String(e.van.filter((x) => x.hecho && !x.ayuda && x.vistas === 1).length) }],
+    verso: cierra("soy"),
+    leer: (e: EstadoSoy) => e.van.map((x) => ({ w: x.n, ref: x.pistas.at(-1)!.ref })),
+    carga: async (l) => (await Promise.all([import("./Soy"), soy(l)]))[0],
+  },
+  donde: {
+    id: "donde",
+    nombre: "¿Dónde fue?",
+    corto: "Cien sucesos de la Biblia para encontrar en el mapa, desde Ur hasta Roma",
+    grupo: "mente",
+    carpeta: "biblia",
+    niveles: { facil: "Escoge entre varios lugares", normal: "Toca el mapa", dificil: "Toca el mapa, sin nombres" },
+    como: [
+      "Lee lo que pasó y piensa dónde fue.",
+      "En «Fácil» escoges entre unos lugares ya marcados. En los demás, tocas el mapa: arrastra el alfiler para acomodarlo y toca «¡Aquí fue!».",
+      "Mientras más cerca, más vale. Si queda muy lejos cuenta como error.",
+      "«Pista» encierra en un círculo la parte del mapa donde fue. Ese lugar valdrá la mitad.",
+      "Después de cada uno ves el lugar verdadero y a cuántos kilómetros quedaste.",
+    ],
+    deHoy: true,
+    celebra: 3200,
+    logrado: "¡Conoces la tierra!",
+    filas: (e: EstadoDonde) => [{ t: "Lugares hallados", v: `${e.van.filter((x) => x.bien).length} / ${e.van.length}` }, { t: "En el lugar justo", v: String(e.van.filter((x) => x.bien && !x.entre.length && x.km! <= MAPAS_DONDE[x.m].justo).length) }],
+    verso: cierra("donde"),
+    leer: (e: EstadoDonde) => e.van.map((x) => ({ w: lugarDe(x.l).nombre, ref: x.ref })),
+    carga: async (l) => (await Promise.all([import("./Donde"), donde(l)]))[0],
+  },
+  trigo: {
+    id: "trigo",
+    nombre: "El trigo y la cizaña",
+    corto: "Dos cestas y una pregunta: separa cada carta sin equivocarte",
+    grupo: "mente",
+    carpeta: "biblia",
+    niveles: { facil: "3 tandas de 8 cartas", normal: "3 de 10, preguntas mezcladas", dificil: "3 de 12, para conocedores" },
+    como: [
+      "Cada tanda trae una pregunta y dos cestas. Desliza la carta hacia su cesta, o toca la cesta.",
+      "Acertar en menos de tres segundos es «al vuelo» y vale más. Las seguidas sin fallar, también.",
+      "Si te equivocas, sale en qué cesta iba y dónde está en la Biblia.",
+      "«Pista» enciende la cesta correcta. Esa carta valdrá menos.",
+      "Ojo con los refranes: hay muchos que parecen de la Biblia y no lo son.",
+    ],
+    deHoy: true,
+    celebra: 1700,
+    logrado: "¡El trigo quedó limpio!",
+    filas: (e: EstadoTrigo) => { const l = e.tandas.flatMap((x) => x.cartas); return [{ t: "Cartas", v: `${l.filter((c) => c.a === c.l).length} / ${l.length}` }, { t: "Seguidas", v: String(e.mejorHilo) }]; },
+    verso: cierra("trigo"),
+    carga: async (l) => (await Promise.all([import("./Trigo"), trigo(l)]))[0],
+  },
+  libros: {
+    id: "libros",
+    nombre: "Los sesenta y seis",
+    corto: "Ordena los libros de la Biblia en su estante, y aprende de qué trata cada uno",
+    grupo: "mente",
+    carpeta: "biblia",
+    niveles: { facil: "Faltan 4 de cada 7", normal: "Faltan 6 de cada 9", dificil: "Faltan 10 de 12, sin colores" },
+    como: [
+      "En el estante están los libros de la Biblia, de izquierda a derecha, y faltan algunos. Toca un libro y luego su hueco, o llévalo con el dedo.",
+      "Son tres estantes, cada uno con un pedazo distinto de la Biblia.",
+      "Cada parte de la Biblia tiene su color. En «Fácil» los huecos también lo llevan; en «Difícil» no hay colores.",
+      "Toca cualquier libro del estante y verás de qué trata.",
+      "«Pista» enciende el hueco del libro que tengas escogido.",
+    ],
+    deHoy: true,
+    celebra: 1900,
+    logrado: "¡Todos en su lugar!",
+    filas: (e: EstadoLibros) => [{ t: "Libros", v: `${e.estantes.reduce((s, x) => s + x.puestos.length, 0)} / ${e.estantes.reduce((s, x) => s + x.faltan.length, 0)}` }, { t: "Seguidos sin fallar", v: String(e.mejorHilo) }],
+    verso: cierra("libros"),
+    carga: async (l) => (await Promise.all([import("./Libros"), libros(l)]))[0],
+  },
+  familias: {
+    id: "familias",
+    nombre: "De generación en generación",
+    corto: "Diecisiete familias de la Biblia: pon a cada uno en su lugar del árbol",
+    grupo: "mente",
+    carpeta: "biblia",
+    niveles: { facil: "Familias pequeñas", normal: "Más nombres, y uno que no es", dificil: "Las doce tribus, los reyes…" },
+    como: [
+      "Cada árbol es una familia de la Biblia: los padres arriba y los hijos abajo. Toca un nombre y luego su lugar, o llévalo con el dedo.",
+      "Los dos nombres que van juntos en un mismo lugar son esposo y esposa.",
+      "Dos hermanos que en el árbol no tienen hijos pueden ir uno en el lugar del otro.",
+      "En «Normal» y «Difícil» sobran nombres que no son de esa familia: déjalos fuera.",
+      "«Pista» pone un nombre en su lugar, sin puntos.",
+    ],
+    deHoy: true,
+    celebra: 1900,
+    logrado: "¡Todas las familias completas!",
+    filas: (e: EstadoFamilias) => [{ t: "Familias", v: `${e.ramas.filter((r) => !r.puesto.includes(null)).length} / ${e.ramas.length}` }, { t: "Seguidos sin fallar", v: String(e.mejorHilo) }],
+    verso: cierra("familias"),
+    leer: (e: EstadoFamilias) => e.ramas.map((r) => ({ w: r.t, ref: r.ref })),
+    carga: async (l) => (await Promise.all([import("./Familias"), familias(l)]))[0],
+  },
+  oveja: {
+    id: "oveja",
+    nombre: "La oveja perdida",
+    corto: "Sal de noche con tu lámpara, busca a las ovejas que faltan y tráelas a casa",
+    grupo: "mente",
+    carpeta: "aventura",
+    niveles: { facil: "2 ovejas y un lobo", normal: "3 ovejas, un arroyo y dos lobos", dificil: "5 ovejas en cerros grandes" },
+    como: [
+      "Toca adónde quieres ir, o deja el dedo puesto y el pastor camina hacia él. En la computadora, usa las flechas.",
+      "Cada paso gasta aceite, y entre las matas gasta el doble. Los olivos llenan tu lámpara. En el corral hay más, en el cántaro.",
+      "Las huellas llevan a una oveja. Si tocas «Llamar», la más cercana responde y ves de qué lado viene.",
+      "La primera que halles va en tus hombros y las demás te siguen en fila. Llévalas al corral.",
+      "Los lobos no entran en la luz. Si una oveja se queda fuera, la espantan y hay que volver por ella. «Vara» los hace huir.",
+      "Con poco aceite, la lámpara alumbra menos. Vuelve antes de que se apague.",
+    ],
+    deHoy: true,
+    celebra: 3400,
+    logrado: "¡Todas en casa!",
+    filas: (e: EstadoOveja) => [{ t: "Ovejas", v: `${e.ovejas.filter((o) => o.est === 2).length} / ${e.ovejas.length}` }, { t: "Aceite que sobró", v: String(e.fin === 1 ? e.aceite + e.cantaro : 0) }],
+    verso: cierra("oveja"),
+    carga: () => import("./Oveja"),
+  },
+  graneros: {
+    id: "graneros",
+    nombre: "Los graneros de José",
+    corto: "Guarda trigo en los años buenos y repártelo en los de hambre, para que a nadie le falte pan",
+    grupo: "mente",
+    carpeta: "aventura",
+    niveles: { facil: "3 ciudades, 4 años buenos y 4 malos", normal: "3 ciudades, los siete y los siete", dificil: "4 ciudades, y más peligros" },
+    como: [
+      "Cada vaca es un año: las gordas son de abundancia y las flacas, de hambre. Arriba ves cuánto trigo hace falta guardar.",
+      "Cada año tienes unos cuantos trabajos. «Cosechar» lleva hasta 8 de trigo del campo al granero de esa ciudad.",
+      "Si el trigo ya no cabe, toca «Granero» para levantar otro: caben 20 más.",
+      "Si hay ratones, ladrones o el Nilo crece, verás cuánto trigo se puede perder. Toca «Cuidar» para que no pase.",
+      "En los años de hambre, cada ciudad come de lo suyo. Si a una le falta, toca «Mandar» en otra y luego «Aquí» en la que lo necesita.",
+      "Si falta pan, el pueblo pierde fuerzas. Si te alcanza, dales también a los que llegan de lejos.",
+    ],
+    deHoy: true,
+    celebra: 2600,
+    logrado: "¡Hubo pan hasta el final!",
+    filas: (e: EstadoGraneros) => [{ t: "Trigo guardado", v: String(e.guardado) }, { t: "Años sin hambre", v: `${Math.max(0, Math.min(e.malos, e.ano - e.buenos + Number(e.fin !== 1 && e.fin !== null)) - e.conHambre)} / ${e.malos}` }],
+    verso: cierra("graneros"),
+    sinSolucion: true,
+    carga: () => import("./Graneros"),
+  },
+  viajes: {
+    id: "viajes",
+    nombre: "Los viajes de Pablo",
+    corto: "Lleva el evangelio de ciudad en ciudad, por tierra y por mar, antes de que se acaben las semanas",
+    grupo: "mente",
+    carpeta: "aventura",
+    niveles: { facil: "El primer viaje: 3 iglesias y volver", normal: "Grecia o Asia: 5 iglesias", dificil: "De Antioquía a Jerusalén: 7 iglesias" },
+    como: [
+      "Toca en el mapa una de las ciudades que brillan y luego «Ir». Cada camino dice cuántas semanas toma, y cada semana de camino gasta una provisión.",
+      "En una ciudad, «Anunciar» lleva el evangelio. Los círculos dicen cuántas semanas hacen falta para que nazca una iglesia.",
+      "«Trabajar» haciendo tiendas da provisiones. «Descansar» da ánimo, y el doble donde hay hermanos.",
+      "En rojo hay peligro: tempestad en el mar o ladrones en los montes. Puedes esperar a que pase o ir por otro lado.",
+      "Si una iglesia está en apuros, escríbele una carta o vuelve a visitarla antes de que sea tarde.",
+      "Junta las iglesias que pide el viaje y llega a la ciudad de la bandera. Si te sobran semanas, puedes seguir.",
+    ],
+    deHoy: true,
+    celebra: 2400,
+    logrado: "¡Viaje cumplido!",
+    filas: (e: EstadoViajes) => [{ t: "Iglesias", v: `${e.lugares.filter((l) => l.hecha).length}` }, { t: "Semanas de viaje", v: `${e.semana}` }],
+    verso: cierra("viajes"),
+    sinSolucion: true,
+    carga: () => import("./Viajes"),
   },
 };

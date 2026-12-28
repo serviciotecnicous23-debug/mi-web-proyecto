@@ -5,7 +5,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { createPortal } from "react-dom";
 import { Link, Redirect, useRoute } from "wouter";
-import { ArrowLeft, BookOpen, Loader2, Medal, Play, RotateCcw, Trophy, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Loader2, Medal, Music2, Play, RotateCcw, Trophy, Volume2, VolumeX, X } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { usarCatalogo, t, tf } from "@/idioma/contexto";
 import type { Inicio } from "@shared/arcade/base";
@@ -14,6 +14,7 @@ import { CAMINOS } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
 import { JUEGOS_DE_ACCION } from "@/games/accion/juegos";
 import type { DefAccion, PropsDePantalla, Resultado } from "@/games/accion/tipos";
+import { Escoge, escogido } from "@/games/accion/Escoge";
 import { cifras } from "@/games/accion/piezas";
 import { suena } from "@/games/accion/sonido";
 import { useAvance } from "@/games/camino/avance-red";
@@ -54,6 +55,8 @@ function Juego({ d }: { d: DefAccion }) {
   const a = useAvance(d.id), c = CAMINOS[d.id];
   const [ver, setVer] = useState<Ver>(() => { const v = new URLSearchParams(location.search).get("ver") as Ver; return PESTANAS.some((p) => p.id === v) ? v : "jugar"; });
   const [nivel, setNivel] = useState(() => recuerda(d.id));
+  const [cual, setCual] = useState(() => escogido(d));
+  const [escoge, setEscoge] = useState(false);
   const [abierto, setAbierto] = useState<number | null>(null);
   const [ronda, setRonda] = useState<Ronda | null>(null);
   const lista = useRef<HTMLDivElement>(null);
@@ -62,7 +65,7 @@ function Juego({ d }: { d: DefAccion }) {
     const cap = capitulo === undefined ? null : c.historia!.capitulos[capitulo];
     setAbierto(null);
     if (cap) setVer("historia");
-    setRonda({ inicio: { semilla: semilla(), nivel: cap?.nivel ?? nivel, opciones: cap?.opciones ?? d.opciones }, capitulo, llave: Date.now() });
+    setRonda({ inicio: { semilla: semilla(), nivel: cap?.nivel ?? nivel, opciones: cap?.opciones ?? (d.elige ? { ...d.opciones, [d.elige.opcion]: cual } : d.opciones) }, capitulo, llave: Date.now() });
   };
   const mover = (x: number) => {
     const k = (PESTANAS.findIndex((p) => p.id === ver) + x + PESTANAS.length) % PESTANAS.length;
@@ -96,6 +99,11 @@ function Juego({ d }: { d: DefAccion }) {
               <>
                 <SigueLaHistoria juego={d.id} abrir={setAbierto} />
                 <div className="ac-marca"><span><small>Tu récord</small><b>{d.modo}</b></span><b className="ac-puntos" translate="no" data-testid="accion-record">{cifras(a.total.marca ?? 0)}</b></div>
+                {d.elige && (
+                  <button type="button" className="ac-elige" onClick={() => setEscoge(true)} data-testid="accion-elige">
+                    <Music2 aria-hidden="true" /><span><small>{t(d.elige.nombre)}</small><b>{t(d.elige.lista.find((x) => x.id === cual)!.nombre)}</b></span><ChevronRight aria-hidden="true" />
+                  </button>
+                )}
                 <div className="jm-fichas ac-niveles" role="radiogroup" aria-label="Dificultad">
                   <b>Dificultad</b>
                   {(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => <button key={n} type="button" role="radio" aria-checked={n === nivel} onClick={() => setNivel(recuerda(d.id, n))}>{NIVELES_BOT[n].nombre}<small>{d.niveles[n]}</small></button>)}
@@ -107,6 +115,7 @@ function Juego({ d }: { d: DefAccion }) {
           </div>
         </div>
       </div>
+      {escoge && <Escoge d={d} va={cual} elegir={(x) => (setCual(escogido(d, x)), setEscoge(false))} cerrar={() => setEscoge(false)} />}
       {abierto !== null && <VentanaDeCapitulo juego={d.id} k={abierto} cerrar={() => setAbierto(null)} jugar={jugar} />}
     </div>
   );

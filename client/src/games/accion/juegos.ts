@@ -1,4 +1,5 @@
 /** Los juegos de acción (/juegos/accion/…): lo que dice su portada. Las reglas están en shared/arcade; la pantalla se baja al jugar. */
+import { HIMNOS } from "@shared/arcade/himnos";
 import type { DefAccion } from "./tipos";
 
 export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
@@ -39,5 +40,65 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     ],
     musica: "juegos-rapidos",
     carga: () => import("./Honda"),
+  },
+  escol: {
+    id: "escol",
+    nombre: "El racimo de Escol",
+    corto: "Junta tres frutas iguales y haz caer los racimos gigantes de la tierra prometida",
+    modo: "Las seis parras",
+    opciones: { parra: "todas" },
+    niveles: { facil: "Cuatro frutas distintas", normal: "Cinco, y crece más", dificil: "Seis, y crece deprisa" },
+    como: [
+      "Pon el dedo en la pantalla, apunta hacia arriba y suelta para lanzar la fruta. Si te arrepientes, baja el dedo hasta el borde.",
+      "Tres frutas iguales juntas se cortan. Todo lo que colgaba de ellas se cae también, y vale más.",
+      "Los racimos grandes no se cortan: caen cuando ya nada los sostiene. Baja todos para cosechar la parra.",
+      "Las orillas devuelven la fruta: úsalas para llegar a los rincones.",
+      "Toca la fruta pequeña para cambiarla por la que tienes en la mano.",
+      "Los puntitos de arriba dicen cuántos tiros te quedan sin cortar antes de que la parra baje. Cada corte los vuelve a llenar.",
+      "Con la jarra llena escoges: la miel se pega a cualquier fruta, y la podadera corta todo lo que toca.",
+      "La fruta que cae en la canasta de los espías vale el doble. En la computadora: flechas y barra espaciadora.",
+    ],
+    musica: "huerto-2",
+    carga: () => import("./Escol"),
+  },
+  marrojo: {
+    id: "marrojo",
+    nombre: "En seco",
+    corto: "Guía al pueblo por el fondo del mar, con las aguas como muro a los dos lados",
+    modo: "La travesía entera",
+    opciones: { tramo: "7" },
+    niveles: { facil: "Paso tranquilo", normal: "Paso ligero", dificil: "A toda prisa" },
+    como: [
+      "Desliza el dedo hacia los lados para guiar a Moisés. El pueblo camina solo y va detrás.",
+      "Pasa junto a la gente y los animales que llevan un aro de luz: se unen a la fila.",
+      "Un hombre, una mujer, un niño y un anciano completan una familia y dan un premio. Arriba ves quién falta.",
+      "Si tropiezas con una roca, los de atrás se rezagan. Camina seis segundos sin tropezar y te alcanzan.",
+      "Los charcos, las algas y las olas te hacen ir más despacio.",
+      "La rueda de arriba dice qué tan lejos vienen los carros de Faraón. Cada tropiezo los acerca.",
+      "Con treinta brasas se enciende la columna de fuego: ninguna roca te detiene y los carros no avanzan.",
+      "El pandero de Miriam acerca a la gente, y el viento del oriente te hace correr. En la computadora, usa el ratón o las flechas.",
+    ],
+    musica: "juegos-rapidos-2",
+    carga: () => import("./Marrojo"),
+  },
+  salterio: {
+    id: "salterio",
+    nombre: "El salterio",
+    corto: "Toca himnos de verdad con cuatro cuerdas, hasta que Saúl halle alivio",
+    modo: "Un himno a tu gusto",
+    opciones: { himno: "cristo" },
+    elige: { opcion: "himno", nombre: "Himno", titulo: "Elige el himno", lista: [...HIMNOS.map((h) => ({ id: h.id, nombre: h.nombre, nota: h.de })), { id: "cualquiera", nombre: "El que salga", nota: "Uno distinto cada vez" }] },
+    niveles: { facil: "Una nota por tiempo", normal: "Toda la melodía", dificil: "A dos voces" },
+    como: [
+      "Por cada cuerda bajan luces. Toca la cuerda justo cuando la luz llegue a su aro.",
+      "Tú tocas la melodía: la nota que se te va no suena. El acompañamiento sigue solo.",
+      "Si la luz trae cola, deja el dedo puesto hasta que termine y ganas más.",
+      "Cada nota bien tocada le da alivio a Saúl. Termina el himno con la barra pasada de la marca y ganas.",
+      "Con 8 notas seguidas todo vale por dos; con 20, por tres; con 40, por cuatro.",
+      "Una frase entera sin fallar da un premio aparte.",
+      "Puedes usar varios dedos, o deslizar uno: suena cada cuerda que cruza. En la computadora, con las teclas D, F, J y K o con las flechas.",
+    ],
+    musica: "",
+    carga: () => import("./Salterio"),
   },
 };

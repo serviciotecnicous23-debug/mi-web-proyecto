@@ -100,6 +100,7 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
     return { e, r: new Reloj(), h };
   });
   const [, pinta] = useReducer((x: number) => x + 1, 0);
+  const [lee, setLee] = useState(false);
   const [pausa, setPausa] = useState(false), /** Cuándo se tocó «Ver la solución» por primera vez (0: no). */ [seguro, setSeguro] = useState(0);
   const [fin, setFin] = useState<"no" | "sale" | "mira">("no");
   const [voz, setVoz] = useState("");
@@ -155,7 +156,7 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
   }, [pausa]);
 
   // el reloj solo anda con el tablero a la vista
-  const corre = !pausa && e.fin === null;
+  const corre = !pausa && !lee && e.fin === null;
   useEffect(() => {
     const ve = () => {
       r.anda(corre && !document.hidden);
@@ -202,7 +203,7 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
         <button type="button" className="mn-pista" disabled={!corre || !hayPista} onClick={pide} data-testid="mente-pista"><Lightbulb aria-hidden="true" /> Pista</button>
       </header>
       <main className="mn-juego" data-recien={recien || undefined} data-mira={fin === "mira" || undefined}>
-        <Pantalla e={e} inicio={inicio} juega={juega} quieta={!corre} extra={extra.current} guarda={guarda} ponPista={ponPista} vuela={vuela} di={setVoz} />
+        <Pantalla e={e} inicio={inicio} juega={juega} quieta={!corre} extra={extra.current} guarda={guarda} lee={setLee} ponPista={ponPista} vuela={vuela} di={setVoz} />
       </main>
       <p className="sr-only" aria-live="polite">{voz}</p>
       <div className="ac-vuelan" ref={capa} aria-hidden="true" />
@@ -214,7 +215,7 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
           {que && <p>{que}</p>}
           <button type="button" autoFocus onClick={() => setPausa(false)} data-testid="mente-seguir"><Play aria-hidden="true" /> Seguir</button>
           <button type="button" onClick={() => ((tirada.current = true), olvidaPartida(d.id, ronda), otra())}><RotateCcw aria-hidden="true" /> Empezar otro</button>
-          <button type="button" onClick={() => (!seguro ? setSeguro(performance.now()) : performance.now() - seguro > 500 && (setPausa(false), r.anda(true), juega("me-rindo")))} data-testid="mente-rendirse"><Eye aria-hidden="true" /> {seguro ? "Sí, enséñame la solución" : "Ver la solución"}</button>
+          {!d.sinSolucion && <button type="button" onClick={() => (!seguro ? setSeguro(performance.now()) : performance.now() - seguro > 500 && (setPausa(false), r.anda(true), juega("me-rindo")))} data-testid="mente-rendirse"><Eye aria-hidden="true" /> {seguro ? "Sí, enséñame la solución" : "Ver la solución"}</button>}
           <Sonido />
           <button type="button" onClick={() => (guardar(), salir())} data-testid="mente-dejar"><X aria-hidden="true" /> Salir y seguir después</button>
         </div>
@@ -231,7 +232,7 @@ function Final({ d, e, ronda, record, ganado, otra, capitulo, salir, mirar, cap 
   const leer = d.leer?.(e) ?? [], verso = d.verso?.(e);
   useEffect(() => titulo.current?.focus(), []);
   const mandar = async () => {
-    const url = enlaceDeReto(d.id, { inicio, puntos: e.puntos, t: e.t }), text = tf("{0}: lo resolví en {1} con {2} puntos. A ver tú con el mismo tablero.", t(d.nombre), enReloj(e.t), num(e.puntos));
+    const url = enlaceDeReto(d.id, { inicio, puntos: e.puntos, t: e.t }, d.carpeta), text = tf("{0}: lo resolví en {1} con {2} puntos. A ver tú con el mismo tablero.", t(d.nombre), enReloj(e.t), num(e.puntos));
     try {
       if (navigator.share) return await navigator.share({ title: t(d.nombre), text, url });
       await navigator.clipboard.writeText(`${text} ${url}`);
@@ -250,8 +251,8 @@ function Final({ d, e, ronda, record, ganado, otra, capitulo, salir, mirar, cap 
         {reto && gano && <p className="ac-record">{e.puntos > reto.puntos ? tf("Le ganaste por {0} puntos a quien te mandó este tablero", num(e.puntos - reto.puntos)) : e.puntos === reto.puntos ? "¡Empate con quien te mandó este tablero!" : tf("Te faltaron {0} puntos para alcanzar a quien te mandó este tablero", num(reto.puntos - e.puntos))}</p>}
         <div className="ac-fin">{[{ t: "Tiempo", v: enReloj(e.t) }, ...d.filas(e), { t: "Pistas", v: String(e.pistas) }].map((f) => <div key={f.t}><small>{t(f.t)}</small><b translate="no">{f.v}</b></div>)}</div>
         <Contado juego={d.id} g={ganado} capitulo={ronda.capitulo} />
-        {cap ?? (verso && <blockquote data-no-traducir>{verso.t}<cite>{verso.ref}</cite></blockquote>)}
-        {leer.length > 0 && <details className="mn-leer"><summary><BookOpen aria-hidden="true" /> Dónde leerlas en la Biblia</summary><ul data-no-traducir>{leer.map((x) => <li key={x.w}><b>{x.w}</b><span>{x.ref}</span></li>)}</ul></details>}
+        {cap ?? (verso && <blockquote data-no-traducir>{t(verso.t)}<cite>{t(verso.ref)}</cite></blockquote>)}
+        {leer.length > 0 && <details className="mn-leer"><summary><BookOpen aria-hidden="true" /> Dónde leerlas en la Biblia</summary><ul data-no-traducir>{leer.map((x) => <li key={x.w}><b>{t(x.w)}</b><span>{t(x.ref)}</span></li>)}</ul></details>}
         <div className="jm-fin-pie">
           {sigue !== null ? <button type="button" className="jg-jugar jm-ya" onClick={() => capitulo(sigue)} data-testid="mente-siguiente"><Play aria-hidden="true" /> Siguiente capítulo</button> : <button type="button" className="jg-jugar jm-ya" onClick={otra} data-testid="mente-otra"><RotateCcw aria-hidden="true" /> {gano ? "Jugar otro" : "Intentar otra vez"}</button>}
           <p>
