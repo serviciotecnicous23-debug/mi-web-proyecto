@@ -231,7 +231,7 @@ Luis revisa el panel en el teléfono. Así se veía el panel general (`/admin`) 
 Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
 
 - **Se abre en «Inicio»**, rehecho el 25-dic: ver «El inicio del panel general», más abajo.
-- **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes, Miembros, Correos y Alianzas; Cursos tiene Cursos y Maestros; Comunidad tiene Mensajes, Publicaciones y Denuncias; Sitio tiene Eventos, Textos e Historial; Radio tiene Biblioteca y En vivo. La parte elegida queda en la dirección (`?tab=`): el botón de atrás vuelve a la parte de antes, y el aviso de la campana sigue abriendo Denuncias.
+- **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes, Miembros, Actividad, Correos y Alianzas; Cursos tiene Cursos, Maestros y Fichas; Comunidad tiene Mensajes, Publicaciones, Avisos y Denuncias; Sitio tiene Eventos, Textos, Aplicación e Historial; Radio tiene La radio y En vivo (la lista está en `client/src/components/admin/partes-panel.ts`). La parte elegida queda en la dirección (`?tab=`): el botón de atrás vuelve a la parte de antes, y el aviso de la campana sigue abriendo Denuncias.
 - **Miembros** (24 y 25-dic, `client/src/components/admin/miembros/`): en el teléfono, un renglón por cuenta con la foto, el nombre, el rol, por dónde va en la academia y cuándo vino, y el sobre para escribirle; al tocarlo se abre lo demás. En la computadora, una tabla. Ver «Las personas: notas, visitas, listas y Excel», más abajo.
 - **Solicitudes** va en tarjetas con lo que cada persona pide ser y los botones de aprobar y rechazar a la vista.
 - **Los colores del panel general** para las piezas `pa-` están en `client/src/components/admin/personas.css` (`.pa-sitio`), junto con lo que solo tienen las cuentas (clases `ps-`): su rol, sus acciones y la ventana de cada persona.
@@ -262,14 +262,14 @@ Luis pidió saber «quién entró, desde qué hora y cuánto tiempo duró» y «
 
 - **Quién está en la página ahora**, en qué parte y desde qué hora. Se refresca cada minuto.
 - **Todas las personas** de hoy, ayer, 7 días, 30 días, 3 meses o las fechas que se elijan, de más a menos tiempo (o por días, por lo más reciente o por nombre), con la hora en que entraron y salieron. Quienes administran la web no salen, porque su trabajo los pondría siempre de primeros; «+ Administración» los suma.
-- **El gráfico** de personas, de tiempo y de cuánto estuvo cada una, frente a los mismos días de antes; hoy se compara con ayer hasta la misma hora.
+- **El gráfico** de personas, de tiempo y de cuánto estuvo cada una, frente a los mismos días de antes; hoy se compara con ayer hasta la misma hora. Quién entra se anota desde el 25 de diciembre de 2026 y cuánto tiempo está, desde el 27: los días de antes no se dibujan ni se dan por cero, porque no se saben.
 - **Al tocar a una persona**, su ventana: el calendario de 12 semanas (más fuerte cuanto más tiempo estuvo), sus últimos 30 días, en qué partes de la web, a qué hora suele estar y **cada visita** con entrada, salida, duración y aparato.
 - **En Excel**, una hoja con las personas y otra con cada visita; la descarga queda en el Historial. En Reportes, la lista «Quiénes estuvieron más tiempo».
 
 Cómo se mide (`shared/ratos.ts`, `client/src/lib/cronometro.ts`, `client/src/components/contar-visita.tsx`, `server/visitas.ts`):
 
-- Cuenta el tiempo con la página **a la vista y en uso**. Si nadie la toca, deja de contar a los 5 minutos; si suena algo (un video, la voz de una lección), a las 3 horas; y con la barra de la radio, que no dice si está en pausa, a la hora. Con el teléfono bloqueado no cuenta, aunque la radio siga sonando.
-- La página avisa cada minuto, al esconderse y al cerrarse; si se va la señal, lo que falta espera y sale con el aviso siguiente mientras la página siga abierta. Cada aviso lleva su número: si llega dos veces, cuenta una.
+- Cuenta el tiempo con la página **a la vista y en uso**. Si nadie la toca, deja de contar a los 5 minutos; si suena algo (un video, la voz de una lección, la Biblia leída en voz alta) o hay una sala de video abierta (`data-sala-abierta`), a las 3 horas; y con la barra de la radio, que no dice si está en pausa, a la hora. Con el teléfono bloqueado no cuenta, aunque la radio siga sonando. Tampoco lo que dura una reunión abierta desde la aplicación del teléfono: ahí la sala se abre fuera de la web.
+- La página avisa cada minuto, al esconderse, al volver, al cerrarse y al salir de la cuenta (`lib/antes-de-salir.ts`); si se va la señal, lo que falta espera y sale con el aviso siguiente mientras la página siga abierta. Cada aviso lleva su número: si llega dos veces, cuenta una.
 - Media hora sin nada empieza otra visita, y a medianoche de Texas también.
 - No se guardan direcciones ni lo que la persona escribe: solo la parte de la web, las horas y la clase de aparato. De quien entra sin su cuenta no se sabe quién es, y así se dice en la pantalla.
 

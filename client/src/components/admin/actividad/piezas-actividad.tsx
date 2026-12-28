@@ -20,23 +20,26 @@ export function DondeEstuvo({ partes, cuantasPartes = 4 }: { partes: Partes; cua
 }
 
 /** Una persona: tocarla abre todo lo suyo. */
-export function FilaActiva({ p, unDia, tope, enLinea, conUltima, alVer }: {
+export function FilaActiva({ p, unDia, tope, sigue = false, conUltima, todoMedido, alVer }: {
   p: PersonaActiva; unDia: boolean;
   /** El tiempo de quien más estuvo, para la barra (0: nadie tiene tiempo medido, y no hay barras). */
   tope: number;
-  enLinea?: EnLinea;
+  /** Está en la página ahora. */
+  sigue?: boolean;
   /** Se están viendo por lo más reciente. */
   conUltima?: boolean;
+  /** `false`: en esas fechas hay días de antes de que se midiera el tiempo. */
+  todoMedido?: boolean;
   alVer: (id: number) => void;
 }) {
   const nombre = suNombre(p);
   const tiempo = p.segundos ? tiempoDe(p.segundos) : "";
-  const detalle = detalleDe(p, unDia, enLinea, conUltima);
+  const detalle = detalleDe(p, unDia, { sigue, conUltima, todoMedido });
   return (
     <li className="pa-fila" data-testid={`activa-${p.id}`}>
-      <button type="button" className="pa-toque" onClick={() => alVer(p.id)} aria-label={`${nombre}: ${[tiempo, detalle, enLinea ? "está en la página ahora" : ""].filter(Boolean).join(", ")}. Ver su actividad`} />
+      <button type="button" className="pa-toque" onClick={() => alVer(p.id)} aria-label={`${nombre}: ${[tiempo, detalle, sigue ? "está en la página ahora" : ""].filter(Boolean).join(", ")}. Ver su actividad`} />
       <div className="ps-renglon ra-renglon">
-        <span className="ra-foto" data-ahora={enLinea ? "" : undefined}><FotoDeCuenta u={p} /></span>
+        <span className="ra-foto" data-ahora={sigue ? "" : undefined}><FotoDeCuenta u={p} /></span>
         <span className="pa-quien">
           <span className="mi-linea"><span className="pa-nombre">{nombre}</span><b className="ra-tiempo" data-nada={!tiempo || undefined}>{tiempo || "—"}</b></span>
           <span className="pa-pie">{detalle}</span>

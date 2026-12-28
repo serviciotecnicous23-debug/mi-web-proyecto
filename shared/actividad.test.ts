@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PLAZOS_ACTIVIDAD, deHoraAHora, desdeLas, detalleDe, fechasDelPlazo, horaDe, losDeAntes, ordenarActivas, partesEnOrden, porHoras, promedioDe, sueleVenir, suNombre, type EnLinea, type PersonaActiva,
+  PLAZOS_ACTIVIDAD, ayerAEstaHora, deHoraAHora, desdeLas, detalleDe, fechasDelPlazo, horaDe, losDeAntes, ordenarActivas, partesEnOrden, porHoras, promedioDe, sueleVenir, suNombre, type PersonaActiva,
 } from "./actividad";
 import { cuantosDias } from "./informe";
 
@@ -48,6 +48,22 @@ test("hoy se compara con ayer hasta la misma hora", () => {
   assert.equal(porHoras(pasos).quienes.size, 2);
 });
 
+test("ayer a esta misma hora, también los domingos en que cambia la hora", () => {
+  const dia = 86_400_000;
+  assert.equal(ayerAEstaHora(tx(HOY, "15:20")), tx("2026-12-26", "15:20"));
+  const [marzo, noviembre] = [Date.parse("2027-03-14T15:00:00-05:00"), Date.parse("2027-11-07T20:00:00-06:00")];
+  assert.equal(ayerAEstaHora(marzo), Date.parse("2027-03-13T15:00:00-06:00")); // el domingo tuvo 23 horas
+  assert.equal(ayerAEstaHora(noviembre), Date.parse("2027-11-06T20:00:00-05:00")); // y este, 25
+  // cerca de la medianoche tampoco se va de día, y los demás días son 24 horas justas
+  assert.equal(ayerAEstaHora(Date.parse("2027-03-15T00:30:00-05:00")), Date.parse("2027-03-14T00:30:00-06:00"));
+  for (let t = tx(HOY, "00:10"); t < tx(HOY, "00:10") + dia; t += 1_700_000) assert.equal(ayerAEstaHora(t), t - dia);
+});
+
+test("quien estaba en la página a medianoche no sale en la madrugada del mismo día", () => {
+  const p = porHoras([{ persona: 1, empezo: tx(HOY, "23:50"), ultima: tx(HOY, "23:50") + 640_000, segundos: 640 }]);
+  assert.deepEqual([p.personas[0], p.personas[23], p.tiempo[0], p.tiempo[23]], [0, 1, 0, 640]);
+});
+
 test("los cambios de hora del año no desordenan las horas", () => {
   // el 8 de marzo de 2026 las 2 a. m. no existen; el 1 de noviembre, la 1 a. m. pasa dos veces
   const marzo = porHoras([{ persona: 1, empezo: Date.parse("2026-03-08T01:30:00-06:00"), ultima: Date.parse("2026-03-08T03:30:00-05:00"), segundos: 3600 }]);
@@ -86,17 +102,19 @@ const persona = (id: number, x: Partial<PersonaActiva> = {}): PersonaActiva => (
 
 test("lo que dice debajo del nombre", () => {
   const p = persona(1);
-  const enLinea: EnLinea = { ...p, parte: "radio", desde: iso("09:30") };
   assert.equal(detalleDe(p, true), "8:14 a 9:52 a. m. · Academia"); // la parte donde más estuvo, no la última
   assert.equal(detalleDe({ ...p, visitas: 3 }, true), "3 visitas entre 8:14 y 9:52 a. m. · Academia");
-  // quien está ahora dice desde cuándo está ahora, no cuándo entró la primera vez
-  assert.equal(detalleDe({ ...p, visitas: 3 }, true, enLinea), "desde las 9:30 a. m. · 3 visitas · Academia");
+  // de quien sigue en la página, a qué hora entró: el tiempo de su renglón es el de todo el día
+  assert.equal(detalleDe(p, true, { sigue: true }), "desde las 8:14 a. m. · Academia");
+  assert.equal(detalleDe({ ...p, visitas: 3 }, true, { sigue: true }), "3 visitas desde las 8:14 a. m. · Academia");
   assert.equal(detalleDe({ ...p, dias: 5, visitas: 9 }, false), "5 días · 9 visitas · Academia");
+  // con días de antes de medir el tiempo, las visitas no serían todas
+  assert.equal(detalleDe({ ...p, dias: 5, visitas: 3 }, false, { todoMedido: false }), "5 días · Academia");
   // de antes de que se midiera el tiempo solo se sabe el día y la última hora
   const vieja = { ...p, segundos: 0, visitas: 0, entro: null, partes: {}, parte: null };
   assert.equal(detalleDe(vieja, true), "9:52 a. m.");
   assert.equal(detalleDe(vieja, false), "1 día");
-  assert.match(detalleDe({ ...p, dias: 5, visitas: 9 }, false, undefined, true), /, 9:52 a\. m\. · 5 días · 9 visitas$/);
+  assert.match(detalleDe({ ...p, dias: 5, visitas: 9 }, false, { conUltima: true }), /, 9:52 a\. m\. · 5 días · 9 visitas$/);
 });
 
 test("los cuatro órdenes de la lista, siempre iguales si hay empate", () => {

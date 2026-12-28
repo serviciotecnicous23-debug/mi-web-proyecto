@@ -93,6 +93,7 @@
 .ig-barra[data-apagada]>i{opacity:.38}
 .ig-barra[data-activa]::before{content:'';position:absolute;inset:0 -1px;z-index:-1;border-radius:6px 6px 0 0;background:color-mix(in oklab,var(--ac-dato) 14%,transparent)}
 .ig-eje{display:flex;justify-content:space-between;margin-top:6px;font:500 11.5px/15px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ig-eje span:only-child{margin:auto}
 .ig-leyenda{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:11px;font:550 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
 .ig-leyenda>span{display:inline-flex;align-items:center;gap:7px}
 .ig-leyenda i{display:block;width:12px;height:12px;border-radius:3px;background:var(--ac-dato)}

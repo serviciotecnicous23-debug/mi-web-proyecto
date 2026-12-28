@@ -8649,7 +8649,6 @@
 "¿Ya no quieres probarla?":"Não quer mais experimentar?",
 "*¡Ya tenemos nuestra aplicación!* La academia bíblica, la Biblia, la radio las 24 horas y la oración, en tu teléfono y gratis. Descárgala aquí: {0}{1}":"*Já temos o nosso aplicativo!* A academia bíblica, a Bíblia, a rádio 24 horas e a oração, no seu celular e de graça. Baixe aqui: {0}{1}",
 "*Ayúdanos a estrenar nuestra aplicación* La aplicación de Avivando el Fuego para Android está casi lista. Antes de que salga en Google Play, {0} personas tienen que probarla durante {1} días. Si tienes un teléfono Android, anótate aquí: {2}{3}":"*Ajude-nos a estrear o nosso aplicativo* O aplicativo Avivando el Fuego para Android está quase pronto. Antes de sair no Google Play, {0} pessoas precisam experimentá-lo durante {1} dias. Se você tem um celular Android, inscreva-se aqui: {2}{3}",
-"26 de diciembre de 2026":"26 de dezembro de 2026",
 "Abre el menú del navegador":"Abra o menu do navegador",
 "Abre esta página en el iPhone y sigue estos pasos:":"Abra esta página no iPhone e siga estes passos:",
 "Ábrela desde el emblema de Avivando el Fuego.":"Abra pelo emblema do Avivando el Fuego.",
@@ -8684,7 +8683,6 @@
 "Ejercicios cortos que cuentan para tu nota.":"Exercícios curtos que contam para a sua nota.",
 "El correo de Google de tu teléfono":"O e-mail do Google do seu celular",
 "El correo de tu teléfono:":"O e-mail do seu celular:",
-"Cuándo entras, cuánto tiempo estás, en qué partes de la web y si usas la aplicación solo lo ve la administración del ministerio.":"Quando você entra, quanto tempo fica, em que partes do site e se usa o aplicativo só são vistos pela administração do ministério.",
 "El mismo enlace sirve para Android y para iPhone.":"O mesmo link serve para Android e para iPhone.",
 "Elige «Agregar a Inicio»":"Escolha «Adicionar à Tela de Início»",
 "Elige «Agregar a la pantalla principal»":"Escolha «Adicionar à tela inicial»",
@@ -8957,4 +8955,10 @@
 "{0} de {1} terminados":"{0} de {1} concluídos",
 "Elegir la pintura":"Escolher a pintura",
 "Elegir un mosaico":"Escolher um mosaico",
-"Aceptar el reto":"Aceitar o desafio"}
+"Aceptar el reto":"Aceitar o desafio",
+"El registro de tus visitas (cuándo entras, cuánto tiempo estás y en qué partes de la web) y si usas la aplicación solo lo ve la administración del ministerio.":"O registro das suas visitas (quando você entra, quanto tempo fica e em que partes do site) e se você usa o aplicativo só são vistos pela administração do ministério.",
+"Las personas con las que te escribes, y tus amigos y vecinos en los juegos, ven si estás en línea.":"As pessoas com quem você conversa, e seus amigos e vizinhos nos jogos, veem se você está online.",
+"Quienes te acompañan en la academia (maestros, líderes, tu mentor y tu iglesia, si es aliada) ven tu avance y tu tiempo de estudio.":"Quem acompanha você na academia (professores, líderes, seu mentor e sua igreja, se for aliada) vê seu progresso e seu tempo de estudo.",
+"Tus visitas":"Suas visitas",
+"Qué días y a qué hora entraste, cuánto tiempo estuviste y en qué partes de la web.":"Em que dias e a que horas você entrou, quanto tempo ficou e em que partes do site.",
+"27 de diciembre de 2026":"27 de dezembro de 2026"}

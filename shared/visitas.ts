@@ -3,8 +3,9 @@
  * de quién son: el servidor solo suma cuántas personas entraron cada día a cada parte.
  *
  * Para no contar dos veces a la misma persona, la marca del día queda en su propio navegador (`contarVisita`): al
- * servidor solo llega «es la primera vez de hoy», nunca un identificador. De quien tiene cuenta se guarda, aparte, el
- * día de su última visita: lo ve la Administración, para saber a quién le hace falta una mano.
+ * servidor solo llega «es la primera vez de hoy», nunca un identificador. De quien tiene cuenta se guardan, aparte, los
+ * días en que entró y cuánto tiempo estuvo (shared/ratos.ts): lo ve la Administración, para saber a quién le hace falta
+ * una mano.
  */
 
 /** Las partes de la web que se cuentan, con el nombre que ve la Administración. */

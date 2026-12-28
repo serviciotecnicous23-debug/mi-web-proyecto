@@ -7,6 +7,7 @@ import { masDias, type Tramo } from "./admin-resumen";
 import { cuantosDias, type DefMedida, type Fechas, type Grano, type Serie } from "./informe";
 import { haceTanto } from "./miembros";
 import { nombreDeParte, type AparatoRato, type ParteRato, type Partes } from "./ratos";
+import { diaDeLaSede } from "./visitas";
 
 export const PLAZOS_ACTIVIDAD = [
   { id: "hoy", texto: "Hoy", dias: 1 },
@@ -32,7 +33,7 @@ export type MedidaActividad = "personas" | "tiempo" | "promedio";
 export const MEDIDAS_ACTIVIDAD: readonly (DefMedida & { id: MedidaActividad })[] = [
   { id: "personas", texto: "Personas", uno: "persona", varios: "personas", que: "Las que entraron con su cuenta." },
   { id: "tiempo", texto: "Tiempo", uno: "", varios: "", que: "Con la página a la vista y en uso, entre todas.", tiempo: true },
-  { id: "promedio", texto: "Cada una", uno: "", varios: "", que: "El tiempo de todas, entre las personas que entraron.", tiempo: true },
+  { id: "promedio", texto: "Cada una", uno: "", varios: "", que: "Lo que estuvo cada persona, en promedio.", tiempo: true },
 ];
 
 /** Lo que se sabe de una cuenta para mostrarla en una lista. */
@@ -56,7 +57,8 @@ export type Actividad = Fechas & {
   grano: GranoActividad;
   /** Los tramos del gráfico; con «hora», ninguno: son las 24 del día. */
   tramos: Tramo[];
-  /** El primer día en que se midió el tiempo; `null` si todavía no hay nada. */
+  /** El primer día del que se sabe quién entró, y el primero en que se midió el tiempo; `null` si todavía no hay nada. */
+  anotaDesde: string | null;
   mideDesde: string | null;
   /** Quiénes están en la página ahora mismo. */
   ahora: EnLinea[];
@@ -95,6 +97,12 @@ const HORA = 3_600_000;
 const horaSede = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" });
 export type Paso = { persona: number; empezo: number; ultima: number; segundos: number };
 
+/** Ayer a esta misma hora del reloj de Texas: con los cambios de hora, un día al año tiene 23 horas y otro 25. */
+export function ayerAEstaHora(ahora: number): number {
+  const ayer = ahora - 24 * HORA;
+  return ayer + (((Number(horaSede.format(ahora)) - Number(horaSede.format(ayer)) + 36) % 24) - 12) * HORA;
+}
+
 /**
  * Cuántas personas hubo en cada hora del día y cuánto tiempo estuvieron: el de cada visita se reparte entre las horas que
  * ocupó. Con `hasta`, solo lo que había pasado en ese momento (para comparar hoy con ayer a la misma hora).
@@ -107,9 +115,12 @@ export function porHoras(pasos: readonly Paso[], hasta = Infinity): { personas: 
     if (p.empezo > hasta) continue;
     todas.add(p.persona);
     const largo = Math.max(p.ultima - p.empezo, 1);
+    const dia = diaDeLaSede(new Date(p.empezo));
+    let h = 0;
     for (let t = p.empezo; t < p.empezo + largo && t <= hasta; ) {
       const sigue = Math.min((Math.floor(t / HORA) + 1) * HORA, p.empezo + largo);
-      const h = Number(horaSede.format(t));
+      // (el aviso que cruza la medianoche se guarda en el día en que empezó: lo que pasa de las doce es de su última hora)
+      if (diaDeLaSede(new Date(t)) === dia) h = Number(horaSede.format(t));
       quienes[h].add(p.persona);
       tiempo[h] += (p.segundos * (Math.min(sigue, hasta) - t)) / largo;
       t = sigue;
@@ -167,17 +178,18 @@ export const suNombre = (p: CuentaBreve) => p.displayName?.trim() || p.username;
 
 const cuantas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
 /**
- * Lo que dice debajo del nombre. En un solo día, a qué hora entró y salió; en varios, cuántos días y cuántas visitas. Con
- * `conUltima` (la lista por lo más reciente), cuándo fue la última vez.
+ * Lo que dice debajo del nombre. En un solo día, a qué hora entró y salió (si sigue en la página, solo a qué hora entró); en
+ * varios, cuántos días y cuántas visitas, si se midieron todas. Con `conUltima` (la lista por lo más reciente), cuándo fue la
+ * última vez.
  */
-export function detalleDe(p: PersonaActiva, unDia: boolean, enLinea?: EnLinea, conUltima = false): string {
+export function detalleDe(p: PersonaActiva, unDia: boolean, { sigue = false, conUltima = false, todoMedido = true } = {}): string {
   const parte = partesEnOrden(p.partes)[0]?.[0] ?? p.parte;
   const donde = parte ? nombreDeParte(parte) : "";
   const visitas = cuantas(p.visitas, "visita", "visitas");
   const juntar = (...x: string[]) => x.filter(Boolean).join(" · ");
-  if (!unDia) return juntar(conUltima ? `${haceTanto(p.salio)}, ${horaDe(p.salio)}` : "", cuantas(p.dias, "día", "días"), p.visitas ? visitas : "", conUltima ? "" : donde);
+  if (!unDia) return juntar(conUltima ? `${haceTanto(p.salio)}, ${horaDe(p.salio)}` : "", cuantas(p.dias, "día", "días"), p.visitas && todoMedido ? visitas : "", conUltima ? "" : donde);
   if (!p.entro) return juntar(horaDe(p.salio), donde);
-  if (enLinea) return juntar(desdeLas(enLinea.desde), p.visitas > 1 ? visitas : "", donde);
+  if (sigue) return juntar(p.visitas > 1 ? `${visitas} ${desdeLas(p.entro)}` : desdeLas(p.entro), donde);
   // (con varias visitas, «de tal a tal hora» parecería que estuvo todo ese rato)
   return juntar(p.visitas > 1 ? `${visitas} entre ${deHoraAHora(p.entro, p.salio, "y")}` : deHoraAHora(p.entro, p.salio), donde);
 }
