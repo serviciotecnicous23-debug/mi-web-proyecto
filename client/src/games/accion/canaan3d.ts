@@ -4,7 +4,7 @@
  * mueve aquí. Las piezas del campo están en campo3d.ts; lo que cambia de una parada a otra, en `LUGARES`.
  */
 import {
-  AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
   MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, RingGeometry, SRGBColorSpace, Shape, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, TorusGeometry, Vector2, Vector3, Vector4, type Material, type Texture,
 } from "three";
 import { azarConSemilla } from "@shared/mesa";
@@ -385,10 +385,10 @@ export class Canaan3D implements Mesa3D {
         this.pon(cinta(Array.from({ length: n + 1 }, (_, i) => [[afuera[i % n][0], 0, afuera[i % n][1]], [adentro[i % n][0], -0.046, adentro[i % n][1]]] as [number, number, number][])), m, { sombra: false });
       }
     }
-    // la copa: el hueco, su aro y el resplandor
+    // la copa: el hueco (siempre por encima del suelo de afuera, que en la hondonada del Jordán se asomaba), su aro y el resplandor
     const [cx, cz] = h.copa, cy = alto(cx, cz), base = loma ? alto(cx + COPA, cz) : cy;
     this.pon(mueve(new CylinderGeometry(COPA, COPA, 0.5, 30, 1, true), cx, base - 0.25, cz), this.basico({ color: "#15100b", side: BackSide }), { sombra: false, recibe: false });
-    this.pon(mueve(new CylinderGeometry(COPA, COPA, 0.02, 30), cx, base - 0.46, cz), this.basico({ color: "#080604" }), { sombra: false, recibe: false });
+    this.pon(mueve(new CylinderGeometry(COPA, COPA, 0.02, 30), cx, Math.max(base - 0.46, SUELO + 0.03), cz), this.basico({ color: "#080604" }), { sombra: false, recibe: false });
     this.pon(mueve(new RingGeometry(COPA - 0.012, COPA + 0.05, 40).rotateX(-Math.PI / 2), cx, base + 0.012, cz), this.basico({ color: this.cual ? "#fff6e2" : "#cfd6f2", toneMapped: false }), { sombra: false, recibe: false, orden: 2 });
     const luz = this.basico({ map: this.blanco, color: "#ffe39a", transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false });
     this.pon(mueve(new PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), cx, cy + 0.03, cz), luz, { sombra: false, recibe: false, orden: 3 });
@@ -685,7 +685,7 @@ export class Canaan3D implements Mesa3D {
   private jordan(): Sembrada[] {
     const [z0, z1] = [-0.7, 1.9], piedra = this.piedra("#d9c49a"), foto = this.fotos.pide("t-pedrego");
     this.pon(mancha([[-32, z0], [32, z0], [32, z1], [-32, z1]], [], () => -0.055, 3.2), this.suyo(new MeshStandardMaterial({ map: foto, color: "#8a7460", roughness: 0.55, bumpMap: foto, bumpScale: 2 })), { sombra: false });
-    const az = azarConSemilla(4), n = 90, cantos = new InstancedMesh(this.figuras.get("penasco")!, this.tallada("#bca78a", 0.4), n);
+    const az = azarConSemilla(4), n = 90, cantos = new InstancedMesh(this.suyo(pinta(new IcosahedronGeometry(1, 1), "#ffffff")), this.tallada("#bca78a", 0.4), n);
     for (let i = 0; i < n; i++) {
       const r = 0.05 + az() * 0.07;
       cantos.setMatrixAt(i, M.compose(V.set((az() - 0.5) * 15, -0.07, z0 + 0.15 + az() * (z1 - z0 - 0.3)), Q.setFromAxisAngle(Y, az() * 6.3), W.set(r, r * 0.4, r)));
