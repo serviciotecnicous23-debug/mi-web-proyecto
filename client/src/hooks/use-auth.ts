@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tansta
 import { RUTAS } from "@shared/rutas-livianas";
 import type { InsertUser } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { mandarAntesDeSalir } from "@/lib/antes-de-salir";
 import { anotarSalida, direccionParaSalir } from "@/lib/avisos-telefono";
 import { olvidarCuentaEliminada } from "@/lib/cuenta-eliminada";
 import { invitacionGuardada, llegadaGuardada, olvidarLlegada } from "@/lib/de-donde-viene";
@@ -122,7 +123,9 @@ export function useAuth() {
       // dirección de la suscripción de este navegador y la quita en el mismo pedido (server/avisos-al-salir.ts). Leer la
       // dirección espera como mucho 1,5 s y nunca frena la salida (lib/avisos-telefono.ts). Lo usan el perfil, «Más» y el
       // menú de la foto.
+      const mandado = mandarAntesDeSalir();
       const endpoint = await direccionParaSalir().catch(() => null);
+      await mandado;
       const res = await fetch(RUTAS.auth.logout, {
         method: "POST",
         credentials: "include",

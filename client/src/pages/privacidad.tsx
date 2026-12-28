@@ -105,8 +105,15 @@ const SECCIONES: LegalSection[] = [
           clases. Si tu nombre de usuario es tu correo, los demás ven un alias en su lugar.
         </li>
         <li>
-          Cuándo entras, cuánto tiempo estás, en qué partes de la web y si usas la aplicación solo lo ve la administración
-          del ministerio.
+          El registro de tus visitas (cuándo entras, cuánto tiempo estás y en qué partes de la web) y si usas la aplicación
+          solo lo ve la administración del ministerio.
+        </li>
+        <li>
+          Las personas con las que te escribes, y tus amigos y vecinos en los juegos, ven si estás en línea.
+        </li>
+        <li>
+          Quienes te acompañan en la academia (maestros, líderes, tu mentor y tu iglesia, si es aliada) ven tu avance y tu
+          tiempo de estudio.
         </li>
         <li>Los mensajes privados solo los ven las personas de la conversación.</li>
         <li>Si denuncias algo, solo la administración ve tu denuncia y quién la hizo.</li>
@@ -237,7 +244,7 @@ export default function Privacidad() {
           Política de <span className="fire-text">privacidad</span>
         </>
       }
-      updated="26 de diciembre de 2026"
+      updated="27 de diciembre de 2026"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
     />

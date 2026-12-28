@@ -13,8 +13,8 @@ import { administra } from "./admin-resumen";
 import { pool } from "./db";
 import { crearExcel, TIPO_EXCEL, type HojaExcel } from "./excel";
 import { COLUMNAS_RATO, TODA_LA_WEB, enMs, ratoDeFila } from "./visitas";
-import { DIAS_DE_UNA_PERSONA, horaDe, losDeAntes, ordenarActivas, partesEnOrden, porHoras, promedioDe, suNombre, type Actividad, type ActividadPersona, type CuentaBreve, type Paso, type PersonaActiva } from "@shared/actividad";
-import { masDias, sumarEnTramos, tramoDelDia } from "@shared/admin-resumen";
+import { DIAS_DE_UNA_PERSONA, ayerAEstaHora, horaDe, losDeAntes, ordenarActivas, partesEnOrden, porHoras, promedioDe, suNombre, type Actividad, type ActividadPersona, type CuentaBreve, type Paso, type PersonaActiva } from "@shared/actividad";
+import { masDias, sumarEnTramos, tramoDelDia, type Tramo } from "@shared/admin-resumen";
 import { granoDe, leerFechas, tramosDeFechas, type Fechas, type Serie } from "@shared/informe";
 import { AHORA_MS, APARATOS, esAparato, juntarPartes, nombreDeParte, tiempoDe, type AparatoRato, type ParteRato, type Partes, type Rato } from "@shared/ratos";
 import { ROLES, ROLES_ADMIN_WEB, type RolId } from "@shared/roles";
@@ -58,7 +58,7 @@ export async function hacerActividad(f: Fechas, equipo: boolean, ahora = Date.no
     [antes.desde, f.hasta],
   );
   const { rows: tiempos } = await pool.query(
-    `SELECT r.dia, sum(r.segundos)::int AS n FROM visitas_ratos r JOIN users u ON u.id = r.user_id WHERE r.dia BETWEEN $1 AND $2${quienes} GROUP BY 1`,
+    `SELECT r.dia, r.user_id, sum(r.segundos)::int AS n FROM visitas_ratos r JOIN users u ON u.id = r.user_id WHERE r.dia BETWEEN $1 AND $2${quienes} GROUP BY 1, 2 HAVING sum(r.segundos) > 0`,
     [antes.desde, f.hasta],
   );
 
@@ -93,6 +93,8 @@ export async function hacerActividad(f: Fechas, equipo: boolean, ahora = Date.no
   const total = suma(personas.map((p) => p.segundos));
   let gente: Serie;
   let tiempo: Serie;
+  /** De cuántas personas es ese tiempo: quien solo pasó un momento no baja el promedio. */
+  let deCuantas: Omit<Serie, "total">;
   const midioAntes = mideDesde != null && mideDesde < antes.desde;
   if (unDia) {
     const { rows } = await pool.query(
@@ -100,9 +102,13 @@ export async function hacerActividad(f: Fechas, equipo: boolean, ahora = Date.no
       [antes.desde, f.desde],
     );
     const pasosDe = (dia: string): Paso[] => (rows as any[]).filter((r) => r.dia === dia).map((r) => ({ persona: Number(r.user_id), empezo: Number(r.empezo), ultima: Number(r.ultima), segundos: Number(r.segundos) }));
-    const este = porHoras(pasosDe(f.desde));
+    const conTiempo = (pasos: Paso[]) => pasos.filter((p) => p.segundos > 0);
     // hoy todavía no termina: se compara con ayer a esta misma hora
-    const otro = porHoras(pasosDe(antes.desde), f.desde === hoy ? ahora - 86_400_000 : Infinity);
+    const [pasos, deAyer, corte] = [pasosDe(f.desde), pasosDe(antes.desde), f.desde === hoy ? ayerAEstaHora(ahora) : Infinity];
+    const este = porHoras(pasos);
+    const otro = porHoras(deAyer, corte);
+    const suyos = porHoras(conTiempo(deAyer), corte);
+    deCuantas = { antes: suyos.quienes.size, valores: porHoras(conTiempo(pasos)).personas, valoresAntes: suyos.personas };
     gente = { total: personas.length, antes: midioAntes ? otro.quienes.size : null, valores: este.personas, valoresAntes: otro.personas };
     tiempo = { total, antes: midioAntes ? suma(otro.tiempo) : null, valores: este.tiempo, valoresAntes: otro.tiempo };
   } else {
@@ -120,15 +126,22 @@ export async function hacerActividad(f: Fechas, equipo: boolean, ahora = Date.no
         enAntes[tramoDelDia(suyos, r.dia)]?.add(Number(r.user_id));
       }
     }
-    const filas = (tiempos as any[]).map((r) => ({ dia: String(r.dia), n: Number(r.n) }));
+    const filas = (tiempos as any[]).map((r) => ({ dia: String(r.dia), n: Number(r.n), de: Number(r.user_id) }));
     const tiempoAntes = sumarEnTramos(filas, suyos);
+    /** Cuántas personas distintas tuvieron tiempo en cada tramo. */
+    const distintas = (en: Tramo[]) => {
+      const cada = en.map(() => new Set<number>());
+      for (const x of filas) cada[tramoDelDia(en, x.dia)]?.add(x.de);
+      return cada.map((s) => s.size);
+    };
+    const tuvieronAntes = distintas(suyos);
+    deCuantas = { antes: new Set(filas.filter((x) => x.dia < f.desde).map((x) => x.de)).size, valores: distintas(tramos), valoresAntes: tramos.map((_, i) => tuvieronAntes[i] ?? 0) };
     gente = { total: personas.length, antes: anotaDesde != null && anotaDesde <= antes.desde ? deAntes.size : null, valores: en.map((s) => s.size), valoresAntes: tramos.map((_, i) => enAntes[i]?.size ?? 0) };
     tiempo = { total, antes: midioAntes ? suma(tiempoAntes) : null, valores: sumarEnTramos(filas, tramos), valoresAntes: alinear(tiempoAntes) };
   }
-  const conTiempo = personas.filter((p) => p.segundos > 0).length;
   const promedio: Serie = {
-    total: promedioDe(total, conTiempo), antes: tiempo.antes == null || gente.antes == null ? null : promedioDe(tiempo.antes, gente.antes),
-    valores: tiempo.valores.map((s, i) => promedioDe(s, gente.valores[i])), valoresAntes: tiempo.valoresAntes.map((s, i) => promedioDe(s, gente.valoresAntes[i])),
+    total: promedioDe(total, personas.filter((p) => p.segundos > 0).length), antes: tiempo.antes == null ? null : promedioDe(tiempo.antes, deCuantas.antes),
+    valores: tiempo.valores.map((s, i) => promedioDe(s, deCuantas.valores[i])), valoresAntes: tiempo.valoresAntes.map((s, i) => promedioDe(s, deCuantas.valoresAntes[i])),
   };
 
   const { rows: enLinea } = await pool.query(
@@ -146,7 +159,7 @@ export async function hacerActividad(f: Fechas, equipo: boolean, ahora = Date.no
   );
   const fila = (administran: boolean) => (porRol as any[]).find((r) => r.equipo === administran);
   return {
-    ...f, hoy, antes, grano, tramos, mideDesde,
+    ...f, hoy, antes, grano, tramos, anotaDesde, mideDesde,
     ahora: (enLinea as any[]).flatMap((r) => (susCuentas.has(Number(r.user_id)) ? [{ ...susCuentas.get(Number(r.user_id))!, parte: r.parte as ParteRato, desde: iso(r.empezo) }] : [])).sort((a, b) => a.desde.localeCompare(b.desde)),
     personas: ordenarActivas(personas, "tiempo"),
     series: { personas: gente, tiempo, promedio },
@@ -202,7 +215,7 @@ async function libroDeActividad(f: Fechas, equipo: boolean): Promise<Buffer> {
     nombre: "Personas",
     columnas: [
       { titulo: "Nombre", ancho: 30 }, { titulo: "Correo", ancho: 32 }, { titulo: "Teléfono", ancho: 20 }, { titulo: "Rol", ancho: 26 }, { titulo: "Minutos", ancho: 12, tipo: "numero" }, { titulo: "Tiempo", ancho: 16 },
-      { titulo: "Días", ancho: 9, tipo: "numero" }, { titulo: "Visitas", ancho: 10, tipo: "numero" }, { titulo: "Páginas", ancho: 11, tipo: "numero" }, { titulo: "Primera vez", ancho: 15, tipo: "fecha" }, { titulo: "Entró", ancho: 13 },
+      { titulo: "Días", ancho: 9, tipo: "numero" }, { titulo: a.mideDesde && a.desde < a.mideDesde ? "Visitas medidas" : "Visitas", ancho: 16, tipo: "numero" }, { titulo: "Páginas", ancho: 11, tipo: "numero" }, { titulo: "Primera vez", ancho: 15, tipo: "fecha" }, { titulo: "Entró", ancho: 13 },
       { titulo: "Última vez", ancho: 14, tipo: "fecha" }, { titulo: "Salió", ancho: 13 }, { titulo: "En qué partes", ancho: 60 }, { titulo: "Desde", ancho: 24 },
     ],
     filas: a.personas.map((p) => [

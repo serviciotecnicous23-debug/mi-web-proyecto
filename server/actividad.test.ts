@@ -74,3 +74,8 @@ test("las consultas llevan las fechas aparte, y quien administra solo cuenta si 
   for (const r of ROLES_ADMIN_WEB) assert.ok(ADMINISTRA.includes(`'${r}'`), r);
   assert.match(ADMINISTRA, /AND NOT u\.pendiente_revision/);
 });
+
+test("las salas de video llevan la marca con la que se cuenta a quien solo escucha", () => {
+  for (const sala of ["LiveRoom", "LiveClassroom"]) assert.match(leer(`../client/src/components/${sala}.tsx`), /ref=\{jitsiContainerRef\}\s+data-sala-abierta/, sala);
+  assert.match(leer("../client/src/components/contar-visita.tsx"), /querySelector\("\[data-sala-abierta\]"\)/);
+});

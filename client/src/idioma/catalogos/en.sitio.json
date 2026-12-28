@@ -8649,7 +8649,6 @@
 "¿Ya no quieres probarla?":"Don't want to try it anymore?",
 "*¡Ya tenemos nuestra aplicación!* La academia bíblica, la Biblia, la radio las 24 horas y la oración, en tu teléfono y gratis. Descárgala aquí: {0}{1}":"*We now have our own app!* The Bible academy, the Bible, the radio 24 hours a day and prayer, on your phone and for free. Download it here: {0}{1}",
 "*Ayúdanos a estrenar nuestra aplicación* La aplicación de Avivando el Fuego para Android está casi lista. Antes de que salga en Google Play, {0} personas tienen que probarla durante {1} días. Si tienes un teléfono Android, anótate aquí: {2}{3}":"*Help us launch our app* The Avivando el Fuego app for Android is almost ready. Before it comes out on Google Play, {0} people have to try it for {1} days. If you have an Android phone, sign up here: {2}{3}",
-"26 de diciembre de 2026":"December 26, 2026",
 "Abre el menú del navegador":"Open the browser menu",
 "Abre esta página en el iPhone y sigue estos pasos:":"Open this page on the iPhone and follow these steps:",
 "Ábrela desde el emblema de Avivando el Fuego.":"Open it from the Avivando el Fuego emblem.",
@@ -8684,7 +8683,6 @@
 "Ejercicios cortos que cuentan para tu nota.":"Short exercises that count toward your grade.",
 "El correo de Google de tu teléfono":"The Google email on your phone",
 "El correo de tu teléfono:":"Your phone's email:",
-"Cuándo entras, cuánto tiempo estás, en qué partes de la web y si usas la aplicación solo lo ve la administración del ministerio.":"Only the ministry's administration can see when you come in, how long you stay, which parts of the website you use and whether you use the app.",
 "El mismo enlace sirve para Android y para iPhone.":"The same link works for Android and iPhone.",
 "Elige «Agregar a Inicio»":"Choose “Add to Home Screen”",
 "Elige «Agregar a la pantalla principal»":"Choose “Add to Home screen”",
@@ -8957,4 +8955,10 @@
 "{0} de {1} terminados":"{0} of {1} finished",
 "Elegir la pintura":"Choose a painting",
 "Elegir un mosaico":"Choose a mosaic",
-"Aceptar el reto":"Accept the challenge"}
+"Aceptar el reto":"Accept the challenge",
+"El registro de tus visitas (cuándo entras, cuánto tiempo estás y en qué partes de la web) y si usas la aplicación solo lo ve la administración del ministerio.":"Only the ministry's administration can see the record of your visits (when you come in, how long you stay and which parts of the website you use) and whether you use the app.",
+"Las personas con las que te escribes, y tus amigos y vecinos en los juegos, ven si estás en línea.":"The people you message, and your friends and neighbors in the games, can see whether you're online.",
+"Quienes te acompañan en la academia (maestros, líderes, tu mentor y tu iglesia, si es aliada) ven tu avance y tu tiempo de estudio.":"Those who walk with you in the academy (teachers, leaders, your mentor and your church, if it's an allied church) can see your progress and your study time.",
+"Tus visitas":"Your visits",
+"Qué días y a qué hora entraste, cuánto tiempo estuviste y en qué partes de la web.":"Which days and at what time you came in, how long you stayed and in which parts of the website.",
+"27 de diciembre de 2026":"December 27, 2026"}

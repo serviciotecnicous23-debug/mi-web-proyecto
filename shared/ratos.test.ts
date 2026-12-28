@@ -119,6 +119,10 @@ test("desde qué aparato", () => {
   assert.equal(aparatoDe("Mozilla/5.0 (Linux; Android 15; SM-X710) AppleWebKit/537.36 Chrome/143.0 Safari/537.36", false), "tableta");
   assert.equal(aparatoDe("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0 Safari/537.36", false), "computadora");
   assert.equal(aparatoDe(undefined, false), "computadora");
+  // el iPad y la Mac dicen lo mismo: la página avisa si es una tableta, y solo vale con esa firma
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15";
+  assert.deepEqual([aparatoDe(mac, false), aparatoDe(mac, false, true), aparatoDe(mac, true, true)], ["computadora", "tableta", "app"]);
+  assert.equal(aparatoDe("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0 Safari/537.36", false, true), "computadora");
 });
 
 test("el tiempo, escrito", () => {

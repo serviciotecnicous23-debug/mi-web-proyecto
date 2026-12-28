@@ -14,6 +14,14 @@ import { DesdeAparato, DondeEstuvo } from "./piezas-actividad";
 const DE_A = 6;
 const elDia = (dia: string, hoy: string) => (dia === hoy ? "Hoy" : dia === masDias(hoy, -1) ? "Ayer" : diaEscrito(dia, { weekday: "long", day: "numeric", month: "long" }));
 
+const MINUTO = 60_000;
+/** Una visita sin segundos: o fue un momento, o la página de esa persona (de antes de medirlo) no avisa cuánto estuvo. */
+function sinTiempo(v: VisitaPersona, sigue: boolean): string {
+  const [empezo, ultima] = [Date.parse(v.empezo), Date.parse(v.ultima)];
+  if (sigue) return Date.now() - empezo < 2 * MINUTO ? "Acaba de entrar" : "Sin tiempo medido";
+  return ultima - empezo < MINUTO && v.paginas === 1 ? "Solo pasó un momento" : "Sin tiempo medido";
+}
+
 export function SuActividad({ a }: { a: ActividadPersona }) {
   const [cuantas, setCuantas] = useState(DE_A);
   const { mes } = a;
@@ -27,8 +35,8 @@ export function SuActividad({ a }: { a: ActividadPersona }) {
     );
   }
   const cifras = [
-    { texto: "En total", valor: tiempoDe(mes.segundos) },
-    { texto: "Cada visita", valor: tiempoDe(mes.visitas ? mes.segundos / mes.visitas : 0) },
+    { texto: "En total", valor: mes.segundos ? tiempoDe(mes.segundos) : "—" },
+    { texto: "Cada visita", valor: mes.segundos ? tiempoDe(mes.segundos / mes.visitas) : "—" },
     { texto: mes.visitas === 1 ? "Visita" : "Visitas", valor: String(mes.visitas) },
     { texto: mes.dias === 1 ? "Día" : "Días", valor: String(mes.dias) },
   ];
@@ -41,13 +49,13 @@ export function SuActividad({ a }: { a: ActividadPersona }) {
   return (
     <>
       <section className="ps-tarjeta" data-testid="su-actividad">
-        <TituloCuenta icono={Timer} nota="Últimos 30 días">Su actividad</TituloCuenta>
+        <TituloCuenta icono={Timer} nota={a.mideDesde && a.mideDesde > masDias(a.hoy, -29) ? `Desde el ${diaEscrito(a.mideDesde)}` : "Últimos 30 días"}>Su actividad</TituloCuenta>
         {a.ahora && <p className="ra-viva"><i aria-hidden="true" />{`Está en la página ahora: ${nombreDeParte(a.ahora)}`}</p>}
         <dl className="ra-cifras">{cifras.map((c) => <div key={c.texto}><dt>{c.texto}</dt><dd>{c.valor}</dd></div>)}</dl>
         {(a.lugar || suele) && (
           <ul className="ra-dichos">
             {a.lugar && a.lugar.de > 1 && <li>{a.lugar.puesto === 1 ? `Es quien más tiempo ha estado, de ${a.lugar.de} personas.` : `Va en el lugar ${a.lugar.puesto} por tiempo, de ${a.lugar.de} personas.`}</li>}
-            {suele && <li>{`Casi siempre está entre ${horaEnPalabras(suele.de)} y ${horaEnPalabras(suele.a)}.`}</li>}
+            {suele && <li>{`Casi siempre está entre ${horaEnPalabras(suele.de)} y ${horaEnPalabras(suele.a)}`}</li>}
           </ul>
         )}
         {mes.segundos > 0 && (
@@ -68,7 +76,7 @@ export function SuActividad({ a }: { a: ActividadPersona }) {
                 return (
                   <li key={v.id} data-testid={`visita-${v.id}`}>
                     <p><b>{sigue ? `${desdeLas(v.empezo).replace(/^d/, "D")}, y sigue` : deHoraAHora(v.empezo, v.ultima)}</b><b>{v.segundos ? tiempoDe(v.segundos) : "—"}</b></p>
-                    <p className="ra-donde">{v.segundos ? <DondeEstuvo partes={v.partes} /> : <span>Solo pasó un momento</span>}{v.aparatos.map((x) => <DesdeAparato key={x} a={x} />)}</p>
+                    <p className="ra-donde">{v.segundos ? <DondeEstuvo partes={v.partes} /> : <span>{sinTiempo(v, sigue)}</span>}{v.aparatos.map((x) => <DesdeAparato key={x} a={x} />)}</p>
                   </li>
                 );
               })}

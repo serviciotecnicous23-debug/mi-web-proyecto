@@ -151,10 +151,14 @@ export function leerLotes(cuerpo: unknown): { pagina: string; lotes: Lote[] } | 
   return lotes.length ? { pagina: c.pagina, lotes: lotes.sort((a, b) => a.n - b.n) } : null;
 }
 
-/** Desde qué aparato, por la firma del navegador (la de la aplicación la reconoce shared/app-movil.ts). */
-export function aparatoDe(agente: string | undefined, esLaApp: boolean): AparatoRato {
+/**
+ * Desde qué aparato, por la firma del navegador (la de la aplicación la reconoce shared/app-movil.ts). La del iPad es la misma
+ * que la de una Mac: ahí se le cree a la página, que dice si es una `tableta`.
+ */
+export function aparatoDe(agente: string | undefined, esLaApp: boolean, tableta = false): AparatoRato {
   if (esLaApp) return "app";
   const a = agente ?? "";
+  if (tableta && /Macintosh/.test(a)) return "tableta";
   if (/iPad|Tablet|PlayBook|Silk/i.test(a) || (/Android/i.test(a) && !/Mobile/i.test(a))) return "tableta";
   return /Mobi|iPhone|iPod|Android/i.test(a) ? "telefono" : "computadora";
 }

@@ -176,7 +176,7 @@ export function registerVisitasRoutes(app: Express) {
       if (quien) await anotarVisitaDeMiembro(quien.id);
       if (quien && esLaAplicacion(agente)) await anotarUsoDeLaApp(quien.id);
       if (esParteWeb(parte) && !administraWeb(quien?.role) && !esRobot(agente)) await anotarVisitaWeb(parte, req.body?.nueva === true, req.body?.nuevaParte === true);
-      if (quien) await anotarPagina(quien.id, parte, aparatoDe(agente, esLaAplicacion(agente)));
+      if (quien) await anotarPagina(quien.id, parte, aparatoDe(agente, esLaAplicacion(agente), req.body?.tableta === true));
     } catch (err) {
       // contar no puede estorbarle a nadie: si falla, queda en el registro del servidor y la página sigue igual
       console.error("[visitas]", err);
@@ -192,7 +192,7 @@ export function registerVisitasRoutes(app: Express) {
     try {
       const agente = req.get("user-agent");
       // una página que quedó abierta desde ayer: hoy también vino
-      if (await anotarTiempo(quien.id, aviso, aparatoDe(agente, esLaAplicacion(agente)))) await anotarVisitaDeMiembro(quien.id);
+      if (await anotarTiempo(quien.id, aviso, aparatoDe(agente, esLaAplicacion(agente), req.body?.tableta === true))) await anotarVisitaDeMiembro(quien.id);
       res.status(204).end();
     } catch (err) {
       console.error("[visitas] el tiempo:", err);
