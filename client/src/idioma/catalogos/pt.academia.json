@@ -95,7 +95,6 @@
 "{0} h {1} min":"{0} h {1} min",
 "{0} horas de práctica confirmada":"{0} horas de prática confirmada",
 "{0} parecen incompletos.":"{0} parecem incompletos.",
-"{0} respuestas {1} ({2} minutos cada una)":"{0} respostas {1} ({2} minutos cada uma)",
 "{0} semanas sin cumplir su meta de estudio":"{0} semanas sem cumprir sua meta de estudo",
 "{0} sermones evaluados con rúbrica":"{0} sermões avaliados com rubrica",
 "{0}: apréndelo para poder dar el examen final.":"{0}: aprenda-o para poder fazer o exame final.",
@@ -4794,4 +4793,6 @@
 "Toca las frases que van en la cesta y deja fuera las demás.":"Toque nas frases que vão na cesta e deixe as demais de fora.",
 "En el mapa":"No mapa",
 "Lee la pregunta y toca el lugar en el mapa.":"Leia a pergunta e toque no lugar no mapa.",
-"Recuerda qué cuenta la lección de cada lugar antes de tocar el mapa.":"Lembre o que a lição conta de cada lugar antes de tocar no mapa."}
+"Recuerda qué cuenta la lección de cada lugar antes de tocar el mapa.":"Lembre o que a lição conta de cada lugar antes de tocar no mapa.",
+"{0} respuestas cortas ({1} minutos cada una)":"{0} respostas curtas ({1} minutos cada uma)",
+"{0} respuestas escritas ({1} minutos cada una)":"{0} respostas escritas ({1} minutos cada uma)"}

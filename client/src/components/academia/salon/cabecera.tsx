@@ -1,7 +1,7 @@
 // Quién soy en la academia (25-dic-2026): el saludo según la hora, mi foto con lo que llevo de mi nivel alrededor y mi
 // semana de estudio. Cada día que estudié está encendido; al tocar la semana salen los minutos de cada día y la meta,
 // que elige el alumno. Reemplaza la tarjeta plegada «Tu tiempo de estudio», que estaba al final del salón.
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CheckCircle2, ChevronDown, Flame, HeartHandshake } from "lucide-react";
@@ -26,12 +26,14 @@ const iniciales = (n: string) =>
     .map((p) => p[0]!.toUpperCase())
     .join("");
 
-function saludo(nombre: string, nuevo: boolean): string {
+/** El nombre va aparte y no se traduce: en otra lengua, «Mateo» salía «Matteo» (los maestros sí tienen el suyo). */
+function saludo(nombre: string, nuevo: boolean): ReactNode {
   if (!nombre) return "Mi salón";
-  if (nuevo) return `¡Hola, ${nombre}!`;
+  const quien = <span translate="no">{nombre}</span>;
+  if (nuevo) return <>¡Hola, {quien}!</>;
   const h = new Date().getHours();
-  if (h >= 5 && h < 12) return `Buenos días, ${nombre}`;
-  return h >= 12 && h < 19 ? `Buenas tardes, ${nombre}` : `Buenas noches, ${nombre}`;
+  const dice = h >= 5 && h < 12 ? "Buenos días" : h >= 12 && h < 19 ? "Buenas tardes" : "Buenas noches";
+  return <><span>{dice}</span>, {quien}</>;
 }
 
 /** Los últimos siete días: encendido el que estudió. Tocarla muestra los minutos y la meta de la semana. */

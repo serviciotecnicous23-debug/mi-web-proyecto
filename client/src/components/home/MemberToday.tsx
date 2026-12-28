@@ -12,6 +12,7 @@ import { Semana } from "@/components/biblioteca/planes-piezas";
 import { Cara, Fichas, Renglon } from "@/components/home/piezas";
 import { useAuth } from "@/hooks/use-auth";
 import { useClubSummary, useInicioAcademia, useMensajesSinLeer, useMyEnrollments, usePlanesDeHoy } from "@/hooks/use-portada";
+import { usarCatalogo } from "@/idioma/contexto";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { ACCESOS } from "@/lib/secciones";
 import { bibleBookLabel } from "@shared/bible";
@@ -38,6 +39,8 @@ function plural(n: number, uno: string, varios: string) {
  * siguiente paso en la academia, uno solo, con su botón dorado (GET /api/academia/inicio).
  */
 function SiguientePaso() {
+  // (los nombres de las materias y las lecciones están en el catálogo de la academia)
+  usarCatalogo("academia");
   const { data: d, isLoading } = useInicioAcademia(true);
   if (isLoading) return <div className="hy-hueco" aria-hidden="true" />;
   if (!d) return null;

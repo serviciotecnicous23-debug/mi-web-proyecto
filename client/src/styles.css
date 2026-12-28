@@ -1926,6 +1926,9 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   .tabbar__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* (en los teléfonos angostos, seis botones: «Academia» entera también cuando está elegida, con la letra más fuerte) */
   @media (max-width: 352.98px) { .tabbar__label { font-size: 10.5px; letter-spacing: -0.01em; } }
+  /* (en otra lengua hay nombres más largos: «Accademia») */
+  html:not([lang="es"]) .tabbar__label { font-size: 11px; letter-spacing: -0.025em; }
+  @media (max-width: 374.98px) { html:not([lang="es"]) .tabbar__label { font-size: 10px; letter-spacing: -0.03em; } }
   .tabbar__icon { position: relative; isolation: isolate; display: grid; place-items: center; width: 54px; height: 30px; transition: transform 0.15s ease; }
   .tabbar__icon > svg { width: 23px; height: 23px; stroke-width: 1.9; }
   /* la parte donde se está: su píldora, el trazo más grueso y la letra más fuerte (nunca solo el color) */

@@ -95,6 +95,10 @@ El extractor (`scripts/idiomas/extraer.ts`) no saca: los atributos `on…` (`onC
   {2}» no calza con «El Padre…») ni lo fijo calza dentro de otra palabra («En {0}» no calza con «Enviar…»).
 - Una frase **débil** (sin ninguna palabra fija de 4 letras o más: «{0} de {1}», «En {0}») solo se usa cuando lo de sus
   huecos también se traduce o son números («En 2025» → «In 2025»).
+- Si calzan varias, gana la más precisa (la que trae más letras fijas): «Llevas {0} de 100 puntos» antes que «Llevas {0}
+  de {1}», sin importar cuál está primero en el catálogo.
+- En un hueco, una lista armada con « y » («una respuesta corta (6 minutos) y un escrito breve») se traduce pieza por
+  pieza y se une con el «y» de la lengua, si empieza con minúscula o número; un título («La fe y las obras») no se parte.
 - Si al traducir queda en español lo de algún hueco, la frase solo se cambia cuando eso parece un nombre o un dato
   (hasta 4 palabras con mayúscula o números, con «de», «la», «y»… en medio: «Hola, María de la Cruz»). Si no, se deja
   entera en español: mejor eso que una frase a medias («Reply to a tiempo»).
@@ -115,7 +119,10 @@ El extractor (`scripts/idiomas/extraer.ts`) no saca: los atributos `on…` (`onC
 6. Pruebas: `npx tsx --test shared/idioma-texto.test.ts shared/idioma-catalogos.test.ts client/src/idioma/traductor.test.ts`.
 
 Una lengua nueva se agrega en `shared/idioma.ts` (con su aviso escrito en ella) y, si date-fns la tiene, en
-`LOCALES_DATE_FNS` de `client/src/idioma/fechas.ts`.
+`LOCALES_DATE_FNS` de `client/src/idioma/fechas.ts`. También suma lo suyo en tres listas, y hay una prueba que lo pide:
+sus meses y días en `FECHAS` y su «y» en `CONJUNCION` (`client/src/idioma/traductor.ts`), los 66 libros de la Biblia en
+`shared/libros-lenguas.ts` (para que «John 3:16» sea un enlace en el cuaderno) y la palabra con la que pide confirmar que
+se elimina la cuenta en `client/src/lib/palabra-eliminar.ts`.
 
 ## Cómo va
 
@@ -123,3 +130,12 @@ Una lengua nueva se agrega en `shared/idioma.ts` (con su aviso escrito en ella) 
 |---|---|---|---|
 | inglés | completo | completo | completo |
 | portugués | completo | completo | completo |
+| francés | completo | completo | la portada de Juegos |
+| italiano | completo | completo | la portada de Juegos |
+| alemán | completo | completo | la portada de Juegos |
+| criollo haitiano | completo | completo | la portada de Juegos |
+
+Francés, italiano, alemán y criollo haitiano salieron el 28-dic-2026; los juegos por dentro siguen en español en esas
+cuatro (el selector de idioma lo avisa). La Biblia que citan: francés, Louis Segond 1910; italiano, Riveduta 1927;
+alemán, Lutero 1912; criollo haitiano, Bib La 1985. No se traducen las lecciones, las prácticas, los exámenes, la Biblia
+ni lo que solo ve la Administración. Para cualquier otra lengua, el selector explica cómo usar el traductor del navegador.

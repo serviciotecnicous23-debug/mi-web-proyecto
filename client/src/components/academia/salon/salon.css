@@ -68,6 +68,7 @@
 .sa-semana-dice .sa-llama{color:#ffb950;fill:#ffb950}
 .sa-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:9px}
 .sa-dia{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px/1 var(--sa-ui);color:#ffffffd9}
+html[lang="fr"] .sa-dia[data-hoy]>span{font-size:9px;letter-spacing:-.03em;white-space:nowrap} /* «Aujourd'hui» */
 .sa-dia i{display:grid;place-items:center;width:32px;height:32px;border-radius:99px;background:#ffffff21;color:#ffffffa6;font-style:normal}
 .sa-dia i svg{width:17px;height:17px}
 .sa-dia[data-si] i{background:linear-gradient(160deg,#ffe48a,#ffae2f 60%,#f08a1d);color:#7a3200;box-shadow:0 2px 6px #00000033}

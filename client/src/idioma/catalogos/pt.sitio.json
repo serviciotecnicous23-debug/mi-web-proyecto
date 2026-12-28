@@ -3011,7 +3011,6 @@
 "Las inscripciones se abrirán próximamente.":"As inscrições serão abertas em breve.",
 "Las lecciones":"As lições",
 "Las lecciones que más le cuestan":"As lições que mais custam",
-"Las lecciones, las prácticas y la Biblia de la academia siguen en español por ahora. Lo demás cambia al momento.":"As lições, as práticas e a Bíblia da academia continuam em espanhol por enquanto. O resto muda na hora.",
 "Las letras de la palabra que falta están revueltas: tócalas en el orden correcto.":"As letras da palavra que falta estão embaralhadas: toque nelas na ordem correta.",
 "Las letras que pones ayudan con las demás.":"As letras que você coloca ajudam com as outras.",
 "Las materias":"As matérias",
@@ -6438,9 +6437,6 @@
 "1 resaltado":"1 destaque",
 "Abrir mi tutor":"Abrir meu tutor",
 "Apruebas con {0}":"{0} para passar",
-"Buenas noches, {0}":"Boa noite, {0}",
-"Buenas tardes, {0}":"Boa tarde, {0}",
-"Buenos días, {0}":"Bom dia, {0}",
 "Cartelera: {0} anuncios":"Mural: {0} avisos",
 "Cerrado":"Fechado",
 "Cerrar mi nivel":"Concluir meu nível",
@@ -8986,4 +8982,7 @@
 "Con tu cuenta puedes guardar tu respuesta.":"Com a sua conta você pode salvar sua resposta.",
 "{0} AND x.puntaje < 100 AND x.revisada_at IS NULL":"{0} AND x.puntaje < 100 AND x.revisada_at IS NULL",
 "nota baja":"nota baixa",
-"Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"Tirou menos de 40, embora tenha escrito o suficiente: talvez o corretor não a tenha entendido."}
+"Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"Tirou menos de 40, embora tenha escrito o suficiente: talvez o corretor não a tenha entendido.",
+"Las lecciones, las prácticas y la Biblia siguen en español por ahora; en algunos idiomas, también los juegos. Lo demás cambia al momento.":"As lições, as práticas e a Bíblia continuam em espanhol por enquanto; em alguns idiomas, os jogos também. O resto muda na hora.",
+"¿No está el tuyo? El navegador también traduce: en Chrome, con los tres puntos y «Traducir»; en el iPhone, con el botón de la barra de la dirección.":"Não encontrou o seu? O navegador também traduz: no Chrome, com os três pontos e “Traduzir”; no iPhone, com o botão da barra de endereço.",
+"¡Hola,":"Olá,"}

@@ -3011,7 +3011,6 @@
 "Las inscripciones se abrirán próximamente.":"Enrollment will open soon.",
 "Las lecciones":"The lessons",
 "Las lecciones que más le cuestan":"The lessons they struggle with most",
-"Las lecciones, las prácticas y la Biblia de la academia siguen en español por ahora. Lo demás cambia al momento.":"The lessons, the practices, and the academy's Bible remain in Spanish for now. Everything else changes instantly.",
 "Las letras de la palabra que falta están revueltas: tócalas en el orden correcto.":"The letters of the missing word are scrambled: tap them in the correct order.",
 "Las letras que pones ayudan con las demás.":"The letters you place help with the others.",
 "Las materias":"The courses",
@@ -6438,9 +6437,6 @@
 "1 resaltado":"1 highlight",
 "Abrir mi tutor":"Open my tutor",
 "Apruebas con {0}":"{0} to pass",
-"Buenas noches, {0}":"Good evening, {0}",
-"Buenas tardes, {0}":"Good afternoon, {0}",
-"Buenos días, {0}":"Good morning, {0}",
 "Cartelera: {0} anuncios":"Notice board: {0} announcements",
 "Cerrado":"Locked",
 "Cerrar mi nivel":"Finish my level",
@@ -8986,4 +8982,7 @@
 "Con tu cuenta puedes guardar tu respuesta.":"With your account you can save your answer.",
 "{0} AND x.puntaje < 100 AND x.revisada_at IS NULL":"{0} AND x.puntaje < 100 AND x.revisada_at IS NULL",
 "nota baja":"low score",
-"Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"It scored below 40 even though the answer was long enough: the grader may not have understood it."}
+"Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"It scored below 40 even though the answer was long enough: the grader may not have understood it.",
+"Las lecciones, las prácticas y la Biblia siguen en español por ahora; en algunos idiomas, también los juegos. Lo demás cambia al momento.":"Lessons, practices, and the Bible remain in Spanish for now; in some languages, the games do too. Everything else changes instantly.",
+"¿No está el tuyo? El navegador también traduce: en Chrome, con los tres puntos y «Traducir»; en el iPhone, con el botón de la barra de la dirección.":"Don't see yours? Your browser can translate too: in Chrome, tap the three dots and “Translate”; on iPhone, use the button in the address bar.",
+"¡Hola,":"Hi,"}
