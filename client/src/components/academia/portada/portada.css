@@ -137,6 +137,8 @@
 html.radio-mini-open .po-barra{bottom:calc(var(--app-tabbar-h) + 82px);border-radius:24px}
 html:has(.po-barra) .back-to-top{bottom:calc(var(--app-tabbar-h) + 90px)}
 html.radio-mini-open:has(.po-barra) .back-to-top{bottom:calc(var(--app-tabbar-h) + 172px)}
+/* al final de la página, el pie le deja su sitio: su última línea se lee entera */
+@media (max-width:1023.98px){html:has(.po-barra) .pie-marco{padding-bottom:94px}}
 @keyframes po-sube{from{opacity:0;translate:0 100%}}
 @media (min-width:1024px){.po-barra{display:none}}
 

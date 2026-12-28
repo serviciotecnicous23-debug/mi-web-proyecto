@@ -1,0 +1,32 @@
+/* El pie de todas las páginas (components/pie.tsx). Sale en todas las zonas de la web y con la primera pantalla: lleva sus propios
+   colores, los mismos del inicio (components/home/inicio.css), en claro y en oscuro. */
+.pie{--pie-texto:#201309;--pie-texto-2:#685749;--pie-pri:#ac3a08;--pie-suave:#fffdf9;margin-top:auto;background:#e9dfcf;font-family:var(--font-sans);font-size:14.5px;line-height:21px;color:var(--pie-texto-2)}
+.dark .pie{--pie-texto:#efe9dd;--pie-texto-2:#b5aea6;--pie-pri:#ffa05c;--pie-suave:#24242d;background:#121218}
+.pie-marco{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;max-width:80rem;margin-inline:auto;padding:26px 16px 22px}
+.pie-marca{display:flex;align-items:center;gap:9px;margin-bottom:9px;line-height:1}
+.pie-marca b{display:block;font:800 16px/18px var(--font-sans);letter-spacing:.14em;text-transform:uppercase;color:var(--pie-texto)}
+.pie-marca small{display:block;font:700 12px/15px var(--font-sans);letter-spacing:.22em;text-transform:uppercase;color:var(--pie-pri)}
+.pie-quien>p{text-wrap:pretty}
+.pie-donde{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.pie-donde>li{display:flex;gap:12px}
+.pie-donde i{display:flex;width:42px;height:42px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--pie-suave);color:var(--pie-pri)}
+.pie-donde i>svg{width:21px;height:21px}
+.pie-donde b{display:block;font:700 15px/21px var(--font-sans);color:var(--pie-texto)}
+.pie-enlaces{display:flex;flex-wrap:wrap;gap:0 4px;margin-inline:-10px}
+.pie-enlaces>a{display:inline-flex;min-height:44px;align-items:center;border-radius:13px;padding:0 10px;font:650 14.5px/19px var(--font-sans);color:var(--pie-texto);text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+.pie-enlaces>a:hover{text-decoration:underline}
+.pie-enlaces>a:active{background:var(--pie-suave)}
+.pie a:focus-visible{outline:3px solid var(--pie-pri);outline-offset:1px}
+.pie-fin{display:grid;gap:6px;font-size:13.5px;line-height:19px}
+.pie-fin>blockquote{font:italic 15px/21px Georgia,"Times New Roman",serif}
+.pie-fin cite{font:600 13.5px/19px var(--font-sans);white-space:nowrap}
+@media (min-width:640px){
+  .pie-marco{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px;padding:32px 24px 26px}
+  .pie-enlaces,.pie-fin{grid-column:1/-1}
+  .pie-fin{grid-template-columns:auto auto;align-items:baseline;justify-content:space-between}
+}
+@media (min-width:1200px){
+  .pie-marco{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:26px 48px;padding:44px 32px 30px}
+  .pie-enlaces{display:grid;grid-column:auto;grid-template-columns:repeat(2,max-content);align-content:start;gap:0 14px;margin:-10px 0 0}
+}
+@media print{.pie{display:none}}

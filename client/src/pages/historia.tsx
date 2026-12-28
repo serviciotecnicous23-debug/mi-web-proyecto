@@ -64,7 +64,7 @@ export default function Historia() {
       </section>
       <figure className="pg-cierre">
         <LogoIcon className="h-12 w-12" />
-        <blockquote className="pg-frase">"No apaguéis el Espíritu"</blockquote>
+        <blockquote className="pg-frase">«No apaguéis al Espíritu»</blockquote>
         <figcaption>1 Tesalonicenses 5:19</figcaption>
       </figure>
     </Pagina>

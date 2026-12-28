@@ -4310,7 +4310,7 @@
 "Racha de {0}":"Sequência de {0}",
 "Racha de {0} {1}":"Sequência de {0} {1}",
 "Racha de {0} días":"Sequência de {0} dias",
-"Racha de {0}: tus puntos valen por {1}":"Sequência de {0}: seus pontos valem por {1}",
+"Racha de {0}: tus puntos valen por {1}":"Sequência de {0}: seus pontos valem {1} vezes",
 "Racha de 100 días":"Sequência de 100 dias",
 "Racha de 30 días":"Sequência de 30 dias",
 "Racha de 7 días":"Sequência de 7 dias",
@@ -9165,4 +9165,9 @@
 "d MMM yyyy":"d MMM yyyy",
 "Hay una sala de video abierta":"Há uma sala de vídeo aberta",
 "Día de la semana":"Dia da semana",
-"No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.":"Não foi possível carregar o calendário. Verifique sua conexão e tente de novo."}
+"No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.":"Não foi possível carregar o calendário. Verifique sua conexão e tente de novo.",
+"«No apaguéis al Espíritu»":"«Não extingais o Espírito»",
+"Esta página tuvo un problema":"Esta página teve um problema",
+"Puedes recargarla, volver al inicio o ir a otra parte desde el menú.":"Você pode recarregá-la, voltar ao início ou ir para outra parte pelo menu.",
+"La página se cerró por un fallo. Vuelve a abrirla desde el inicio.":"A página fechou por uma falha. Abra de novo a partir do início.",
+"Detalle del problema":"Detalhe do problema"}

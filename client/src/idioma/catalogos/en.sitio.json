@@ -4310,7 +4310,7 @@
 "Racha de {0}":"Streak of {0}",
 "Racha de {0} {1}":"Streak of {0} {1}",
 "Racha de {0} días":"Streak of {0} days",
-"Racha de {0}: tus puntos valen por {1}":"Streak of {0}: your points count for {1}",
+"Racha de {0}: tus puntos valen por {1}":"Streak of {0}: your points count {1} times",
 "Racha de 100 días":"100-day streak",
 "Racha de 30 días":"30-day streak",
 "Racha de 7 días":"7-day streak",
@@ -9165,4 +9165,9 @@
 "d MMM yyyy":"d MMM yyyy",
 "Hay una sala de video abierta":"There’s a video room open",
 "Día de la semana":"Day of the week",
-"No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.":"The calendar couldn’t be loaded. Check your connection and try again."}
+"No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.":"The calendar couldn’t be loaded. Check your connection and try again.",
+"«No apaguéis al Espíritu»":"“Quench not the Spirit”",
+"Esta página tuvo un problema":"This page had a problem",
+"Puedes recargarla, volver al inicio o ir a otra parte desde el menú.":"You can reload it, go back to home or go somewhere else from the menu.",
+"La página se cerró por un fallo. Vuelve a abrirla desde el inicio.":"The page closed because of an error. Open it again from home.",
+"Detalle del problema":"Problem details"}
