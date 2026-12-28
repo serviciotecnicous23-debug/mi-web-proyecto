@@ -2131,7 +2131,7 @@ export const contentReports = pgTable("content_reports", {
 
 // Puntajes de los juegos (server/games.ts): el mejor de cada persona por juego. Los índices
 // (único usuario+juego y el de la tabla de los mejores) se crean en GAME_SCORES_SQL al arrancar.
-// Va aquí también porque el despliegue corre `drizzle-kit push` con este archivo.
+// Va aquí también porque antes la publicación corría `drizzle-kit push` con este archivo (hasta el 28-dic-2026).
 export const gameScores = pgTable("game_scores", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),

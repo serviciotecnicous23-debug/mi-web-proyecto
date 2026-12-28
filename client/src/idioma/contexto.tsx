@@ -79,6 +79,7 @@ async function aplicar(codigo: string): Promise<void> {
   if (mio !== turno) return;
   traductor.desactivar();
   partesPuestas.clear();
+  traductor.lengua = info.codigo;
   for (const [p, c] of catalogos) {
     if (!c) continue;
     traductor.cargar(c);

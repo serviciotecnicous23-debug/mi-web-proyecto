@@ -47,7 +47,7 @@ de la traducción. No hace falta repetir el texto en español.
 4. **La Biblia**: los libros con su nombre en la lengua (1 Tesalonicenses → 1 Thessalonians) y los números igual. Una
    cita textual de la Reina-Valera 1960 va con las palabras de la traducción clásica de dominio público de esa lengua
    si la conoces (inglés: King James; portugués: Almeida; francés: Louis Segond 1910; alemán: Lutero 1912; italiano:
-   Diodati), y si no, traducida con fidelidad.
+   Riveduta 1927; criollo haitiano: Bib La 1985), y si no, traducida con fidelidad.
 5. **Vocabulario cristiano** de la lengua, el que usa una iglesia evangélica: alabanza, adoración, intercesión,
    discipulado, avivamiento, unción, ministerio, hermanos, pastor, célula, ofrenda, culto/servicio.
 6. **El tono**: el de una web cristiana amable y moderna; en las lenguas con tú/usted, el trato que usa una web así en

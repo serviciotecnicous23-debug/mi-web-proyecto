@@ -36,7 +36,7 @@ export function PortadaNotas({ d, nivel, promedio, medallas, minutos }: { d: Alu
           {con.length > 0 ? (
             <ul className="no-medallero" aria-label="Mis medallas">
               {con.map(([m, texto]) => (
-                <li key={m}><span className="sa-medalla" data-medalla={m} aria-hidden><Sparkles /></span> <span>{`${medallas[m]} ${texto}`}</span></li>
+                <li key={m}><span className="sa-medalla" data-medalla={m} aria-hidden><Sparkles /></span> <span><b>{medallas[m]}</b> <span>{texto}</span></span></li>
               ))}
             </ul>
           ) : (

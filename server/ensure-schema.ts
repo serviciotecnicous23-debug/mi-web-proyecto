@@ -1,7 +1,8 @@
 /**
  * Ensures all database tables and columns exist.
- * This runs on server startup to handle cases where drizzle-kit push
- * didn't create everything (e.g., on Render deploys).
+ * This runs on server startup and is the ONLY thing that creates or changes the database: the deploy no longer runs
+ * drizzle-kit push (28-dic-2026, see render.yaml). A new table or column of shared/schema.ts goes here too;
+ * server/base-completa.test.ts fails if it is missing.
  * 
  * Uses CREATE TABLE IF NOT EXISTS and ALTER TABLE ADD COLUMN IF NOT EXISTS
  * so it's safe to run repeatedly.

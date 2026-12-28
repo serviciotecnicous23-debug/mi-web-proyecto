@@ -8,6 +8,7 @@
  * en todos los equipos. Este módulo es liviano (no carga el catálogo de la academia): lo usan el servidor y la página.
  */
 import { parsearCita, type Cita } from "./citas";
+import { LIBROS_EN_OTRAS_LENGUAS } from "./libros-lenguas";
 
 export const TIPOS_BLOQUE = ["texto", "titulo", "subtitulo", "lista", "numerada", "tarea", "cita", "versiculo", "resaltado", "aviso", "separador"] as const;
 export type TipoBloque = (typeof TIPOS_BLOQUE)[number];
@@ -139,16 +140,33 @@ export function trozosDe(texto: string): Trozo[] {
   return out.filter((z) => z.t);
 }
 
+const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/** Cada libro en las otras lenguas de la web → su nombre guardado («john» → «Juan», «1 mose» → «Genesis»). */
+const EN_OTRA_LENGUA = new Map(Object.entries(LIBROS_EN_OTRAS_LENGUAS).flatMap(([libro, nombres]) => nombres.split("|").map((n) => [n.replace(".", "").toLowerCase(), libro] as const)));
+// Los nombres de varias palabras («Song of Solomon») y los alemanes con número y punto («1. Mose») van uno por uno: un «1.»
+// cualquiera delante de un libro es el número de una lista («1. Juan 3:16»), y un «de» es parte de la frase.
+const conTildesOSin = (n: string) => [...n].map((c) => ({ a: "[aâã]", e: "[eèé]", i: "[ií]", o: "[oôòö]", u: "[uü]", c: "[cç]" })[c.toLowerCase()] ?? c.replace(".", "\\.")).join("");
+const LARGOS = [...new Set(Object.values(LIBROS_EN_OTRAS_LENGUAS).flatMap((n) => n.split("|")).filter((n) => /\p{L} \p{L}|^\d\./u.test(n)))]
+  .sort((a, b) => b.length - a.length)
+  .map((n) => conTildesOSin(n).replace(/^(\d)\\\. /, "$1\\.?\\s?"))
+  .join("|");
 /**
  * Las citas bíblicas que se escriben a mano: «Juan 3:16», «1 Corintios 13:4-7», «salmos 23:1» (en minúscula desde el
- * teléfono). Solo cuentan las que existen (parsearCita revisa el libro y el capítulo).
+ * teléfono), también con coma («Juan 3,16») y con el nombre del libro en las otras lenguas de la web («John 3:16»). Solo
+ * cuentan las que existen (parsearCita revisa el libro y el capítulo).
  */
-const CITA = /(?<![\p{L}\p{N}])((?:[123]\s?)?\p{L}+)\s(\d{1,3}):(\d{1,3})(?:\s?[-–]\s?(\d{1,3}))?(?![\p{L}\p{N}:])/gu;
+const CITA = new RegExp(`(?<![\\p{L}\\p{N}])(${LARGOS}|(?:[123]\\s?)?\\p{L}+)\\s(\\d{1,3})[:,](\\d{1,3})(?:\\s?[-–]\\s?(\\d{1,3}))?(?![\\p{L}\\p{N}:])`, "giu");
 
-/** Una cita escrita a mano, si es de verdad («Salmo» también vale por «Salmos»). */
+/** Una cita escrita a mano, si es de verdad («Salmo» también vale por «Salmos», y «John» por «Juan»). */
 export function citaEscrita(s: string): Cita | null {
-  const limpia = s.replace(/\s?[-–]\s?/, "-").replace(/^([123])(\p{L})/u, "$1 $2");
-  return parsearCita(limpia) ?? parsearCita(limpia.replace(/^salmo\b/i, "Salmos"));
+  const limpia = s.trim().replace(/\s?[-–]\s?/, "-").replace(/(\d),(?=\d)/, "$1:").replace(/^([1-5])\.?\s*(?=\p{L})/u, "$1 ");
+  // (sin tildes también: «Gênesis» y «Joël» son los mismos libros con las tildes de otra lengua)
+  const directa = parsearCita(limpia) ?? parsearCita(sinTildes(limpia).replace(/^salmo\b/i, "Salmos"));
+  if (directa) return directa;
+  const m = /^(.*\p{L})\s+(\d.*)$/u.exec(limpia);
+  const nombre = m?.[1].normalize("NFC").toLowerCase().replace(/\s+/g, " ") ?? "";
+  const libro = m && (EN_OTRA_LENGUA.get(nombre) ?? EN_OTRA_LENGUA.get(sinTildes(nombre)));
+  return libro ? parsearCita(`${libro} ${m[2]}`) : null;
 }
 
 function conCitas(texto: string, marca: Omit<Trozo, "t" | "cita"> = {}): Trozo[] {
