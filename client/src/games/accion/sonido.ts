@@ -105,9 +105,48 @@ export const suena = {
     barre(0, 1.1, 900, 2400, 0.16, 1.4);
     [523, 659, 587, 784, 659, 880].forEach((f, i) => nota(f, 0.05 + i * 0.09, 0.16, "sine", 0.06, f * 1.12));
   },
+  /** Alguien se une: cada uno, una nota más arriba. Los animales llevan su cencerro. */
+  junta(n: number, animal = false) {
+    nota(330 * grado(n % 11), 0, 0.26, "triangle", 0.17);
+    if (animal) nota(1175, 0.02, 0.22, "square", 0.022), nota(1566, 0.02, 0.16, "sine", 0.05);
+  },
+  chapoteo: (f = 1) => (barre(0, 0.36, 2200, 480, 0.24 * f, 0.6), golpe(0, 0.08, 520, 0.2 * f)),
+  fuego: () => (barre(0, 1.3, 180, 1500, 0.4, 0.7), nota(98, 0, 1, "sine", 0.24, 147), [523, 659, 784].forEach((f, i) => nota(f, 0.12 + i * 0.09, 0.5, "triangle", 0.12))),
+  pandero: () => [0, 0.14, 0.21, 0.28, 0.42].forEach((d, i) => (golpe(d, 0.05, 6800, 0.13), golpe(d, 0.09, i % 2 ? 420 : 300, 0.22))),
+  viento: () => (barre(0, 1.5, 320, 1500, 0.26, 1.6), barre(0.3, 1.6, 700, 2300, 0.12, 2.4)),
+  /** Los carros: ruedas y cascos que vienen de lejos. */
+  carros: () => (barre(0, 1.3, 90, 160, 0.5, 0.8), Array.from({ length: 9 }, (_, i) => golpe(i * 0.13 + (i % 3) * 0.02, 0.06, 190, 0.2 + i * 0.02))),
   triunfo: () => [392, 523, 659, 784, 1047].forEach((f, i) => (nota(f, i * 0.12, i === 4 ? 0.9 : 0.24, "triangle", 0.2), nota(f / 2, i * 0.12, 0.26, "sawtooth", 0.035))),
   cuenta: (n: number) => nota(n ? 440 : 880, 0, n ? 0.12 : 0.3, "triangle", 0.18),
 };
+
+/** El rumor del agua a los dos lados: ruido grave que va y viene. Devuelve cómo pararlo. */
+export function rumor(vol = 0.1): () => void {
+  const c = audio(), m = salida();
+  if (!c || !m || sonidoMesaApagado()) return () => {};
+  const n = c.sampleRate * 3, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  let a = 0;
+  for (let i = 0; i < n; i++) d[i] = (a = a * 0.985 + (Math.random() * 2 - 1) * 0.12) * Math.min(1, i / 4000, (n - i) / 4000);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), h = c.createGain();
+  s.buffer = b;
+  s.loop = true;
+  f.type = "lowpass";
+  f.frequency.value = 900;
+  g.gain.setValueAtTime(0.0001, c.currentTime);
+  g.gain.linearRampToValueAtTime(vol, c.currentTime + 0.8);
+  o.frequency.value = 0.23;
+  h.gain.value = 380;
+  o.connect(h).connect(f.frequency);
+  s.connect(f).connect(g).connect(m);
+  s.start();
+  o.start();
+  return () => {
+    g.gain.cancelScheduledValues(c.currentTime);
+    g.gain.setTargetAtTime(0.0001, c.currentTime, 0.12);
+    s.stop(c.currentTime + 0.6);
+    o.stop(c.currentTime + 0.6);
+  };
+}
 
 /** La música de fondo, bajita y en vuelta. Devuelve cómo pararla. */
 export function musica(nombre: string, vol = 0.3): () => void {

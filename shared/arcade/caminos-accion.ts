@@ -4,7 +4,7 @@
  */
 import type { Camino } from "../mesa/avance";
 
-const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) }), parra = (n: number) => ({ parra: String(n) }), himno = (id: string) => ({ himno: id });
+const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) }), parra = (n: number) => ({ parra: String(n) }), himno = (id: string) => ({ himno: id }), tramo = (n: number) => ({ tramo: String(n) });
 
 export const CAMINOS_DE_ACCION: Record<string, Camino> = {
   jerico: {
@@ -82,6 +82,45 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       { id: "panes", nombre: "Diez panes y diez quesos", metas: [3, 60, 300] },
       { id: "giros", nombre: "Brazo de pastor", metas: [100, 2000, 10000] },
       { id: "marca", nombre: "Diez miles", metas: [100000, 500000, 1500000] },
+    ],
+  },
+  marrojo: {
+    gana: "Llega con el pueblo a la otra orilla",
+    historia: {
+      titulo: "Por en medio del mar, en seco",
+      texto: "Detrás venían los carros de Faraón y adelante estaba el mar. Los que cruzaron aquella noche te cuentan cómo Dios abrió camino.",
+      capitulos: [
+        { titulo: "Niños y viejos", quien: "moises", nivel: "facil", opciones: tramo(1), metas: [["gente", 10], ["familias", 2]], ref: "Éxodo 10:9", texto: "Faraón me preguntó quiénes habían de ir. Le respondí que iríamos con nuestros niños y con nuestros viejos, con nuestros hijos y con nuestras hijas. ¡Todos! Guía al pueblo con el dedo: al que alcances, camina contigo. Un hombre, una mujer, un niño y un anciano hacen una familia." },
+        { titulo: "Ni una pezuña", quien: "aaron", nivel: "facil", opciones: tramo(2), metas: [["animales", 5], ["pueblo", 20]], ref: "Éxodo 10:26", texto: "Faraón quería que dejáramos las ovejas y las vacas. Mi hermano Moisés le contestó que no quedaría ni una pezuña. Por eso los animales también cruzan: júntalos. Y mira bien el suelo, que si tropiezas con una roca, los de atrás se rezagan." },
+        { titulo: "Una columna de fuego", quien: "josue", nivel: "facil", opciones: tramo(3), metas: [["brasas", 40], ["columnas", 1]], ref: "Éxodo 13:21", texto: "De día Jehová iba delante de nosotros en una columna de nube, y de noche en una columna de fuego para alumbrarnos. Junta treinta brasas y la columna se enciende. Mientras alumbra, ninguna roca te detiene y los carros no avanzan." },
+        { titulo: "Estad firmes", quien: "moises", nivel: "normal", opciones: tramo(4), metas: [["tropiezos", 2], ["animales", 8]], ref: "Éxodo 14:13", texto: "El pueblo alzó los ojos y vio que los egipcios venían detrás. Tuvieron mucho miedo. Les dije que no temieran, que estuvieran firmes y vieran la salvación de Jehová. Cada tropiezo acerca los carros. Si caminas firme, se quedan atrás." },
+        { titulo: "Un recio viento oriental", quien: "aaron", nivel: "normal", opciones: tramo(5), metas: [["ayudas", 2], ["familias", 2]], ref: "Éxodo 14:21", texto: "Moisés extendió su mano sobre el mar, y Jehová lo hizo retirarse con un recio viento oriental que sopló toda la noche. Toma el viento y correrás sin que te frenen los charcos ni las algas. Toma el pandero y la gente vendrá hacia ti." },
+        { titulo: "Las aguas como muro", quien: "josue", nivel: "normal", opciones: tramo(6), metas: [["pueblo", 28], ["columnas", 1]], ref: "Éxodo 14:22", texto: "Entramos por en medio del mar, en seco, con las aguas como muro a la derecha y a la izquierda. A veces una ola se sale del muro y tapa medio camino: pasa por el otro lado. ¡Ya casi se ve la orilla!" },
+        { titulo: "El pandero de Miriam", quien: "miriam", nivel: "normal", opciones: tramo(7), metas: [["familias", 5], ["marca", 2800]], ref: "Éxodo 15:20", texto: "Al otro lado tomé un pandero en mi mano, y todas las mujeres salieron detrás de mí con panderos y danzas. Esta es la travesía entera, desde Egipto hasta la otra orilla. ¡Que lleguen todos, para que todos canten!" },
+      ],
+    },
+    rangos: ["Salió de Egipto", "Guía de una familia", "Guía de una tribu", "Ayudante de Moisés", "Voz de la otra orilla"],
+    hechos: {
+      gente: { t: "Junta {0} personas" },
+      animales: { t: "Junta {0} animales" },
+      familias: { t: "Completa {0} familias", uno: "Completa una familia" },
+      brasas: { t: "Recoge {0} brasas" },
+      columnas: { t: "Enciende la columna de fuego {0} veces", uno: "Enciende la columna de fuego" },
+      ayudas: { t: "Toma el pandero o el viento {0} veces", uno: "Toma el pandero o el viento" },
+      pueblo: { t: "Llega a la orilla con {0} en la fila", tipo: "mayor" },
+      tropiezos: { t: "Llega con {0} tropiezos o menos", tipo: "menor" },
+      sinCaer: { t: "Llega {0} veces sin tropezar", uno: "Llega sin tropezar" },
+      todos: { t: "Llega {0} veces sin que falte nadie", uno: "Llega sin que falte nadie" },
+      marca: { t: "Llega a {0} puntos en una partida", tipo: "mayor" },
+    },
+    misiones: [["partidas", 2], ["gente", 30], ["animales", 12], ["familias", 4], ["brasas", 70], ["columnas", 2], ["ayudas", 3], ["pueblo", 25], ["sinCaer", 1]],
+    logros: [
+      { id: "gente", nombre: "Niños y viejos", metas: [20, 800, 4000] },
+      { id: "animales", nombre: "Ni una pezuña", metas: [10, 300, 1500] },
+      { id: "familias", nombre: "Casa por casa", metas: [1, 100, 500] },
+      { id: "pueblo", nombre: "Gran multitud", metas: [20, 50, 70] },
+      { id: "todos", nombre: "No faltó nadie", metas: [1, 8, 30] },
+      { id: "marca", nombre: "El cántico de Miriam", metas: [1500, 3200, 4500] },
     ],
   },
   escol: {

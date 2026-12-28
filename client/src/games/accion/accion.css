@@ -73,6 +73,20 @@
 .ac-himno small{font-size:14px;font-weight:700;color:#e6d5bb}
 .ac-himno span{margin-top:12px;max-width:270px;padding:9px 18px;border-radius:18px;background:#1b1613d9;font-size:15.5px;font-weight:700;line-height:1.35;text-wrap:balance;text-shadow:none}
 /* lo que vuela y los carteles */
+.ac-ruta{position:relative;flex:1;min-width:60px;height:12px;margin-right:24px;border-radius:99px;background:linear-gradient(90deg,#2fb3a8,#ffd27a) 0/var(--va) 100% no-repeat #0c2b2ecc;box-shadow:inset 0 1px 3px #000a,0 0 0 1.5px #ffffff30}
+.ac-ruta i{position:absolute;top:50%;left:var(--va);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4d6,#e0a13c 60%,#8a5414);box-shadow:0 1px 4px #0009}
+.ac-ruta svg{position:absolute;top:50%;right:-25px;width:22px;height:22px;transform:translateY(-55%);color:#ffe7b4;filter:drop-shadow(0 1px 2px #000b)}
+.ac-peligro{background:radial-gradient(#3a120c 60%,transparent 62%),conic-gradient(#ff6a4a var(--q),#ffffff2e 0);animation:ac-late .7s ease-in-out infinite}
+.ac-aire{background:radial-gradient(#12282c 60%,transparent 62%),conic-gradient(#7fe6f2 var(--q),#ffffff2e 0)}
+.ac-arde{background:radial-gradient(#5a1c06 60%,transparent 62%),conic-gradient(#ff8a2a var(--q),#ffffff2e 0);box-shadow:0 0 16px #ff8a2a}
+.ac-familia{display:flex;align-items:flex-end;gap:7px;padding:4px 12px 3px;border-radius:16px;background:#1b1613a8}
+.ac-familia img{width:auto;height:30px;filter:brightness(0) invert(1);opacity:.34;transition:opacity .25s,filter .25s}
+.ac-familia img:nth-child(3){height:25px}
+.ac-familia img[data-si]{filter:drop-shadow(0 0 5px #ffc45c);opacity:1}
+.ac-polvareda{position:absolute;inset:auto 0 0;z-index:1;height:46%;background:radial-gradient(130% 100% at 50% 108%,#6b4a26f5,#7a5a3499 48%,transparent 76%);opacity:0;transition:opacity .6s;pointer-events:none}
+.ac-polvareda[data-cerca]{opacity:1}
+.ac-pista-mar{inset:auto 24px 12%}
+.ac-cartel-alto{inset:32% 12px auto;font-size:min(40px,9.4vw)}
 .ac-vuelan{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
 .ac-vuelan span{position:absolute;font-size:19px;font-weight:900;color:#ffe3a8;text-shadow:0 2px 6px #000c,0 0 2px #000;white-space:nowrap;will-change:transform}
 .ac-vuelan .mucho{font-size:26px;color:#ffc14d}

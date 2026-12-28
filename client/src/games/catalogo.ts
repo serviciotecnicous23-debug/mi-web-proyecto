@@ -45,6 +45,7 @@ export const CATALOGO: Tarjeta[] = [
   mente("asientos", "Los asientos del banquete", "Con las pistas, sienta a cada uno", "Asientos"),
   mente("mosaico", "Mosaicos", "Llena los cuadritos y descubre el dibujo", "Mosaico"),
   mente("rompecabezas", "Rompecabezas", "28 pinturas de la Biblia, pieza por pieza", "Pintura"),
+  accion("marrojo", "En seco", "Guía al pueblo por el fondo del mar"),
   accion("escol", "El racimo de Escol", "Junta la fruta y baja los racimos gigantes"),
   accion("salterio", "El salterio", "Toca himnos con cuatro cuerdas para el rey Saúl"),
   accion("honda", "La honda de David", "Cinco piedras lisas contra el gigante Goliat"),
