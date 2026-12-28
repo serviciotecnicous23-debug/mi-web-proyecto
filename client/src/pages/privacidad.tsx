@@ -43,8 +43,9 @@ const SECCIONES: LegalSection[] = [
         </p>
         <p>
           <b className="text-foreground">Las visitas:</b> contamos cuántas personas entran cada día a cada parte de la
-          web, sin guardar quiénes son. Si tienes cuenta, guardamos también los días en que entraste, durante un año, para
-          saber a quién le hace falta una mano.
+          web, sin guardar quiénes son. Si entras con tu cuenta, guardamos también, durante un año, qué días y a qué hora
+          vienes, cuánto tiempo estás, en qué partes de la web y si es desde un teléfono, una tableta o una computadora, para
+          saber qué le sirve a cada persona y a quién le hace falta una mano.
         </p>
         <p>
           <b className="text-foreground">Cómo nos conociste:</b> si llegaste desde una red social o un anuncio, tu
@@ -103,7 +104,10 @@ const SECCIONES: LegalSection[] = [
           Tu correo y tu teléfono solo los ve la administración del ministerio; tus maestros ven tu correo para las
           clases. Si tu nombre de usuario es tu correo, los demás ven un alias en su lugar.
         </li>
-        <li>El día de tu última visita y si usas la aplicación solo lo ve la administración del ministerio.</li>
+        <li>
+          Cuándo entras, cuánto tiempo estás, en qué partes de la web y si usas la aplicación solo lo ve la administración
+          del ministerio.
+        </li>
         <li>Los mensajes privados solo los ven las personas de la conversación.</li>
         <li>Si denuncias algo, solo la administración ve tu denuncia y quién la hizo.</li>
         <li>Si bloqueas a alguien, no se le avisa.</li>

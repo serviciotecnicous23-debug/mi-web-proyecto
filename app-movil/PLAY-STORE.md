@@ -247,7 +247,7 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 | Nombre de usuario | Sí | Funciones de la app, administrar la cuenta |
 | Teléfono | Sí | Funciones de la app, comunicaciones, administrar la cuenta |
 | Otra información personal: país, ciudad, nacimiento, de qué red social o anuncio llegó y quién la invitó (#413) | Sí | Funciones de la app, análisis, publicidad o marketing (propios), administrar la cuenta |
-| Interacciones con la app: páginas usadas, días que la abrió | Sí | Funciones de la app, análisis |
+| Interacciones con la app: partes usadas, días y horas en que la abrió y cuánto tiempo estuvo | Sí | Funciones de la app, análisis |
 | Otras acciones: respuestas de las lecciones y las prácticas | Sí | Funciones de la app |
 | Creencias religiosas (iglesia, tiempo en la fe: la matrícula de la academia) | No | Funciones de la app |
 | Mensajes dentro de la app | No | Funciones de la app |

@@ -89,6 +89,7 @@ import { registerAdminResumenRoutes } from "./admin-resumen";
 import { registerFinanzasRoutes } from "./finanzas";
 import { registerInformeRoutes } from "./informe";
 import { registerAppMovilRoutes } from "./app-movil";
+import { registerActividadRoutes } from "./actividad";
 import { registerVisitasRoutes } from "./visitas";
 import { anotarLlegada, registerAdminMiembrosRoutes } from "./admin-miembros";
 import { guardarTipo, quienInvita, registerComunidadRoutes } from "./comunidad";
@@ -3026,8 +3027,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerAdminResumenRoutes(app);
   registerInformeRoutes(app);
   registerFinanzasRoutes(app);
-  // Cuántas personas entran cada día a cada parte, sin guardar quiénes son (server/visitas.ts)
+  // Cuántas personas entran cada día a cada parte y, de quien tiene cuenta, cuánto tiempo está (server/visitas.ts)
   registerVisitasRoutes(app);
+  // Quién entró, a qué hora y cuánto tiempo estuvo, para la Administración
+  registerActividadRoutes(app);
   // La aplicación del teléfono: el enlace para descargarla, quién la prueba y en qué va (server/app-movil.ts)
   registerAppMovilRoutes(app, avisarAdministracion);
   // Los miembros: cuándo vino cada uno, sus notas y la lista en Excel

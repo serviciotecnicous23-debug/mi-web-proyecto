@@ -12,6 +12,7 @@ import type { Encontrable } from "./buscador";
 const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: string][] = [
   ["pending", "Solicitudes", "Las cuentas nuevas por aprobar", "aprobar cuentas nuevas registro pendientes"],
   ["users", "Miembros", "Las personas con cuenta, sus roles y sus notas", "usuarios personas roles cuentas telefono notas seguimiento recordatorios excel descargar lista ultima vez"],
+  ["actividad", "Actividad", "Quién entra, a qué hora y cuánto tiempo está", "quien entro visitas tiempo minutos horas conectados en linea ahora interesados activos interactivos participan seguimiento reporte"],
   ["correos", "Correos", "A quién escribirle y lo que ya se envió", "email correo enviar bienvenida recordatorio inscripcion"],
   ["alliance", "Alianzas", "Las iglesias que piden ser aliadas", "iglesia aliada pastor solicitud"],
   ["courses", "Cursos", "Los cursos, sus maestros y sus inscritos", "clases aula crear curso inscripciones certificados"],

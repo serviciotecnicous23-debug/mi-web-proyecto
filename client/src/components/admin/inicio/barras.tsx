@@ -21,7 +21,7 @@ export function Barras({ filas, de, corta = 6, cifra = numero }: { filas: Fila[]
           </li>
         ))}
       </ul>
-      {filas.length > corta && !todas && <button type="button" className="ig-mas" onClick={() => setTodas(true)}>Ver los otros {filas.length - corta} <ChevronDown aria-hidden="true" /></button>}
+      {filas.length > corta && !todas && <button type="button" className="ig-mas" onClick={() => setTodas(true)}>{filas.length - corta === 1 ? "Ver 1 más" : `Ver los otros ${filas.length - corta}`} <ChevronDown aria-hidden="true" /></button>}
     </>
   );
 }
