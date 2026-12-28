@@ -87,7 +87,7 @@ export function enOrdenParaEntrar<T extends { id: number; isActive: boolean }>(p
 
 /** De lo que la persona quería, la base para proponerle un usuario libre: sin el correo, sin espacios y sin el número final. */
 export function baseDeUsuario(deseado: string): string {
-  const base = deseado.trim().split("@")[0].replace(/\s+/g, "").replace(/\d+$/, "").slice(0, 24);
+  const base = deseado.trim().split("@")[0].replace(/\s+/g, "").replace(/[\d._-]+$/, "").slice(0, 24);
   return base.length >= 2 ? base : "usuario";
 }
 

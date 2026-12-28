@@ -1,22 +1,17 @@
+// El muro de cada país donde está el ministerio: publicaciones con foto o video, reacciones y encuestas. Quien administra,
+// además, agrega, cambia y desactiva los países.
 import { useState, useRef, useEffect } from "react";
-import { RichText } from "@/components/media/RichText";
-import { FileAttachment } from "@/components/media/FileAttachment";
 import { useAuth } from "@/hooks/use-auth";
-import { Layout } from "@/components/layout";
+import { Hueco, NoLlego, Pagina, Portada, Vacio } from "@/components/pagina/pagina";
+import { FotoPersona, Publicacion } from "@/components/pagina/ig2-muro";
 import { Moderar } from "@/components/moderacion/moderar";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { REACTION_TYPES } from "@shared/schema";
 import type { MinistryRegion } from "@shared/schema";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -27,8 +22,8 @@ import {
 } from "@/components/ui/dialog";
 import {
   Loader2, Send, Trash2, MapPin, Globe, ImagePlus, X,
-  Flame, Heart, ThumbsUp, Music, BarChart3, Plus, Minus,
-  Settings, Pencil, Check,
+  Flame, Heart, HandHeart, ThumbsUp, Music, BarChart3, Plus, Minus,
+  Settings, Pencil,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { SocialLinksDisplay, SocialLinksFormFields } from "@/components/SocialLinks";
@@ -44,160 +39,100 @@ type RegionPost = {
   imageUrl: string | null;
   createdAt: string;
   user?: { displayName: string; username: string; avatarUrl: string | null };
+  reacciones: { tipo: string; cuantas: number; mia: boolean }[];
+  encuesta: { pregunta: string; opciones: { id: number; texto: string; votos: number }[]; miVoto: number | null } | null;
 };
 
-type ReactionData = {
-  reactionType: string;
-  count: number;
-  users: string[];
-};
-
-type PollOption = {
-  id: number;
-  optionText: string;
-  voteCount: number;
-};
-
-type PollData = {
-  poll: { id: number; question: string } | null;
-  options: PollOption[];
-};
+const MURO = ["/api/region-posts"];
+/** Cambia una publicación donde se ve, sin volver a pedir el muro. */
+const cambiarPublicacion = (id: number, f: (p: RegionPost) => RegionPost) =>
+  queryClient.setQueryData<RegionPost[]>(MURO, (ps) => ps?.map((p) => (p.id === id ? f(p) : p)));
 
 const REACTION_ICONS: Record<string, typeof Flame> = {
   fuego: Flame,
-  oracion: Heart,
+  oracion: HandHeart,
   amen: ThumbsUp,
   corazon: Heart,
   alabanza: Music,
 };
 
-function ReactionBar({ postId, user }: { postId: number; user: any }) {
-  const { data: reactions = [] } = useQuery<ReactionData[]>({
-    queryKey: ["/api/region-posts", postId, "reactions"],
-    queryFn: async () => {
-      const res = await fetch(`/api/region-posts/${postId}/reactions`, { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-
-  const toggleMutation = useMutation({
-    mutationFn: async (reactionType: string) => {
-      await apiRequest("POST", `/api/region-posts/${postId}/reactions`, { reactionType });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/region-posts", postId, "reactions"] });
-    },
+function ReactionBar({ post, puede }: { post: RegionPost; puede: boolean }) {
+  const { toast } = useToast();
+  const reaccionar = useMutation({
+    mutationFn: async (tipo: string) => (await apiRequest("POST", `/api/region-posts/${post.id}/reactions`, { reactionType: tipo })).json() as Promise<{ added: boolean }>,
+    onSuccess: ({ added }, tipo) =>
+      cambiarPublicacion(post.id, (p) => {
+        const antes = p.reacciones.find((r) => r.tipo === tipo) ?? { tipo, cuantas: 0, mia: false };
+        const ahora = { tipo, mia: added, cuantas: Math.max(0, antes.cuantas + Number(added) - Number(antes.mia)) };
+        return { ...p, reacciones: [...p.reacciones.filter((r) => r.tipo !== tipo), ahora] };
+      }),
+    onError: () => void toast({ title: "No se pudo", description: "Inténtalo otra vez.", variant: "destructive" }),
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-1 mt-2">
-      {Object.entries(REACTION_TYPES).map(([key, label]) => {
-        const Icon = REACTION_ICONS[key];
-        const reaction = reactions.find((r) => r.reactionType === key);
-        const count = reaction?.count || 0;
-        const isActive = user && reaction?.users?.includes(user.username);
+    <div className="ig2-reacciones">
+      {Object.entries(REACTION_TYPES).map(([tipo, nombre]) => {
+        const Icono = REACTION_ICONS[tipo];
+        const r = post.reacciones.find((x) => x.tipo === tipo);
         return (
-          <Button
-            key={key}
-            variant="ghost"
-            size="sm"
-            className={`gap-1 toggle-elevate ${isActive ? "toggle-elevated" : ""}`}
-            onClick={() => user && toggleMutation.mutate(key)}
-            disabled={!user || toggleMutation.isPending}
-            data-testid={`button-reaction-${key}-${postId}`}
-            title={label}
+          <button
+            key={tipo}
+            type="button"
+            className="ig2-reaccion"
+            aria-pressed={!!r?.mia}
+            aria-label={nombre}
+            onClick={() => reaccionar.mutate(tipo)}
+            disabled={!puede || reaccionar.isPending}
+            data-testid={`button-reaction-${tipo}-${post.id}`}
+            title={nombre}
           >
-            <Icon className={`w-4 h-4 ${isActive ? "text-primary" : ""}`} />
-            {count > 0 && <span className="text-xs">{count}</span>}
-          </Button>
+            <Icono aria-hidden="true" />
+            {!!r?.cuantas && <span>{r.cuantas}</span>}
+          </button>
         );
       })}
     </div>
   );
 }
 
-function PollDisplay({ postId, user }: { postId: number; user: any }) {
-  const { data: pollData } = useQuery<PollData>({
-    queryKey: ["/api/region-posts", postId, "poll"],
-    queryFn: async () => {
-      const res = await fetch(`/api/region-posts/${postId}/poll`, { credentials: "include" });
-      if (!res.ok) return { poll: null, options: [] };
-      return res.json();
-    },
+function Encuesta({ post, puede }: { post: RegionPost; puede: boolean }) {
+  const { toast } = useToast();
+  const votar = useMutation({
+    mutationFn: async (id: number) => void (await apiRequest("POST", `/api/region-polls/${id}/vote`)),
+    onSuccess: (_, id) =>
+      cambiarPublicacion(post.id, (p) => p.encuesta ? { ...p, encuesta: { ...p.encuesta, miVoto: id, opciones: p.encuesta.opciones.map((o) => (o.id === id ? { ...o, votos: o.votos + 1 } : o)) } } : p),
+    onError: () => void toast({ title: "No se pudo", description: "Inténtalo otra vez.", variant: "destructive" }),
   });
-
-  const { data: myVote } = useQuery<{ optionId: number | null }>({
-    queryKey: ["/api/region-posts", postId, "my-vote"],
-    queryFn: async () => {
-      const res = await fetch(`/api/region-posts/${postId}/my-vote`, { credentials: "include" });
-      if (!res.ok) return { optionId: null };
-      return res.json();
-    },
-    enabled: !!user,
-  });
-
-  const voteMutation = useMutation({
-    mutationFn: async (optionId: number) => {
-      await apiRequest("POST", `/api/region-polls/${optionId}/vote`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/region-posts", postId, "poll"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/region-posts", postId, "my-vote"] });
-    },
-  });
-
-  if (!pollData?.poll) return null;
-
-  const totalVotes = pollData.options.reduce((sum, o) => sum + (o.voteCount || 0), 0);
-  const hasVoted = myVote?.optionId != null;
+  const e = post.encuesta;
+  if (!e) return null;
+  const total = e.opciones.reduce((s, o) => s + o.votos, 0);
+  const voto = e.miVoto != null;
 
   return (
-    <Card className="mt-3">
-      <CardContent className="pt-4">
-        <div className="flex items-center gap-2 mb-3">
-          <BarChart3 className="w-4 h-4 text-muted-foreground" />
-          <span className="text-sm font-medium">{pollData.poll.question}</span>
-        </div>
-        <div className="space-y-2">
-          {pollData.options.map((option) => {
-            const pct = totalVotes > 0 ? Math.round((option.voteCount / totalVotes) * 100) : 0;
-            const isMyVote = myVote?.optionId === option.id;
-            return (
-              <button
-                key={option.id}
-                className={`w-full text-left rounded-md border p-2 text-sm relative overflow-hidden transition-colors ${
-                  isMyVote ? "border-primary" : "border-border"
-                } ${!hasVoted && user ? "hover-elevate cursor-pointer" : "cursor-default"}`}
-                onClick={() => {
-                  if (!hasVoted && user) voteMutation.mutate(option.id);
-                }}
-                disabled={hasVoted || !user || voteMutation.isPending}
-                data-testid={`button-poll-option-${option.id}`}
-              >
-                {hasVoted && (
-                  <div
-                    className="absolute inset-y-0 left-0 bg-primary/10 transition-all"
-                    style={{ width: `${pct}%` }}
-                  />
-                )}
-                <div className="relative flex items-center justify-between gap-2">
-                  <span>{option.optionText}</span>
-                  {hasVoted && (
-                    <span className="text-xs text-muted-foreground font-medium shrink-0">
-                      {pct}% ({option.voteCount})
-                    </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          {totalVotes} {totalVotes === 1 ? "voto" : "votos"}
-        </p>
-      </CardContent>
-    </Card>
+    <div className="ig2-encuesta">
+      <b><BarChart3 aria-hidden="true" /><span data-no-traducir>{e.pregunta}</span></b>
+      {e.opciones.map((o) => {
+        const pct = total > 0 ? Math.round((o.votos / total) * 100) : 0;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            className="ig2-voto"
+            data-mio={e.miVoto === o.id || undefined}
+            onClick={() => votar.mutate(o.id)}
+            disabled={voto || !puede || votar.isPending}
+            data-testid={`button-poll-option-${o.id}`}
+          >
+            {voto && <i aria-hidden="true" style={{ width: `${pct}%` }} />}
+            <span data-no-traducir>{o.texto}</span>
+            {voto && <small>{pct}% ({o.votos})</small>}
+          </button>
+        );
+      })}
+      <p className="ig2-votos">
+        <span>{total}</span> <span>{total === 1 ? "voto" : "votos"}</span>
+      </p>
+    </div>
   );
 }
 
@@ -212,7 +147,7 @@ function RegionManagementPanel() {
     facebook: "", instagram: "", youtube: "", tiktok: "", twitter: "", website: "",
   });
 
-  const { data: regions = [] } = useQuery<MinistryRegion[]>({
+  const { data: regions = [], isLoading, isError, refetch } = useQuery<MinistryRegion[]>({
     queryKey: ["/api/ministry-regions"],
   });
 
@@ -260,37 +195,27 @@ function RegionManagementPanel() {
 
   return (
     <>
-      <Card className="mb-6">
-        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+      <section className="pg-tarjeta ig2-panel">
+        <header>
           <div>
-            <CardTitle className="text-base">Gestionar Regiones</CardTitle>
-            <CardDescription className="text-sm">Agregar, editar o desactivar regiones del ministerio</CardDescription>
+            <h2 className="pg-h2">Gestionar Regiones</h2>
+            <p className="pg-texto">Agregar, editar o desactivar regiones del ministerio</p>
           </div>
-          <Button
-            size="sm"
-            onClick={() => setShowAddDialog(true)}
-            data-testid="button-add-region"
-          >
-            <Plus className="w-4 h-4 mr-1" /> Nueva Región
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
+          <button type="button" className="pg-suave" onClick={() => setShowAddDialog(true)} data-testid="button-add-region">
+            <Plus aria-hidden="true" /> Nueva Región
+          </button>
+        </header>
+        {isLoading ? <Hueco cuantos={1} /> : isError ? <NoLlego alIntentar={refetch} /> : regions.length === 0 ? (
+          <p className="pg-texto">No hay regiones configuradas.</p>
+        ) : (
+          <ul>
             {regions.map((region) => (
-              <div
-                key={region.id}
-                className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-md"
-                data-testid={`region-item-${region.id}`}
-              >
-                <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-muted-foreground" />
-                  <span className="font-medium text-sm">{withAccents(region.name)}</span>
-                  <Badge variant={region.isActive ? "default" : "secondary"} className="text-xs">
-                    {region.isActive ? "Activa" : "Inactiva"}
-                  </Badge>
+              <li key={region.id} data-testid={`region-item-${region.id}`}>
+                <div>
+                  <b>{withAccents(region.name)}</b>
                 </div>
-                <div className="flex items-center gap-1">
-                  <div className="flex items-center gap-2 mr-2">
+                <div>
+                  <label className="ig2-interruptor">
                     <Switch
                       checked={region.isActive}
                       onCheckedChange={(checked) =>
@@ -299,13 +224,13 @@ function RegionManagementPanel() {
                       disabled={updateMutation.isPending}
                       data-testid={`switch-region-active-${region.id}`}
                     />
-                    <Label className="text-xs text-muted-foreground">
-                      {region.isActive ? "Activa" : "Inactiva"}
-                    </Label>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                    <span>{region.isActive ? "Activa" : "Inactiva"}</span>
+                  </label>
+                  <button
+                    type="button"
+                    className="ig2-icono"
+                    aria-label="Editar"
+                    title="Editar"
                     onClick={() => {
                       setEditRegion(region);
                       setEditRegionName(region.name);
@@ -320,65 +245,66 @@ function RegionManagementPanel() {
                     }}
                     data-testid={`button-edit-region-${region.id}`}
                   >
-                    <Pencil className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                    <Pencil aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="ig2-icono"
+                    aria-label="Borrar la región"
+                    title="Borrar la región"
                     onClick={() => pedir({ titulo: `¿Borrar la región «${withAccents(region.name)}»?`, detalle: "No se puede deshacer.", boton: "Borrar la región", accion: () => deleteMutation.mutate(region.id) })}
                     disabled={deleteMutation.isPending}
                     data-testid={`button-delete-region-${region.id}`}
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                    <Trash2 aria-hidden="true" />
+                  </button>
                 </div>
-              </div>
+              </li>
             ))}
-            {regions.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No hay regiones configuradas.
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+          </ul>
+        )}
+      </section>
 
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent>
+        <DialogContent className="pg-ventana">
           <DialogHeader>
             <DialogTitle>Nueva Región</DialogTitle>
             <DialogDescription>Ingresa el nombre de la nueva región del ministerio.</DialogDescription>
           </DialogHeader>
           <Input
             placeholder="Nombre de la región"
+            aria-label="Nombre de la región"
             value={newRegionName}
             onChange={(e) => setNewRegionName(e.target.value)}
             data-testid="input-new-region-name"
           />
           <DialogFooter>
-            <Button
-              variant="outline"
+            <button
+              type="button"
+              className="pg-suave"
               onClick={() => setShowAddDialog(false)}
               data-testid="button-cancel-add-region"
             >
               Cancelar
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
+              className="pg-boton"
               onClick={() => {
                 if (newRegionName.trim()) createMutation.mutate(newRegionName.trim());
               }}
               disabled={!newRegionName.trim() || createMutation.isPending}
               data-testid="button-confirm-add-region"
             >
-              {createMutation.isPending && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}
+              {createMutation.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
               Crear Región
-            </Button>
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!editRegion} onOpenChange={(open) => { if (!open) setEditRegion(null); }}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="pg-ventana sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Editar Región</DialogTitle>
             <DialogDescription>Modifica el nombre y redes sociales de la región.</DialogDescription>
@@ -396,14 +322,17 @@ function RegionManagementPanel() {
             />
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
+            <button
+              type="button"
+              className="pg-suave"
               onClick={() => setEditRegion(null)}
               data-testid="button-cancel-edit-region"
             >
               Cancelar
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
+              className="pg-boton"
               onClick={() => {
                 if (editRegion && editRegionName.trim()) {
                   updateMutation.mutate({
@@ -423,9 +352,9 @@ function RegionManagementPanel() {
               disabled={!editRegionName.trim() || updateMutation.isPending}
               data-testid="button-confirm-edit-region"
             >
-              {updateMutation.isPending && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}
+              {updateMutation.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
               Guardar
-            </Button>
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -448,7 +377,7 @@ export default function RegionesPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { pedir, ventana } = useConfirmar();
 
-  const { data: regions = [], isLoading: regionsLoading } = useQuery<MinistryRegion[]>({
+  const { data: regions = [], isLoading: regionsLoading, isError: fallaronRegiones, refetch: pedirRegiones } = useQuery<MinistryRegion[]>({
     queryKey: ["/api/ministry-regions"],
   });
 
@@ -463,8 +392,8 @@ export default function RegionesPage() {
     }
   }, [activeRegions, selectedRegion]);
 
-  const { data: allPosts = [], isLoading } = useQuery<RegionPost[]>({
-    queryKey: ["/api/region-posts"],
+  const { data: allPosts = [], isLoading, isError: fallaronPublicaciones, refetch: pedirPublicaciones } = useQuery<RegionPost[]>({
+    queryKey: MURO,
   });
 
   const filteredPosts = allPosts.filter((p) => p.region === selectedRegion);
@@ -529,7 +458,7 @@ export default function RegionesPage() {
       return post;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/region-posts"] });
+      queryClient.invalidateQueries({ queryKey: MURO });
       resetForm();
       toast({ title: "Publicado", description: "Tu mensaje ha sido publicado en la región." });
     },
@@ -543,7 +472,7 @@ export default function RegionesPage() {
       await apiRequest("DELETE", `/api/region-posts/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/region-posts"] });
+      queryClient.invalidateQueries({ queryKey: MURO });
       toast({ title: "Eliminado", description: "El mensaje ha sido eliminado." });
     },
     onError: (error: Error) => {
@@ -571,267 +500,165 @@ export default function RegionesPage() {
     setPollOptions(updated);
   }
 
-  const gridColsClass = activeRegions.length <= 2
-    ? "grid-cols-2"
-    : activeRegions.length === 3
-      ? "grid-cols-3"
-      : activeRegions.length === 4
-        ? "grid-cols-4"
-        : "grid-cols-3";
+  const region = activeRegions.find((r) => r.name === selectedRegion) as (MinistryRegion & Record<string, any>) | undefined;
+  const administra = isAdminRole(user?.role);
 
   return (
-    <Layout>
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-3xl font-bold flex items-center gap-2" data-testid="text-regiones-title">
-              <Globe className="w-8 h-8 text-primary" /> Regiones
-            </h1>
-            {isAdminRole(user?.role) && (
-              <Button
-                variant="outline"
-                size="sm"
-                className={`toggle-elevate ${showManageRegions ? "toggle-elevated" : ""}`}
-                onClick={() => setShowManageRegions(!showManageRegions)}
-                data-testid="button-toggle-manage-regions"
-              >
-                <Settings className="w-4 h-4 mr-1" />
-                Gestionar Regiones
-              </Button>
-            )}
-          </div>
-          <p className="text-muted-foreground mt-1">Muro de actividades por región del ministerio</p>
-        </div>
-
-        {showManageRegions && isAdminRole(user?.role) && <RegionManagementPanel />}
-
-        {regionsLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : activeRegions.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <MapPin className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-lg font-medium">No hay regiones activas</p>
-              <p className="text-muted-foreground text-sm mt-1">
-                {isAdminRole(user?.role)
-                  ? "Agrega regiones usando el botón 'Gestionar Regiones'."
-                  : "No hay regiones disponibles en este momento."}
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <Tabs value={selectedRegion} onValueChange={setSelectedRegion}>
-            <TabsList className={`w-full grid ${gridColsClass} mb-6`} data-testid="tabs-regions">
-              {activeRegions.map((region) => (
-                <TabsTrigger key={region.id} value={region.name} data-testid={`tab-region-${region.name.toLowerCase().replace(/\s/g, "-")}`}>
-                  <MapPin className="w-4 h-4 mr-1" />
-                  {withAccents(region.name)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {activeRegions.map((region) => (
-              <TabsContent key={region.id} value={region.name}>
-                <div className="space-y-4">
-                  {/* Region social links */}
-                  {((region as any).facebook || (region as any).instagram || (region as any).youtube ||
-                    (region as any).tiktok || (region as any).twitter || (region as any).website) && (
-                    <div className="flex items-center gap-2 px-1">
-                      <span className="text-xs text-muted-foreground">Redes:</span>
-                      <SocialLinksDisplay data={region as any} />
-                    </div>
-                  )}
-                  {user && (
-                    <Card>
-                      <CardContent className="pt-4">
-                        <form onSubmit={handleSubmit} className="space-y-3">
-                          <div className="flex items-start gap-3">
-                            <Avatar className="h-8 w-8 shrink-0 mt-1">
-                              {user.avatarUrl && <AvatarImage src={user.avatarUrl} />}
-                              <AvatarFallback className="text-xs bg-primary/10 text-primary">
-                                {(user.displayName || user.username).slice(0, 2).toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <Textarea
-                              value={newPost}
-                              onChange={(e) => setNewPost(e.target.value)}
-                              placeholder={`Comparte algo con la región ${withAccents(region.name)}...`}
-                              className="resize-none flex-1"
-                              data-testid="input-region-post"
-                            />
-                          </div>
-
-                          {imagePreview && (
-                            <div className="relative inline-block ml-11">
-                              <img src={imagePreview} alt="Vista previa" className="rounded-md max-h-40 object-cover" />
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="icon"
-                                className="absolute top-1 right-1"
-                                onClick={clearImage}
-                                data-testid="button-clear-image"
-                              >
-                                <X className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          )}
-
-                          {showPoll && (
-                            <div className="ml-11 space-y-2 p-3 border rounded-md">
-                              <Input
-                                placeholder="Pregunta de la encuesta..."
-                                value={pollQuestion}
-                                onChange={(e) => setPollQuestion(e.target.value)}
-                                data-testid="input-poll-question"
-                              />
-                              {pollOptions.map((opt, i) => (
-                                <div key={i} className="flex items-center gap-2">
-                                  <Input
-                                    placeholder={`Opción ${i + 1}`}
-                                    value={opt}
-                                    onChange={(e) => updatePollOption(i, e.target.value)}
-                                    data-testid={`input-poll-option-${i}`}
-                                  />
-                                  {pollOptions.length > 2 && (
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => removePollOption(i)}
-                                      data-testid={`button-remove-poll-option-${i}`}
-                                    >
-                                      <Minus className="w-4 h-4" />
-                                    </Button>
-                                  )}
-                                </div>
-                              ))}
-                              {pollOptions.length < 6 && (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={addPollOption}
-                                  data-testid="button-add-poll-option"
-                                >
-                                  <Plus className="w-4 h-4 mr-1" /> Agregar opción
-                                </Button>
-                              )}
-                            </div>
-                          )}
-
-                          <div className="flex flex-wrap items-center justify-between gap-2 ml-11">
-                            <div className="flex items-center gap-3">
-                              <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={handleImageSelect}
-                                data-testid="input-region-image"
-                              />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => fileInputRef.current?.click()}
-                                data-testid="button-attach-image"
-                              >
-                                <ImagePlus className="w-4 h-4 mr-1" /> Imagen
-                              </Button>
-                              <div className="flex items-center gap-2">
-                                <Switch
-                                  checked={showPoll}
-                                  onCheckedChange={setShowPoll}
-                                  data-testid="switch-toggle-poll"
-                                />
-                                <Label className="text-sm cursor-pointer">Encuesta</Label>
-                              </div>
-                            </div>
-                            <Button
-                              type="submit"
-                              size="sm"
-                              disabled={createMutation.isPending || !newPost.trim()}
-                              data-testid="button-submit-region-post"
-                            >
-                              {createMutation.isPending ? (
-                                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                              ) : (
-                                <Send className="w-4 h-4 mr-1" />
-                              )}
-                              Publicar
-                            </Button>
-                          </div>
-                        </form>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {isLoading ? (
-                    <div className="flex justify-center py-16">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    </div>
-                  ) : filteredPosts.length === 0 ? (
-                    <Card>
-                      <CardContent className="py-12 text-center">
-                        <MapPin className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                        <p className="text-lg font-medium">Sin publicaciones en {withAccents(region.name)}</p>
-                        <p className="text-muted-foreground text-sm mt-1">Se la primera persona en compartir algo.</p>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <div className="space-y-3">
-                      {filteredPosts.map((post) => (
-                        <Card key={post.id} data-testid={`card-region-post-${post.id}`}>
-                          <CardContent className="pt-4">
-                            <div className="flex items-start gap-3">
-                              <Avatar className="h-8 w-8 shrink-0">
-                                {post.user?.avatarUrl && <AvatarImage src={post.user.avatarUrl} />}
-                                <AvatarFallback className="text-xs bg-primary/10 text-primary">
-                                  {(post.user?.displayName || post.user?.username || "?").slice(0, 2).toUpperCase()}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-2 mb-1">
-                                  <span className="font-medium text-sm" data-testid={`text-post-author-${post.id}`}>
-                                    {post.user?.displayName || post.user?.username}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground" data-testid={`text-post-date-${post.id}`}>
-                                    {new Date(post.createdAt).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}
-                                  </span>
-                                </div>
-                                <RichText text={post.content} className="text-sm" testId={`text-post-content-${post.id}`} />
-                                {post.imageUrl && <FileAttachment url={post.imageUrl} name="Imagen de la publicación" fileType="image" className="mt-2" />}
-                                <ReactionBar postId={post.id} user={user} />
-                                <PollDisplay postId={post.id} user={user} />
-                                {!!user && post.userId !== user.id && <Moderar tipo="region" id={post.id} userId={post.userId} autor={post.user} className="mt-1" boton="text-xs min-h-9" />}
-                              </div>
-                              {user && (isAdminRole(user.role) || user.id === post.userId) && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => pedir({ titulo: "¿Borrar esta publicación?", detalle: "No se puede deshacer.", boton: "Borrar la publicación", accion: () => deleteMutation.mutate(post.id) })}
-                                  disabled={deleteMutation.isPending}
-                                  data-testid={`button-delete-region-post-${post.id}`}
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
-                              )}
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </TabsContent>
-            ))}
-          </Tabs>
+    <Pagina>
+      <Portada icono={Globe} titulo="Regiones" texto="Muro de actividades por región del ministerio" testId="text-regiones-title">
+        {administra && (
+          <button
+            type="button"
+            className="pg-suave"
+            aria-pressed={showManageRegions}
+            onClick={() => setShowManageRegions(!showManageRegions)}
+            data-testid="button-toggle-manage-regions"
+          >
+            {showManageRegions ? <X aria-hidden="true" /> : <Settings aria-hidden="true" />}
+            <span>Gestionar Regiones</span>
+          </button>
         )}
-        {ventana}
-      </div>
-    </Layout>
+      </Portada>
+
+      {showManageRegions && administra && <RegionManagementPanel />}
+
+      {regionsLoading ? <Hueco /> : fallaronRegiones ? <NoLlego alIntentar={pedirRegiones} /> : activeRegions.length === 0 ? (
+        <Vacio icono={MapPin} titulo="No hay regiones activas">
+          <p>
+            {administra
+              ? "Agrega regiones usando el botón 'Gestionar Regiones'."
+              : "No hay regiones disponibles en este momento."}
+          </p>
+        </Vacio>
+      ) : (
+        <>
+          <div className="pg-filtros" role="group" data-testid="tabs-regions">
+            {activeRegions.map((r) => (
+              <button key={r.id} type="button" aria-pressed={r.name === selectedRegion} onClick={() => setSelectedRegion(r.name)} data-testid={`tab-region-${r.name.toLowerCase().replace(/\s/g, "-")}`}>
+                {withAccents(r.name)}
+              </button>
+            ))}
+          </div>
+
+          {region && (
+            <div className="pg-parte">
+              {/* Region social links */}
+              {(region.facebook || region.instagram || region.youtube || region.tiktok || region.twitter || region.website) && (
+                <div className="ig2-redes-fila">
+                  <span>Redes:</span>
+                  <div className="ig2-redes"><SocialLinksDisplay data={region as any} /></div>
+                </div>
+              )}
+
+              {user && (
+                <form onSubmit={handleSubmit} className="pg-tarjeta ig2-escribir">
+                  <div className="ig2-fila">
+                    <FotoPersona nombre={user.displayName || user.username} url={user.avatarUrl} />
+                    <Textarea
+                      value={newPost}
+                      onChange={(e) => setNewPost(e.target.value)}
+                      placeholder={`Comparte algo con la región ${withAccents(region.name)}...`}
+                      aria-label={`Comparte algo con la región ${withAccents(region.name)}...`}
+                      data-testid="input-region-post"
+                    />
+                  </div>
+
+                  {imagePreview && (
+                    <div className="ig2-previa">
+                      <img src={imagePreview} alt="Vista previa" />
+                      <button type="button" onClick={clearImage} aria-label="Quitar la imagen" title="Quitar la imagen" data-testid="button-clear-image">
+                        <X aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+
+                  {showPoll && (
+                    <div className="ig2-caja">
+                      <Input
+                        placeholder="Pregunta de la encuesta..."
+                        aria-label="Pregunta de la encuesta..."
+                        value={pollQuestion}
+                        onChange={(e) => setPollQuestion(e.target.value)}
+                        data-testid="input-poll-question"
+                      />
+                      {pollOptions.map((opt, i) => (
+                        <div key={i}>
+                          <Input
+                            placeholder={`Opción ${i + 1}`}
+                            aria-label={`Opción ${i + 1}`}
+                            value={opt}
+                            onChange={(e) => updatePollOption(i, e.target.value)}
+                            data-testid={`input-poll-option-${i}`}
+                          />
+                          {pollOptions.length > 2 && (
+                            <button type="button" className="ig2-icono" aria-label="Quitar la opción" title="Quitar la opción" onClick={() => removePollOption(i)} data-testid={`button-remove-poll-option-${i}`}>
+                              <Minus aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      {pollOptions.length < 6 && (
+                        <button type="button" className="pg-suave" onClick={addPollOption} data-testid="button-add-poll-option">
+                          <Plus aria-hidden="true" /> Agregar opción
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="ig2-pie">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleImageSelect}
+                      data-testid="input-region-image"
+                    />
+                    <button type="button" className="pg-suave" onClick={() => fileInputRef.current?.click()} data-testid="button-attach-image">
+                      <ImagePlus aria-hidden="true" /> Imagen
+                    </button>
+                    <label className="ig2-interruptor">
+                      <Switch checked={showPoll} onCheckedChange={setShowPoll} data-testid="switch-toggle-poll" />
+                      <span>Encuesta</span>
+                    </label>
+                    <button type="submit" className="pg-boton" disabled={createMutation.isPending || !newPost.trim()} data-testid="button-submit-region-post">
+                      {createMutation.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
+                      Publicar
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {isLoading ? <Hueco /> : fallaronPublicaciones ? <NoLlego alIntentar={pedirPublicaciones} /> : filteredPosts.length === 0 ? (
+                <Vacio icono={MapPin} titulo={`Sin publicaciones en ${withAccents(region.name)}`}>
+                  {user && <p>Sé la primera persona en compartir algo.</p>}
+                </Vacio>
+              ) : (
+                <div className="ig2-muro">
+                  {filteredPosts.map((post) => (
+                    <Publicacion
+                      key={post.id}
+                      nombre={post.user?.displayName || post.user?.username || "?"}
+                      avatar={post.user?.avatarUrl}
+                      fecha={post.createdAt}
+                      texto={post.content}
+                      imagen={post.imageUrl}
+                      borrando={deleteMutation.isPending}
+                      alBorrar={user && (isAdminRole(user.role) || user.id === post.userId) ? () => pedir({ titulo: "¿Borrar esta publicación?", detalle: "No se puede deshacer.", boton: "Borrar la publicación", accion: () => deleteMutation.mutate(post.id) }) : undefined}
+                      ids={{ tarjeta: `card-region-post-${post.id}`, autor: `text-post-author-${post.id}`, fecha: `text-post-date-${post.id}`, texto: `text-post-content-${post.id}`, borrar: `button-delete-region-post-${post.id}` }}
+                    >
+                      <ReactionBar post={post} puede={!!user} />
+                      <Encuesta post={post} puede={!!user} />
+                      {!!user && post.userId !== user.id && <Moderar tipo="region" id={post.id} userId={post.userId} autor={post.user} boton="ig2-mini" />}
+                    </Publicacion>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {ventana}
+    </Pagina>
   );
 }

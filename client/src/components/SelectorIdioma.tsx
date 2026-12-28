@@ -22,7 +22,7 @@ function nombreEn(enLengua: string, codigo: string): string {
 export function SelectorIdiomaEnEsquina() {
   return (
     <div className="fixed right-3 top-3 z-50 rounded-full border bg-background/85 shadow-sm backdrop-blur">
-      <SelectorIdioma />
+      <SelectorIdioma className="size-11 rounded-full" />
     </div>
   );
 }

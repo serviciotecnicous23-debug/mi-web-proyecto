@@ -2103,7 +2103,8 @@ export class DatabaseStorage implements IStorage {
       pollId: regionPostPollOptions.pollId,
       optionText: regionPostPollOptions.optionText,
       sortOrder: regionPostPollOptions.sortOrder,
-      voteCount: sql<number>`(SELECT count(*)::int FROM region_post_poll_votes WHERE option_id = ${regionPostPollOptions.id})`,
+      // (con el nombre de la tabla: sin él, comparaba con el número del voto y todas salían en 0)
+      voteCount: sql<number>`(SELECT count(*)::int FROM region_post_poll_votes v WHERE v.option_id = region_post_poll_options.id)`,
     }).from(regionPostPollOptions).where(eq(regionPostPollOptions.pollId, poll.id)).orderBy(regionPostPollOptions.sortOrder);
     return { poll, options: opts };
   }

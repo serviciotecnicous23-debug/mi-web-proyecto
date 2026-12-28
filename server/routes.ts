@@ -31,6 +31,7 @@ import { registerAyudaRoutes } from "./ayuda";
 import { registerMuroRoutes } from "./muro";
 import { registerCapitulosRoutes } from "./capitulos";
 import { registerRegresoRoutes } from "./regreso";
+import { conReaccionesYEncuesta } from "./regiones-muro";
 import { registerRestauracionRoutes } from "./restauracion";
 import { registerObrasRoutes } from "./obras";
 import { registerTermometroRoutes } from "./termometro";
@@ -58,6 +59,7 @@ import { cerrarSesionesDe, esCuentaEliminada } from "./sesiones";
 import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision } from "./cuenta-en-revision";
 import { cambiosDelPerfil, mismoCorreo, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
 import { api } from "@shared/routes";
+import { REACTION_TYPES, insertRegionPostPollSchema } from "@shared/schema";
 import { resolveSiteUrl } from "@shared/site";
 // (27-dic) El nombre que ven los demás: el nombre, o el alias si el usuario es el correo de una cuenta vieja (nunca el correo).
 import { nombrePublico } from "@shared/alias";
@@ -1097,8 +1099,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       if (!token || !newPassword || typeof newPassword !== "string") {
         return res.status(400).json({ message: "Token y nueva contraseña requeridos" });
       }
-      if (newPassword.length < 6) {
-        return res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres" });
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "La contraseña debe tener al menos 8 caracteres" });
       }
 
       const resetToken = await storage.getPasswordResetToken(token);
@@ -3803,8 +3805,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // ========== PUBLICACIONES REGIONALES ==========
   app.get(api.regionPosts.list.path, async (req, res) => {
     const region = req.query.region as string | undefined;
-    const posts = await storage.listRegionPosts(region);
-    res.json(await sinApartados(req, posts, (p) => p.userId));
+    const posts = await sinApartados(req, await storage.listRegionPosts(region), (p) => p.userId);
+    res.json(await conReaccionesYEncuesta(posts, req.user?.id ?? null));
   });
 
   app.post(api.regionPosts.create.path, async (req, res) => {
@@ -3835,8 +3837,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.post("/api/region-posts/:id/reactions", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const postId = parseInt(req.params.id);
-    const { reactionType } = req.body;
-    if (!reactionType) return res.status(400).json({ message: "Tipo de reacción requerido" });
+    const reactionType = String(req.body?.reactionType ?? "");
+    if (!Object.hasOwn(REACTION_TYPES, reactionType)) return res.status(400).json({ message: "Tipo de reacción requerido" });
+    if (!Number.isInteger(postId) || !(await storage.getRegionPost(postId))) return res.status(404).json({ message: "Esa publicación ya no está" });
     const result = await storage.toggleRegionPostReaction(postId, req.user!.id, reactionType);
     res.json(result);
   });
@@ -3851,9 +3854,14 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.post("/api/region-posts/:id/poll", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const postId = parseInt(req.params.id);
-    const { question, options } = req.body;
-    if (!question || !options || options.length < 2) return res.status(400).json({ message: "Pregunta y al menos 2 opciones requeridas" });
-    const poll = await storage.createRegionPostPoll(postId, question, options);
+    const encuesta = insertRegionPostPollSchema.safeParse(req.body);
+    if (!encuesta.success) return res.status(400).json({ message: "Pregunta y al menos 2 opciones requeridas" });
+    // la encuesta la pone quien escribió la publicación, y es una sola
+    const post = Number.isInteger(postId) ? await storage.getRegionPost(postId) : undefined;
+    if (!post) return res.status(404).json({ message: "Esa publicación ya no está" });
+    if (post.userId !== req.user!.id && !isAdmin(req)) return res.sendStatus(403);
+    if (await storage.getRegionPostPoll(postId)) return res.status(409).json({ message: "Esa publicación ya tiene su encuesta" });
+    const poll = await storage.createRegionPostPoll(postId, encuesta.data.question, encuesta.data.options);
     res.status(201).json(poll);
   });
 
@@ -3866,7 +3874,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.post("/api/region-polls/:optionId/vote", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const optionId = parseInt(req.params.optionId);
-    const result = await storage.voteRegionPostPoll(optionId, req.user!.id);
+    const result = Number.isInteger(optionId) ? await storage.voteRegionPostPoll(optionId, req.user!.id) : { success: false };
+    if (!result.success) return res.status(404).json({ message: "Esa encuesta ya no está" });
     res.json(result);
   });
 

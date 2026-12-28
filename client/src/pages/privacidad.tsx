@@ -238,12 +238,7 @@ const SECCIONES: LegalSection[] = [
 export default function Privacidad() {
   return (
     <LegalPage
-      kicker="Privacidad"
-      title={
-        <>
-          Política de <span className="fire-text">privacidad</span>
-        </>
-      }
+      title="Política de privacidad"
       updated="27 de diciembre de 2026"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
