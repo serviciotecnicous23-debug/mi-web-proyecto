@@ -1,5 +1,3 @@
-import { Layout } from "@/components/layout";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -22,13 +20,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { MapPin, Globe, Heart, Loader2, Send } from "lucide-react";
-import { TituloResaltado } from "@/components/TituloResaltado";
+import { CheckCircle2, MapPin, Globe, Heart, Loader2, MessageCircleHeart, Send } from "lucide-react";
+import { Pagina, Portada } from "@/components/pagina/pagina";
 import { enLaApp } from "@/lib/en-la-app";
 
 const contactSchema = z.object({
   name: z.string().min(1, "El nombre es requerido"),
-  email: z.string().email("Email inválido"),
+  email: z.string().trim().email("Correo electrónico inválido"),
   subject: z.string().min(1, "Selecciona un asunto"),
   content: z.string().min(10, "El mensaje debe tener al menos 10 caracteres"),
 });
@@ -68,10 +66,7 @@ export default function Contacto() {
       if (!res.ok) throw new Error("Error al enviar mensaje");
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: "Mensaje enviado", description: "Nos pondremos en contacto contigo pronto." });
-      form.reset();
-    },
+    onSuccess: () => form.reset({ name: "", email: "", subject: "", content: "" }),
     onError: () => {
       toast({ title: "Error", description: "No se pudo enviar el mensaje. Intenta de nuevo.", variant: "destructive" });
     },
@@ -82,135 +77,93 @@ export default function Contacto() {
   }
 
   return (
-    <Layout>
-      <section className="relative overflow-hidden py-20 md:py-28 section-aurora min-h-screen">
-        <div className="max-w-6xl mx-auto px-4 grid lg:grid-cols-[0.9fr_1.1fr] gap-12 lg:gap-16 items-start">
-          {/* ── Columna editorial ──────────────────────────────────── */}
-          <div className="lg:sticky lg:top-28">
-            <span className="glass-pill inline-block mb-6 text-xs">Contacto</span>
-            <h1 className="heading-display font-display text-6xl md:text-8xl" data-testid="text-contact-title">
-              <TituloResaltado es="Hablemos" final={3} />
-              <span className="accent-serif">.</span>
-            </h1>
-            <p className="accent-serif text-lg md:text-xl text-muted-foreground max-w-md mt-5 mb-10">
-              Queremos escucharte. Ya sea que desees unirte al ministerio,
-              solicitar oración o invitarnos a tu ciudad.
+    <Pagina ancho="ancha">
+      <Portada icono={MessageCircleHeart} titulo="Hablemos" testId="text-contact-title"
+        texto="Queremos escucharte. Ya sea que desees unirte al ministerio, solicitar oración o invitarnos a tu ciudad." />
+      <div className="pg-dos" data-lado>
+        <section className="pg-tarjeta order-1 md:order-2" aria-labelledby="contacto-forma">
+          <h2 id="contacto-forma" className="pg-h2">Envíanos un mensaje</h2>
+          {sendMutation.isSuccess && (
+            <p className="pg-aviso mb-4" data-tono="bien" role="status" data-testid="contacto-enviado">
+              <CheckCircle2 aria-hidden /> <span><b>Mensaje enviado</b>. <span>Nos pondremos en contacto contigo pronto.</span></span>
             </p>
-
-            <div className="space-y-4">
-              {infoCards.map((c) => (
-                <div key={c.label} className="hud-frame rounded-md p-5 flex items-start gap-4">
-                  <span className="icon-chip-fire w-11 h-11 shrink-0">
-                    <c.icon className="w-5 h-5 text-primary" />
-                  </span>
-                  <div>
-                    <p className="data-label mb-1">{c.label}</p>
-                    {c.lines.map((l) => (
-                      <p key={l} className="text-sm text-muted-foreground">{l}</p>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── Formulario glass ───────────────────────────────────── */}
-          <div className="glass-card gradient-ring p-7 md:p-10">
-            <p className="data-label mb-2">Canal directo</p>
-            <h2 className="font-display font-bold uppercase tracking-wide text-2xl mb-7">
-              Envíanos un mensaje
-            </h2>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="data-label">Nombre</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Tu nombre" {...field} data-testid="input-name" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="data-label">Email</FormLabel>
-                        <FormControl>
-                          <Input placeholder="tu@email.com" {...field} data-testid="input-email" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+          )}
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="pg-campos">
+              <div data-par>
                 <FormField
                   control={form.control}
-                  name="subject"
+                  name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="data-label">Asunto</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-subject">
-                            <SelectValue placeholder="Selecciona un asunto" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="unirse">Quiero unirme al ministerio</SelectItem>
-                          <SelectItem value="oracion">Solicitud de oración</SelectItem>
-                          <SelectItem value="invitar">Invitar a mi ciudad/iglesia</SelectItem>
-                          {!enLaApp() && <SelectItem value="ofrenda">Dar una ofrenda o apoyar una misión</SelectItem>}
-                          <SelectItem value="otro">Otro</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <FormLabel>Nombre</FormLabel>
+                      <FormControl><Input placeholder="Tu nombre" autoComplete="name" {...field} data-testid="input-name" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <FormField
                   control={form.control}
-                  name="content"
+                  name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="data-label">Mensaje</FormLabel>
+                      <FormLabel>Correo electrónico</FormLabel>
+                      <FormControl><Input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="tu@correo.com" {...field} data-testid="input-email" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="subject"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Asunto</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <Textarea
-                          placeholder="Escribe tu mensaje aquí..."
-                          className="resize-none min-h-[140px]"
-                          {...field}
-                          data-testid="textarea-message"
-                        />
+                        <SelectTrigger data-testid="select-subject"><SelectValue placeholder="Selecciona un asunto" /></SelectTrigger>
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button
-                  type="submit"
-                  className="w-full fire-btn-primary h-12 text-base"
-                  disabled={sendMutation.isPending}
-                  data-testid="button-send-message"
-                  data-magnetic
-                >
-                  {sendMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4 mr-2" />
-                  )}
-                  Enviar mensaje
-                </Button>
-              </form>
-            </Form>
-          </div>
-        </div>
-      </section>
-    </Layout>
+                      <SelectContent>
+                        <SelectItem value="unirse">Quiero unirme al ministerio</SelectItem>
+                        <SelectItem value="oracion">Solicitud de oración</SelectItem>
+                        <SelectItem value="invitar">Invitar a mi ciudad/iglesia</SelectItem>
+                        {!enLaApp() && <SelectItem value="ofrenda">Dar una ofrenda o apoyar una misión</SelectItem>}
+                        <SelectItem value="otro">Otro</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="content"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Mensaje</FormLabel>
+                    <FormControl><Textarea placeholder="Escribe tu mensaje aquí..." className="min-h-36 resize-none" {...field} data-testid="textarea-message" /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <button type="submit" className="pg-boton" disabled={sendMutation.isPending} data-testid="button-send-message">
+                {sendMutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />} Enviar mensaje
+              </button>
+            </form>
+          </Form>
+        </section>
+        <section className="pg-tarjeta order-2 md:order-1" aria-label="Dónde estamos">
+          <ul className="pg-filas">
+            {infoCards.map((c) => (
+              <li key={c.label} className="pg-fila">
+                <i aria-hidden="true"><c.icon /></i>
+                <span><b>{c.label}</b>{c.lines.map((l) => <small key={l}>{l}</small>)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </Pagina>
   );
 }

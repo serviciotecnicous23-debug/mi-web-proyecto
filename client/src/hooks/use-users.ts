@@ -1220,10 +1220,8 @@ export function useLiveStreamConfig() {
     queryKey: [api.admin.getLiveStream.path],
     queryFn: async () => {
       const res = await authFetch(api.admin.getLiveStream.path);
-      if (!res.ok) {
-        // Return default config on error instead of throwing
-        return { sourceType: "radio", sourceUrl: "", radioUrl: "", title: "", isLive: false };
-      }
+      // (si no llega, la página lo dice: antes parecía que no había transmisión)
+      if (!res.ok) throw new Error("No se pudo cargar.");
       return res.json();
     },
     refetchInterval: 15000,

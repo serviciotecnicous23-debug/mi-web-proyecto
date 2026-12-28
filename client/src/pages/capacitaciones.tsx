@@ -12,11 +12,12 @@ import {
   useAllCourseAnnouncements, useAllUpcomingSessions,
   useAllSchedules, useCarteleraStats,
 } from "@/hooks/use-users";
-import { Layout } from "@/components/layout";
+import { Hueco, NoLlego, Pagina, Portada, Vacio } from "@/components/pagina/pagina";
+import "@/components/pagina/capacitaciones.css";
+import { useConfirmar } from "@/components/confirmar";
 import { PestanasClases } from "@/components/academia/pestanas-clases";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { Link } from "wouter";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +25,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
@@ -39,14 +39,12 @@ import {
   Video, ArrowRight, Bell, Calendar, CheckCircle, AlertTriangle,
   Pencil, X,
 } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { CardGridSkeleton } from "@/components/SkeletonScreens";
 import { COURSE_CATEGORIES, ENROLLMENT_STATUSES, CARTELERA_CATEGORIES, DAYS_OF_WEEK, MEETING_PLATFORMS } from "@shared/schema";
 import type { Course } from "@shared/schema";
 import { useLocation } from "wouter";
 
 export default function Capacitaciones() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, preguntarOtraVez } = useAuth();
   const conLaAcademia = useAcademiaVisible();
   const [, navigate] = useLocation();
   // Abre en "Cursos" (a eso viene un miembro, como en Classroom o Coursera); ?tab= abre
@@ -66,18 +64,14 @@ export default function Capacitaciones() {
   // Solo miembros con sesión. Se espera a saber si hay sesión: antes mandaba a
   // /login mientras cargaba y, como sí había sesión, de ahí a la portada.
   useEffect(() => {
-    if (!authLoading && !user) {
-      navigate(loginUrl());
-    }
-  }, [user, authLoading, navigate]);
+    if (user === null) navigate(loginUrl());
+  }, [user, navigate]);
 
   if (!user) {
     return (
-      <Layout>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-        </div>
-      </Layout>
+      <Pagina ancho="ancha" className="cz">
+        {user === undefined && !authLoading ? <NoLlego alIntentar={preguntarOtraVez} /> : <Hueco />}
+      </Pagina>
     );
   }
 
@@ -98,180 +92,143 @@ export default function Capacitaciones() {
   };
 
   return (
-    <Layout>
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <PestanasClases actual="vivo" className="mb-6" />
-        <div className="text-center mb-6">
-          <GraduationCap className="w-12 h-12 text-primary mx-auto mb-3" />
-          <h1 className="text-3xl font-bold mb-2" data-testid="text-capacitaciones-title">{conLaAcademia ? "Clases en vivo" : "Capacitaciones"}</h1>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            {conLaAcademia
-              ? "Los cursos de la Escuela con maestro: sesiones en vivo, horarios y anuncios. Para estudiar a tu ritmo, entra a la Academia."
-              : "Centro de formación ministerial — Cursos, sesiones, horarios y anuncios en un solo lugar."}
-          </p>
-        </div>
+    <Pagina ancho="ancha" className="cz">
+      <PestanasClases actual="vivo" />
+      <Portada
+        icono={GraduationCap}
+        titulo={conLaAcademia ? "Clases en vivo" : "Capacitaciones"}
+        texto={conLaAcademia
+          ? "Los cursos de la Escuela con maestro: sesiones en vivo, horarios y anuncios. Para estudiar a tu ritmo, entra a la Academia."
+          : "Centro de formación ministerial — Cursos, sesiones, horarios y anuncios en un solo lugar."}
+        testId="text-capacitaciones-title"
+      />
 
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="w-full flex flex-wrap h-auto gap-1 bg-muted/50 p-1 rounded-lg mb-6">
-            <TabsTrigger value="cursos" className="flex-1 min-w-[120px] gap-1.5">
-              <BookOpen className="w-4 h-4" /> Cursos
-            </TabsTrigger>
-            <TabsTrigger value="cartelera" className="flex-1 min-w-[120px] gap-1.5 relative">
-              <LayoutDashboard className="w-4 h-4" /> Cartelera
-              {unseen && <span className="absolute -top-1 -right-2 bg-red-500 text-white rounded-full px-1.5 text-xs">Nuevo</span>}
-            </TabsTrigger>
-            <TabsTrigger value="sesiones" className="flex-1 min-w-[120px] gap-1.5">
-              <Video className="w-4 h-4" /> Sesiones
-            </TabsTrigger>
-            <TabsTrigger value="horarios" className="flex-1 min-w-[120px] gap-1.5">
-              <CalendarDays className="w-4 h-4" /> Horarios
-            </TabsTrigger>
-          </TabsList>
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+        <TabsList>
+          <TabsTrigger value="cursos">
+            <BookOpen aria-hidden="true" /> Cursos
+          </TabsTrigger>
+          <TabsTrigger value="cartelera" className="relative">
+            <LayoutDashboard aria-hidden="true" /> Cartelera
+            {unseen && <span className="cz-nuevo"><span className="sr-only">Nuevo</span></span>}
+          </TabsTrigger>
+          <TabsTrigger value="sesiones">
+            <Video aria-hidden="true" /> Sesiones
+          </TabsTrigger>
+          <TabsTrigger value="horarios">
+            <CalendarDays aria-hidden="true" /> Horarios
+          </TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="cartelera">
-            <CarteleraCentralTab canManage={canManage} user={user} />
-          </TabsContent>
-          <TabsContent value="cursos">
-            <CursosTab user={user} />
-          </TabsContent>
-          <TabsContent value="sesiones">
-            <SesionesTab />
-          </TabsContent>
-          <TabsContent value="horarios">
-            <HorariosTab />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </Layout>
+        <TabsContent value="cartelera">
+          <CarteleraCentralTab canManage={canManage} user={user} />
+        </TabsContent>
+        <TabsContent value="cursos">
+          <CursosTab user={user} />
+        </TabsContent>
+        <TabsContent value="sesiones">
+          <SesionesTab />
+        </TabsContent>
+        <TabsContent value="horarios">
+          <HorariosTab />
+        </TabsContent>
+      </Tabs>
+    </Pagina>
   );
 }
 
 // ========== STAT CARD ==========
-function StatCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: number; color: string }) {
+function StatCard({ icon: Icon, label, value }: { icon: any; label: string; value: number }) {
   return (
-    <Card>
-      <CardContent className="p-4 flex items-center gap-3">
-        <div className={`p-2.5 rounded-lg ${color}`}>
-          <Icon className="w-5 h-5" />
-        </div>
-        <div>
-          <p className="text-2xl font-bold">{value}</p>
-          <p className="text-xs text-muted-foreground">{label}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="pg-tarjeta cz-cifra">
+      <i aria-hidden="true"><Icon /></i>
+      <div>
+        <b>{value}</b>
+        <span>{label}</span>
+      </div>
+    </div>
   );
 }
 
 // ========== CARTELERA CENTRAL TAB ==========
 function CarteleraCentralTab({ canManage, user }: { canManage: boolean; user: any }) {
   const { data: stats, isLoading: statsLoading } = useCarteleraStats();
-  const { data: carteleraAnns, isLoading: cartLoading } = useCarteleraAnnouncements();
-  const { data: courseAnns, isLoading: courseAnnsLoading } = useAllCourseAnnouncements();
+  const { data: carteleraAnns, isLoading: cartLoading, isError: cartError, refetch: refetchCart } = useCarteleraAnnouncements();
+  const { data: courseAnns, isLoading: courseAnnsLoading, isError: courseAnnsError, refetch: refetchCourseAnns } = useAllCourseAnnouncements();
   const createAnn = useCreateCarteleraAnnouncement();
   const updateAnn = useUpdateCarteleraAnnouncement();
   const deleteAnn = useDeleteCarteleraAnnouncement();
   const [annFilter, setAnnFilter] = useState("all");
 
+  const deCartelera: any[] = (annFilter === "all" || annFilter === "cartelera" || annFilter.startsWith("cat_"))
+    ? (carteleraAnns || []).filter((a: any) => annFilter.startsWith("cat_") ? a.category === annFilter.replace("cat_", "") : true)
+    : [];
+  const deAulas: any[] = (annFilter === "all" || annFilter === "courses") ? (courseAnns || []) : [];
+  const noLlego = (cartError && !carteleraAnns) || (courseAnnsError && !courseAnns);
+
   return (
-    <div className="space-y-6">
-      {/* Stats Cards */}
+    <>
       {/* Las cifras (cursos, estudiantes, sesiones) son para maestros y administradores. */}
       {!canManage ? null : statsLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-lg border bg-card p-4 space-y-2">
-              <Skeleton className="h-8 w-8 rounded-full" />
-              <Skeleton className="h-6 w-16" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-          ))}
+        <div className="cz-cifras">
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="pg-hueco min-h-16!" aria-hidden="true" />)}
         </div>
       ) : stats ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard icon={BookOpen} label="Cursos Totales" value={stats.totalCourses} color="text-blue-600 bg-blue-100" />
-          <StatCard icon={CheckCircle} label="Cursos Activos" value={stats.activeCourses} color="text-green-600 bg-green-100" />
-          <StatCard icon={Users} label="Estudiantes" value={stats.totalStudents} color="text-purple-600 bg-purple-100" />
-          <StatCard icon={Video} label="Sesiones" value={stats.totalSessions} color="text-orange-600 bg-orange-100" />
+        <div className="cz-cifras">
+          <StatCard icon={BookOpen} label="Cursos Totales" value={stats.totalCourses} />
+          <StatCard icon={CheckCircle} label="Cursos Activos" value={stats.activeCourses} />
+          <StatCard icon={Users} label="Estudiantes" value={stats.totalStudents} />
+          <StatCard icon={Video} label="Sesiones" value={stats.totalSessions} />
         </div>
       ) : null}
 
-      <Separator />
-
-      {/* Announcement Section Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="cz-cabeza">
         <div>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Megaphone className="w-5 h-5 text-primary" /> Tablero de Anuncios
-          </h2>
-          <p className="text-sm text-muted-foreground">Anuncios de la cartelera central y de todas las aulas</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Select value={annFilter} onValueChange={setAnnFilter}>
-            <SelectTrigger className="w-[160px] h-9">
-              <SelectValue placeholder="Filtrar" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
-              <SelectItem value="cartelera">Solo Cartelera</SelectItem>
-              <SelectItem value="courses">Solo de Aulas</SelectItem>
-              {Object.entries(CARTELERA_CATEGORIES).map(([k, v]) => (
-                <SelectItem key={k} value={`cat_${k}`}>{v}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {canManage && <CreateCarteleraAnnouncementDialog onSubmit={createAnn.mutate} isPending={createAnn.isPending} />}
+          <h2 className="pg-h2"><Megaphone aria-hidden="true" /> Tablero de Anuncios</h2>
+          <p className="pg-texto">Anuncios de la cartelera central y de todas las aulas</p>
         </div>
       </div>
+      <div className="cz-acciones">
+        <Select value={annFilter} onValueChange={setAnnFilter}>
+          <SelectTrigger aria-label="Filtrar">
+            <SelectValue placeholder="Filtrar" />
+          </SelectTrigger>
+          <SelectContent className="cz-lista">
+            <SelectItem value="all">Todos</SelectItem>
+            <SelectItem value="cartelera">Solo Cartelera</SelectItem>
+            <SelectItem value="courses">Solo de Aulas</SelectItem>
+            {Object.entries(CARTELERA_CATEGORIES).map(([k, v]) => (
+              <SelectItem key={k} value={`cat_${k}`}>{v}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {canManage && <CreateCarteleraAnnouncementDialog onSubmit={createAnn.mutate} isPending={createAnn.isPending} />}
+      </div>
 
-      {/* Combined Announcements */}
       {(cartLoading || courseAnnsLoading) ? (
-        <div className="space-y-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-lg border bg-card p-4 space-y-3">
-              <div className="flex items-center gap-3">
-                <Skeleton className="h-5 w-5 rounded" />
-                <Skeleton className="h-5 w-48" />
-                <Skeleton className="h-5 w-16 ml-auto" />
-              </div>
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-            </div>
+        <Hueco cuantos={3} />
+      ) : noLlego ? (
+        <NoLlego alIntentar={() => Promise.all([refetchCart(), refetchCourseAnns()])} />
+      ) : !deCartelera.length && !deAulas.length ? (
+        <Vacio icono={Bell} titulo="No hay anuncios publicados aún." />
+      ) : (
+        <div className="pg-parte">
+          {deCartelera.map((ann: any) => (
+            <CarteleraAnnouncementCard
+              key={`cart-${ann.id}`}
+              announcement={ann}
+              canManage={canManage}
+              currentUserId={user?.id}
+              onUpdate={(data: any) => updateAnn.mutate({ id: ann.id, data })}
+              onDelete={() => deleteAnn.mutate(ann.id)}
+            />
+          ))}
+          {deAulas.map((ann: any) => (
+            <CourseAnnouncementCard key={`course-${ann.id}`} announcement={ann} />
           ))}
         </div>
-      ) : (
-        <div className="space-y-3">
-          {(annFilter === "all" || annFilter === "cartelera" || annFilter.startsWith("cat_")) &&
-            carteleraAnns?.filter((a: any) => {
-              if (annFilter.startsWith("cat_")) return a.category === annFilter.replace("cat_", "");
-              return true;
-            }).map((ann: any) => (
-              <CarteleraAnnouncementCard
-                key={`cart-${ann.id}`}
-                announcement={ann}
-                canManage={canManage}
-                currentUserId={user?.id}
-                onUpdate={(data: any) => updateAnn.mutate({ id: ann.id, data })}
-                onDelete={() => deleteAnn.mutate(ann.id)}
-              />
-            ))
-          }
-          {(annFilter === "all" || annFilter === "courses") &&
-            courseAnns?.map((ann: any) => (
-              <CourseAnnouncementCard key={`course-${ann.id}`} announcement={ann} />
-            ))
-          }
-          {(!carteleraAnns?.length && !courseAnns?.length) && (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <Bell className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground">No hay anuncios publicados aun.</p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -280,7 +237,7 @@ function CarteleraAnnouncementCard({ announcement, canManage, currentUserId, onU
   onUpdate: (data: any) => void; onDelete: () => void;
 }) {
   const { toast } = useToast();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { pedir, ventana } = useConfirmar();
   const [editing, setEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(announcement.title);
   const [editContent, setEditContent] = useState(announcement.content);
@@ -316,163 +273,150 @@ function CarteleraAnnouncementCard({ announcement, canManage, currentUserId, onU
   };
 
   return (
-    <Card className={`border-l-4 ${isUrgent ? "border-l-red-500 bg-red-50/50 dark:bg-red-950/20" : announcement.isPinned ? "border-l-yellow-500 bg-yellow-50/30 dark:bg-yellow-950/10" : "border-l-primary"} sm:rounded-md rounded-none`}> 
-      <CardContent className="p-3 sm:p-4">
-        <div className="flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-1">
-              {announcement.isPinned && <Pin className="w-3.5 h-3.5 text-yellow-600" />}
-              {isUrgent && <AlertTriangle className="w-3.5 h-3.5 text-red-500" />}
-              <Badge variant={isUrgent ? "destructive" : "secondary"} className="text-[10px] px-1.5 py-0">{catLabel}</Badge>
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0">Cartelera Central</Badge>
-            </div>
-            {editing ? (
-              <div className="space-y-2">
-                <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} className="text-base font-semibold" aria-label="Editar título" />
-                <Textarea value={editContent} onChange={e => setEditContent(e.target.value)} rows={3} aria-label="Editar contenido" />
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <Select value={editCategory} onValueChange={setEditCategory}>
-                    <SelectTrigger className="w-full sm:w-32"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(CARTELERA_CATEGORIES).map(([k, v]) => (
-                        <SelectItem key={k} value={k}>{v}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input type="date" value={editExpiresAt} onChange={e => setEditExpiresAt(e.target.value)} className="w-full sm:w-36" aria-label="Editar fecha de expiración" />
-                </div>
-                <div>
-                  <Label>Adjuntar archivo</Label>
-                  <Input
-                    type="file"
-                    ref={editFileInputRef}
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      if (f.size > 20 * 1024 * 1024) {
-                        toast({ title: "Archivo muy grande", description: "Tamaño máximo 20MB", variant: "destructive" });
-                        return;
-                      }
-                      setEditUploadingFile(true);
-                      try {
-                        const formData = new FormData();
-                        formData.append("file", f);
-                        const res = await fetch("/api/upload/library-file", { method: "POST", body: formData, credentials: "include" });
-                        if (!res.ok) throw new Error("Error al subir archivo");
-                        const data = await res.json();
-                        setEditFileData(data.fileData || null);
-                        setEditFileUrl(data.fileData ? "uploaded" : data.fileUrl);
-                        setEditFileName(f.name);
-                        setEditFileSize(f.size);
-                        toast({ title: "Archivo subido", description: f.name });
-                      } catch (err: any) {
-                        toast({ title: "Error", description: err.message, variant: "destructive" });
-                      } finally {
-                        setEditUploadingFile(false);
-                      }
-                    }}
-                  />
-                  {editUploadingFile && <p className="text-xs text-muted-foreground">Cargando...</p>}
-                </div>
-                {editFileUrl && (
-                  <div className="flex items-center gap-2 text-sm mt-1">
-                    <a href={editFileUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                      {editFileName || editFileUrl}
-                    </a>
-                    <Button size="icon" variant="ghost" onClick={() => {
-                      setEditFileUrl(""); setEditFileName(""); setEditFileSize(null); setEditFileData(null);
-                    }} title="Eliminar adjunto">
-                      <X className="w-3 h-3" />
-                    </Button>
-                  </div>
-                )}
-                {editError && <span className="text-xs text-red-600">{editError}</span>}
-                <div className="flex flex-col sm:flex-row gap-2 mt-2">
-                  <Button size="sm" onClick={handleEditSave} variant="default">Guardar</Button>
-                  <Button size="sm" onClick={() => { setEditing(false); setEditError(null); }} variant="outline">Cancelar</Button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <h3 className="font-semibold text-base wrap-break-word">{announcement.title}</h3>
-                <RichText text={announcement.content} className="text-sm text-muted-foreground mt-1" />
-                <Attachment fileData={announcement.fileData} fileUrl={announcement.fileUrl} fileName={announcement.fileName} fileSize={announcement.fileSize} className="mt-2" />
-              </>
-            )}
-            <div className="flex flex-wrap items-center gap-2 mt-3 text-xs text-muted-foreground">
-              <Avatar className="w-5 h-5">
-                <AvatarImage src={announcement.author?.avatarUrl} />
-                <AvatarFallback className="text-[9px]">
-                  {(announcement.author?.displayName || announcement.author?.username || "?").slice(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <span>{announcement.author?.displayName || announcement.author?.username}</span>
-              <span>·</span>
-              <span>{new Date(announcement.createdAt).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</span>
-              {announcement.expiresAt && (
-                <>
-                  <span>·</span>
-                  <span className="text-orange-600">Expira: {new Date(announcement.expiresAt).toLocaleDateString("es", { day: "numeric", month: "short" })}</span>
-                </>
-              )}
-            </div>
+    <article className="pg-tarjeta cz-anuncio" data-urgente={isUrgent || undefined}>
+      <div className="cz-chips">
+        <span className="pg-chip" data-tono={isUrgent ? "mal" : undefined}>{isUrgent && <AlertTriangle aria-hidden="true" />}{catLabel}</span>
+        <span className="pg-chip cz-chip-suave">Cartelera Central</span>
+        {announcement.isPinned && <span className="pg-chip" data-tono="ojo"><Pin aria-hidden="true" /> Fijado</span>}
+      </div>
+      {editing ? (
+        <div className="pg-campos">
+          <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} aria-label="Editar título" />
+          <Textarea value={editContent} onChange={e => setEditContent(e.target.value)} rows={4} aria-label="Editar contenido" />
+          <div data-par>
+            <Select value={editCategory} onValueChange={setEditCategory}>
+              <SelectTrigger aria-label="Categoría"><SelectValue /></SelectTrigger>
+              <SelectContent className="cz-lista">
+                {Object.entries(CARTELERA_CATEGORIES).map(([k, v]) => (
+                  <SelectItem key={k} value={k}>{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input type="date" value={editExpiresAt} onChange={e => setEditExpiresAt(e.target.value)} aria-label="Editar fecha de expiración" />
           </div>
-          {canManage && !editing && (
-            <div className="flex items-center gap-1 shrink-0">
-              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => onUpdate({ isPinned: !announcement.isPinned })}>
-                <Pin className={`w-3.5 h-3.5 ${announcement.isPinned ? "text-yellow-600 fill-yellow-600" : ""}`} />
+          <div className="cz-campo">
+            <Label htmlFor={`adjunto-${announcement.id}`}>Adjuntar archivo</Label>
+            <input
+              id={`adjunto-${announcement.id}`}
+              type="file"
+              ref={editFileInputRef}
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                if (f.size > 20 * 1024 * 1024) {
+                  toast({ title: "Archivo muy grande", description: "Tamaño máximo 20MB", variant: "destructive" });
+                  return;
+                }
+                setEditUploadingFile(true);
+                try {
+                  const formData = new FormData();
+                  formData.append("file", f);
+                  const res = await fetch("/api/upload/library-file", { method: "POST", body: formData, credentials: "include" });
+                  if (!res.ok) throw new Error("Error al subir archivo");
+                  const data = await res.json();
+                  setEditFileData(data.fileData || null);
+                  setEditFileUrl(data.fileData ? "uploaded" : data.fileUrl);
+                  setEditFileName(f.name);
+                  setEditFileSize(f.size);
+                  toast({ title: "Archivo subido", description: f.name });
+                } catch (err: any) {
+                  toast({ title: "Error", description: err.message, variant: "destructive" });
+                } finally {
+                  setEditUploadingFile(false);
+                }
+              }}
+            />
+            {editUploadingFile && <p className="cz-dato">Cargando...</p>}
+          </div>
+          {editFileUrl && (
+            <div className="cz-adjunto">
+              {editFileUrl === "uploaded"
+                ? <span data-no-traducir>{editFileName}</span>
+                : <a href={editFileUrl} target="_blank" rel="noopener noreferrer" className="pg-enlace" data-no-traducir>{editFileName || editFileUrl}</a>}
+              <Button size="icon" variant="outline" onClick={() => {
+                setEditFileUrl(""); setEditFileName(""); setEditFileSize(null); setEditFileData(null);
+              }} title="Eliminar adjunto" aria-label="Eliminar adjunto">
+                <X className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setEditing(true)}>
-                <Pencil className="w-3.5 h-3.5 text-primary" />
-              </Button>
-              {confirmDelete ? (
-                <div className="flex gap-1">
-                  <Button size="sm" variant="destructive" className="h-7 text-xs px-2" onClick={onDelete}>Si</Button>
-                  <Button size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={() => setConfirmDelete(false)}>No</Button>
-                </div>
-              ) : (
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setConfirmDelete(true)}>
-                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                </Button>
-              )}
             </div>
           )}
+          {editError && <span className="cz-error" role="alert">{editError}</span>}
+          <div className="cz-botones">
+            <Button onClick={handleEditSave} variant="default">Guardar</Button>
+            <Button onClick={() => { setEditing(false); setEditError(null); }} variant="outline">Cancelar</Button>
+          </div>
         </div>
-      </CardContent>
-    </Card>
+      ) : (
+        <>
+          <h3 className="cz-titulo" data-no-traducir>{announcement.title}</h3>
+          <div data-no-traducir><RichText text={announcement.content} className="cz-rich" /></div>
+          <Attachment fileData={announcement.fileData} fileUrl={announcement.fileUrl} fileName={announcement.fileName} fileSize={announcement.fileSize} />
+        </>
+      )}
+      <div className="cz-dato">
+        <Avatar className="cz-cara">
+          <AvatarImage src={announcement.author?.avatarUrl} />
+          <AvatarFallback>
+            {(announcement.author?.displayName || announcement.author?.username || "?").slice(0, 2).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+        <span translate="no">{announcement.author?.displayName || announcement.author?.username}</span>
+        <span aria-hidden="true">·</span>
+        <span>{new Date(announcement.createdAt).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</span>
+        {announcement.expiresAt && (
+          <span className="basis-full">
+            {/* la fecha se guarda sin hora: leída en otra zona, decía el día anterior */}
+            <span>Expira: {new Date(announcement.expiresAt).toLocaleDateString("es", { day: "numeric", month: "short", timeZone: "UTC" })}</span>
+          </span>
+        )}
+      </div>
+      {canManage && !editing && (
+        <div className="cz-botones">
+          <button type="button" className="pg-suave" aria-pressed={!!announcement.isPinned} onClick={() => onUpdate({ isPinned: !announcement.isPinned })}>
+            <Pin aria-hidden="true" /> {announcement.isPinned ? "Desfijar" : "Fijar"}
+          </button>
+          <button type="button" className="pg-suave" onClick={() => setEditing(true)}>
+            <Pencil aria-hidden="true" /> Editar
+          </button>
+          <button
+            type="button"
+            className="pg-suave"
+            data-tono="mal"
+            onClick={() => pedir({ titulo: "¿Eliminar este anuncio?", detalle: "Esto no se puede deshacer.", boton: "Eliminar", accion: onDelete })}
+          >
+            <Trash2 aria-hidden="true" /> Eliminar
+          </button>
+        </div>
+      )}
+      {ventana}
+    </article>
   );
 }
 
 function CourseAnnouncementCard({ announcement }: { announcement: any }) {
   return (
-    <Card className="border-l-4 border-l-blue-400">
-      <CardContent className="p-4">
-        <div className="flex items-center gap-2 flex-wrap mb-1">
-          {announcement.isPinned && <Pin className="w-3.5 h-3.5 text-yellow-600" />}
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-blue-50 text-blue-700 border-blue-200">
-            {announcement.courseName}
-          </Badge>
-        </div>
-        <h3 className="font-semibold text-base">{announcement.title}</h3>
-        <RichText text={announcement.content} className="text-sm text-muted-foreground mt-1" compact />
-        <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
-          <Avatar className="w-5 h-5">
-            <AvatarImage src={announcement.author?.avatarUrl} />
-            <AvatarFallback className="text-[9px]">
-              {(announcement.author?.displayName || announcement.author?.username || "?").slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <span>{announcement.author?.displayName || announcement.author?.username}</span>
-          <span>·</span>
-          <span>{new Date(announcement.createdAt).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</span>
-          <Link href={`/capacitaciones/${announcement.courseId}`}>
-            <Button variant="ghost" size="sm" className="h-auto p-0 text-xs text-blue-600">
-              Ir al aula <ArrowRight className="w-3 h-3 ml-1" />
-            </Button>
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
+    <article className="pg-tarjeta cz-anuncio">
+      <div className="cz-chips">
+        <span className="pg-chip cz-chip-suave" data-no-traducir>{announcement.courseName}</span>
+        {announcement.isPinned && <span className="pg-chip" data-tono="ojo"><Pin aria-hidden="true" /> Fijado</span>}
+      </div>
+      <h3 className="cz-titulo" data-no-traducir>{announcement.title}</h3>
+      <div data-no-traducir><RichText text={announcement.content} className="cz-rich" compact /></div>
+      <div className="cz-dato">
+        <Avatar className="cz-cara">
+          <AvatarImage src={announcement.author?.avatarUrl} />
+          <AvatarFallback>
+            {(announcement.author?.displayName || announcement.author?.username || "?").slice(0, 2).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+        <span translate="no">{announcement.author?.displayName || announcement.author?.username}</span>
+        <span aria-hidden="true">·</span>
+        <span>{new Date(announcement.createdAt).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</span>
+      </div>
+      <Link href={`/capacitaciones/${announcement.courseId}`} className="pg-enlace justify-self-start">
+        Ir al aula <ArrowRight aria-hidden="true" />
+      </Link>
+    </article>
   );
 }
 
@@ -527,60 +471,61 @@ function CreateCarteleraAnnouncementDialog({ onSubmit, isPending }: { onSubmit: 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm"><Plus className="w-4 h-4 mr-1" /> Nuevo Anuncio</Button>
+        <button type="button" className="pg-boton"><Plus aria-hidden="true" /> Nuevo Anuncio</button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="pg-ventana cz-ventana max-w-lg">
         <DialogHeader>
           <DialogTitle>Crear Anuncio de Cartelera</DialogTitle>
           <DialogDescription>Este anuncio será visible en la Cartelera Central, no en aulas individuales.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label>Título *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título del anuncio" aria-invalid={!!errors.title} />
-            {errors.title && <span className="text-xs text-red-600">{errors.title}</span>}
+        <div className="pg-campos">
+          <div className="cz-campo">
+            <Label htmlFor="ann-titulo">Título *</Label>
+            <Input id="ann-titulo" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título del anuncio" aria-invalid={!!errors.title} />
+            {errors.title && <span className="cz-error">{errors.title}</span>}
           </div>
-          <div>
-            <Label>Contenido *</Label>
-            <Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Escribe el contenido del anuncio..." rows={4} aria-invalid={!!errors.content} />
-            {errors.content && <span className="text-xs text-red-600">{errors.content}</span>}
+          <div className="cz-campo">
+            <Label htmlFor="ann-contenido">Contenido *</Label>
+            <Textarea id="ann-contenido" value={content} onChange={(e) => setContent(e.target.value)} placeholder="Escribe el contenido del anuncio..." rows={4} aria-invalid={!!errors.content} />
+            {errors.content && <span className="cz-error">{errors.content}</span>}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div data-par>
+            <div className="cz-campo">
               <Label>Categoría</Label>
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
+                <SelectTrigger aria-label="Categoría"><SelectValue /></SelectTrigger>
+                <SelectContent className="cz-lista">
                   {Object.entries(CARTELERA_CATEGORIES).map(([k, v]) => (
                     <SelectItem key={k} value={k}>{v}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Fecha de Expiración</Label>
-              <Input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+            <div className="cz-campo">
+              <Label htmlFor="ann-expira">Fecha de Expiración</Label>
+              <Input id="ann-expira" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
             </div>
           </div>
-          <div>
+          <div className="cz-campo">
             <Label>Modo de archivo</Label>
             <Select value={uploadMode} onValueChange={v => setUploadMode(v as "enlace"|"archivo")}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
+              <SelectTrigger aria-label="Modo de archivo"><SelectValue /></SelectTrigger>
+              <SelectContent className="cz-lista">
                 <SelectItem value="archivo">Subir archivo</SelectItem>
                 <SelectItem value="enlace">Usar enlace</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {uploadMode === "enlace" ? (
-            <div>
-              <Label>URL del archivo</Label>
-              <Input value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} placeholder="https://..." />
+            <div className="cz-campo">
+              <Label htmlFor="ann-url">URL del archivo</Label>
+              <Input id="ann-url" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} placeholder="https://..." />
             </div>
           ) : (
-            <div>
-              <Label>Adjuntar archivo</Label>
-              <Input
+            <div className="cz-campo">
+              <Label htmlFor="ann-archivo">Adjuntar archivo</Label>
+              <input
+                id="ann-archivo"
                 type="file"
                 ref={fileInputRef}
                 onChange={async (e) => {
@@ -608,21 +553,21 @@ function CreateCarteleraAnnouncementDialog({ onSubmit, isPending }: { onSubmit: 
                   setUploadingFile(false);
                 }
               }}
-            />
-            {uploadingFile && <p className="text-xs text-muted-foreground">Cargando...</p>}
-          </div>
+              />
+              {uploadingFile && <p className="cz-dato">Cargando...</p>}
+            </div>
           )}
           {fileUrl && (
-            <p className="text-sm mt-1">
-              <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                {uploadedFileName || fileUrl}
-              </a>
-            </p>
+            <div className="cz-adjunto">
+              {fileUrl === "uploaded"
+                ? <span data-no-traducir>{uploadedFileName}</span>
+                : <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="pg-enlace" data-no-traducir>{uploadedFileName || fileUrl}</a>}
+            </div>
           )}
-          <div className="flex items-center gap-2">
-            <input type="checkbox" id="pin-ann" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} className="rounded" />
-            <Label htmlFor="pin-ann" className="text-sm cursor-pointer">Fijar anuncio (aparecerá primero)</Label>
-          </div>
+          <label className="pg-opcion" htmlFor="pin-ann">
+            <input type="checkbox" id="pin-ann" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
+            <span>Fijar anuncio (aparecerá primero)</span>
+          </label>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
@@ -640,8 +585,8 @@ function CreateCarteleraAnnouncementDialog({ onSubmit, isPending }: { onSubmit: 
 function CursosTab({ user }: { user: any }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const { data: courses, isLoading, isError, error } = useCourses({ search: searchQuery, category: categoryFilter !== "all" ? categoryFilter : undefined });
-  const { data: myEnrollments } = useMyEnrollments();
+  const { data: courses, isLoading, isError, error, refetch } = useCourses({ search: searchQuery, category: categoryFilter !== "all" ? categoryFilter : undefined });
+  const { data: myEnrollments, isLoading: cargandoMisCursos } = useMyEnrollments();
   const { toast } = useToast();
 
   // show any query error (including session expiration)
@@ -658,17 +603,17 @@ function CursosTab({ user }: { user: any }) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Buscar cursos..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9" data-testid="input-search-courses" />
+    <>
+      <div className="cz-barra">
+        <div className="pg-buscar">
+          <Search aria-hidden="true" />
+          <Input placeholder="Buscar cursos..." aria-label="Buscar cursos..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} data-testid="input-search-courses" />
         </div>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-full sm:w-[200px]" data-testid="select-category-filter">
+          <SelectTrigger data-testid="select-category-filter" aria-label="Categoría">
             <SelectValue placeholder="Categoría" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="cz-lista">
             <SelectItem value="all">Todas las categorías</SelectItem>
             {Object.entries(COURSE_CATEGORIES).map(([key, label]) => (
               <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -678,97 +623,93 @@ function CursosTab({ user }: { user: any }) {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        <div className="pg-tres"><Hueco cuantos={3} /></div>
+      ) : isError && !courses ? (
+        <NoLlego alIntentar={refetch} />
       ) : !courses?.length ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">No se encontraron cursos disponibles.</p>
-          </CardContent>
-        </Card>
+        <Vacio icono={BookOpen} titulo="No se encontraron cursos disponibles." />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="pg-tres">
           {courses.map((course: Course) => {
             const enrollmentStatus = enrollmentMap.get(course.id);
+            const maestro = (course as any).teacher;
             return (
-              <Card key={course.id} className="flex flex-col hover:shadow-lg transition-shadow" data-testid={`card-course-${course.id}`}>
-                {course.imageUrl && (
-                  <div className="h-40 overflow-hidden rounded-t-md">
-                    <img src={course.imageUrl} alt={course.title} className="w-full h-full object-cover" />
+              <article key={course.id} className="pg-tarjeta cz-curso" data-testid={`card-course-${course.id}`}>
+                {course.imageUrl && <img src={course.imageUrl} alt="" />}
+                <div className="cz-chips">
+                  <span className="pg-chip">
+                    {COURSE_CATEGORIES[course.category as keyof typeof COURSE_CATEGORIES] || course.category}
+                  </span>
+                  <span className="pg-chip cz-chip-suave" data-testid={`text-capacity-${course.id}`}>
+                    <Users aria-hidden="true" /> {course.maxStudents ? `${(course as any).ocupados ?? 0}/${course.maxStudents}` : (course as any).enrolledCount || 0} {((course as any).enrolledCount || 0) === 1 && !course.maxStudents ? "inscrito" : "inscritos"}
+                  </span>
+                </div>
+                <h2 className="cz-titulo" data-testid={`text-course-title-${course.id}`} data-no-traducir>{course.title}</h2>
+                {course.description && <p className="cz-texto line-clamp-3" data-no-traducir>{course.description}</p>}
+                {maestro && (
+                  <div className="cz-dato">
+                    <Avatar className="cz-cara">
+                      <AvatarImage src={maestro.avatarUrl} />
+                      <AvatarFallback>
+                        {(maestro.displayName || maestro.username || "?").charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span>Maestro:</span>
+                    <span translate="no">{maestro.displayName || maestro.username}</span>
                   </div>
                 )}
-                <CardHeader className="flex-1">
-                  <div className="flex items-start justify-between gap-2 flex-wrap">
-                    <Badge variant="secondary" className="text-xs">
-                      {COURSE_CATEGORIES[course.category as keyof typeof COURSE_CATEGORIES] || course.category}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground flex items-center gap-1" data-testid={`text-capacity-${course.id}`}>
-                      <Users className="w-3 h-3" /> {course.maxStudents ? `${(course as any).ocupados ?? 0}/${course.maxStudents}` : (course as any).enrolledCount || 0} {((course as any).enrolledCount || 0) === 1 && !course.maxStudents ? "inscrito" : "inscritos"}
+                <div className="cz-pie">
+                  {cargandoMisCursos ? (
+                    <span />
+                  ) : enrollmentStatus ? (
+                    <span
+                      className="pg-chip"
+                      data-tono={enrollmentStatus === "aprobado" || enrollmentStatus === "completado" ? "bien" : enrollmentStatus === "rechazado" ? "mal" : "ojo"}
+                      data-testid={`badge-enrollment-${course.id}`}
+                    >
+                      {ENROLLMENT_STATUSES[enrollmentStatus as keyof typeof ENROLLMENT_STATUSES] || enrollmentStatus}
                     </span>
-                  </div>
-                  <CardTitle className="text-lg mt-2" data-testid={`text-course-title-${course.id}`}>{course.title}</CardTitle>
-                  <CardDescription className="line-clamp-3">{course.description}</CardDescription>
-                  {(course as any).teacher && (
-                    <div className="flex items-center gap-2 mt-2">
-                      <Avatar className="w-5 h-5">
-                        <AvatarImage src={(course as any).teacher.avatarUrl} />
-                        <AvatarFallback className="text-[9px]">
-                          {((course as any).teacher.displayName || (course as any).teacher.username || "?").charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-xs text-muted-foreground">
-                        Maestro: {(course as any).teacher.displayName || (course as any).teacher.username}
-                      </span>
-                    </div>
-                  )}
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {enrollmentStatus ? (
-                      <Badge
-                        variant={enrollmentStatus === "aprobado" ? "default" : enrollmentStatus === "completado" ? "secondary" : "outline"}
-                        data-testid={`badge-enrollment-${course.id}`}
-                      >
-                        {ENROLLMENT_STATUSES[enrollmentStatus as keyof typeof ENROLLMENT_STATUSES] || enrollmentStatus}
-                      </Badge>
-                    ) : (course as any).enrollmentStatus === "closed" ? (
-                      <Badge variant="destructive" className="text-xs">Inscripciones Cerradas</Badge>
-                    ) : (course as any).enrollmentStatus === "scheduled" ? (
-                      <Badge variant="outline" className="text-xs">Inscripciones Programadas</Badge>
-                    ) : (course as any).lleno ? (
-                      <Badge variant="outline" className="text-xs" data-testid={`badge-lleno-${course.id}`}>Cupo lleno</Badge>
-                    ) : user?.isActive ? (
-                      <Button size="sm" onClick={() => createEnrollment.mutate(course.id)} disabled={createEnrollment.isPending} data-testid={`button-enroll-${course.id}`}>
-                        {createEnrollment.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <GraduationCap className="w-4 h-4 mr-1" />}
-                        Inscribirse
-                      </Button>
-                    ) : !user ? (
-                      <Link href="/login"><Button size="sm" variant="outline">Inicia sesión para inscribirte</Button></Link>
-                    ) : null}
-                    <Link href={`/capacitaciones/${course.id}`}>
-                      <Button size="sm" variant="ghost" data-testid={`button-view-course-${course.id}`}>
-                        Ver detalles <ArrowRight className="w-3 h-3 ml-1" />
-                      </Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
+                  ) : (course as any).enrollmentStatus === "closed" ? (
+                    <span className="pg-chip" data-tono="mal">Inscripciones Cerradas</span>
+                  ) : (course as any).enrollmentStatus === "scheduled" ? (
+                    <span className="pg-chip" data-tono="ojo">Inscripciones Programadas</span>
+                  ) : (course as any).lleno ? (
+                    <span className="pg-chip" data-tono="ojo" data-testid={`badge-lleno-${course.id}`}>Cupo lleno</span>
+                  ) : user?.isActive ? (
+                    <button type="button" className="pg-suave" onClick={() => createEnrollment.mutate(course.id)} disabled={createEnrollment.isPending} data-testid={`button-enroll-${course.id}`}>
+                      {createEnrollment.isPending ? <Loader2 className="animate-spin" /> : <GraduationCap aria-hidden="true" />}
+                      Inscribirse
+                    </button>
+                  ) : null}
+                  <Link href={`/capacitaciones/${course.id}`} className="pg-enlace" data-testid={`button-view-course-${course.id}`}>
+                    Ver detalles <ArrowRight aria-hidden="true" />
+                  </Link>
+                </div>
+              </article>
             );
           })}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
 // ========== SESIONES TAB ==========
+// El servidor manda la fecha en «startTime» y, para lo que falta por dar, el estado «pendiente».
+const ESTADOS_DE_SESION: Record<string, { texto: string; tono?: "bien" | "mal" }> = {
+  programada: { texto: "Programada" }, en_vivo: { texto: "En Vivo", tono: "bien" }, completada: { texto: "Completada", tono: "bien" }, cancelada: { texto: "Cancelada", tono: "mal" },
+};
+const FILTROS_DE_SESION = [["all", "Todas"], ["programada", "Programadas"], ["en_vivo", "En Vivo"], ["completada", "Completadas"], ["cancelada", "Canceladas"]] as const;
+const estadoDe = (s: any): string => s.status === "pendiente" ? "programada" : s.status;
+
 function SesionesTab() {
-  const { data: sessions, isLoading } = useAllUpcomingSessions();
+  const { data: sessions, isLoading, isError, refetch } = useAllUpcomingSessions();
   const [statusFilter, setStatusFilter] = useState("all");
+  const hay = FILTROS_DE_SESION.filter(([valor]) => valor === "all" || sessions?.some((s: any) => estadoDe(s) === valor));
 
   const filtered = sessions?.filter((s: any) => {
     if (statusFilter === "all") return true;
-    return s.status === statusFilter;
+    return estadoDe(s) === statusFilter;
   }) || [];
 
   const grouped = filtered.reduce((acc: Record<string, any[]>, s: any) => {
@@ -779,97 +720,77 @@ function SesionesTab() {
   }, {} as Record<string, any[]>);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Video className="w-5 h-5 text-primary" /> Todas las Sesiones
-          </h2>
-          <p className="text-sm text-muted-foreground">Sesiones de todas las aulas de clase</p>
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[160px] h-9"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas</SelectItem>
-            <SelectItem value="programada">Programadas</SelectItem>
-            <SelectItem value="en_vivo">En Vivo</SelectItem>
-            <SelectItem value="completada">Completadas</SelectItem>
-            <SelectItem value="cancelada">Canceladas</SelectItem>
-          </SelectContent>
-        </Select>
+    <>
+      <div>
+        <h2 className="pg-h2"><Video aria-hidden="true" /> Todas las Sesiones</h2>
+        <p className="pg-texto">Sesiones de todas las aulas de clase</p>
       </div>
+      {/* solo los estados que hay: «En Vivo» o «Canceladas» no se ofrecen para no mostrar nada */}
+      {hay.length > 2 && (
+        <div className="pg-filtros" role="group" aria-label="Todas las Sesiones">
+          {hay.map(([valor, texto]) => (
+            <button key={valor} type="button" aria-pressed={statusFilter === valor} onClick={() => setStatusFilter(valor)}>{texto}</button>
+          ))}
+        </div>
+      )}
 
       {isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+        <Hueco />
+      ) : isError && !sessions ? (
+        <NoLlego alIntentar={refetch} />
       ) : Object.keys(grouped).length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <Video className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">No hay sesiones registradas.</p>
-          </CardContent>
-        </Card>
+        <Vacio icono={Video} titulo="No hay sesiones registradas." />
       ) : (
-        <div className="space-y-4">
+        <div className="pg-dos">
           {(Object.entries(grouped) as [string, any[]][]).map(([courseName, courseSessions]) => (
-            <Card key={courseName}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-primary" /> {courseName}
-                  <Badge variant="outline" className="ml-auto text-xs">{courseSessions.length} sesiones</Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
+            <section key={courseName} className="pg-tarjeta">
+              <h3 className="cz-titulo" data-no-traducir>{courseName}</h3>
+              <p className="cz-texto mt-1 mb-3">{courseSessions.length} <span>{courseSessions.length === 1 ? "sesión" : "sesiones"}</span></p>
+              <div className="cz-renglones">
                 {courseSessions.map((session: any) => {
-                  const statusColors: Record<string, string> = {
-                    programada: "bg-blue-100 text-blue-700",
-                    en_vivo: "bg-green-100 text-green-700 animate-pulse",
-                    completada: "bg-gray-100 text-gray-600",
-                    cancelada: "bg-red-100 text-red-600",
-                  };
-                  const statusLabels: Record<string, string> = {
-                    programada: "Programada", en_vivo: "En Vivo", completada: "Completada", cancelada: "Cancelada",
-                  };
+                  const estado = estadoDe(session);
+                  const fecha = session.scheduledAt ?? session.startTime;
                   return (
-                    <div key={session.id} className="flex items-center gap-3 p-3 rounded-md bg-muted/30 hover:bg-muted/50 transition-colors">
-                      <Badge className={`text-[10px] shrink-0 ${statusColors[session.status] || "bg-gray-100"}`}>
-                        {statusLabels[session.status] || session.status}
-                      </Badge>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">{session.title}</p>
-                        {session.description && <p className="text-xs text-muted-foreground truncate">{session.description}</p>}
+                    <div key={session.id} className="cz-renglon">
+                      <div className="cz-chips">
+                        <span className="pg-chip" data-tono={ESTADOS_DE_SESION[estado]?.tono}>{ESTADOS_DE_SESION[estado]?.texto || estado}</span>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-xs font-medium">
-                          {session.scheduledAt ? new Date(session.scheduledAt).toLocaleDateString("es", { day: "numeric", month: "short" }) : "Sin fecha"}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                          {session.scheduledAt ? new Date(session.scheduledAt).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : ""}
-                          {session.duration ? ` · ${session.duration} min` : ""}
-                        </p>
+                      <div>
+                        <b data-no-traducir>{session.title}</b>
+                        {session.description && <p className="cz-texto" data-no-traducir>{session.description}</p>}
                       </div>
+                      <p className="cz-dato">
+                        <Calendar aria-hidden="true" />
+                        <span>{fecha ? new Date(fecha).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }) : "Sin fecha"}</span>
+                        {fecha && <span>{new Date(fecha).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}</span>}
+                        {session.duration ? <span>{session.duration} min</span> : null}
+                      </p>
                       {session.meetingUrl && (
-                        <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer">
-                          <Button size="sm" variant="outline" className="h-7 text-xs shrink-0">
-                            <Video className="w-3 h-3 mr-1" />
-                            {MEETING_PLATFORMS[session.meetingPlatform as keyof typeof MEETING_PLATFORMS] || "Unirse"}
-                          </Button>
+                        <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer" className="pg-suave">
+                          <Video aria-hidden="true" />
+                          {MEETING_PLATFORMS[session.meetingPlatform as keyof typeof MEETING_PLATFORMS] || "Unirse"}
                         </a>
                       )}
                     </div>
                   );
                 })}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
 // ========== HORARIOS TAB ==========
+/** «2027-01-11» se lee como fecha; cualquier otra cosa que hayan escrito queda igual. */
+const fechaSuelta = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
+  ? new Date(`${d}T00:00:00`).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" })
+  : d;
+
 function HorariosTab() {
-  const { data: schedules, isLoading } = useAllSchedules();
+  const { data: schedules, isLoading, isError, refetch } = useAllSchedules();
 
   const byDay = (schedules || []).reduce((acc: Record<number, any[]>, s: any) => {
     const day = s.dayOfWeek ?? 0;
@@ -881,25 +802,20 @@ function HorariosTab() {
   const dayOrder = [1, 2, 3, 4, 5, 6, 0]; // Mon-Sun
 
   return (
-    <div className="space-y-6">
+    <>
       <div>
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <CalendarDays className="w-5 h-5 text-primary" /> Horarios de Todas las Aulas
-        </h2>
-        <p className="text-sm text-muted-foreground">Vista consolidada de todos los horarios semanales</p>
+        <h2 className="pg-h2"><CalendarDays aria-hidden="true" /> Horarios de Todas las Aulas</h2>
+        <p className="pg-texto">Vista consolidada de todos los horarios semanales</p>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+        <Hueco />
+      ) : isError && !schedules ? (
+        <NoLlego alIntentar={refetch} />
       ) : !schedules?.length ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <Calendar className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">No hay horarios configurados.</p>
-          </CardContent>
-        </Card>
+        <Vacio icono={Calendar} titulo="No hay horarios configurados." />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="pg-tres items-start">
           {dayOrder.map((dayNum) => {
             const entries = byDay[dayNum] || [];
             if (!entries.length) return null;
@@ -908,44 +824,36 @@ function HorariosTab() {
             const isToday = dayNum === today;
 
             return (
-              <Card key={dayNum} className={`${isToday ? "ring-2 ring-primary shadow-lg" : ""}`}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <CalendarDays className="w-4 h-4" /> {dayName}
-                    </span>
-                    {isToday && <Badge className="text-[10px] bg-primary">Hoy</Badge>}
-                    <Badge variant="outline" className="text-[10px]">{entries.length}</Badge>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
+              <section key={dayNum} className={isToday ? "pg-tarjeta cz-hoy" : "pg-tarjeta"}>
+                <div className="cz-chips mb-3 justify-between">
+                  <h3 className="cz-titulo">{dayName}</h3>
+                  {isToday && <span className="pg-chip">Hoy</span>}
+                </div>
+                <div className="cz-renglones">
                   {entries.sort((a: any, b: any) => (a.startTime || "").localeCompare(b.startTime || "")).map((entry: any) => (
-                    <div key={entry.id} className="p-2 rounded bg-muted/40 text-sm space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
-                        <span className="font-medium text-xs">{entry.startTime} - {entry.endTime}</span>
+                    <div key={entry.id} className="cz-renglon">
+                      <p className="cz-hora"><Clock aria-hidden="true" /> {entry.startTime} - {entry.endTime}</p>
+                      <div>
+                        <b data-no-traducir>{entry.courseName}</b>
+                        {entry.description && <p className="cz-texto" data-no-traducir>{entry.description}</p>}
                       </div>
-                      <p className="text-xs font-medium text-primary/80">{entry.courseName}</p>
                       {entry.specificDate && (
-                        <p className="text-[10px] bg-primary/10 text-primary w-fit px-1.5 py-0.5 rounded">{entry.specificDate}</p>
+                        <p className="cz-chips"><span className="pg-chip">{fechaSuelta(entry.specificDate)}</span></p>
                       )}
-                      {entry.description && <p className="text-[10px] text-muted-foreground">{entry.description}</p>}
                       {entry.meetingUrl && (
-                        <a href={entry.meetingUrl} target="_blank" rel="noopener noreferrer" className="block">
-                          <Button size="sm" variant="outline" className="h-6 text-[10px] w-full">
-                            <Video className="w-3 h-3 mr-1" />
-                            {MEETING_PLATFORMS[entry.meetingPlatform as keyof typeof MEETING_PLATFORMS] || "Enlace"}
-                          </Button>
+                        <a href={entry.meetingUrl} target="_blank" rel="noopener noreferrer" className="pg-suave">
+                          <Video aria-hidden="true" />
+                          {MEETING_PLATFORMS[entry.meetingPlatform as keyof typeof MEETING_PLATFORMS] || "Enlace"}
                         </a>
                       )}
                     </div>
                   ))}
-                </CardContent>
-              </Card>
+                </div>
+              </section>
             );
           })}
         </div>
       )}
-    </div>
+    </>
   );
 }

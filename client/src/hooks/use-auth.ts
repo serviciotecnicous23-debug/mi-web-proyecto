@@ -51,7 +51,8 @@ export function useAuth() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: user, isLoading, error } = useQuery({
+  // `null`: el servidor contestó que no hay sesión. `undefined`: todavía no se sabe (carga, no hay señal o el servidor no pudo).
+  const { data: user, isLoading, error, refetch } = useQuery({
     queryKey: [RUTAS.auth.me],
     queryFn: async () => {
       const res = await fetch(RUTAS.auth.me, { credentials: "include" });
@@ -59,7 +60,9 @@ export function useAuth() {
       if (!res.ok) throw new Error("Error al obtener usuario");
       return res.json();
     },
-    retry: false,
+    // un tropiezo (el servidor reiniciándose al publicar, demasiados pedidos) no saca a nadie: se pregunta otra vez
+    retry: 2,
+    retryDelay: (n) => 800 * 2 ** n,
   });
 
   const loginMutation = useMutation({
@@ -154,6 +157,7 @@ export function useAuth() {
     user,
     isLoading,
     error,
+    preguntarOtraVez: refetch,
     login: loginMutation.mutate,
     register: registerMutation.mutateAsync,
     logout: logoutMutation.mutate,

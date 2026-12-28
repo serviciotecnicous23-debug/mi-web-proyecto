@@ -108,7 +108,7 @@ html:root[data-zona='academia'] .pa-zona .glass-card,html:root[data-zona='academ
 .pa-cabeza{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(75% 130% at 100% 0,color-mix(in oklab,var(--niv-claro) 55%,transparent),transparent 70%),linear-gradient(150deg,var(--niv-vivo),var(--niv-hondo))}
 .pa-cabeza::after{content:'';position:absolute;right:-46px;bottom:-74px;z-index:-1;width:190px;height:190px;border-radius:99px;border:26px solid #ffffff12}
 .pa-cabeza .pa-marca{width:22px;height:22px;box-shadow:0 0 0 2.5px var(--niv-hondo)}
-.pa-mando{display:inline-flex;height:40px;min-width:40px;align-items:center;justify-content:center;gap:6px;border-radius:99px;background:#ffffff24;padding:0 10px;font:700 14px/1 var(--font-ac-ui);color:#fff;transition:background .15s}
+.pa-mando{display:inline-flex;height:44px;min-width:44px;align-items:center;justify-content:center;gap:6px;border-radius:99px;background:#ffffff24;padding:0 10px;font:700 14px/1 var(--font-ac-ui);color:#fff;transition:background .15s}
 .pa-mando:hover{background:#ffffff3d}
 .pa-mando:disabled{opacity:.35}
 .pa-mando:focus-visible{outline:3px solid #fff;outline-offset:2px}

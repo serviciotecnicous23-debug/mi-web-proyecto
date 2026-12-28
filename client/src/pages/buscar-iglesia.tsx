@@ -1,13 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Layout } from "@/components/layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { HouseHeart, MapPin, Globe, Users, Search, Heart, ExternalLink } from "lucide-react";
+import { CheckCircle, Clock, ExternalLink, Globe, Heart, HouseHeart, MapPin, Search } from "lucide-react";
+import { Link } from "wouter";
+import { Hueco, NoLlego, Pagina, Portada, Vacio } from "@/components/pagina/pagina";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -22,11 +20,12 @@ export default function BuscarIglesiaPage() {
   const [selectedChurch, setSelectedChurch] = useState<any>(null);
   const [notes, setNotes] = useState("");
 
-  const { data: churches, isLoading } = useQuery({
+  const [pedidas, setPedidas] = useState<number[]>([]);
+  const { data: churches, isLoading, refetch } = useQuery({
     queryKey: ["/api/churches/active"],
     queryFn: async () => {
       const res = await fetch("/api/churches/active");
-      if (!res.ok) return [];
+      if (!res.ok) throw new Error("Error");
       return res.json();
     },
   });
@@ -38,10 +37,12 @@ export default function BuscarIglesiaPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Error");
+      // (el servidor dice por qué: ya es parte de ella, ya no está en la lista…)
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "No se pudo enviar la solicitud.");
       return res.json();
     },
     onSuccess: () => {
+      if (selectedChurch) setPedidas((x) => [...x, selectedChurch.id]);
       setSelectedChurch(null);
       setNotes("");
       // la fila de la iglesia del perfil y «Mi iglesia» guardan /api/mi-iglesia un rato: se borra lo guardado para que lo
@@ -50,147 +51,78 @@ export default function BuscarIglesiaPage() {
       void queryClient.resetQueries({ queryKey: ["/api/mi-iglesia"] });
       toast({ title: "Solicitud enviada", description: "El pastor de la iglesia revisará tu solicitud." });
     },
-    onError: () => {
-      toast({ title: "Error", description: "No se pudo enviar la solicitud.", variant: "destructive" });
+    onError: (fallo) => {
+      toast({ title: "Error", description: fallo.message, variant: "destructive" });
     },
   });
 
   const filtered = churches?.filter((c: any) => contiene(search, c.name, c.city, c.country));
 
   return (
-    <Layout>
-      <div className="min-h-screen bg-linear-to-b from-background to-background/80">
-        <div className="max-w-6xl mx-auto px-4 py-8">
-          {/* Header */}
-          <div className="text-center mb-10">
-            <HouseHeart className="w-14 h-14 text-orange-500 mx-auto mb-4" />
-            <h1 className="text-3xl font-bold text-foreground mb-2">Buscar Iglesia Aliada</h1>
-            <p className="text-muted-foreground max-w-lg mx-auto">
-              Encuentra una iglesia de la red de Avivando el Fuego cerca de ti y solicita unirte.
-              Tu solicitud será revisada por el pastor local.
-            </p>
-          </div>
+    <Pagina ancho="ancha">
+      <Portada icono={HouseHeart} titulo="Buscar iglesia aliada"
+        texto="Encuentra una iglesia de la red de Avivando el Fuego cerca de ti y solicita unirte. Tu solicitud será revisada por el pastor local." />
 
-          {/* Search */}
-          <div className="relative max-w-md mx-auto mb-8">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              className="pl-10"
-              placeholder="Buscar por nombre, ciudad o país..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
+      <div className="pg-buscar">
+        <Search aria-hidden />
+        <Input type="search" placeholder="Buscar por nombre, ciudad o país..." aria-label="Buscar por nombre, ciudad o país" value={search} onChange={e => setSearch(e.target.value)} />
+      </div>
 
-          {/* Church Grid */}
-          {isLoading ? (
-            <div className="text-center text-muted-foreground py-12">Cargando iglesias...</div>
-          ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filtered?.map((church: any) => (
-                <Card key={church.id} className="bg-card/50 border-border hover:border-orange-500/30 transition-all group">
-                  {church.imageUrl && (
-                    <div className="h-40 overflow-hidden rounded-t-lg">
-                      <img src={church.imageUrl} alt={church.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                    </div>
-                  )}
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <CardTitle className="text-foreground text-lg">{church.name}</CardTitle>
-                        {church.pastor && (
-                          <CardDescription className="text-muted-foreground">Pastor: {church.pastor}</CardDescription>
-                        )}
-                      </div>
-                      {church.logoUrl && (
-                        <img src={church.logoUrl} alt="Logo" className="w-10 h-10 rounded object-cover" />
-                      )}
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {(church.city || church.country) && (
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <MapPin className="w-4 h-4 shrink-0" />
-                        {[church.city, church.country].filter(Boolean).join(", ")}
-                      </div>
-                    )}
-                    {church.description && (
-                      <p className="text-sm text-muted-foreground line-clamp-2">{church.description}</p>
-                    )}
-                    <div className="flex gap-2 flex-wrap">
-                      {church.website && (
-                        <a href={church.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-orange-700 dark:text-orange-400 hover:text-orange-800 dark:hover:text-orange-300">
-                          <Globe className="w-3 h-3" /> Web
-                        </a>
-                      )}
-                      {church.facebook && (
-                        <a href={church.facebook} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">
-                          <ExternalLink className="w-3 h-3" /> Facebook
-                        </a>
-                      )}
-                    </div>
-                    {user && !user.churchId && (
-                      <Button className="w-full bg-orange-500 hover:bg-orange-600 mt-2" onClick={() => setSelectedChurch(church)}>
-                        <Heart className="w-4 h-4 mr-2" /> Solicitar Unirme
-                      </Button>
-                    )}
-                    {!user && (
-                      <a href={loginUrl("/buscar-iglesia")} className="block mt-2">
-                        <Button variant="outline" className="w-full">
-                          <Heart className="w-4 h-4 mr-2" /> Entra para pedir unirte
-                        </Button>
-                      </a>
-                    )}
-                    {user?.churchId === church.id && (
-                      <Badge className="bg-green-500/20 text-green-700 dark:text-green-400 w-full justify-center py-1">
-                        <Users className="w-3 h-3 mr-1" /> Ya eres miembro
-                      </Badge>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-              {(!filtered || filtered.length === 0) && (
-                <div className="col-span-full text-center py-12 text-muted-foreground">
-                  {search.trim() ? "No se encontraron iglesias. Intenta con otra búsqueda." : "Todavía no hay iglesias aliadas para mostrar."}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Request Dialog */}
-          <Dialog open={!!selectedChurch} onOpenChange={() => setSelectedChurch(null)}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Solicitar Unirme a {selectedChurch?.name}</DialogTitle>
-                <DialogDescription>
-                  Tu solicitud será revisada por el pastor de la iglesia. Al enviar, das tu consentimiento para ser vinculado a esta congregación.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Mensaje (opcional)</Label>
-                  <Textarea
-                    value={notes}
-                    onChange={e => setNotes(e.target.value)}
-                    placeholder="Cuéntale al pastor por qué te gustaría unirte..."
-                    rows={3}
-                  />
+      {isLoading ? <Hueco /> : !churches ? (
+        <NoLlego alIntentar={refetch} />
+      ) : !filtered?.length ? (
+        <Vacio icono={HouseHeart} titulo={search.trim() ? "No se encontraron iglesias. Intenta con otra búsqueda." : "Todavía no hay iglesias aliadas para mostrar."} />
+      ) : (
+        <div className="pg-tres">
+          {filtered.map((church: any) => (
+            <article key={church.id} className="pg-tarjeta flex flex-col overflow-hidden">
+              {church.imageUrl && <img src={church.imageUrl} alt="" loading="lazy" className="-mx-4 -mt-[17px] mb-4 h-40 w-[calc(100%+2rem)] max-w-none object-cover md:-mx-[22px] md:-mt-[22px] md:w-[calc(100%+44px)]" />}
+              <div className="flex items-start gap-3">
+                {church.logoUrl && <img src={church.logoUrl} alt="" loading="lazy" className="h-12 w-12 rounded-2xl object-cover" />}
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[18px]/6 font-extrabold wrap-anywhere" translate="no">{church.name}</h2>
+                  {church.pastor && <p className="pg-texto"><span>Pastor:</span> <span translate="no">{church.pastor}</span></p>}
                 </div>
               </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setSelectedChurch(null)}>Cancelar</Button>
-                <Button
-                  className="bg-orange-500 hover:bg-orange-600"
-                  onClick={() => requestMutation.mutate({ targetChurchId: selectedChurch.id, notes: notes || undefined })}
-                  disabled={requestMutation.isPending}
-                >
-                  {requestMutation.isPending ? "Enviando..." : "Enviar Solicitud"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              {(church.city || church.country) && <p className="pg-texto mt-2 flex items-center gap-2"><MapPin className="h-5 w-5 shrink-0" aria-hidden /> <span>{[church.city, church.country].filter(Boolean).join(", ")}</span></p>}
+              {church.description && <p className="mt-2 line-clamp-3" data-no-traducir>{church.description}</p>}
+              {(church.website || church.facebook) && (
+                <div className="mt-1 flex flex-wrap gap-x-5">
+                  {church.website && <a href={church.website} target="_blank" rel="noopener noreferrer" className="pg-enlace"><Globe aria-hidden /> Web</a>}
+                  {church.facebook && <a href={church.facebook} target="_blank" rel="noopener noreferrer" className="pg-enlace"><ExternalLink aria-hidden /> Facebook</a>}
+                </div>
+              )}
+              <div className="mt-auto pt-3">
+                {user?.churchId === church.id ? <span className="pg-chip" data-tono="bien"><CheckCircle aria-hidden /> Ya eres miembro</span>
+                  : pedidas.includes(church.id) ? <span className="pg-chip" data-tono="ojo"><Clock aria-hidden /> Solicitud enviada</span>
+                    : user && !user.churchId ? <button type="button" className="pg-boton" data-todo onClick={() => setSelectedChurch(church)}><Heart aria-hidden /> Solicitar unirme</button>
+                      : !user && <Link href={loginUrl("/buscar-iglesia")} className="pg-suave" data-todo><Heart aria-hidden /> Entra para pedir unirte</Link>}
+              </div>
+            </article>
+          ))}
         </div>
-      </div>
-    </Layout>
+      )}
+
+      <Dialog open={!!selectedChurch} onOpenChange={() => setSelectedChurch(null)}>
+        <DialogContent className="pg-ventana">
+          <DialogHeader>
+            <DialogTitle>Solicitar unirme a <span translate="no">{selectedChurch?.name}</span></DialogTitle>
+            <DialogDescription>
+              Tu solicitud será revisada por el pastor de la iglesia. Al enviar, das tu consentimiento para ser vinculado a esta congregación.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Label htmlFor="unirme-nota">Mensaje (opcional)</Label>
+            <Textarea id="unirme-nota" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Cuéntale al pastor por qué te gustaría unirte..." rows={3} maxLength={1000} />
+          </div>
+          <DialogFooter>
+            <button type="button" className="pg-suave" onClick={() => setSelectedChurch(null)}>Cancelar</button>
+            <button type="button" className="pg-boton" onClick={() => requestMutation.mutate({ targetChurchId: selectedChurch.id, notes: notes || undefined })} disabled={requestMutation.isPending}>
+              {requestMutation.isPending ? "Enviando..." : "Enviar solicitud"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Pagina>
   );
 }
