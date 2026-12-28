@@ -147,7 +147,7 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       agua: { t: "Cae al agua {0} veces o menos", uno: "Cae al agua una sola vez, o ninguna", tipo: "menor" },
       marca: { t: "Llega a {0} puntos en una partida", tipo: "mayor" },
     },
-    misiones: [["partidas", 2], ["hoyos", 9], ["provisiones", 20], ["bajoPar", 2], ["enUno", 1], ["carambola", 2], ["marca", 4000]],
+    misiones: [["partidas", 2], ["hoyos", 9], ["provisiones", 20], ["bajoPar", 2], ["enUno", 1], ["carambola", 2], ["marca", 4000], ["bajoPar", 5], ["provisiones", 40]],
     logros: [
       { id: "hoyos", nombre: "De parada en parada", metas: [9, 200, 1000] },
       { id: "enUno", nombre: "De un solo golpe", metas: [1, 15, 75] },
