@@ -8,13 +8,12 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, useLocation, useRoute } from "wouter";
 import {
-  ArrowLeft, BarChart3, ClipboardCheck, FileSpreadsheet, FileText, GraduationCap, HeartHandshake, Info,
-  Loader2, Pencil, PenLine, Plus, Printer, Save, Settings2, Trash2, Users, X,
+  ArrowLeft, BarChart3, ClipboardCheck, ClipboardList, FileSpreadsheet, FileText, GraduationCap, HeartHandshake, Info,
+  Loader2, Lock, Pencil, PenLine, Plus, Printer, Save, Settings2, Trash2, Users, X,
 } from "lucide-react";
 import "@/planillas.css";
-import { Layout } from "@/components/layout";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Hueco, NoLlego, Pagina, Portada, Vacio } from "@/components/pagina/pagina";
+import "@/components/pagina/planillas.css";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -22,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { loginUrl } from "@/lib/login-redirect";
 import { isAdminRole, isTeacherOrAdminRole } from "@/lib/utils";
 import { useCoursePlanillas, useSaveCourseGrades, type GradeRowInput } from "@/hooks/use-planillas";
 import { AttendanceDialog } from "@/components/planillas/AttendanceDialog";
@@ -87,22 +87,24 @@ function normalizeScores(scores: Record<string, string>): string {
   );
 }
 
-function Gate({ children }: { children: ReactNode }) {
-  return (
-    <Layout>
-      <div className="container mx-auto max-w-xl px-4 py-16 text-center">{children}</div>
-    </Layout>
-  );
+function Toggle({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return <label className="pln-opcion" htmlFor={id}><span>{label}</span><Switch id={id} checked={checked} onCheckedChange={onChange} /></label>;
 }
 
-function Toggle({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
+/** Una opción con su lista: cuántas columnas, de qué clase… */
+function Elige({ id, label, valor, alElegir, opciones, porElegir, testId }: { id: string; label: string; valor: string; alElegir: (v: string) => void; opciones: (readonly [string, string])[]; porElegir?: string; testId?: string }) {
   return (
-    <div className="flex items-center gap-2">
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-      <Label htmlFor={id} className="cursor-pointer font-normal">{label}</Label>
+    <div className="pln-elige">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={valor} onValueChange={alElegir}>
+        <SelectTrigger id={id} data-testid={testId}><SelectValue placeholder={porElegir} /></SelectTrigger>
+        <SelectContent>{opciones.map(([v, texto]) => <SelectItem key={v} value={v}>{texto}</SelectItem>)}</SelectContent>
+      </Select>
     </div>
   );
 }
+
+const unoOVarios = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 function EvaluacionesDialog({
   open, onOpenChange, items, saving, onSave,
@@ -132,16 +134,16 @@ function EvaluacionesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="pg-ventana max-w-lg">
         <DialogHeader>
           <DialogTitle>Evaluaciones del curso</DialogTitle>
           <DialogDescription>
             Son las columnas de la planilla de notas. Ponles peso en % si unas valen más que otras; si no, el promedio es simple.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-2">
+        <div className="grid gap-2.5">
           {list.map((it, i) => (
-            <div key={it.key} className="flex items-center gap-2">
+            <div key={it.key} className="pln-evaluacion">
               <Input
                 value={it.label}
                 maxLength={40}
@@ -149,45 +151,46 @@ function EvaluacionesDialog({
                 aria-label={`Nombre de la evaluación ${i + 1}`}
                 placeholder="Nombre (p. ej. Examen final)"
               />
-              <div className="relative w-24 shrink-0">
+              <div>
                 <Input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={100}
                   value={it.weight ?? ""}
                   onChange={(e) => update(i, { weight: e.target.value === "" ? null : Math.max(0, Math.min(100, Number(e.target.value))) })}
                   aria-label={`Peso en porcentaje de ${it.label || "la evaluación"}`}
                   placeholder="Peso"
-                  className="pr-6"
                 />
-                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                <span aria-hidden="true">%</span>
               </div>
-              <Button type="button" variant="ghost" size="icon" onClick={() => setList(list.filter((_, j) => j !== i))} aria-label={`Quitar ${it.label}`}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <button type="button" onClick={() => setList(list.filter((_, j) => j !== i))} aria-label={`Quitar ${it.label || "la evaluación"}`}>
+                <Trash2 aria-hidden="true" />
+              </button>
             </div>
           ))}
-          {!list.length && <p className="py-3 text-center text-sm text-muted-foreground">Sin evaluaciones: la planilla sale con columnas en blanco.</p>}
-          <Button type="button" variant="outline" size="sm" onClick={add} disabled={list.length >= 12}>
-            <Plus className="mr-1 h-4 w-4" /> Agregar evaluación
-          </Button>
+          {!list.length && <p className="pg-texto py-2 text-center">Sin evaluaciones: la planilla sale con columnas en blanco.</p>}
+          <button type="button" className="pg-suave" data-todo="" onClick={add} disabled={list.length >= 12}>
+            <Plus aria-hidden="true" /> Agregar evaluación
+          </button>
           {withWeight > 0 && (
-            <p className={`text-xs ${total === 100 && !mixed ? "text-muted-foreground" : "text-amber-600"}`}>
+            <p className="pg-aviso" data-tono={total === 100 && !mixed ? "bien" : "ojo"}>
               Pesos: {total} %{total !== 100 ? " (lo usual es que sumen 100 %)" : ""}
               {mixed ? " · Pon peso a todas o a ninguna: si falta alguno, el promedio sale simple." : ""}
             </p>
           )}
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button
+          <button type="button" className="pg-suave" onClick={() => onOpenChange(false)}>Cancelar</button>
+          <button
             type="button"
+            className="pg-boton"
             disabled={saving || emptyLabel}
             onClick={() => onSave(list.map((i) => ({ key: i.key, label: i.label.trim(), weight: i.weight ?? null })))}
           >
-            {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+            {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
             Guardar evaluaciones
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -199,7 +202,7 @@ export default function PlanillasPage() {
   const rawId = params?.id || "";
   const isExample = rawId === "ejemplo";
   const courseId = /^\d+$/.test(rawId) ? Number(rawId) : null;
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, preguntarOtraVez } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const canUse = !!user && isTeacherOrAdminRole(user.role);
@@ -256,46 +259,46 @@ export default function PlanillasPage() {
     }
   };
 
-  if (authLoading || (!isExample && canUse && courseId && query.isLoading)) {
-    return (
-      <Gate>
-        <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" aria-label="Cargando" />
-      </Gate>
-    );
-  }
+  if (authLoading || (!isExample && canUse && courseId && query.isLoading)) return <Pagina ancho="ancha"><Hueco cuantos={3} /></Pagina>;
+  if (user === undefined) return <Pagina><NoLlego alIntentar={preguntarOtraVez} /></Pagina>;
   if (!user) {
     return (
-      <Gate>
-        <h1 className="mb-2 text-2xl font-bold">Planillas del curso</h1>
-        <p className="mb-6 text-muted-foreground">Inicia sesión con tu cuenta de maestro o de la administración para ver las planillas.</p>
-        <Button asChild><Link href="/login">Iniciar sesión</Link></Button>
-      </Gate>
+      <Pagina ancho="angosta">
+        <Vacio icono={ClipboardList} titulo="Planillas del curso" principal>
+          <p>Inicia sesión con tu cuenta de maestro o de la administración para ver las planillas.</p>
+          <Link href={loginUrl()} className="pg-boton">Iniciar sesión</Link>
+        </Vacio>
+      </Pagina>
     );
   }
   if (!canUse) {
     return (
-      <Gate>
-        <h1 className="mb-2 text-2xl font-bold">Solo para maestros</h1>
-        <p className="text-muted-foreground">Las planillas de los cursos son para los maestros y la administración del ministerio.</p>
-      </Gate>
+      <Pagina ancho="angosta">
+        <Vacio icono={Lock} titulo="Solo para maestros" principal>
+          <p>Las planillas de los cursos son para los maestros y la administración del ministerio.</p>
+        </Vacio>
+      </Pagina>
     );
   }
   if (!isExample && !courseId) {
     return (
-      <Gate>
-        <h1 className="mb-2 text-2xl font-bold">Curso no encontrado</h1>
-        <p className="mb-6 text-muted-foreground">Abre las planillas desde el panel del maestro o mira el curso de ejemplo.</p>
-        <Button asChild variant="outline"><Link href="/planillas/ejemplo">Ver el ejemplo</Link></Button>
-      </Gate>
+      <Pagina ancho="angosta">
+        <Vacio icono={ClipboardList} titulo="Curso no encontrado" principal>
+          <p>Abre las planillas desde el panel del maestro o mira el curso de ejemplo.</p>
+          <Link href="/planillas/ejemplo" className="pg-suave">Ver el ejemplo</Link>
+        </Vacio>
+      </Pagina>
     );
   }
-  if (!isExample && query.error) {
+  if (!isExample && query.error && !query.data) {
     return (
-      <Gate>
-        <h1 className="mb-2 text-2xl font-bold">No se pudieron abrir las planillas</h1>
-        <p className="mb-6 text-muted-foreground">{query.error.message}</p>
-        <Button asChild variant="outline"><Link href="/maestro">Volver al panel del maestro</Link></Button>
-      </Gate>
+      <Pagina ancho="angosta">
+        <Vacio icono={ClipboardList} titulo="No se pudieron abrir las planillas" principal>
+          <p>{query.error.message}</p>
+          <button type="button" className="pg-boton" onClick={() => void query.refetch()}>Intentar otra vez</button>
+          <Link href="/maestro" className="pg-enlace">Volver al panel del maestro</Link>
+        </Vacio>
+      </Pagina>
     );
   }
   if (!data || !shown) return null;
@@ -377,7 +380,7 @@ export default function PlanillasPage() {
       {
         onSuccess: (r) => {
           setEditing(false);
-          toast({ title: "Notas guardadas", description: `${r.saved} alumno(s) actualizados.` });
+          toast({ title: "Notas guardadas", description: r.saved === 1 ? "Se actualizó 1 alumno." : `Se actualizaron ${r.saved} alumnos.` });
         },
       },
     );
@@ -416,64 +419,44 @@ export default function PlanillasPage() {
     else setLocation(isAdminRole(user.role) ? "/reportes" : "/maestro");
   };
 
+  const clases = data.sessions.map((s, i) => [String(s.id), `${i + 1}. ${fmtDate(s.sessionDate)} · ${s.title}`] as const);
+
   return (
-    <Layout>
-      <div className="container mx-auto max-w-6xl px-4 py-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={goBack} data-testid="button-planillas-back">
-            <ArrowLeft className="mr-1 h-4 w-4" /> Volver
-          </Button>
-          {isExample && <Badge variant="secondary">Ejemplo con datos ficticios</Badge>}
-        </div>
+    <Pagina ancho="ancha">
+      <button type="button" className="pg-enlace justify-self-start" onClick={goBack} data-testid="button-planillas-back"><ArrowLeft aria-hidden="true" /> Volver</button>
+      <Portada
+        icono={ClipboardList}
+        testId="text-planillas-course"
+        titulo={data.course.title}
+        texto={<>Planillas del curso · {unoOVarios(roster.length, "alumno", "alumnos")} en la lista · {unoOVarios(data.sessions.length, "clase", "clases")}{data.teacher ? ` · ${data.teacher.name}` : ""} · Datos al {fmtDate(data.generatedAt)}</>}
+      >
+        <button type="button" className="pg-boton" onClick={() => doPrint(false)} data-testid="button-print-sheet"><Printer aria-hidden="true" /> Imprimir o guardar PDF</button>
+        <button type="button" className="pg-suave" onClick={() => doPrint(true)} data-testid="button-print-all"><Printer aria-hidden="true" /> Imprimir todas</button>
+        <button type="button" className="pg-suave" onClick={handleCsv} disabled={sheet === "ficha"} data-testid="button-download-csv"><FileSpreadsheet aria-hidden="true" /> Descargar Excel</button>
+      </Portada>
 
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-primary">Planillas del curso</p>
-            <h1 className="text-2xl font-bold leading-tight" data-testid="text-planillas-course">{data.course.title}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {roster.length} alumno(s) en la lista · {data.sessions.length} clase(s)
-              {data.teacher ? ` · Maestro(a): ${data.teacher.name}` : ""} · Datos al {fmtDate(data.generatedAt)}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => doPrint(false)} data-testid="button-print-sheet">
-              <Printer className="mr-1 h-4 w-4" /> Imprimir o guardar PDF
-            </Button>
-            <Button variant="outline" onClick={() => doPrint(true)} data-testid="button-print-all">
-              <Printer className="mr-1 h-4 w-4" /> Imprimir todas
-            </Button>
-            <Button variant="outline" onClick={handleCsv} disabled={sheet === "ficha"} data-testid="button-download-csv">
-              <FileSpreadsheet className="mr-1 h-4 w-4" /> Descargar Excel
-            </Button>
-          </div>
-        </div>
+      {isExample && (
+        <p className="pg-aviso" data-tono="ojo">
+          <Info aria-hidden="true" />
+          <span>
+            Este es un <b>curso de ejemplo con personas inventadas</b>, para que veas cómo quedan las planillas. Las de un curso real se
+            abren desde el <b>Panel del maestro</b> (botón «Planillas» del curso) o desde <b>Reportes → Cursos</b>, y se llenan solas con
+            los inscritos, la asistencia y las notas de ese curso.
+          </span>
+        </p>
+      )}
 
-        <div role="tablist" aria-label="Planillas" className="mb-3 flex gap-2 overflow-x-auto pb-1">
-          {SHEETS.map((s) => {
-            const Icon = SHEET_ICONS[s.key];
-            const active = sheet === s.key;
-            return (
-              <Button
-                key={s.key}
-                role="tab"
-                aria-selected={active}
-                size="sm"
-                variant={active ? "default" : "outline"}
-                className="shrink-0"
-                onClick={() => selectSheet(s.key)}
-                data-testid={`tab-planilla-${s.key}`}
-              >
-                <Icon className="mr-1 h-4 w-4" /> {s.label}
-              </Button>
-            );
-          })}
-        </div>
+      <div role="group" aria-label="Qué planilla ver" className="pg-filtros">
+        {SHEETS.map((s) => {
+          const Icon = SHEET_ICONS[s.key];
+          return <button key={s.key} type="button" aria-pressed={sheet === s.key} onClick={() => selectSheet(s.key)} data-testid={`tab-planilla-${s.key}`}><Icon className="size-4.5" aria-hidden="true" />{s.label}</button>;
+        })}
+      </div>
 
-        <div className="mb-5 rounded-lg border bg-card p-3 text-sm">
-          <p className="mb-3 flex items-start gap-2 text-muted-foreground">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" /> {SHEET_HELP[sheet]}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <section className="pg-tarjeta" aria-label="Opciones de la planilla">
+        <p>{SHEET_HELP[sheet]}</p>
+        {sheet !== "resumen" && sheet !== "ficha" && (
+          <div className="pln-opciones">
             {PENDING_SHEETS.includes(sheet) && (
               <Toggle id="op-pendientes" label="Incluir solicitudes por aprobar" checked={options.includePending} onChange={(v) => setOpt("includePending", v)} />
             )}
@@ -484,108 +467,47 @@ export default function PlanillasPage() {
               <Toggle id="op-blanco" label="En blanco (para llenar a mano)" checked={options.blank} onChange={(v) => setOpt("blank", v)} />
             )}
             {sheet === "asistencia" && (
-              <>
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="op-extra" className="font-normal">Columnas extra</Label>
-                  <Select value={String(options.extraColumns)} onValueChange={(v) => setOpt("extraColumns", Number(v))}>
-                    <SelectTrigger id="op-extra" className="h-8 w-20"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {[0, 2, 4, 6, 8, 10, 12].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {data.sessions.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <Label htmlFor="op-pasar" className="font-normal">Pasar asistencia de</Label>
-                    <Select value="" onValueChange={openAttendance}>
-                      <SelectTrigger id="op-pasar" className="h-8 w-56" data-testid="select-pass-attendance">
-                        <SelectValue placeholder="Elige la clase…" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {data.sessions.map((s, i) => (
-                          <SelectItem key={s.id} value={String(s.id)}>{`${i + 1}. ${fmtDate(s.sessionDate)} · ${s.title}`}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </>
+              <Elige id="op-extra" label="Columnas extra" valor={String(options.extraColumns)} alElegir={(v) => setOpt("extraColumns", Number(v))} opciones={[0, 2, 4, 6, 8, 10, 12].map((n) => [String(n), String(n)])} />
             )}
-            {sheet === "notas" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => setItemsOpen(true)} disabled={editing} data-testid="button-grade-items">
-                  <Settings2 className="mr-1 h-4 w-4" /> Evaluaciones ({data.course.gradeItems.length})
-                </Button>
-                {editing ? (
-                  <>
-                    <Button size="sm" onClick={saveDraft} disabled={saveGrades.isPending} data-testid="button-save-grades">
-                      {saveGrades.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
-                      Guardar notas
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-                      <X className="mr-1 h-4 w-4" /> Cancelar
-                    </Button>
-                  </>
-                ) : (
-                  <Button size="sm" variant="outline" onClick={startEditing} disabled={!roster.length} data-testid="button-edit-grades">
-                    <Pencil className="mr-1 h-4 w-4" /> Escribir notas
-                  </Button>
-                )}
-              </div>
+            {sheet === "asistencia" && clases.length > 0 && (
+              <Elige id="op-pasar" label="Pasar asistencia de" valor="" alElegir={openAttendance} opciones={clases} porElegir="Elige la clase…" testId="select-pass-attendance" />
             )}
             {sheet === "firmas" && (
               <>
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="op-clase" className="font-normal">Clase</Label>
-                  <Select
-                    value={options.firmasSessionId === null ? "blanco" : String(options.firmasSessionId)}
-                    onValueChange={(v) => setOpt("firmasSessionId", v === "blanco" ? null : Number(v))}
-                  >
-                    <SelectTrigger id="op-clase" className="h-8 w-60"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="blanco">Fecha y tema en blanco</SelectItem>
-                      {data.sessions.map((s, i) => (
-                        <SelectItem key={s.id} value={String(s.id)}>{`${i + 1}. ${fmtDate(s.sessionDate)} · ${s.title}`}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="op-visitas" className="font-normal">Renglones para visitantes</Label>
-                  <Select value={String(options.firmasExtraRows)} onValueChange={(v) => setOpt("firmasExtraRows", Number(v))}>
-                    <SelectTrigger id="op-visitas" className="h-8 w-20"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {[0, 4, 6, 10, 15].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <Elige id="op-clase" label="Clase" valor={options.firmasSessionId === null ? "blanco" : String(options.firmasSessionId)} alElegir={(v) => setOpt("firmasSessionId", v === "blanco" ? null : Number(v))} opciones={[["blanco", "Fecha y tema en blanco"], ...clases]} />
+                <Elige id="op-visitas" label="Renglones para visitantes" valor={String(options.firmasExtraRows)} alElegir={(v) => setOpt("firmasExtraRows", Number(v))} opciones={[0, 4, 6, 10, 15].map((n) => [String(n), String(n)])} />
               </>
             )}
           </div>
-        </div>
-
-        {isExample && (
-          <div className="mb-5 rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-950 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-100">
-            Este es un <b>curso de ejemplo con personas inventadas</b>, para que veas cómo quedan las planillas. Las de un curso real se
-            abren desde el <b>Panel del maestro</b> (botón «Planillas» del curso) o desde <b>Reportes → Cursos</b>, y se llenan solas con
-            los inscritos, la asistencia y las notas de ese curso.
+        )}
+        {sheet === "notas" && (
+          <div className="pln-botones">
+            {editing ? (
+              <>
+                <button type="button" className="pg-boton" onClick={saveDraft} disabled={saveGrades.isPending} data-testid="button-save-grades">
+                  {saveGrades.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />} Guardar notas
+                </button>
+                <button type="button" className="pg-suave" onClick={() => setEditing(false)}><X aria-hidden="true" /> Cancelar</button>
+              </>
+            ) : (
+              <button type="button" className="pg-suave" onClick={startEditing} disabled={!roster.length} data-testid="button-edit-grades"><Pencil aria-hidden="true" /> Escribir notas</button>
+            )}
+            <button type="button" className="pg-suave" onClick={() => setItemsOpen(true)} disabled={editing} data-testid="button-grade-items"><Settings2 aria-hidden="true" /> Evaluaciones ({data.course.gradeItems.length})</button>
           </div>
         )}
+      </section>
 
-        <div className="-mx-4 overflow-x-auto px-4 pb-2" data-testid="planilla-preview">
-          <SheetView
-            sheet={sheet}
-            data={shown}
-            options={options}
-            editing={editing && sheet === "notas"}
-            draft={draft}
-            onDraft={onDraft}
-          />
-        </div>
-        <p className="pb-6 text-center text-xs text-muted-foreground">
-          Consejo: en la ventana de imprimir elige «Guardar como PDF» para quedarte con el archivo o mandarlo por WhatsApp.
-        </p>
+      <div className="pln-papel" data-testid="planilla-preview" tabIndex={0} role="region" aria-label={sheetInfo.title}>
+        <SheetView
+          sheet={sheet}
+          data={shown}
+          options={options}
+          editing={editing && sheet === "notas"}
+          draft={draft}
+          onDraft={onDraft}
+        />
       </div>
+      <p className="pg-texto text-center">Consejo: en la ventana de imprimir elige «Guardar como PDF» para quedarte con el archivo o mandarlo por WhatsApp.</p>
 
       <PrintPortal>
         {printAll ? (
@@ -612,6 +534,6 @@ export default function PlanillasPage() {
         saving={saveGrades.isPending}
         onSave={saveItems}
       />
-    </Layout>
+    </Pagina>
   );
 }

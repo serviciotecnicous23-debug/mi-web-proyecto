@@ -1,7 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -12,6 +10,7 @@ import {
   Video, VideoOff, Radio, Users, Clock, X, Maximize2, Minimize2,
   PhoneOff, Loader2,
 } from "lucide-react";
+import { Hueco } from "@/components/pagina/pagina";
 import { useLiveClassroom, useStartLiveClassroom, useStopLiveClassroom } from "@/hooks/use-users";
 import { toast } from "@/hooks/use-toast";
 import { enLaApp, salaDeVideo } from "@/lib/en-la-app";
@@ -205,13 +204,7 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
   };
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="py-8 flex justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </CardContent>
-      </Card>
-    );
+    return <Hueco cuantos={1} />;
   }
 
   // Live class is active
@@ -219,94 +212,49 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
     const startedAt = liveState?.startedAt ? new Date(liveState.startedAt) : null;
 
     return (
-      <div className={isFullscreen ? "fixed inset-0 z-50 bg-background" : ""}>
-        <Card className={`border-2 border-red-500/50 ${isFullscreen ? "h-full rounded-none border-0" : ""}`}>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <Radio className="w-6 h-6 text-red-500" />
-                  <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse" />
-                </div>
-                <div>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    {liveState?.title || "Clase en Vivo"}
-                    <Badge variant="destructive" className="animate-pulse">
-                      EN VIVO
-                    </Badge>
-                  </CardTitle>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5" />
-                      Iniciada por {liveState?.startedByName}
-                    </span>
-                    {startedAt && (
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        {startedAt.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {joined && (
-                  <Button variant="ghost" size="icon" onClick={toggleFullscreen} title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}>
-                    {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                  </Button>
-                )}
-                {canManage && (
-                  <Button variant="destructive" size="sm" onClick={handleStopClass} disabled={stopLive.isPending}>
-                    {stopLive.isPending ? (
-                      <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                    ) : (
-                      <PhoneOff className="w-4 h-4 mr-1" />
-                    )}
-                    Finalizar Clase
-                  </Button>
-                )}
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {!joined ? (
-              <div className="text-center py-8 bg-muted/30 rounded-lg border border-dashed">
-                <Video className="w-16 h-16 text-primary mx-auto mb-4 opacity-70" />
-                <h3 className="text-lg font-semibold mb-2">La clase esta en curso</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Haz clic en el botón para unirte a la sala de video
-                </p>
-                <Button size="lg" onClick={handleJoinClass} className="gap-2">
-                  <Video className="w-5 h-5" />
-                  Unirse a la Clase en Vivo
-                </Button>
-                <p className="text-xs text-muted-foreground mt-3">
-                  Se abrirá una sala de video con cámara y micrófono
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {jitsiLoading && (
-                  <div className="flex items-center justify-center py-6 gap-2 text-muted-foreground">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span className="text-sm">Conectando a la sala de video...</span>
-                  </div>
-                )}
-                <div
-                  ref={jitsiContainerRef}
-                  data-sala-abierta // (quien solo escucha también está: components/contar-visita.tsx)
-                  className={`rounded-lg overflow-hidden ${isFullscreen ? "h-[calc(100vh-120px)]" : "h-[500px]"}`}
-                />
-                <div className="flex justify-center">
-                  <Button variant="outline" size="sm" onClick={handleLeaveClass} className="gap-1">
-                    <PhoneOff className="w-4 h-4" />
-                    Salir de la Sala
-                  </Button>
-                </div>
-              </div>
+      <div className={isFullscreen ? "au-completa" : ""}>
+        <section className="pg-tarjeta au-vivo">
+          <div className="au-vivo-cabeza">
+            <span className="pg-chip" data-tono="mal"><Radio aria-hidden /> En vivo</span>
+            {joined && (
+              <Button variant="ghost" size="icon" onClick={toggleFullscreen} title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"} aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}>
+                {isFullscreen ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+              </Button>
             )}
-          </CardContent>
-        </Card>
+          </div>
+          <h2 className="pg-h2" data-no-traducir={liveState?.title ? "" : undefined}>{liveState?.title || "Clase en vivo"}</h2>
+          <p className="au-meta">
+            <span><Users aria-hidden /> <span>Iniciada por</span> <span translate="no">{liveState?.startedByName}</span></span>
+            {startedAt && <span><Clock aria-hidden /> {startedAt.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}</span>}
+          </p>
+          {!joined ? (
+            <>
+              <button type="button" className="pg-boton" data-todo onClick={handleJoinClass}>
+                <Video aria-hidden /> Unirse a la clase en vivo
+              </button>
+              <p className="au-ayuda">Se abrirá una sala de video con cámara y micrófono</p>
+            </>
+          ) : (
+            <div className="au-sala">
+              {jitsiLoading && (
+                <p className="au-ayuda au-conectando"><Loader2 className="animate-spin" aria-hidden /> Conectando a la sala de video...</p>
+              )}
+              <div
+                ref={jitsiContainerRef}
+                data-sala-abierta // (quien solo escucha también está: components/contar-visita.tsx)
+                className={`rounded-lg overflow-hidden ${isFullscreen ? "h-[calc(100svh-200px)]" : "h-[500px]"}`}
+              />
+              <button type="button" className="pg-suave" data-todo onClick={handleLeaveClass}>
+                <PhoneOff aria-hidden /> Salir de la sala
+              </button>
+            </div>
+          )}
+          {canManage && (
+            <button type="button" className="pg-suave" data-tono="mal" data-todo onClick={handleStopClass} disabled={stopLive.isPending}>
+              {stopLive.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <PhoneOff aria-hidden />} <span>Finalizar clase</span>
+            </button>
+          )}
+        </section>
       </div>
     );
   }
@@ -314,95 +262,63 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
   // No live class — show controls for teacher, info for students
   if (canManage) {
     return (
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Video className="w-5 h-5 text-primary" />
-            Sala en Vivo
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-6 bg-muted/20 rounded-lg">
-            <VideoOff className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-            <p className="text-sm text-muted-foreground mb-4">
-              No hay ninguna clase en vivo activa en este momento
-            </p>
-            <Dialog open={showStartDialog} onOpenChange={setShowStartDialog}>
-              <DialogTrigger asChild>
-                <Button className="gap-2">
-                  <Radio className="w-4 h-4" />
-                  Iniciar Clase en Vivo
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Iniciar Clase en Vivo</DialogTitle>
-                  <DialogDescription>
-                    Se creará una sala de video donde los estudiantes inscritos podrán conectarse.
-                    Los estudiantes recibirán una notificación automática.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="classTitle">Título de la Clase (opcional)</Label>
-                    <Input
-                      id="classTitle"
-                      placeholder={`Clase en Vivo - ${courseTitle}`}
-                      value={classTitle}
-                      onChange={(e) => setClassTitle(e.target.value)}
-                    />
-                  </div>
-                  <div className="bg-muted/30 p-3 rounded-lg text-sm">
-                    <p className="font-medium mb-1">Lo que incluye la sala:</p>
-                    <ul className="space-y-1 text-muted-foreground text-xs">
-                      <li>• Video y audio en tiempo real</li>
-                      <li>• Chat de texto integrado</li>
-                      <li>• Compartir pantalla</li>
-                      <li>• Levantar la mano</li>
-                      <li>• Sin límite de tiempo</li>
-                      <li>• 100% gratuito (Jitsi Meet)</li>
-                    </ul>
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setShowStartDialog(false)}>Cancelar</Button>
-                  <Button onClick={handleStartClass} disabled={startLive.isPending} className="gap-2">
-                    {startLive.isPending ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Radio className="w-4 h-4" />
-                    )}
-                    Iniciar Ahora
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </CardContent>
-      </Card>
+      <section className="pg-tarjeta au-apagada">
+        <h2 className="pg-h2"><Video aria-hidden /> Sala en vivo</h2>
+        <p>No hay ninguna clase en vivo activa en este momento</p>
+        <Dialog open={showStartDialog} onOpenChange={setShowStartDialog}>
+          <DialogTrigger asChild>
+            <button type="button" className="pg-suave" data-todo>
+              <Radio aria-hidden /> Iniciar clase en vivo
+            </button>
+          </DialogTrigger>
+          <DialogContent className="pg-ventana au-ventana">
+            <DialogHeader>
+              <DialogTitle>Iniciar clase en vivo</DialogTitle>
+              <DialogDescription>
+                Se creará una sala de video donde los estudiantes inscritos podrán conectarse.
+                Los estudiantes recibirán una notificación automática.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="pg-campos">
+              <div className="au-campo">
+                <Label htmlFor="classTitle">Título de la clase (opcional)</Label>
+                <Input
+                  id="classTitle"
+                  placeholder={`Clase en Vivo - ${courseTitle}`}
+                  value={classTitle}
+                  onChange={(e) => setClassTitle(e.target.value)}
+                />
+              </div>
+              <div className="au-incluye">
+                <p>Lo que incluye la sala:</p>
+                <ul>
+                  <li>Video y audio en tiempo real</li>
+                  <li>Chat de texto integrado</li>
+                  <li>Compartir pantalla</li>
+                  <li>Levantar la mano</li>
+                  <li>Sin límite de tiempo</li>
+                </ul>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowStartDialog(false)}>Cancelar</Button>
+              <Button onClick={handleStartClass} disabled={startLive.isPending}>
+                {startLive.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Radio aria-hidden />}
+                <span>Iniciar ahora</span>
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </section>
     );
   }
 
   // Student view — no active class
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Video className="w-5 h-5 text-primary" />
-          Sala en Vivo
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="text-center py-6 bg-muted/20 rounded-lg">
-          <VideoOff className="w-10 h-10 text-muted-foreground mx-auto mb-2 opacity-50" />
-          <p className="text-sm text-muted-foreground">
-            No hay clase en vivo en este momento.
-          </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Recibirás una notificación cuando el maestro inicie una clase.
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+    <section className="pg-tarjeta au-apagada">
+      <h2 className="pg-h2"><VideoOff aria-hidden /> Sala en vivo</h2>
+      <p>No hay clase en vivo en este momento.</p>
+      <p>Recibirás una notificación cuando el maestro inicie una clase.</p>
+    </section>
   );
 }

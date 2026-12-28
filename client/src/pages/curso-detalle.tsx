@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Attachment } from "@/components/media/Attachment";
 import { useAuth } from "@/hooks/use-auth";
 import { useCourse, useCourseMaterials, useCourseSessions, useCreateEnrollment, useMyEnrollments, useMyTeacherRequests, useCreateTeacherRequest } from "@/hooks/use-users";
-import { Layout } from "@/components/layout";
+import { Hueco, Pagina, Portada, Vacio } from "@/components/pagina/pagina";
+import "@/components/pagina/capacitaciones.css";
 import { Link } from "wouter";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Loader2, BookOpen, Calendar, Clock, Video, FileText, Link as LinkIcon,
@@ -29,9 +28,9 @@ const materialIcons: Record<string, any> = {
 export default function CursoDetalle({ params }: { params: { id: string } }) {
   const courseId = parseInt(params.id);
   const { user } = useAuth();
-  const { data: course, isLoading } = useCourse(courseId);
+  const { data: course, isPending, isError, refetch } = useCourse(courseId);
   const { data: sessions } = useCourseSessions(courseId, !!user);
-  const { data: myEnrollments } = useMyEnrollments(!!user);
+  const { data: myEnrollments, isLoading: cargandoMisCursos } = useMyEnrollments(!!user);
   const createEnrollment = useCreateEnrollment();
   const { data: myTeacherRequests } = useMyTeacherRequests(!!user);
   const createTeacherRequest = useCreateTeacherRequest();
@@ -46,298 +45,263 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
   const isAdminUser = isAdminRole(user?.role);
   const { data: materials } = useCourseMaterials(courseId, !!(isEnrolled || isTeacher || isAdminUser));
 
-  if (isLoading) {
+  if (courseId && isPending) {
     return (
-      <Layout>
-        <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </Layout>
+      <Pagina ancho="ancha" className="cz cz-ficha">
+        <Hueco />
+      </Pagina>
     );
   }
 
   if (!course) {
     return (
-      <Layout>
-        <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-          <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-          <h2 className="text-xl font-semibold mb-2">Curso no encontrado</h2>
-          <Link href="/capacitaciones">
-            <Button variant="outline"><ArrowLeft className="w-4 h-4 mr-1" /> Volver a Capacitaciones</Button>
-          </Link>
-        </div>
-      </Layout>
+      <Pagina className="cz">
+        <Vacio icono={BookOpen} titulo="Curso no encontrado" principal>
+          <Link href="/capacitaciones" className="pg-boton"><ArrowLeft aria-hidden="true" /> Volver a Capacitaciones</Link>
+          {isError && <button type="button" className="pg-suave" onClick={() => void refetch()}>Intentar otra vez</button>}
+        </Vacio>
+      </Pagina>
     );
   }
 
+  const maestro = (course as any).teacher;
+  const estadoDeMiInscripcion = myEnrollment?.status;
+
   return (
-    <Layout>
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        {user && (
-          <Link href="/capacitaciones">
-            <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-courses">
-              <ArrowLeft className="w-4 h-4 mr-1" /> Volver a Capacitaciones
-            </Button>
-          </Link>
-        )}
+    <Pagina ancho="ancha" className="cz cz-ficha">
+      {user && (
+        <Link href="/capacitaciones" className="pg-enlace cz-volver" data-testid="button-back-courses">
+          <ArrowLeft aria-hidden="true" /> Volver a Capacitaciones
+        </Link>
+      )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="md:col-span-2 space-y-6">
-            {course.imageUrl && (
-              <div className="h-56 overflow-hidden rounded-md">
-                <img src={course.imageUrl} alt={course.title} className="w-full h-full object-cover" />
-              </div>
-            )}
-            <div>
-              <Badge variant="secondary" className="mb-2">
-                {COURSE_CATEGORIES[course.category as keyof typeof COURSE_CATEGORIES] || course.category}
-              </Badge>
-              <h1 className="text-2xl font-bold mb-3" data-testid="text-course-detail-title">{course.title}</h1>
-              <p className="text-muted-foreground whitespace-pre-wrap">{course.description}</p>
+      {course.imageUrl && <img src={course.imageUrl} alt="" className="cz-imagen" />}
+      <Portada
+        icono={GraduationCap}
+        titulo={<span data-no-traducir>{course.title}</span>}
+        texto={COURSE_CATEGORIES[course.category as keyof typeof COURSE_CATEGORIES] || course.category}
+        testId="text-course-detail-title"
+      />
 
-              {(course as any).teacher && (
-                <div className="flex items-center gap-3 mt-4 p-3 bg-muted/50 rounded-md">
-                  <Avatar className="w-10 h-10">
-                    <AvatarImage src={(course as any).teacher.avatarUrl} />
+      <div className="cz-detalle">
+        <div className="cz-que">
+          {(course.description || maestro) && (
+            <div className="pg-tarjeta">
+              {course.description && <p className="cz-texto whitespace-pre-wrap" data-no-traducir>{course.description}</p>}
+              {maestro && (
+                <div className="cz-maestro">
+                  <Avatar className="cz-cara">
+                    <AvatarImage src={maestro.avatarUrl} />
                     <AvatarFallback>
-                      {((course as any).teacher.displayName || (course as any).teacher.username || "?").charAt(0).toUpperCase()}
+                      {(maestro.displayName || maestro.username || "?").charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="text-sm font-medium">{(course as any).teacher.displayName || (course as any).teacher.username}</p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1"><UserCircle className="w-3 h-3" /> Maestro del curso</p>
-                    {(course as any).teacher.bio && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{(course as any).teacher.bio}</p>}
+                    <b className="cz-titulo block" translate="no">{maestro.displayName || maestro.username}</b>
+                    <p className="cz-dato"><UserCircle aria-hidden="true" /> Maestro del curso</p>
+                    {maestro.bio && <p className="cz-texto mt-1 line-clamp-3" data-no-traducir>{maestro.bio}</p>}
                   </div>
                 </div>
               )}
             </div>
+          )}
+        </div>
 
-            {sessions && sessions.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Calendar className="w-5 h-5 text-primary" /> Horario de Clases
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {sessions.map((s: CourseSession) => (
-                    <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-md bg-muted/50" data-testid={`session-${s.id}`}>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm">{s.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(s.sessionDate).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                          {s.duration ? ` - ${s.duration} min` : ""}
-                        </p>
-                        {s.description && <p className="text-xs text-muted-foreground mt-1">{s.description}</p>}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {s.isCompleted && <Badge variant="secondary">Completada</Badge>}
-                        {s.meetingUrl && isEnrolled && !s.isCompleted && (
-                          <a href={s.meetingUrl} target="_blank" rel="noopener noreferrer">
-                            <Button size="sm" variant="outline" data-testid={`button-join-session-${s.id}`}>
-                              <Video className="w-4 h-4 mr-1" /> Unirse
-                            </Button>
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-
-            {materials && materials.length > 0 && isEnrolled && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-primary" /> Materiales y Recursos
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {materials.map((m: CourseMaterial) => {
-                    const Icon = materialIcons[m.materialType] || FileText;
-                    return (
-                      <div key={m.id} className="p-3 rounded-md bg-muted/50 space-y-2" data-testid={`material-${m.id}`}>
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Icon className="w-5 h-5 text-primary shrink-0" />
-                          <div className="min-w-0">
-                            <p className="font-medium text-sm truncate">{m.title}</p>
-                            {m.description && <p className="text-xs text-muted-foreground whitespace-pre-wrap">{m.description}</p>}
-                            <Badge variant="outline" className="text-xs mt-1">
-                              {MATERIAL_TYPES[m.materialType as keyof typeof MATERIAL_TYPES] || m.materialType}
-                            </Badge>
-                          </div>
-                        </div>
-                        <Attachment fileData={m.fileData} fileUrl={m.fileUrl} fileName={m.fileName} fileSize={m.fileSize} compact />
-                      </div>
-                    );
-                  })}
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Inscripción</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {myEnrollment ? (
-                  <div className="space-y-3">
-                    <Badge
-                      variant={myEnrollment.status === "aprobado" ? "default" : myEnrollment.status === "completado" ? "secondary" : "outline"}
-                      data-testid="badge-my-enrollment-status"
-                    >
-                      {ENROLLMENT_STATUSES[myEnrollment.status as keyof typeof ENROLLMENT_STATUSES]}
-                    </Badge>
-                    {(myEnrollment.status === "aprobado" || myEnrollment.status === "completado") && (
-                      <Link href={`/aula/${course.id}`}>
-                        <Button className="w-full" data-testid="button-enter-aula-detail">
-                          <BookOpen className="w-4 h-4 mr-1" /> Entrar al Aula Virtual
-                        </Button>
-                      </Link>
-                    )}
-                    {myEnrollment.grade && (
-                      <div className="text-sm">
-                        <span className="text-muted-foreground">Calificación: </span>
-                        <span className="font-semibold">{myEnrollment.grade}</span>
-                      </div>
-                    )}
-                    {myEnrollment.observations && (
-                      <div className="text-sm">
-                        <span className="text-muted-foreground">Observaciones: </span>
-                        <p className="text-sm mt-1">{myEnrollment.observations}</p>
-                      </div>
-                    )}
-                  </div>
-                ) : (course as any).enrollmentStatus === "closed" ? (
-                  <div className="text-center py-2">
-                    <Badge variant="destructive" className="mb-2">Inscripciones Cerradas</Badge>
-                    <p className="text-sm text-muted-foreground">Las inscripciones para este curso no están disponibles en este momento.</p>
-                  </div>
-                ) : (course as any).enrollmentStatus === "scheduled" ? (
-                  <div className="text-center py-2">
-                    <Badge variant="outline" className="mb-2">Inscripciones Programadas</Badge>
-                    <p className="text-sm text-muted-foreground">Las inscripciones se abrirán próximamente.</p>
-                    {(course as any).enrollmentOpenDate && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Apertura: {new Date((course as any).enrollmentOpenDate).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                      </p>
-                    )}
-                  </div>
-                ) : (course as any).lleno ? (
-                  <div className="text-center py-2" data-testid="curso-lleno">
-                    <Badge variant="outline" className="mb-2">Cupo lleno</Badge>
-                    <p className="text-sm text-muted-foreground">Ya no quedan lugares en este curso. Escríbenos y te avisamos cuando se abra otro.</p>
-                    <Link href="/contacto"><Button className="mt-3 w-full" variant="outline">Escribirnos</Button></Link>
-                  </div>
-                ) : user?.isActive ? (
-                  <Button
-                    className="w-full"
-                    onClick={() => createEnrollment.mutate(course.id)}
-                    disabled={createEnrollment.isPending}
-                    data-testid="button-enroll-detail"
+        <div className="cz-lado">
+          <section className="pg-tarjeta">
+            <h2 className="pg-h2"><GraduationCap aria-hidden="true" /> Inscripción</h2>
+            <div className="mt-3 grid gap-2.5">
+              {cargandoMisCursos ? (
+                <div className="pg-hueco min-h-12!" aria-hidden="true" />
+              ) : myEnrollment ? (
+                <>
+                  <span
+                    className="pg-chip"
+                    data-tono={estadoDeMiInscripcion === "aprobado" || estadoDeMiInscripcion === "completado" ? "bien" : estadoDeMiInscripcion === "rechazado" ? "mal" : "ojo"}
+                    data-testid="badge-my-enrollment-status"
                   >
-                    {createEnrollment.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <GraduationCap className="w-4 h-4 mr-1" />}
-                    Solicitar inscripción
-                  </Button>
-                ) : !user ? (
-                  <div className="space-y-2" data-testid="curso-sin-cuenta">
-                    <Link href={registroUrl(`/capacitaciones/${course.id}`)}>
-                      <Button className="w-full"><GraduationCap className="w-4 h-4 mr-1" /> Crear mi cuenta</Button>
+                    {ENROLLMENT_STATUSES[myEnrollment.status as keyof typeof ENROLLMENT_STATUSES]}
+                  </span>
+                  {(myEnrollment.status === "aprobado" || myEnrollment.status === "completado") && (
+                    <Link href={`/aula/${course.id}`} className="pg-boton" data-testid="button-enter-aula-detail">
+                      <BookOpen aria-hidden="true" /> Entrar al Aula Virtual
                     </Link>
-                    <Link href={loginUrl()}>
-                      <Button className="w-full" variant="outline">Ya tengo cuenta</Button>
-                    </Link>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Tu cuenta está en revisión: podrás inscribirte en las clases en vivo cuando la Administración la apruebe. La academia ya está abierta para ti.</p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="pt-6 space-y-2">
-                <div className="text-sm text-muted-foreground flex items-center gap-2" data-testid="text-enrolled-count">
-                  <Users className="w-4 h-4" /> Inscritos: {course.maxStudents ? `${(course as any).ocupados ?? 0} / ${course.maxStudents}` : (course as any).enrolledCount || 0}
-                </div>
-                {(course as any).pendingCount > 0 && (
-                  <div className="text-sm text-muted-foreground flex items-center gap-2" data-testid="text-pending-count">
-                    <Clock className="w-4 h-4" /> Solicitudes pendientes: {(course as any).pendingCount}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {isObrero && !isTeacher && user?.isActive && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-primary" /> Enseñar este curso
-                  </CardTitle>
-                  <CardDescription>Como maestro del ministerio, puedes pedir enseñar este curso.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {myTeachRequest ? (
-                    <div className="space-y-2">
-                      <Badge
-                        variant={myTeachRequest.status === "aprobado" ? "default" : myTeachRequest.status === "rechazado" ? "destructive" : "outline"}
-                        data-testid="badge-teach-request-status"
-                      >
-                        {TEACHER_REQUEST_STATUSES[myTeachRequest.status as keyof typeof TEACHER_REQUEST_STATUSES]}
-                      </Badge>
-                      <p className="text-sm text-muted-foreground">
-                        {myTeachRequest.status === "solicitado" && "Tu solicitud esta siendo revisada por el administrador."}
-                        {myTeachRequest.status === "aprobado" && "Has sido aprobado como maestro de este curso."}
-                        {myTeachRequest.status === "rechazado" && "Tu solicitud fue rechazada."}
-                      </p>
-                    </div>
-                  ) : showTeachRequestForm ? (
-                    <div className="space-y-3">
-                      <Textarea
-                        placeholder="Mensaje opcional: explica tu experiencia o motivación para enseñar este curso..."
-                        value={teachMessage}
-                        onChange={(e) => setTeachMessage(e.target.value)}
-                        className="resize-none"
-                        rows={3}
-                        data-testid="textarea-teach-message"
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          className="flex-1"
-                          onClick={() => {
-                            createTeacherRequest.mutate({ courseId: course.id, message: teachMessage || undefined });
-                            setShowTeachRequestForm(false);
-                            setTeachMessage("");
-                          }}
-                          disabled={createTeacherRequest.isPending}
-                          data-testid="button-submit-teach-request"
-                        >
-                          {createTeacherRequest.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
-                          Enviar Solicitud
-                        </Button>
-                        <Button variant="ghost" onClick={() => { setShowTeachRequestForm(false); setTeachMessage(""); }}>
-                          Cancelar
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <Button
-                      className="w-full"
-                      variant="outline"
-                      onClick={() => setShowTeachRequestForm(true)}
-                      data-testid="button-request-teach"
-                    >
-                      <Shield className="w-4 h-4 mr-1" /> Solicitar Enseñar
-                    </Button>
                   )}
-                </CardContent>
-              </Card>
-            )}
-          </div>
+                  {myEnrollment.grade && (
+                    <p className="cz-texto"><span>Calificación:</span> <b className="text-(--pg-texto)">{myEnrollment.grade}</b></p>
+                  )}
+                  {myEnrollment.observations && (
+                    <div className="cz-texto">
+                      <span>Observaciones:</span>
+                      <p className="text-(--pg-texto)" data-no-traducir>{myEnrollment.observations}</p>
+                    </div>
+                  )}
+                </>
+              ) : (course as any).enrollmentStatus === "closed" ? (
+                <>
+                  <span className="pg-chip" data-tono="mal">Inscripciones Cerradas</span>
+                  <p className="cz-texto">Las inscripciones para este curso no están disponibles en este momento.</p>
+                </>
+              ) : (course as any).enrollmentStatus === "scheduled" ? (
+                <>
+                  <span className="pg-chip" data-tono="ojo">Inscripciones Programadas</span>
+                  <p className="cz-texto">Las inscripciones se abrirán próximamente.</p>
+                  {(course as any).enrollmentOpenDate && (
+                    <p className="cz-dato">
+                      <Calendar aria-hidden="true" />
+                      <span>Apertura: {new Date((course as any).enrollmentOpenDate).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                    </p>
+                  )}
+                </>
+              ) : (course as any).lleno ? (
+                <div className="grid gap-2.5" data-testid="curso-lleno">
+                  <span className="pg-chip" data-tono="ojo">Cupo lleno</span>
+                  <p className="cz-texto">Ya no quedan lugares en este curso. Escríbenos y te avisamos cuando se abra otro.</p>
+                  <Link href="/contacto" className="pg-suave">Escribirnos</Link>
+                </div>
+              ) : user?.isActive ? (
+                <button
+                  type="button"
+                  className="pg-boton"
+                  onClick={() => createEnrollment.mutate(course.id)}
+                  disabled={createEnrollment.isPending}
+                  data-testid="button-enroll-detail"
+                >
+                  {createEnrollment.isPending ? <Loader2 className="animate-spin" /> : <GraduationCap aria-hidden="true" />}
+                  Solicitar inscripción
+                </button>
+              ) : !user ? (
+                <div className="grid gap-2.5" data-testid="curso-sin-cuenta">
+                  <Link href={registroUrl(`/capacitaciones/${course.id}`)} className="pg-boton"><GraduationCap aria-hidden="true" /> Crear mi cuenta</Link>
+                  <Link href={loginUrl()} className="pg-suave">Ya tengo cuenta</Link>
+                </div>
+              ) : (
+                <p className="cz-texto">Tu cuenta está en revisión: podrás inscribirte en las clases en vivo cuando la Administración la apruebe. La academia ya está abierta para ti.</p>
+              )}
+
+              <p className="cz-dato mt-1" data-testid="text-enrolled-count">
+                <Users aria-hidden="true" /> <span>Inscritos: {course.maxStudents ? `${(course as any).ocupados ?? 0} / ${course.maxStudents}` : (course as any).enrolledCount || 0}</span>
+              </p>
+              {(course as any).pendingCount > 0 && (
+                <p className="cz-dato" data-testid="text-pending-count">
+                  <Clock aria-hidden="true" /> <span>Solicitudes pendientes: {(course as any).pendingCount}</span>
+                </p>
+              )}
+            </div>
+          </section>
+
+          {isObrero && !isTeacher && user?.isActive && (
+            <section className="pg-tarjeta">
+              <h2 className="pg-h2"><Shield aria-hidden="true" /> Enseñar este curso</h2>
+              <p>Como maestro del ministerio, puedes pedir enseñar este curso.</p>
+              <div className="mt-3 grid gap-2.5">
+                {myTeachRequest ? (
+                  <>
+                    <span
+                      className="pg-chip"
+                      data-tono={myTeachRequest.status === "aprobado" ? "bien" : myTeachRequest.status === "rechazado" ? "mal" : "ojo"}
+                      data-testid="badge-teach-request-status"
+                    >
+                      {TEACHER_REQUEST_STATUSES[myTeachRequest.status as keyof typeof TEACHER_REQUEST_STATUSES]}
+                    </span>
+                    <p className="cz-texto">
+                      {myTeachRequest.status === "solicitado" && "Tu solicitud está siendo revisada por el administrador."}
+                      {myTeachRequest.status === "aprobado" && "Has sido aprobado como maestro de este curso."}
+                      {myTeachRequest.status === "rechazado" && "Tu solicitud fue rechazada."}
+                    </p>
+                  </>
+                ) : showTeachRequestForm ? (
+                  <>
+                    <Textarea
+                      placeholder="Mensaje opcional: explica tu experiencia o motivación para enseñar este curso..."
+                      aria-label="Mensaje"
+                      value={teachMessage}
+                      onChange={(e) => setTeachMessage(e.target.value)}
+                      className="resize-none"
+                      rows={4}
+                      data-testid="textarea-teach-message"
+                    />
+                    <div className="cz-botones">
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          createTeacherRequest.mutate({ courseId: course.id, message: teachMessage || undefined });
+                          setShowTeachRequestForm(false);
+                          setTeachMessage("");
+                        }}
+                        disabled={createTeacherRequest.isPending}
+                        data-testid="button-submit-teach-request"
+                      >
+                        {createTeacherRequest.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
+                        Enviar Solicitud
+                      </Button>
+                      <Button variant="ghost" onClick={() => { setShowTeachRequestForm(false); setTeachMessage(""); }}>
+                        Cancelar
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <button type="button" className="pg-suave" onClick={() => setShowTeachRequestForm(true)} data-testid="button-request-teach">
+                    <Shield aria-hidden="true" /> Solicitar Enseñar
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="cz-clases">
+          {sessions && sessions.length > 0 && (
+            <section className="pg-tarjeta">
+              <h2 className="pg-h2"><Calendar aria-hidden="true" /> Horario de Clases</h2>
+              <div className="cz-renglones">
+                {sessions.map((s: CourseSession) => (
+                  <div key={s.id} className="cz-renglon" data-testid={`session-${s.id}`}>
+                    <div>
+                      <b data-no-traducir>{s.title}</b>
+                      <p className="cz-texto">
+                        <span>{new Date(s.sessionDate).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                        {s.duration ? <span className="whitespace-nowrap">{` - ${s.duration} min`}</span> : null}
+                      </p>
+                      {s.description && <p className="cz-texto" data-no-traducir>{s.description}</p>}
+                    </div>
+                    {s.isCompleted && <p className="cz-chips"><span className="pg-chip" data-tono="bien">Completada</span></p>}
+                    {s.meetingUrl && isEnrolled && !s.isCompleted && (
+                      <a href={s.meetingUrl} target="_blank" rel="noopener noreferrer" className="pg-suave" data-testid={`button-join-session-${s.id}`}>
+                        <Video aria-hidden="true" /> Unirse
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {materials && materials.length > 0 && isEnrolled && (
+            <section className="pg-tarjeta">
+              <h2 className="pg-h2"><FileText aria-hidden="true" /> Materiales y Recursos</h2>
+              <div className="cz-renglones">
+                {materials.map((m: CourseMaterial) => {
+                  const Icon = materialIcons[m.materialType] || FileText;
+                  return (
+                    <div key={m.id} className="cz-renglon" data-testid={`material-${m.id}`}>
+                      <div>
+                        <b data-no-traducir>{m.title}</b>
+                        {m.description && <p className="cz-texto whitespace-pre-wrap" data-no-traducir>{m.description}</p>}
+                      </div>
+                      <p className="cz-dato">
+                        <Icon aria-hidden="true" />
+                        <span>{MATERIAL_TYPES[m.materialType as keyof typeof MATERIAL_TYPES] || m.materialType}</span>
+                      </p>
+                      <Attachment fileData={m.fileData} fileUrl={m.fileUrl} fileName={m.fileName} fileSize={m.fileSize} compact />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       </div>
-    </Layout>
+    </Pagina>
   );
 }

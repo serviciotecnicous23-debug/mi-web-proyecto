@@ -20,8 +20,6 @@
 .ap-franja .ap-boton{background:#ffffff12}
 /* en los teléfonos angostos cede la flecha: así «Descarga nuestra aplicación» cabe en un renglón */
 @media (max-width:410px){.ap-franja .ap-boton>svg{display:none}}
-/* y en el pie de una tableta, que va en tres columnas */
-@media (min-width:768px) and (max-width:1023px){footer .ap-boton>svg{display:none}}
 .ap-franja-telefonos{display:flex;height:212px;margin-top:20px;justify-content:center;gap:14px}
 .ap-franja-telefonos>.ap-telefono{width:142px;flex-shrink:0;--ap-curva:20px;height:max-content}
 .ap-franja-telefonos>.ap-telefono:first-child{margin-top:26px}

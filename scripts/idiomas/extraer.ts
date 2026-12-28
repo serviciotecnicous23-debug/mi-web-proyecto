@@ -140,7 +140,7 @@ const ATRIB_NO = new Set(
 const LLAMADAS_NO = new Set(
   "cn clsx cva twMerge classNames matchMedia write require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString addListener nativo sabe".split(" "),
 );
-const CLAVES_NO = new Set("className href src icon id key path url color testid slug ruta clase tono codigo valor tipo estado rol modo variant size to name value audio imagen video archivo sonido fondo emoji".split(" "));
+const CLAVES_NO = new Set("className href src icon id key path url color testid slug ruta clase tono codigo valor tipo estado rol modo variant size to name value audio imagen video archivo sonido fondo emoji rootMargin".split(" "));
 
 type Entrada = { f: string[]; t: string };
 const catalogos: Record<string, Record<string, Entrada>> = {};

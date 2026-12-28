@@ -3,7 +3,6 @@ import { buzonDe, CUALQUIER_DIRECCION, esTopeDeEnlaces, topeDeTodasLasDireccione
 import { enLaRadio, radioDeOtroSitio, RADIO_OFICIAL_CON_JUEGOS } from "@/lib/incrustado";
 import { loginUrl } from "@/lib/login-redirect";
 import { useAuth } from "@/hooks/use-auth";
-import { useTexto } from "@/hooks/use-textos-web";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -67,7 +66,7 @@ import { BackToTop } from "@/components/ScrollToTop";
 import { useMemoriaDeScroll } from "@/lib/navegacion";
 import { LogoIcon } from "@/components/LogoIcon";
 import { FlameLogoSVG } from "@/components/FlameLogoSVG";
-import { BotonApp } from "@/components/app-movil/descarga";
+import { Footer } from "@/components/pie";
 
 // Escritorio — VISITANTES. "Conócenos" lleva a la bienvenida. La radio no va aquí: tiene su
 // botón propio en la barra (antes salía dos veces). Regiones, Iglesias, Historia y Equipo van
@@ -403,12 +402,12 @@ export function Navbar() {
 
         {/* Right side: Search + Theme + Auth */}
         <div className="flex items-center gap-2">
-          <Link href="/radio">
-            <Button size="sm" className="hidden lg:inline-flex fire-btn-primary" data-testid="link-radio-quick">
+          <Button asChild size="sm" className="hidden lg:inline-flex fire-btn-primary">
+            <Link href="/radio" data-testid="link-radio-quick">
               <Radio className="w-4 h-4" />
               Radio
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <GlobalSearch />
           {user && <NotificationBell />}
           <SelectorIdioma />
@@ -574,63 +573,6 @@ export function Navbar() {
         </div>
       </div>
     </nav>
-  );
-}
-
-export function Footer() {
-  const ministerio = useTexto("footer_info").texto;
-  return (
-    <footer className="border-t glass-panel mt-auto">
-      <div className="max-w-7xl mx-auto px-4 py-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="flame-logo-wrap">
-                <FlameLogoSVG className="w-7 h-7" />
-              </span>
-              <div className="flex flex-col leading-none" translate="no">
-                <span className="font-display text-sm font-bold tracking-[0.2em] uppercase fire-text">Avivando</span>
-                <span className="font-display text-[10px] tracking-[0.3em] uppercase text-primary">El Fuego</span>
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {ministerio}
-            </p>
-            <BotonApp className="mt-5" />
-          </div>
-          <div>
-            <div className="h-0.5 w-10 bg-primary rounded-full mb-3" />
-            <h4 className="font-display text-xs font-semibold mb-3 tracking-widest uppercase text-foreground/80">Sede Principal</h4>
-            <p className="text-sm text-muted-foreground">Austin, Texas, USA</p>
-            <p className="text-sm text-muted-foreground">Iglesia Casa del Alfarero</p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Cobertura: Pastores Carlo y Trinibeth Chevez
-            </p>
-          </div>
-          <div>
-            <div className="h-0.5 w-10 bg-primary rounded-full mb-3" />
-            <h4 className="font-display text-xs font-semibold mb-3 tracking-widest uppercase text-foreground/80">Presencia Internacional</h4>
-            <p className="text-sm text-muted-foreground">Venezuela - Perú - USA</p>
-            <p className="text-sm text-muted-foreground mt-2 italic">
-              "No apaguéis el Espíritu" - 1 Tesalonicenses 5:19
-            </p>
-          </div>
-        </div>
-        <div className="border-t border-border/40 mt-8 pt-6 text-center">
-          <nav aria-label="Enlaces del pie de página" className="flex flex-wrap justify-center gap-x-5 gap-y-2 mb-3 text-xs">
-            <Link href="/bienvenida" className="text-muted-foreground hover:text-primary" data-testid="footer-link-bienvenida">Conócenos</Link>
-            <Link href="/sermones" className="text-muted-foreground hover:text-primary" data-testid="footer-link-sermones">Sermones</Link>
-            <Link href="/contacto" className="text-muted-foreground hover:text-primary" data-testid="footer-link-contacto">Contacto</Link>
-            <Link href="/privacidad" className="text-muted-foreground hover:text-primary" data-testid="footer-link-privacidad">Privacidad</Link>
-            <Link href="/terminos" className="text-muted-foreground hover:text-primary" data-testid="footer-link-terminos">Términos</Link>
-            <Link href="/eliminar-cuenta" className="text-muted-foreground hover:text-primary" data-testid="footer-link-eliminar">Eliminar mi cuenta</Link>
-          </nav>
-          <p className="text-xs text-muted-foreground">
-            Avivando el Fuego &mdash; Ministerio Evangelístico Internacional
-          </p>
-        </div>
-      </div>
-    </footer>
   );
 }
 

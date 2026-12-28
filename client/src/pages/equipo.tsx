@@ -3,7 +3,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { TeamMember } from "@shared/schema";
-import { Layout } from "@/components/layout";
+import { Pagina, Portada, Vacio, NoLlego, Hueco } from "@/components/pagina/pagina";
+import "@/components/pagina/equipo.css";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -37,7 +38,7 @@ export default function Equipo() {
   const [userSearch, setUserSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<any>(null);
 
-  const { data: teamMembers, isLoading } = useQuery<TeamMember[]>({
+  const { data: teamMembers, isLoading, isError, refetch } = useQuery<TeamMember[]>({
     queryKey: ["/api/team-members"],
   });
 
@@ -146,157 +147,76 @@ export default function Equipo() {
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <Layout>
-      {/* ═══ PORTADA EDITORIAL ═════════════════════════════════════ */}
-      <section className="relative overflow-hidden section-aurora py-16 md:py-24">
-        <p
-          className="heading-display pointer-events-none absolute -right-8 top-2 select-none text-[clamp(7rem,20vw,18rem)] leading-none text-foreground/4"
-          aria-hidden
-        >
-          AVF
-        </p>
-        <div className="relative mx-auto max-w-6xl px-4">
-          <span className="glass-pill mb-6 inline-block text-xs">Nuestro equipo</span>
-          <h1 className="heading-display text-[clamp(3rem,9.5vw,8rem)] leading-[0.9]" data-testid="text-team-title">
-            Rostros <span className="accent-serif fire-text lowercase">del fuego</span>
-          </h1>
-          <p className="accent-serif mt-6 max-w-xl text-lg text-muted-foreground md:text-xl">
-            Un equipo unido por el mismo llamado: encender el avivamiento
-            en cada rincón del mundo.
-          </p>
+    <Pagina ancho="ancha">
+      <Portada icono={Users} testId="text-team-title"
+        titulo={<>Rostros <span>del fuego</span></>}
+        texto="Un equipo unido por el mismo llamado: encender el avivamiento en cada rincón del mundo." />
 
-          {isAdmin && (
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button
-                variant={managementMode ? "default" : "outline"}
-                onClick={() => setManagementMode(!managementMode)}
-                data-testid="button-toggle-management"
-              >
-                <Settings className="mr-2 h-4 w-4" />
-                Gestionar equipo
-              </Button>
-              {managementMode && (
-                <Button onClick={openAddDialog} data-testid="button-add-member">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Agregar miembro
-                </Button>
-              )}
-            </div>
+      {isAdmin && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="pg-suave" aria-pressed={managementMode} onClick={() => setManagementMode(!managementMode)} data-testid="button-toggle-management">
+            <Settings aria-hidden="true" /> Gestionar equipo
+          </button>
+          {managementMode && (
+            <button type="button" className="pg-suave" onClick={openAddDialog} data-testid="button-add-member">
+              <Plus aria-hidden="true" /> Agregar miembro
+            </button>
           )}
         </div>
-      </section>
+      )}
 
-      {/* ═══ GALERÍA DE RETRATOS ═══════════════════════════════════ */}
-      <section className="py-12 md:py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          {isLoading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" data-testid="loading-spinner" />
-            </div>
-          ) : !teamMembers || teamMembers.length === 0 ? (
-            <div className="hud-frame rounded-md py-20 text-center" data-testid="empty-state">
-              <Users className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
-              <p className="heading-display text-3xl text-foreground/20 md:text-5xl">El equipo se conforma</p>
-              <p className="accent-serif mx-auto mt-3 max-w-md text-muted-foreground">
-                {isAdmin
-                  ? "Activa el modo de gestión para agregar miembros al equipo."
-                  : "El equipo se está conformando. Vuelve pronto."}
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y border-y-2 border-foreground/15">
-              {teamMembers.map((member, index) => (
-                <article
-                  key={member.id}
-                  className="group relative grid gap-5 py-10 transition-colors hover:bg-card/40 md:grid-cols-[5.5rem_auto_1fr] md:gap-10 md:py-12"
-                  data-testid={`card-leader-${member.id}`}
-                >
-                  {/* Índice editorial */}
-                  <p className="heading-display fire-text text-5xl leading-none md:text-6xl">
-                    {String(index + 1).padStart(2, "0")}
-                  </p>
-
-                  {/* Retrato */}
-                  <Avatar className="h-28 w-28 rounded-md border-2 border-foreground/10 shadow-[0_14px_40px_rgba(0,0,0,0.18)] transition duration-300 group-hover:shadow-[0_18px_50px_rgba(249,115,22,0.22)] md:h-36 md:w-36">
-                    {(member as any).user?.avatarUrl && (
-                      <AvatarImage src={(member as any).user.avatarUrl} alt={member.name} className="object-cover" />
-                    )}
-                    <AvatarFallback className="rounded-md bg-primary/10">
-                      <span className="accent-serif text-3xl text-primary md:text-4xl">
-                        {member.initials || member.name.slice(0, 2).toUpperCase()}
-                      </span>
-                    </AvatarFallback>
-                  </Avatar>
-
-                  {/* Ficha editorial */}
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <h3 className="accent-serif text-3xl leading-tight md:text-5xl">{member.name}</h3>
-                        <p className="data-label mt-2 text-primary">{member.role}</p>
-                      </div>
-                      {managementMode && isAdmin && (
-                        <div className="flex gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => openEditDialog(member)}
-                            data-testid={`button-edit-member-${member.id}`}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setDeleteConfirmId(member.id)}
-                            data-testid={`button-delete-member-${member.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      )}
+      {isLoading ? (
+        <div className="eq-personas" data-testid="loading-spinner"><Hueco cuantos={3} /></div>
+      ) : isError && !teamMembers ? (
+        <NoLlego alIntentar={refetch} />
+      ) : !teamMembers || teamMembers.length === 0 ? (
+        <Vacio icono={Users} titulo="El equipo se conforma" data-testid="empty-state">
+          <p>
+            {isAdmin
+              ? "Activa el modo de gestión para agregar miembros al equipo."
+              : "El equipo se está conformando. Vuelve pronto."}
+          </p>
+        </Vacio>
+      ) : (
+        <div className="eq-personas">
+          {teamMembers.map((member) => {
+            const foto = (member as any).user?.avatarUrl;
+            return (
+              <article key={member.id} className="pg-tarjeta eq-persona" data-testid={`card-leader-${member.id}`}>
+                <Avatar className="eq-foto" data-sin-foto={foto ? undefined : ""}>
+                  {foto && <AvatarImage src={foto} alt={member.name} />}
+                  <AvatarFallback translate="no">{member.initials || member.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="eq-datos">
+                  <h2 translate="no">{member.name}</h2>
+                  <p className="eq-cargo">{member.role}</p>
+                  {member.description && <p>{member.description}</p>}
+                  {member.verse && <blockquote data-no-traducir>“{member.verse}”</blockquote>}
+                  {managementMode && isAdmin && (
+                    <div className="eq-acciones">
+                      <button type="button" className="pg-suave" onClick={() => openEditDialog(member)} data-testid={`button-edit-member-${member.id}`} aria-label="Editar miembro">
+                        <Pencil aria-hidden="true" />
+                      </button>
+                      <button type="button" className="pg-suave" data-tono="mal" onClick={() => setDeleteConfirmId(member.id)} data-testid={`button-delete-member-${member.id}`} aria-label="Eliminar">
+                        <Trash2 aria-hidden="true" />
+                      </button>
                     </div>
-                    {member.description && (
-                      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-                        {member.description}
-                      </p>
-                    )}
-                    {member.verse && (
-                      <blockquote className="accent-serif mt-4 border-l-2 border-primary pl-4 text-sm italic text-muted-foreground md:text-base">
-                        “{member.verse}”
-                      </blockquote>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
-      </section>
+      )}
 
-      {/* ═══ LLAMADO ═══════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-[#0a0405] py-16 text-white md:py-20">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(255,91,0,0.3),transparent_55%)]" aria-hidden />
-        <div className="absolute inset-x-0 top-0 h-1.5 fire-gradient" aria-hidden />
-        <div className="relative mx-auto max-w-4xl px-4 text-center">
-          <Flame className="mx-auto mb-5 h-7 w-7 text-orange-300" />
-          <h2 className="heading-display text-4xl md:text-6xl">
-            ¿Sientes <span className="accent-serif fire-text lowercase">el llamado?</span>
-          </h2>
-          <p className="accent-serif mx-auto mt-5 max-w-xl text-lg text-orange-50/80">
-            Buscamos obreros apasionados que quieran unirse a esta visión de llevar
-            el fuego del evangelio a las naciones.
-          </p>
-          <Link href="/registro">
-            <Button className="fire-btn-primary mt-8 h-12 px-8 text-base" data-testid="button-join-team">
-              Ser parte del equipo
-            </Button>
-          </Link>
-        </div>
+      <section className="pg-tarjeta pg-cierre eq-cierre">
+        <h2 className="pg-h2"><Flame aria-hidden="true" /> <span>¿Sientes <span>el llamado?</span></span></h2>
+        <p className="pg-texto">Buscamos obreros apasionados que quieran unirse a esta visión de llevar el fuego del evangelio a las naciones.</p>
+        <Link href="/registro" className="pg-boton" data-testid="button-join-team">Ser parte del equipo</Link>
       </section>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] flex flex-col">
+        <DialogContent className="pg-ventana flex flex-col">
           <DialogHeader>
             <DialogTitle>
               {editingMember ? "Editar miembro" : "Agregar miembro"}
@@ -315,16 +235,16 @@ export default function Equipo() {
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{selectedUser.displayName || selectedUser.username}</p>
+                      <p className="text-sm font-medium" translate="no">{selectedUser.displayName || selectedUser.username}</p>
                       <p className="text-xs text-muted-foreground">@{selectedUser.username}</p>
                     </div>
-                    <Button size="sm" variant="ghost" onClick={() => { setSelectedUser(null); setForm({ ...form, userId: null }); }}>
+                    <Button size="icon" variant="ghost" aria-label="Quitar" onClick={() => { setSelectedUser(null); setForm({ ...form, userId: null }); }}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div className="relative">
+                    <div className="eq-buscar relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input
                         className="pl-9"
@@ -339,7 +259,7 @@ export default function Equipo() {
                           <button
                             key={u.id}
                             type="button"
-                            className="w-full flex items-center gap-3 p-2 hover:bg-muted/50 transition-colors text-left"
+                            className="eq-elegir"
                             onClick={() => selectUser(u)}
                           >
                             <Avatar className="h-8 w-8">
@@ -348,10 +268,7 @@ export default function Equipo() {
                                 {(u.displayName || u.username).slice(0, 2).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium truncate">{u.displayName || u.username}</p>
-                              <p className="text-xs text-muted-foreground">@{u.username}</p>
-                            </div>
+                            <span translate="no">{u.displayName || u.username}<small>@{u.username}</small></span>
                           </button>
                         ))}
                       </div>
@@ -425,12 +342,12 @@ export default function Equipo() {
       </Dialog>
 
       <Dialog open={deleteConfirmId !== null} onOpenChange={() => setDeleteConfirmId(null)}>
-        <DialogContent>
+        <DialogContent className="pg-ventana">
           <DialogHeader>
             <DialogTitle>Confirmar eliminación</DialogTitle>
           </DialogHeader>
           <p className="text-muted-foreground py-4">
-            ¿Está seguro de que desea eliminar este miembro del equipo? Esta acción no se puede deshacer.
+            ¿Seguro que quieres eliminar este miembro del equipo? Esta acción no se puede deshacer.
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteConfirmId(null)} data-testid="button-cancel-delete">
@@ -448,6 +365,6 @@ export default function Equipo() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Layout>
+    </Pagina>
   );
 }

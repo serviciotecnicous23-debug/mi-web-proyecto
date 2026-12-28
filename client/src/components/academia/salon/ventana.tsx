@@ -15,20 +15,10 @@ export type DeVentana = {
   ir: (href: string) => (e: MouseEvent<HTMLAnchorElement>) => void;
 };
 
-export function Ventana({ titulo, sobre, testId, ancha, alCerrar, children, pie }: {
-  titulo: string;
-  /** Una línea debajo del título. */
-  sobre?: string;
-  testId?: string;
-  /** Más ancha en la computadora (la de un video). */
-  ancha?: boolean;
-  alCerrar: () => void;
-  children: (v: DeVentana) => ReactNode;
-  /** Lo que queda fijo abajo (los botones de guardar). */
-  pie?: (v: DeVentana) => ReactNode;
-}) {
+/** Las salidas de una ventana que se cierra con el botón atrás. */
+export function useDeVentana(alCerrar: () => void): DeVentana {
   const cerrarYa = useCerrarConAtras(alCerrar);
-  const v: DeVentana = {
+  return {
     cerrar: () => cerrarYa(),
     luego: (accion) => cerrarYa(() => { alCerrar(); accion(); }),
     ir: (href) => (e) => {
@@ -40,15 +30,32 @@ export function Ventana({ titulo, sobre, testId, ancha, alCerrar, children, pie 
       });
     },
   };
+}
+
+export function Ventana({ titulo, sobre, testId, ancha, clase = "", alCerrar, children, pie }: {
+  titulo: string;
+  /** Una línea debajo del título. */
+  sobre?: string;
+  testId?: string;
+  /** Más ancha en la computadora (la de un video). */
+  ancha?: boolean;
+  /** Con los colores de otra parte de la web («pa-sitio»: la Biblioteca). */
+  clase?: string;
+  alCerrar: () => void;
+  children: (v: DeVentana) => ReactNode;
+  /** Lo que queda fijo abajo (los botones de guardar). */
+  pie?: (v: DeVentana) => ReactNode;
+}) {
+  const v = useDeVentana(alCerrar);
   return (
-    <Sheet open onOpenChange={(abierta) => { if (!abierta) cerrarYa(); }}>
-      <SheetContent side="bottom" className="sa sa-ventana [&>button.absolute]:hidden" data-ancha={ancha || undefined} onOpenAutoFocus={(e) => e.preventDefault()} data-testid={testId}>
+    <Sheet open onOpenChange={(abierta) => { if (!abierta) v.cerrar(); }}>
+      <SheetContent side="bottom" className={`sa sa-ventana ${clase} [&>button.absolute]:hidden`} data-ancha={ancha || undefined} onOpenAutoFocus={(e) => e.preventDefault()} data-testid={testId}>
         <header className="sa-ventana-arriba">
           <div className="min-w-0 flex-1">
             <SheetTitle className="sa-ventana-t">{titulo}</SheetTitle>
             <SheetDescription className={sobre ? "sa-ventana-d" : "sr-only"}>{sobre ?? titulo}</SheetDescription>
           </div>
-          <button type="button" className="sa-ventana-cerrar" onClick={() => cerrarYa()} aria-label="Cerrar" data-testid="ventana-cerrar"><X aria-hidden /></button>
+          <button type="button" className="sa-ventana-cerrar" onClick={() => v.cerrar()} aria-label="Cerrar" data-testid="ventana-cerrar"><X aria-hidden /></button>
         </header>
         <div className="sa-ventana-cuerpo">{children(v)}</div>
         {pie && <footer className="sa-ventana-pie">{pie(v)}</footer>}

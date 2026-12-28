@@ -81,6 +81,7 @@ test("el usuario propuesto siempre sirve: sin correo, sin espacios y libre", asy
   assert.equal(baseDeUsuario("Maria Perez"), "MariaPerez");
   assert.equal(baseDeUsuario("maria@ejemplo.test"), "maria");
   assert.equal(baseDeUsuario("luis27"), "luis");
+  assert.equal(baseDeUsuario("rosa-20"), "rosa", "sin el guion suelto al final");
   assert.equal(baseDeUsuario("a"), "usuario");
   // la base sola, si está libre y es otra que lo pedido
   assert.equal(await usuarioLibre("rosa maria", async () => false, () => 77), "rosamaria");

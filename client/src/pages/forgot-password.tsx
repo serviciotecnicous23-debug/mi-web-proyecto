@@ -3,21 +3,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
-import { SelectorIdiomaEnEsquina } from "@/components/SelectorIdioma";
 import { Input } from "@/components/ui/input";
 import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Loader2, CheckCircle, ArrowLeft } from "lucide-react";
-import { LogoIcon } from "@/components/LogoIcon";
+import { KeyRound, Loader2, MailCheck } from "lucide-react";
+import { HojaDeCuenta } from "@/components/pagina/pagina";
 import { useToast } from "@/hooks/use-toast";
 import { useCorreoActivo } from "@/lib/correo";
 import { usuarioQueTrae } from "@/lib/usuario-sugerido";
 
 const forgotSchema = z.object({
-  email: z.string().email("Correo electrónico inválido"),
+  email: z.string().trim().email("Correo electrónico inválido"),
 });
 
 export default function ForgotPasswordPage() {
@@ -57,81 +54,57 @@ export default function ForgotPasswordPage() {
     }
   }
 
+  const volver = <Link href="/login" state={{ usuario }} className="pg-enlace">Volver a iniciar sesión</Link>;
+
   if (sent) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
-        <SelectorIdiomaEnEsquina />
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-6 text-center">
-            <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Revisa tu correo</h2>
-            <p className="text-muted-foreground mb-4">
-              Si la cuenta existe, enviaremos instrucciones para restablecer tu contraseña.
-            </p>
-            <Link href="/login" state={{ usuario }}>
-              <Button variant="outline" size="lg" className="h-12 gap-2 text-base">
-                <ArrowLeft className="w-4 h-4" aria-hidden /> Volver
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+      <HojaDeCuenta
+        icono={MailCheck} tono="bien" titulo="Revisa tu correo" role="status"
+        texto="Si la cuenta existe, enviaremos instrucciones para restablecer tu contraseña."
+      >
+        <div className="pg-pie">
+          <p>Mira también en «spam» o «no deseado».</p>
+          {volver}
+        </div>
+      </HojaDeCuenta>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
-      <SelectorIdiomaEnEsquina />
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <LogoIcon className="w-10 h-10 mx-auto mb-2" />
-          <CardTitle className="text-2xl font-bold">Olvidé mi contraseña</CardTitle>
-          <CardDescription>
-            {correoActivo === false
-              ? "Por ahora la web no puede enviar correos."
-              : "Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {correoActivo === false ? (
-            <div className="space-y-4 text-center" data-testid="olvide-sin-correo">
-              <p className="text-sm text-muted-foreground">
-                Escríbenos en Contacto con tu nombre de usuario y el correo de tu cuenta, y te ayudamos a entrar de nuevo.
-              </p>
-              <Link href="/contacto?asunto=otro">
-                <Button className="w-full">Escribir en Contacto</Button>
-              </Link>
-            </div>
-          ) : (
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Correo Electrónico</FormLabel>
-                    <FormControl>
-                      <Input type="email" placeholder="tu@correo.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Enviar Enlace
-              </Button>
-            </form>
-          </Form>
-          )}
-        </CardContent>
-        <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
-          <Link href="/login" state={{ usuario }} className="inline-flex min-h-11 items-center text-primary hover:underline font-medium">
-            Volver
-          </Link>
-        </CardFooter>
-      </Card>
-    </div>
+    <HojaDeCuenta
+      icono={KeyRound} titulo="Olvidé mi contraseña"
+      texto={correoActivo === false
+        ? "Por ahora la web no puede enviar correos."
+        : "Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña"}
+    >
+      {correoActivo === false ? (
+        <div className="pg-campos text-center" data-testid="olvide-sin-correo">
+          <p className="pg-texto">Escríbenos en Contacto con tu nombre de usuario y el correo de tu cuenta, y te ayudamos a entrar de nuevo.</p>
+          <Link href="/contacto?asunto=otro" className="pg-boton">Escribir en Contacto</Link>
+        </div>
+      ) : (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="pg-campos">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Correo electrónico</FormLabel>
+                  <FormControl>
+                    <Input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="tu@correo.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <button type="submit" className="pg-boton" disabled={loading}>
+              {loading && <Loader2 className="animate-spin" aria-hidden />} Enviarme el enlace
+            </button>
+          </form>
+        </Form>
+      )}
+      <div className="pg-pie">{volver}</div>
+    </HojaDeCuenta>
   );
 }

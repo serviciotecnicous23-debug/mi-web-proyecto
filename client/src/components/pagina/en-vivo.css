@@ -1,0 +1,38 @@
+/* «En vivo» (28-dic-2026): solo la pantalla va sobre fondo oscuro; lo demás, con el estilo común de .pg (pagina.css). */
+.vv-titulo{display:block;overflow-wrap:anywhere}
+.vv-estado{display:inline-flex;align-items:center;gap:8px;border-radius:99px;background:#ffffff2b;padding:7px 13px;font:700 14px/18px var(--font-sans)}
+.vv-estado>svg{width:17px;height:17px;flex-shrink:0;color:#fff}
+.vv-punto{width:10px;height:10px;flex-shrink:0;border-radius:99px;background:#7df0b4}
+.vv-punto[data-vivo]{background:#fff;box-shadow:0 0 0 0 #ffffffb0;animation:vv-late 1.6s ease-out infinite}
+@keyframes vv-late{to{box-shadow:0 0 0 9px #fff0}}
+.vv-columnas{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:1024px){.vv-columnas{grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:20px}}
+.vv-columna{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}
+/* la pantalla */
+.vv-pantalla{overflow:hidden;border-radius:22px;background:#0b0a10;color:#fff;box-shadow:var(--pg-sombra)}
+/* un aviso dentro de la pantalla (no se puede ver aquí): crece con su texto, no lo corta */
+.vv-aviso{display:flex;min-height:240px;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 18px;text-align:center}
+.vv-aviso>svg{width:48px;height:48px;flex-shrink:0}
+.vv-aviso>b{font:750 18px/24px var(--font-sans);text-wrap:balance}
+.vv-aviso>p{max-width:44ch;font:500 14.5px/21px var(--font-sans);color:#ffffffc2;text-wrap:pretty}
+.vv-aviso>div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px}
+.vv-pantalla [data-slot='button'][data-variant]{background:#ffffff24;color:#fff;box-shadow:none}
+.vv-pantalla [data-slot='button'][data-variant='default']{background:#fff;color:#17110c}
+.vv-cargando{display:flex;aspect-ratio:16/9;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:500 14.5px/20px var(--font-sans);color:#ffffffc2}
+.vv-salir{display:flex;justify-content:flex-end;padding:6px 8px}
+.vv-vertical{position:relative;width:100%;max-width:360px;height:min(640px,70svh);margin-inline:auto}
+/* el horario y cómo conectarse */
+.vv-semanal{margin-left:auto}
+.vv-horario>div{display:flex;align-items:center;gap:13px;padding:12px 0}
+.vv-horario>div+div{border-top:1px solid var(--pg-sup-2)}
+.vv-hora{width:84px;flex-shrink:0;border-radius:13px;background:var(--pg-pri-suave);padding:9px 2px;text-align:center;font:800 14.5px/18px var(--font-sans);color:var(--pg-pri-texto);white-space:nowrap}
+.vv-horario>div>div{min-width:0}
+.vv-horario b{display:block;font:700 15.5px/20px var(--font-sans);overflow-wrap:anywhere}
+.vv-horario small{display:block;margin-top:2px;font:500 14px/19px var(--font-sans);color:var(--pg-texto-2)}
+.vv-como{display:grid;gap:14px;margin-top:14px}
+.vv-como>div{display:flex;align-items:flex-start;gap:11px}
+.vv-como svg{width:20px;height:20px;flex-shrink:0;margin-top:1px;color:var(--pg-pri-texto)}
+.vv-como p{font:500 15px/22px var(--font-sans);color:var(--pg-texto-2)}
+.vv-como p>span{font-weight:750;color:var(--pg-texto)}
+@media (prefers-reduced-motion:reduce){.vv-punto[data-vivo]{animation:none}}
+

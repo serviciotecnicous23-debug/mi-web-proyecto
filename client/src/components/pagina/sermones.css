@@ -1,0 +1,59 @@
+/* El archivo de prédicas (28-dic-2026): sobre el estilo común de .pg (pagina.css). */
+.vv-predicas{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:640px){.vv-predicas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:900px){.vv-predicas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.vv-predicas>.pg-vacio,.vv-predicas>.pg-hueco{grid-column:1/-1}
+.vv-predicas>.pg-hueco{min-height:260px}
+@media (min-width:640px){.vv-predicas>.pg-hueco{grid-column:auto}}
+.vv-predica{display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:var(--pg-sup);box-shadow:var(--pg-sombra)}
+.vv-abrir{display:flex;flex:1;flex-direction:column;width:100%;text-align:left;-webkit-tap-highlight-color:transparent}
+.pg .vv-abrir:focus-visible{outline-offset:-3px;border-radius:22px}
+.vv-foto{position:relative;display:block;aspect-ratio:16/9;width:100%;overflow:hidden;background:#120d0a}
+.vv-foto img{width:100%;height:100%;object-fit:cover}
+.vv-sinfoto{display:flex;width:100%;height:100%;align-items:center;justify-content:center;color:#ffc48a;background:radial-gradient(circle at 50% 45%,#c2470b80,transparent 65%)}
+.vv-sinfoto>svg{width:40px;height:40px}
+.vv-predica .vv-marca{position:absolute;top:10px;left:10px;font-size:13px}
+.vv-play{position:absolute;right:11px;bottom:11px;display:flex;width:46px;height:46px;align-items:center;justify-content:center;border-radius:99px;background:#fff;color:#8f2f0a;box-shadow:0 6px 14px #0006}
+.vv-play>svg{width:22px;height:22px;margin-left:3px}
+.vv-datos{display:grid;align-content:start;gap:4px;padding:13px 15px 15px}
+.vv-datos>b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:750 17px/22px var(--font-sans);letter-spacing:-.01em;overflow-wrap:anywhere}
+.vv-quien{font:650 14.5px/20px var(--font-sans)}
+.vv-cuando{font:500 14px/19px var(--font-sans);color:var(--pg-texto-2)}
+.vv-trae{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.vv-trae>span{display:inline-flex;max-width:100%;align-items:center;gap:5px;border-radius:99px;background:var(--pg-sup-2);padding:4px 10px;font:650 13px/17px var(--font-sans);color:var(--pg-texto-2)}
+.vv-trae>span>svg{width:14px;height:14px;flex-shrink:0}
+.vv-trae>.vv-serie{background:var(--pg-pri-suave);color:var(--pg-pri-texto)}
+.vv-manejo{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;border-top:1px solid var(--pg-sup-2);padding:6px 10px}
+.vv-manejo>span{margin-right:auto;padding-left:5px;font:750 15px/20px var(--font-sans)}
+/* una prédica abierta */
+.vv-arriba{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.vv-detalle{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;max-width:46rem;margin-inline:auto}
+.vv-detalle>h1{font:800 25px/31px var(--font-sans);letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+.vv-ficha{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;margin-top:-6px;font:500 14.5px/20px var(--font-sans);color:var(--pg-texto-2)}
+.vv-ficha>b{color:var(--pg-texto)}
+.vv-ficha>span{display:inline-flex;align-items:center;gap:5px}
+.vv-ficha>span>svg{width:16px;height:16px}
+.vv-botones{display:flex;flex-wrap:wrap;gap:9px}
+.vv-detalle .media-card{margin-inline:auto}
+/* lo del reproductor y los archivos, al tamaño del dedo y con letra que se lee */
+.pg .vv-detalle :is(.media-open,.media-icon-btn),.pg-ventana .vv-campo :is(.media-open,.media-icon-btn){min-height:44px;min-width:44px;font-size:14px;justify-content:center}
+:is(.vv-detalle,.vv-campo) :is(.media-sub,.file-att__meta,.doc-link-card__sub,.media-badge){font-size:13px}
+.vv-detalle .file-att__icon{min-height:44px;min-width:44px}
+.vv-texto{font:500 16px/26px var(--font-sans)}
+.vv-suave{color:var(--pg-texto-2)}
+.vv-nota{border-radius:16px;background:var(--pg-sup-2);padding:12px 14px;font:500 15px/22px var(--font-sans)}
+.vv-nota>p{white-space:pre-wrap;overflow-wrap:anywhere}
+.vv-nota>span{display:block;margin-top:4px;font:500 13px/17px var(--font-sans);color:var(--pg-texto-2)}
+.vv-notas{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+/* la ventana de compartir o editar */
+.vv-formulario{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+@media (min-width:560px){.vv-formulario>[data-par]{grid-template-columns:repeat(2,minmax(0,1fr))}.vv-formulario>[data-par]>[data-entero]{grid-column:1/-1}}
+.vv-formulario>[data-par]{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+.vv-campo{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;min-width:0}
+.vv-caja{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;justify-items:start;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--pg-sup-2);padding:13px}
+.vv-caja>input,.vv-caja>.relative{justify-self:stretch}
+.vv-caja>p{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font:750 15px/20px var(--font-sans)}
+.vv-caja>p>svg{width:18px;height:18px;color:var(--pg-pri-texto)}
+.vv-caja>p>span{font-weight:500;color:var(--pg-texto-2)}
+.vv-o{display:flex;align-items:center;gap:9px;font:500 14.5px/20px var(--font-sans);color:var(--pg-texto-2)}
+.vv-mal{font:600 14px/19px var(--font-sans);color:var(--pg-mal-t)}

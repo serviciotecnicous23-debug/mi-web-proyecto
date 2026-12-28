@@ -1,17 +1,18 @@
-// Los resaltados del alumno pintados sobre el texto de una lección (cada uno, la primera vez que aparece en su bloque).
+// Los resaltados del alumno pintados sobre el texto de una lección (cada uno, la primera vez que aparece en su bloque). Al tocar uno
+// se abre su ventana (en-leccion.tsx escucha el toque y lo busca por su número).
 import { Fragment } from "react";
 import { fondoDeColor } from "./texto";
+import { tramoDe } from "./tramos";
+import "./cuaderno.css";
 
-export type Marca = { texto: string; color: string };
+export type Marca = { id: number; texto: string; color: string; conNota: boolean };
 
 export function conMarcas(texto: string, marcas?: Marca[]): React.ReactNode {
   if (!marcas?.length || !texto) return texto;
-  const rangos: { desde: number; hasta: number; color: string }[] = [];
+  const rangos: { desde: number; hasta: number; m: Marca }[] = [];
   for (const m of marcas) {
-    const i = texto.indexOf(m.texto);
-    if (i < 0) continue;
-    const r = { desde: i, hasta: i + m.texto.length, color: m.color };
-    if (!rangos.some((x) => r.desde < x.hasta && x.desde < r.hasta)) rangos.push(r);
+    const [desde, hasta] = tramoDe(texto, m.texto) ?? [0, 0];
+    if (hasta > desde && !rangos.some((x) => desde < x.hasta && x.desde < hasta)) rangos.push({ desde, hasta, m });
   }
   if (!rangos.length) return texto;
   rangos.sort((a, b) => a.desde - b.desde);
@@ -20,7 +21,7 @@ export function conMarcas(texto: string, marcas?: Marca[]): React.ReactNode {
   rangos.forEach((r, i) => {
     if (r.desde > ultimo) out.push(<Fragment key={`t${i}`}>{texto.slice(ultimo, r.desde)}</Fragment>);
     out.push(
-      <mark key={`m${i}`} className={`${fondoDeColor(r.color)} rounded px-0.5 text-inherit`} data-resaltado="">
+      <mark key={`m${i}`} className={`cu-marca ${fondoDeColor(r.m.color)}`} data-resaltado={r.m.id} data-con-nota={r.m.conNota || undefined}>
         {texto.slice(r.desde, r.hasta)}
       </mark>,
     );

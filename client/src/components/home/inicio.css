@@ -1,20 +1,22 @@
 /* El inicio de quien tiene cuenta (MemberToday.tsx) y «Más» (pages/mas.tsx), con el diseño nuevo de la web (25-dic-2026). Va con la
-   primera pantalla: lleva sus propios colores (los mismos del panel, components/admin/personas.css) para no cargar esas hojas. */
-.hy{
+   primera pantalla: lleva sus propios colores (los mismos del panel, components/admin/personas.css) para no cargar esas hojas.
+   La portada de quien llega sin cuenta (PortadaVisita.tsx, `.pv`) usa los mismos. */
+.hy,.pv{
   --hy-sup:#fffdf9;--hy-sup-2:#efe8dc;--hy-texto:#201309;--hy-texto-2:#685749;
   --hy-pri:#cb4a0d;--hy-pri-hondo:#7a2a0a;--hy-pri-suave:#ffe8d8;--hy-pri-texto:#ac3a08;--hy-dato:#dd5c0e;--hy-foco:#ef7d25;
   --hy-mal-f:#ffe6e1;--hy-mal-t:#a3200d;--hy-bien-f:#e5f6ed;--hy-bien-t:#146044;
   --hy-sombra:0 1px 2px #2b1a401f,0 8px 18px -14px #2b1a4059;
   --hy-lectura:ui-serif,"Iowan Old Style","Palatino Linotype",Charter,Georgia,serif;
-  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:44rem;margin-inline:auto;padding:16px 14px 34px;font-family:var(--font-sans);color:var(--hy-texto);
+  font-family:var(--font-sans);color:var(--hy-texto);
 }
-.dark .hy{
+.hy{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:44rem;margin-inline:auto;padding:16px 14px 34px}
+.dark :is(.hy,.pv){
   --hy-sup:#18181f;--hy-sup-2:#26262f;--hy-texto:#efe9dd;--hy-texto-2:#b5aea6;
   --hy-pri:#bd450e;--hy-pri-hondo:#5a2009;--hy-pri-suave:#3a2314;--hy-pri-texto:#ffa05c;--hy-dato:#f47a22;--hy-foco:#ffa05c;
   --hy-mal-f:#421a15;--hy-mal-t:#ffa598;--hy-bien-f:#203a30;--hy-bien-t:#9ee5b9;
   --hy-sombra:inset 0 0 0 1px #ffffff0f,0 8px 18px -14px #000;
 }
-.hy :is(a,button):focus-visible{outline:3px solid var(--hy-foco);outline-offset:2px}
+.pv :is(a,button):focus-visible,.hy :is(a,button):focus-visible{outline:3px solid var(--hy-foco);outline-offset:2px}
 /* sobre las tarjetas naranjas (la lectura del Inicio y «Crea tu cuenta» de «Más», el mismo fondo en claro y en oscuro) el
    naranja casi no se ve: blanco */
 :is(.hy-lectura,.hy-invita) :is(a,button):focus-visible{outline-color:#fff}
@@ -92,7 +94,7 @@
 
 /* ---- las tarjetas con renglones */
 .hy-titulo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 3px}
-.hy-titulo h2{font:800 17px/22px var(--font-sans);letter-spacing:-.01em}
+.hy-titulo :is(h2,h3){font:800 17px/22px var(--font-sans);letter-spacing:-.01em}
 .hy-titulo>a{display:inline-flex;min-height:44px;margin:-11px 0;align-items:center;font:700 14px/18px var(--font-sans);color:var(--hy-pri-texto)}
 .hy-lista{display:grid;grid-template-columns:minmax(0,1fr);margin-top:5px}
 .hy-fila{display:flex;width:100%;min-height:58px;align-items:center;gap:12px;border-radius:16px;padding:8px 4px;text-align:left;-webkit-tap-highlight-color:transparent}

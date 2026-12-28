@@ -127,12 +127,7 @@ const SECCIONES: LegalSection[] = [
 export default function Terminos() {
   return (
     <LegalPage
-      kicker="Términos"
-      title={
-        <>
-          Términos y normas de la <span className="fire-text">comunidad</span>
-        </>
-      }
+      title="Términos y normas de la comunidad"
       updated="25 de diciembre de 2026"
       intro="Reglas sencillas para que la web y la radio sean un lugar seguro y de edificación para todos."
       sections={SECCIONES}

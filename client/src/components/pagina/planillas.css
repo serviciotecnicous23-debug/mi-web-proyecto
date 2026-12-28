@@ -1,0 +1,21 @@
+/* Las planillas del curso (pages/planillas.tsx) por fuera de la hoja: sus opciones y sus ventanas. La hoja, en planillas.css. */
+.pln-opciones{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:14px}
+@media (min-width:640px){.pln-opciones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1000px){.pln-opciones{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pg label.pln-opcion{display:flex;min-height:52px;cursor:pointer;align-items:center;justify-content:space-between;gap:12px;border-radius:16px;background:var(--pg-sup-2);padding:8px 14px;font:650 15px/20px var(--font-sans)}
+.pln-elige{display:grid;grid-template-columns:auto minmax(0,1fr);min-height:52px;align-items:center;gap:4px 12px;border-radius:16px;background:var(--pg-sup-2);padding:0 0 0 14px}
+.pg .pln-elige label{max-width:14ch;font:650 15px/18px var(--font-sans)}
+.pg .pln-elige [role='combobox']{min-width:0;justify-content:flex-end;gap:8px;text-align:right}
+.pln-elige [role='combobox']>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pln-botones{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.pln-botones>button{flex:1 1 170px}
+@media (min-width:768px){.pln-botones>button{flex:0 0 auto}}
+/* la hoja es de papel, más ancha que el teléfono: se corre con el dedo */
+.pln-papel{margin-inline:-14px;overflow-x:auto;padding:2px 14px 8px;scrollbar-width:thin}
+.pln-papel:focus-visible{outline:3px solid var(--pg-foco);outline-offset:-3px}
+.pln-evaluacion{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;align-items:center;gap:8px}
+.pln-evaluacion>div{position:relative}
+.pg-ventana .pln-evaluacion>div>input{padding-right:30px}
+.pln-evaluacion>div>span{position:absolute;right:12px;top:15px;font:650 15px/20px var(--font-sans);color:var(--pg-texto-2);pointer-events:none}
+.pln-evaluacion>button{display:flex;width:44px;height:50px;align-items:center;justify-content:center;border-radius:14px;color:var(--pg-mal-t)}
+.pln-evaluacion>button>svg{width:20px;height:20px}

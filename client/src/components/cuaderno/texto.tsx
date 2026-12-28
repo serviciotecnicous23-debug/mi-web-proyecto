@@ -1,6 +1,7 @@
 // El texto de un bloque del cuaderno con su formato: **negrita**, _cursiva_, ++subrayado++, ~~tachado~~, ==resaltado== y las citas bíblicas como
 // enlaces. Al tocar una cita se ve el versículo (RV1960) sin salir de la nota, con el botón para abrir el capítulo.
 import { Fragment } from "react";
+import { Link } from "wouter";
 import { BookOpen } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { trozosDe } from "@shared/cuaderno";
@@ -16,7 +17,7 @@ export function TextoDeCita({ cita }: { cita: Cita }) {
   const vs = (q.data ?? []).filter((v) => v.verse >= cita.desde && v.verse <= cita.hasta);
   if (!vs.length) return <p className="text-sm text-muted-foreground">No se pudo cargar el versículo.</p>;
   return (
-    <p className="text-[15px] leading-7">
+    <p className="text-[15px] leading-7" data-no-traducir>
       {vs.map((v) => (
         <Fragment key={v.verse}>
           <sup className="text-orange-600 dark:text-orange-300 font-semibold mr-0.5">{v.verse}</sup>
@@ -33,7 +34,7 @@ function EnlaceCita({ texto, cita, alAbrirCita }: { texto: string; cita: Cita; a
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="text-orange-700 dark:text-orange-300 underline decoration-dotted underline-offset-2 hover:decoration-solid font-medium"
+          className="cu-citada"
           onClick={(e) => e.stopPropagation()}
           data-cita={citaVisible(cita)}
         >
@@ -49,9 +50,9 @@ function EnlaceCita({ texto, cita, alAbrirCita }: { texto: string; cita: Cita; a
               <BookOpen className="w-3.5 h-3.5" /> Abrir el capítulo
             </button>
           ) : (
-            <a href={enlaceBiblia(cita)} className="text-sm text-orange-700 dark:text-orange-300 hover:underline inline-flex items-center gap-1">
+            <Link href={enlaceBiblia(cita)} className="text-sm text-orange-700 dark:text-orange-300 hover:underline inline-flex items-center gap-1">
               <BookOpen className="w-3.5 h-3.5" /> Abrir el capítulo
-            </a>
+            </Link>
           )}
         </div>
       </PopoverContent>

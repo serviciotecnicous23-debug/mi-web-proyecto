@@ -527,10 +527,10 @@ export const DAYS_OF_WEEK = {
   0: "Domingo",
   1: "Lunes",
   2: "Martes",
-  3: "Miercoles",
+  3: "Miércoles",
   4: "Jueves",
   5: "Viernes",
-  6: "Sabado",
+  6: "Sábado",
 } as const;
 
 export const MEETING_PLATFORMS = {
@@ -544,7 +544,7 @@ export const MEETING_PLATFORMS = {
 export const CARTELERA_CATEGORIES = {
   general: "General",
   urgente: "Urgente",
-  academico: "Academico",
+  academico: "Académico",
   evento: "Evento",
   devocional: "Devocional",
 } as const;
@@ -747,7 +747,7 @@ export const MATERIAL_TYPES = {
   video: "Video",
   enlace: "Enlace",
   audio: "Audio",
-  presentacion: "Presentacion",
+  presentacion: "Presentación",
 } as const;
 
 export const COURSE_CATEGORIES = {
@@ -1014,9 +1014,9 @@ export type InsertRegionPost = z.infer<typeof insertRegionPostSchema>;
 
 export const REACTION_TYPES = {
   fuego: "Fuego",
-  oracion: "Oracion",
-  amen: "Amen",
-  corazon: "Corazon",
+  oracion: "Oración",
+  amen: "Amén",
+  corazon: "Corazón",
   alabanza: "Alabanza",
 } as const;
 
@@ -1054,8 +1054,8 @@ export const regionPostPollVotes = pgTable("region_post_poll_votes", {
 });
 
 export const insertRegionPostPollSchema = z.object({
-  question: z.string().min(1),
-  options: z.array(z.string().min(1)).min(2).max(6),
+  question: z.string().trim().min(1).max(300),
+  options: z.array(z.string().trim().min(1).max(120)).min(2).max(6),
 });
 
 export type RegionPostPoll = typeof regionPostPolls.$inferSelect;

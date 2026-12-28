@@ -1,8 +1,9 @@
 // Las piezas del inicio y de «Más»: la cara de la cuenta, las partes de la web como botones grandes y los renglones.
 import type { ReactNode } from "react";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChevronRight, Radio, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 import type { Seccion, Tono } from "@/lib/secciones";
+import type { TodayAgendaItem } from "./MemberToday";
 import "./inicio.css";
 
 export function Cara({ nombre, foto, tam = 52 }: { nombre: string; foto?: string | null; tam?: number }) {
@@ -42,5 +43,17 @@ export function Renglon({ href, icono: Icono, antes, titulo, detalle, testId, he
       <span><b>{titulo}</b>{detalle && <small>{detalle}</small>}</span>
       <ChevronRight aria-hidden="true" />
     </Link>
+  );
+}
+
+/** Las próximas actividades, cada una con su fecha; la radio va siempre al final. */
+export function Actividades({ agenda }: { agenda: TodayAgendaItem[] }) {
+  return (
+    <div className="hy-lista">
+      {agenda.map((a) => (
+        <Renglon key={a.key} href={a.href} titulo={a.t} detalle={a.cuando ?? a.s} icono={a.key === "radio" ? Radio : CalendarDays}
+          antes={a.dia ? <span className="hy-fecha" aria-hidden="true"><b>{a.dia}</b><small>{a.mes}</small></span> : undefined} />
+      ))}
+    </div>
   );
 }

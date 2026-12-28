@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Layout } from "@/components/layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Pagina, Portada, Vacio } from "@/components/pagina/pagina";
+import "@/components/pagina/equipo.css";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { HouseHeart, Handshake, Shield, BookOpen, Users, CheckCircle, Globe, Heart } from "lucide-react";
+import { HouseHeart, Handshake, Shield, BookOpen, Users, CheckCircle, Globe, Heart, Loader2, Send } from "lucide-react";
 import { MINISTRY_COUNTRIES } from "@shared/schema";
 
 import { withAccents } from "@shared/labels";
@@ -46,112 +45,67 @@ export default function AlianzaPage() {
   };
 
   return (
-    <Layout>
-      <div className="min-h-screen bg-linear-to-b from-background to-background/80">
-        {/* Hero */}
-        <section className="relative py-20 px-4 text-center overflow-hidden">
-          <div className="absolute inset-0 bg-linear-to-r from-orange-500/10 via-transparent to-orange-500/10" />
-          <div className="relative max-w-4xl mx-auto">
-            <Handshake className="w-16 h-16 text-orange-500 mx-auto mb-6" />
-            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Alianza para la Gran Comisión
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Únase a la red de Avivando el Fuego y acceda a herramientas digitales de alto impacto
-              para la capacitación, el discipulado y la evangelización, manteniendo la plena autonomía
-              de su iglesia local.
-            </p>
-          </div>
-        </section>
+    <Pagina ancho="ancha">
+      <Portada icono={Handshake} titulo="Alianza para la Gran Comisión"
+        texto="Únete a la red de Avivando el Fuego y accede a herramientas digitales de alto impacto para la capacitación, el discipulado y la evangelización, manteniendo la plena autonomía de tu iglesia local." />
 
-        {/* Benefits */}
-        <section className="max-w-6xl mx-auto px-4 py-12">
-          <h2 className="text-2xl font-bold text-foreground text-center mb-10">
-            Beneficios de la Alianza
-          </h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="pg-dos" data-lado>
+        <div className="pg-parte">
+          <h2 className="pg-h2"><Handshake aria-hidden="true" /> Beneficios de la alianza</h2>
+          <ul className="pg-tarjeta eq-lista">
             {[
-              { icon: BookOpen, title: "Cursos Core", desc: "Acceso a Evangelismo 1, 2 y 3 con co-certificación (doble logo)" },
-              { icon: Shield, title: "Autonomía Total", desc: "Control completo sobre su doctrina, miembros y decisiones internas" },
-              { icon: Users, title: "Panel de Iglesia", desc: "Dashboard exclusivo para gestionar su congregación en la plataforma" },
-              { icon: Globe, title: "Cursos Propios", desc: "Cree y administre cursos exclusivos para los miembros de su iglesia" },
-            ].map((b, i) => (
-              <Card key={i} className="bg-card/50 border-orange-500/20 hover:border-orange-500/40 transition-colors">
-                <CardHeader className="text-center">
-                  <b.icon className="w-10 h-10 text-orange-500 mx-auto mb-2" />
-                  <CardTitle className="text-foreground text-lg">{b.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground text-sm text-center">{b.desc}</p>
-                </CardContent>
-              </Card>
+              { icon: BookOpen, title: "Cursos core", desc: "Acceso a Evangelismo 1, 2 y 3 con co-certificación (doble logo)" },
+              { icon: Shield, title: "Autonomía total", desc: "Control completo sobre tu doctrina, miembros y decisiones internas" },
+              { icon: Users, title: "Panel de iglesia", desc: "Dashboard exclusivo para gestionar tu congregación en la plataforma" },
+              { icon: Globe, title: "Cursos propios", desc: "Crea y administra cursos exclusivos para los miembros de tu iglesia" },
+            ].map((b) => (
+              <li key={b.title} className="pg-fila">
+                <i aria-hidden="true"><b.icon /></i>
+                <span><b>{b.title}</b><small>{b.desc}</small></span>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
 
-        {/* Principles */}
-        <section className="max-w-4xl mx-auto px-4 py-12">
-          <h2 className="text-2xl font-bold text-foreground text-center mb-8">
-            Principios Fundamentales
-          </h2>
-          <div className="space-y-4">
+          <h2 className="pg-h2"><Shield aria-hidden="true" /> Principios fundamentales</h2>
+          <ul className="pg-tarjeta eq-lista">
             {[
-              { title: "Propiedad de Datos", desc: "Cada iglesia aliada mantiene el control exclusivo sobre los datos de sus miembros." },
-              { title: "No Interferencia Doctrinal", desc: "El Ministerio no interfiere en la doctrina interna de las iglesias aliadas." },
-              { title: "Control sobre Contenido Local", desc: "Total autonomía para crear, gestionar y eliminar sus propios cursos." },
-              { title: "Canalización Ética", desc: "La conexión de miembros con iglesias siempre requiere consentimiento explícito." },
-              { title: "Resolución de Conflictos", desc: "El Director actúa como mediador, buscando siempre la unidad y el respeto." },
-            ].map((p, i) => (
-              <div key={i} className="flex items-start gap-3 bg-card/30 p-4 rounded-lg border border-border/60">
-                <CheckCircle className="w-5 h-5 text-green-500 mt-0.5 shrink-0" />
-                <div>
-                  <h3 className="text-foreground font-semibold">{p.title}</h3>
-                  <p className="text-muted-foreground text-sm">{p.desc}</p>
-                </div>
-              </div>
+              { title: "Propiedad de datos", desc: "Cada iglesia aliada mantiene el control exclusivo sobre los datos de sus miembros." },
+              { title: "No interferencia doctrinal", desc: "El Ministerio no interfiere en la doctrina interna de las iglesias aliadas." },
+              { title: "Control sobre contenido local", desc: "Total autonomía para crear, gestionar y eliminar sus propios cursos." },
+              { title: "Canalización ética", desc: "La conexión de miembros con iglesias siempre requiere consentimiento explícito." },
+              { title: "Resolución de conflictos", desc: "El Director actúa como mediador, buscando siempre la unidad y el respeto." },
+            ].map((p) => (
+              <li key={p.title} className="pg-fila">
+                <i aria-hidden="true"><CheckCircle /></i>
+                <span><b>{p.title}</b><small>{p.desc}</small></span>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </div>
 
-        {/* Form */}
-        <section className="max-w-2xl mx-auto px-4 py-12" id="solicitud">
+        <section id="solicitud">
           {submitted ? (
-            <Card className="bg-card/50 border-green-500/30 text-center py-12">
-              <CardContent>
-                <Heart className="w-16 h-16 text-green-500 mx-auto mb-4" />
-                <h2 className="text-2xl font-bold text-foreground mb-2">¡Solicitud Recibida!</h2>
-                <p className="text-muted-foreground">
-                  Gracias por su interés en unirse a la red de Avivando el Fuego.
-                  Un miembro del equipo se pondrá en contacto con usted pronto.
-                </p>
-              </CardContent>
-            </Card>
+            <Vacio icono={Heart} titulo="¡Solicitud recibida!" role="status">
+              <p>Gracias por tu interés en unirte a la red de Avivando el Fuego. Un miembro del equipo se pondrá en contacto contigo pronto.</p>
+            </Vacio>
           ) : (
-            <Card className="bg-card/50 border-orange-500/20">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <HouseHeart className="w-8 h-8 text-orange-500" />
-                  <div>
-                    <CardTitle className="text-foreground">Solicitud de Alianza</CardTitle>
-                    <CardDescription>Complete el formulario para iniciar el proceso</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid md:grid-cols-2 gap-4">
+            <div className="pg-tarjeta pg-parte">
+              <h2 className="pg-h2"><HouseHeart aria-hidden="true" /> Solicitud de alianza</h2>
+              <p className="pg-texto">Completa el formulario para iniciar el proceso</p>
+                <form onSubmit={handleSubmit} className="pg-campos">
+                  <div data-par>
                     <div className="space-y-2">
-                      <Label htmlFor="churchName">Nombre de la Iglesia *</Label>
+                      <Label htmlFor="churchName">Nombre de la iglesia *</Label>
                       <Input id="churchName" name="churchName" required placeholder="Ej: Iglesia Roca Eterna" />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="pastorName">Nombre del Pastor *</Label>
+                      <Label htmlFor="pastorName">Nombre del pastor *</Label>
                       <Input id="pastorName" name="pastorName" required placeholder="Nombre completo" />
                     </div>
                   </div>
-                  <div className="grid md:grid-cols-2 gap-4">
+                  <div data-par>
                     <div className="space-y-2">
-                      <Label htmlFor="pastorEmail">Correo Electrónico *</Label>
+                      <Label htmlFor="pastorEmail">Correo electrónico *</Label>
                       <Input id="pastorEmail" name="pastorEmail" type="email" required placeholder="pastor@iglesia.com" />
                     </div>
                     <div className="space-y-2">
@@ -159,7 +113,7 @@ export default function AlianzaPage() {
                       <Input id="pastorPhone" name="pastorPhone" placeholder="+1 234 567 8900" />
                     </div>
                   </div>
-                  <div className="grid md:grid-cols-2 gap-4">
+                  <div data-par>
                     <div className="space-y-2">
                       <Label htmlFor="city">Ciudad</Label>
                       <Input id="city" name="city" placeholder="Ciudad" />
@@ -167,7 +121,7 @@ export default function AlianzaPage() {
                     <div className="space-y-2">
                       <Label htmlFor="country">País</Label>
                       <Select name="country">
-                        <SelectTrigger><SelectValue placeholder="Seleccionar país" /></SelectTrigger>
+                        <SelectTrigger id="country"><SelectValue placeholder="Seleccionar país" /></SelectTrigger>
                         <SelectContent>
                           {MINISTRY_COUNTRIES.map(c => (
                             <SelectItem key={c} value={c}>{withAccents(c)}</SelectItem>
@@ -176,15 +130,15 @@ export default function AlianzaPage() {
                       </Select>
                     </div>
                   </div>
-                  <div className="grid md:grid-cols-2 gap-4">
+                  <div data-par>
                     <div className="space-y-2">
                       <Label htmlFor="denomination">Denominación</Label>
                       <Input id="denomination" name="denomination" placeholder="Ej: Pentecostal, Bautista..." />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="congregationSize">Tamaño de Congregación</Label>
+                      <Label htmlFor="congregationSize">Tamaño de congregación</Label>
                       <Select name="congregationSize">
-                        <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
+                        <SelectTrigger id="congregationSize"><SelectValue placeholder="Seleccionar" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="1-50">1 - 50 miembros</SelectItem>
                           <SelectItem value="51-100">51 - 100 miembros</SelectItem>
@@ -196,25 +150,23 @@ export default function AlianzaPage() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="website">Sitio Web o Red Social</Label>
+                    <Label htmlFor="website">Sitio web o red social</Label>
                     <Input id="website" name="website" placeholder="https://www.iglesia.com" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="motivation">¿Por qué desea unirse a la alianza?</Label>
-                    <Textarea id="motivation" name="motivation" rows={4} placeholder="Cuéntenos sobre su visión y cómo podemos colaborar..." />
+                    <Label htmlFor="motivation">¿Por qué quieres unirte a la alianza?</Label>
+                    <Textarea id="motivation" name="motivation" rows={4} placeholder="Cuéntanos sobre tu visión y cómo podemos colaborar..." />
                   </div>
-                  <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600 text-white" disabled={submitMutation.isPending}>
-                    {submitMutation.isPending ? "Enviando..." : "Enviar Solicitud de Alianza"}
-                  </Button>
-                  <p className="text-xs text-muted-foreground text-center">
-                    Al enviar esta solicitud acepta que la información proporcionada será revisada por el equipo directivo del ministerio.
-                  </p>
+                  <button type="submit" className="pg-boton" disabled={submitMutation.isPending}>
+                    {submitMutation.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
+                    {submitMutation.isPending ? "Enviando..." : "Enviar solicitud de alianza"}
+                  </button>
+                  <p className="eq-nota">Al enviar esta solicitud aceptas que la información proporcionada será revisada por el equipo directivo del ministerio.</p>
                 </form>
-              </CardContent>
-            </Card>
+            </div>
           )}
         </section>
       </div>
-    </Layout>
+    </Pagina>
   );
 }

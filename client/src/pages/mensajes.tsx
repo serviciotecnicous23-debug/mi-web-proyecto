@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
 import { Layout } from "@/components/layout";
 import { Cargando } from "@/components/admin/campos";
+import { NoLlego, Pagina } from "@/components/pagina/pagina";
 import "@/components/chat/mensajes.css";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ConversationList } from "@/components/chat/ConversationList";
@@ -22,7 +23,7 @@ import type { ChatMessage, ChatUser, Conversation, ThreadData } from "@/componen
 const TYPING_MS = 4500;
 
 export default function Mensajes() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, preguntarOtraVez } = useAuth();
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
   const me = user?.id ?? 0;
@@ -55,8 +56,8 @@ export default function Mensajes() {
   }, []);
 
   useEffect(() => {
-    if (!isLoading && !user) setLocation(loginUrl());
-  }, [user, isLoading, setLocation]);
+    if (user === null) setLocation(loginUrl());
+  }, [user, setLocation]);
 
   // ---------------------------------------------------------- tiempo real
   const catchUp = useCallback(
@@ -252,6 +253,8 @@ export default function Mensajes() {
     };
   }, [totalUnread]);
 
+  // sin señal (o si el servidor no pudo) no se sabe de quién son: no es lo mismo que no tener la sesión abierta
+  if (user === undefined && !isLoading) return <Pagina><NoLlego alIntentar={preguntarOtraVez} /></Pagina>;
   if (isLoading || !user) {
     return (
       <Layout>

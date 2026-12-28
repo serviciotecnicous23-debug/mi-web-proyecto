@@ -1,17 +1,19 @@
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect } from "react";
 import Hls from "hls.js";
 import { Link } from "wouter";
-import { Layout } from "@/components/layout";
+import { Hueco, NoLlego, Pagina, Portada } from "@/components/pagina/pagina";
+import "@/components/pagina/en-vivo.css";
 import { useTexto } from "@/hooks/use-textos-web";
 import { Button } from "@/components/ui/button";
-import { useLiveStreamConfig } from "@/hooks/use-users";
+import { useLiveRoom, useLiveStreamConfig } from "@/hooks/use-users";
 import { useAuth } from "@/hooks/use-auth";
 import LiveRoom from "@/components/LiveRoom";
 import { FUNCIONES, enOrden, horaFuncion } from "@shared/en-vivo";
 import { isTeacherOrAdminRole } from "@/lib/utils";
+import { loginUrl } from "@/lib/login-redirect";
 import {
-  Radio, Mic, Calendar, Video, Volume2, VolumeX,
-  Play, Pause, Tv, Signal, Music, ExternalLink, AlertTriangle, Cast,
+  Radio, Mic, Calendar, Video,
+  Tv, Signal, Music, ExternalLink, AlertTriangle, Cast,
 } from "lucide-react";
 import { SiYoutube, SiFacebook, SiTiktok } from "react-icons/si";
 
@@ -90,13 +92,13 @@ function isTikTokLive(url: string): boolean {
 
 function getSourceIcon(type: string) {
   switch (type) {
-    case "youtube": return <SiYoutube className="w-5 h-5 text-red-500" />;
-    case "facebook": return <SiFacebook className="w-5 h-5 text-blue-600" />;
-    case "tiktok": return <SiTiktok className="w-5 h-5" />;
-    case "restream": return <Cast className="w-5 h-5 text-green-500" />;
-    case "hls": return <Signal className="w-5 h-5 text-purple-500" />;
-    case "radio": return <Radio className="w-5 h-5 text-primary" />;
-    default: return <Tv className="w-5 h-5 text-primary" />;
+    case "youtube": return <SiYoutube className="w-4 h-4" />;
+    case "facebook": return <SiFacebook className="w-4 h-4" />;
+    case "tiktok": return <SiTiktok className="w-4 h-4" />;
+    case "restream": return <Cast className="w-4 h-4" />;
+    case "hls": return <Signal className="w-4 h-4" />;
+    case "radio": return <Radio className="w-4 h-4" />;
+    default: return <Tv className="w-4 h-4" />;
   }
 }
 
@@ -113,61 +115,28 @@ function getSourceLabel(type: string) {
   }
 }
 
-function PulsingDot({ color = "bg-red-500" }: { color?: string }) {
-  return (
-    <span className="relative flex h-3 w-3">
-      <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${color} opacity-75`} />
-      <span className={`relative inline-flex rounded-full h-3 w-3 ${color}`} />
-    </span>
-  );
-}
-
-function AudioVisualizer({ isPlaying }: { isPlaying: boolean }) {
-  return (
-    <div className="flex items-end gap-[3px] h-8" aria-hidden>
-      {[...Array(12)].map((_, i) => (
-        <div
-          key={i}
-          className={`w-1 rounded-full bg-primary/80 transition-all duration-300 ${isPlaying ? "animate-pulse" : ""}`}
-          style={{
-            height: isPlaying ? `${Math.random() * 100}%` : "15%",
-            animationDelay: `${i * 0.08}s`,
-            animationDuration: `${0.4 + Math.random() * 0.4}s`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
 // La radio de la web es la ORIGINAL (página pública de AzuraCast, ver RadioDock):
 // aquí solo se invita a abrirla. Antes había un reproductor propio con otro diseño.
 function RadioOnAir({ compact = false }: { compact?: boolean }) {
   const button = (
-    <Link href="/radio">
-      <Button className="fire-btn-primary" data-testid="button-open-radio">
-        <Radio className="w-4 h-4 mr-2" aria-hidden="true" />
-        Escuchar la radio
-      </Button>
+    <Link href="/radio" className={compact ? "pg-suave" : "pg-boton"} data-testid="button-open-radio">
+      <Radio aria-hidden="true" />
+      Escuchar la radio
     </Link>
   );
   if (compact) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-4" data-testid="radio-on-air">
-        <p className="text-sm text-orange-100/80">¿Prefieres solo audio? La radio sigue al aire.</p>
+      <div className="pg-parte" data-testid="radio-on-air">
+        <p className="pg-texto">¿Prefieres solo audio? La radio sigue al aire.</p>
         {button}
       </div>
     );
   }
   return (
-    <div className="flex aspect-video flex-col items-center justify-center gap-4 rounded-md bg-zinc-950 px-6 text-center" data-testid="radio-on-air">
-      <Radio className="w-10 h-10 text-primary" aria-hidden="true" />
-      <div>
-        <p className="font-bold text-lg text-white">Avivando el Fuego Radio</p>
-        <p className="mt-1 text-sm text-orange-100/70 max-w-sm">
-          Ahora no hay transmisión de video. La radio está al aire las 24 horas.
-        </p>
-      </div>
+    <div className="pg-vacio" data-testid="radio-on-air">
+      <i aria-hidden="true"><Radio /></i>
+      <b>Avivando el Fuego Radio</b>
+      <p>Ahora no hay transmisión de video. La radio está al aire las 24 horas.</p>
       {button}
     </div>
   );
@@ -182,10 +151,10 @@ function YouTubePlayer({ sourceUrl }: { sourceUrl: string }) {
 
   if (!ytData) {
     return (
-      <div className="aspect-video w-full rounded-md overflow-hidden bg-black flex flex-col items-center justify-center gap-4 p-6">
-        <AlertTriangle className="w-12 h-12 text-yellow-400" />
-        <p className="text-white text-center font-medium">URL de YouTube no válida</p>
-        <Button variant="outline" className="border-white/30 text-white" onClick={() => window.open(sourceUrl, "_blank")}>
+      <div className="vv-aviso">
+        <AlertTriangle className="text-yellow-400" aria-hidden="true" />
+        <b>URL de YouTube no válida</b>
+        <Button variant="outline" onClick={() => window.open(sourceUrl, "_blank")}>
           <ExternalLink className="w-4 h-4 mr-2" /> Abrir enlace original
         </Button>
       </div>
@@ -327,24 +296,20 @@ function YouTubePlayer({ sourceUrl }: { sourceUrl: string }) {
 
   if (embedError) {
     return (
-      <div className="aspect-video w-full rounded-md overflow-hidden bg-linear-to-br from-red-950 to-black flex flex-col items-center justify-center gap-4 p-6">
-        <SiYoutube className="w-16 h-16 text-red-500" />
-        <p className="text-white text-center font-medium text-lg">Este video no permite reproducirse aquí</p>
-        <p className="text-white/60 text-sm text-center max-w-sm">
+      <div className="vv-aviso">
+        <SiYoutube className="text-red-500" aria-hidden="true" />
+        <b>Este video no permite reproducirse aquí</b>
+        <p>
           El creador del video ha restringido su reproducción fuera de YouTube (error de embed).
           Puedes verlo directamente en YouTube haciendo clic abajo.
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 mt-2">
-          <Button
-            variant="default"
-            className="bg-red-600 hover:bg-red-700 text-white gap-2"
-            onClick={() => window.open(ytData.watchUrl, "_blank")}
-          >
+        <div>
+          <Button variant="default" className="gap-2" onClick={() => window.open(ytData.watchUrl, "_blank")}>
             <SiYoutube className="w-5 h-5" /> Ver en YouTube
           </Button>
           <Button
             variant="outline"
-            className="border-white/30 text-white/80 hover:text-white gap-2"
+            className="gap-2"
             onClick={() => {
               // Copy link to clipboard
               navigator.clipboard?.writeText(ytData.watchUrl);
@@ -358,6 +323,7 @@ function YouTubePlayer({ sourceUrl }: { sourceUrl: string }) {
   }
 
   return (
+    <>
     <div className="aspect-video w-full rounded-md overflow-hidden bg-black relative">
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-black z-10">
@@ -368,18 +334,13 @@ function YouTubePlayer({ sourceUrl }: { sourceUrl: string }) {
         </div>
       )}
       <div ref={playerContainerRef} className="w-full h-full" />
-      {/* Fallback button always visible */}
-      <div className="absolute bottom-2 right-2 z-10">
-        <Button
-          size="sm"
-          variant="secondary"
-          className="opacity-70 hover:opacity-100 text-xs gap-1"
-          onClick={() => window.open(ytData.watchUrl, "_blank")}
-        >
-          <ExternalLink className="w-3 h-3" /> YouTube
+    </div>
+      <div className="vv-salir">
+        <Button variant="secondary" className="gap-2" onClick={() => window.open(ytData.watchUrl, "_blank")}>
+          <ExternalLink className="w-4 h-4" /> YouTube
         </Button>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -438,17 +399,11 @@ function HlsPlayer({ sourceUrl }: { sourceUrl: string }) {
 
   if (error) {
     return (
-      <div className="aspect-video w-full rounded-md overflow-hidden bg-linear-to-br from-purple-950 to-black flex flex-col items-center justify-center gap-4 p-6">
-        <Signal className="w-16 h-16 text-purple-400" />
-        <p className="text-white text-center font-medium">No se pudo conectar con el stream</p>
-        <p className="text-white/60 text-sm text-center max-w-sm">
-          Verifica que la URL del stream HLS sea correcta y que el servidor esté transmitiendo.
-        </p>
-        <Button
-          variant="outline"
-          className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
-          onClick={() => { setError(false); setLoading(true); hlsRef.current?.startLoad(); }}
-        >
+      <div className="vv-aviso">
+        <Signal className="text-purple-400" aria-hidden="true" />
+        <b>No se pudo conectar con el stream</b>
+        <p>Verifica que la URL del stream HLS sea correcta y que el servidor esté transmitiendo.</p>
+        <Button variant="outline" onClick={() => { setError(false); setLoading(true); hlsRef.current?.startLoad(); }}>
           Reintentar conexión
         </Button>
       </div>
@@ -484,6 +439,7 @@ function RestreamPlayer({ sourceUrl }: { sourceUrl: string }) {
   const embedUrl = sourceUrl.includes("?") ? sourceUrl : `${sourceUrl}?autoplay=true`;
 
   return (
+    <>
     <div className="aspect-video w-full rounded-md overflow-hidden bg-black relative">
       <iframe
         src={embedUrl}
@@ -494,17 +450,13 @@ function RestreamPlayer({ sourceUrl }: { sourceUrl: string }) {
         data-testid="iframe-restream-player"
         style={{ border: "none" }}
       />
-      <div className="absolute bottom-2 right-2 z-10">
-        <Button
-          size="sm"
-          variant="secondary"
-          className="opacity-70 hover:opacity-100 text-xs gap-1"
-          onClick={() => window.open(sourceUrl, "_blank")}
-        >
-          <ExternalLink className="w-3 h-3" /> Abrir Player
+    </div>
+      <div className="vv-salir">
+        <Button variant="secondary" className="gap-2" onClick={() => window.open(sourceUrl, "_blank")}>
+          <ExternalLink className="w-4 h-4" /> Abrir Player
         </Button>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -608,26 +560,18 @@ function FacebookPlayer({ sourceUrl }: { sourceUrl: string }) {
 
   if (embedError) {
     return (
-      <div className="aspect-video w-full rounded-md overflow-hidden bg-linear-to-br from-blue-950 to-black flex flex-col items-center justify-center gap-4 p-6">
-        <SiFacebook className="w-16 h-16 text-blue-500" />
-        <p className="text-white text-center font-medium text-lg">No se pudo reproducir aquí</p>
-        <p className="text-white/60 text-sm text-center max-w-sm">
+      <div className="vv-aviso">
+        <SiFacebook className="text-blue-500" aria-hidden="true" />
+        <b>No se pudo reproducir aquí</b>
+        <p>
           La transmisión de Facebook tiene restricciones de reproducción externa.
           Puedes verla directamente en Facebook.
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 mt-2">
-          <Button
-            variant="default"
-            className="bg-blue-600 hover:bg-blue-700 text-white gap-2"
-            onClick={() => window.open(sourceUrl, "_blank")}
-          >
+        <div>
+          <Button variant="default" className="gap-2" onClick={() => window.open(sourceUrl, "_blank")}>
             <SiFacebook className="w-5 h-5" /> Ver en Facebook
           </Button>
-          <Button
-            variant="outline"
-            className="border-white/30 text-white/80 hover:text-white gap-2"
-            onClick={() => navigator.clipboard?.writeText(sourceUrl)}
-          >
+          <Button variant="outline" className="gap-2" onClick={() => navigator.clipboard?.writeText(sourceUrl)}>
             <ExternalLink className="w-4 h-4" /> Copiar enlace
           </Button>
         </div>
@@ -636,6 +580,7 @@ function FacebookPlayer({ sourceUrl }: { sourceUrl: string }) {
   }
 
   return (
+    <>
     <div className="aspect-video w-full rounded-md overflow-hidden bg-black relative">
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-black z-10">
@@ -650,17 +595,13 @@ function FacebookPlayer({ sourceUrl }: { sourceUrl: string }) {
         className="w-full h-full [&_iframe]:w-full! [&_iframe]:h-full! [&_.fb-video]:w-full [&_.fb-video]:h-full [&_.fb_iframe_widget]:w-full [&_.fb_iframe_widget]:h-full [&_span]:block [&_span]:w-full [&_span]:h-full"
         data-testid="facebook-player-container"
       />
-      <div className="absolute bottom-2 right-2 z-10">
-        <Button
-          size="sm"
-          variant="secondary"
-          className="opacity-70 hover:opacity-100 text-xs gap-1"
-          onClick={() => window.open(sourceUrl, "_blank")}
-        >
-          <ExternalLink className="w-3 h-3" /> Facebook
+    </div>
+      <div className="vv-salir">
+        <Button variant="secondary" className="gap-2" onClick={() => window.open(sourceUrl, "_blank")}>
+          <ExternalLink className="w-4 h-4" /> Facebook
         </Button>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -695,39 +636,20 @@ function TikTokPlayer({ sourceUrl }: { sourceUrl: string }) {
 
   if (embedError || isLive || !videoId) {
     return (
-      <div className="aspect-video w-full rounded-md overflow-hidden bg-linear-to-br from-gray-950 via-black to-pink-950/40 flex flex-col items-center justify-center gap-4 p-6">
-        <div className="relative">
-          <SiTiktok className="w-16 h-16 text-white" />
-          {isLive && (
-            <span className="absolute -top-1 -right-1 flex h-4 w-4">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-500 opacity-75" />
-              <span className="relative inline-flex rounded-full h-4 w-4 bg-pink-500" />
-            </span>
-          )}
-        </div>
-        <p className="text-white text-center font-medium text-lg">
-          {isLive ? "Transmisión en TikTok Live" : "Video de TikTok"}
-        </p>
-        <p className="text-white/60 text-sm text-center max-w-sm">
+      <div className="vv-aviso">
+        <SiTiktok aria-hidden="true" />
+        <b>{isLive ? "Transmisión en TikTok Live" : "Video de TikTok"}</b>
+        <p>
           {isLive
             ? "TikTok Live no permite la reproducción embebida. Abre la transmisión directamente en TikTok para verla en vivo."
             : "No se pudo cargar el video de TikTok. Ábrelo directamente en la aplicación."}
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 mt-2">
-          <Button
-            variant="default"
-            className="bg-linear-to-r from-pink-500 via-red-500 to-blue-500 hover:from-pink-600 hover:via-red-600 hover:to-blue-600 text-white gap-2"
-            onClick={() => window.open(sourceUrl, "_blank")}
-            data-testid="button-tiktok-open"
-          >
+        <div>
+          <Button variant="default" className="gap-2" onClick={() => window.open(sourceUrl, "_blank")} data-testid="button-tiktok-open">
             <SiTiktok className="w-5 h-5" />
             {isLive ? "Ver en TikTok Live" : "Ver en TikTok"}
           </Button>
-          <Button
-            variant="outline"
-            className="border-white/30 text-white/80 hover:text-white gap-2"
-            onClick={() => navigator.clipboard?.writeText(sourceUrl)}
-          >
+          <Button variant="outline" className="gap-2" onClick={() => navigator.clipboard?.writeText(sourceUrl)}>
             <ExternalLink className="w-4 h-4" /> Copiar enlace
           </Button>
         </div>
@@ -739,7 +661,8 @@ function TikTokPlayer({ sourceUrl }: { sourceUrl: string }) {
   const embedUrl = `https://www.tiktok.com/embed/v2/${videoId}`;
 
   return (
-    <div className="aspect-video w-full rounded-md overflow-hidden bg-black relative">
+    <>
+    <div className="vv-vertical">
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-black z-10">
           <div className="flex flex-col items-center gap-3">
@@ -759,23 +682,19 @@ function TikTokPlayer({ sourceUrl }: { sourceUrl: string }) {
         onError={() => setEmbedError(true)}
         data-testid="iframe-tiktok-player"
       />
-      <div className="absolute bottom-2 right-2 z-10">
-        <Button
-          size="sm"
-          variant="secondary"
-          className="opacity-70 hover:opacity-100 text-xs gap-1"
-          onClick={() => window.open(sourceUrl, "_blank")}
-        >
-          <ExternalLink className="w-3 h-3" /> TikTok
+    </div>
+      <div className="vv-salir">
+        <Button variant="secondary" className="gap-2" onClick={() => window.open(sourceUrl, "_blank")}>
+          <ExternalLink className="w-4 h-4" /> TikTok
         </Button>
       </div>
-    </div>
+    </>
   );
 }
 
 function VideoPlayer({ sourceType, sourceUrl }: { sourceType: string; sourceUrl: string }) {
   if (sourceType === "youtube") {
-    return <YouTubePlayer sourceUrl={sourceUrl} />;
+    return <YouTubePlayer key={sourceUrl} sourceUrl={sourceUrl} />;
   }
 
   if (sourceType === "restream") {
@@ -812,205 +731,129 @@ function VideoPlayer({ sourceType, sourceUrl }: { sourceType: string; sourceUrl:
   return null;
 }
 
-/* ── Marco de pantalla de cine con escáner ───────────────────────── */
-function CinemaScreen({ children, live }: { children: ReactNode; live: boolean }) {
-  return (
-    <div className="relative">
-      <style>{`@keyframes avf-scan { 0% { top: 0.5rem; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { top: calc(100% - 3rem); opacity: 0; } }`}</style>
-      {/* resplandor de proyección */}
-      <div
-        className="absolute -inset-6 rounded-4xl bg-[radial-gradient(ellipse_at_center,rgba(249,115,22,0.16),transparent_70%)] blur-2xl"
-        aria-hidden
-      />
-      <div className="relative rounded-lg border border-orange-300/25 bg-black p-2 shadow-[0_44px_130px_rgba(0,0,0,0.65)] md:p-3">
-        {/* esquinas tácticas */}
-        <span className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-tl-lg border-l-2 border-t-2 border-orange-400" aria-hidden />
-        <span className="pointer-events-none absolute right-0 top-0 h-7 w-7 rounded-tr-lg border-r-2 border-t-2 border-orange-400" aria-hidden />
-        <span className="pointer-events-none absolute bottom-0 left-0 h-7 w-7 rounded-bl-lg border-b-2 border-l-2 border-orange-400" aria-hidden />
-        <span className="pointer-events-none absolute bottom-0 right-0 h-7 w-7 rounded-br-lg border-b-2 border-r-2 border-orange-400" aria-hidden />
-        {/* línea de escáner */}
-        {live && (
-          <span
-            className="pointer-events-none absolute inset-x-3 z-20 h-8 rounded-full bg-linear-to-b from-orange-400/12 to-transparent"
-            style={{ animation: "avf-scan 5s ease-in-out infinite" }}
-            aria-hidden
-          />
-        )}
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export default function EnVivo() {
   const info = useTexto("en_vivo_info").texto;
-  const { data: config, isLoading, isError } = useLiveStreamConfig();
+  const { data: config, isLoading, isError, isPaused, refetch } = useLiveStreamConfig();
   const { user } = useAuth();
   const funciones = enOrden(config?.funciones ?? FUNCIONES);
 
   const isLive = config?.isLive && config?.sourceType !== "radio" && config?.sourceUrl;
   const activeSource = isLive ? config.sourceType : "radio";
+  // si ya había llegado, un tropiezo al volver a preguntar no quita el video que se está viendo
+  const noLlego = !config && (isError || isPaused);
+  // Con la sala de video abierta no se dice que «no hay transmisión» (es la misma consulta que hace la sala).
+  const { data: sala } = useLiveRoom("live", "main");
+  const salaAbierta = !isLive && !!sala?.isLive;
+  const alAire = isLive || salaAbierta;
+  const radioAparte = (
+    <section className="pg-tarjeta" data-testid="card-radio-fallback">
+      <h2 className="pg-h2"><Radio aria-hidden="true" /> Mientras tanto, la radio sigue sonando</h2>
+      <RadioOnAir compact />
+    </section>
+  );
 
   return (
-    <Layout>
-      <section className="relative overflow-hidden bg-[#050203] text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-10%,rgba(255,91,0,0.28),transparent_45%),radial-gradient(circle_at_8%_80%,rgba(255,91,0,0.12),transparent_36%)]" aria-hidden />
-        <div className="absolute inset-0 hero-grid-bg opacity-20" aria-hidden />
-        <div className="absolute inset-x-0 top-0 h-1.5 fire-gradient" aria-hidden />
+    <Pagina ancho="ancha">
+      <Portada
+        icono={Tv}
+        testId="text-live-title"
+        titulo={isLive && config?.title ? <span className="vv-titulo" data-no-traducir>{config.title}</span> : <>Pantalla <span>grande</span></>}
+        texto={alAire ? "Estamos transmitiendo en vivo. Conéctate ahora y sé parte de este momento especial." : info}
+      >
+        {!noLlego && !isLoading && (
+          <>
+            <span className="vv-estado">
+              <span className="vv-punto" data-vivo={alAire ? "" : undefined} aria-hidden="true" />
+              <span data-testid="badge-live-status">{alAire ? "En vivo ahora" : "Radio 24/7 activa"}</span>
+            </span>
+            {isLive && <span className="vv-estado">{getSourceIcon(activeSource)}<span>{getSourceLabel(activeSource)}</span></span>}
+          </>
+        )}
+      </Portada>
 
-        <div className="relative mx-auto max-w-7xl px-4 py-10 md:py-14">
-          {/* Marquesina */}
-          <div className="mb-8 flex flex-col gap-4 md:mb-12 md:flex-row md:items-end md:justify-between">
-            <div>
-              <div className="mb-4 inline-flex items-center gap-3 rounded-full border border-white/10 bg-black/40 px-4 py-2 backdrop-blur-sm">
-                {isLive ? <PulsingDot /> : <span className="h-3 w-3 rounded-full bg-emerald-500" />}
-                <span className="text-xs font-black uppercase tracking-[0.3em] text-orange-100" data-testid="badge-live-status">
-                  {isLive ? "En vivo ahora" : "Radio 24/7 activa"}
-                </span>
-                <span className="hidden items-center gap-2 border-l border-white/10 pl-3 text-xs text-orange-50/70 sm:flex">
-                  {getSourceIcon(activeSource)}
-                  {getSourceLabel(activeSource)}
-                </span>
-              </div>
-              <h1 className="heading-display text-[clamp(3rem,9vw,7.5rem)] leading-[0.9]" data-testid="text-live-title">
-                {isLive && config?.title ? (
-                  config.title
-                ) : (
-                  <>
-                    Pantalla <span className="accent-serif fire-text lowercase">grande</span>
-                  </>
-                )}
-              </h1>
-            </div>
-            <p className="accent-serif max-w-sm text-base text-orange-50/75 md:text-right md:text-lg">
-              {isLive
-                ? "Estamos transmitiendo en vivo. Conéctate ahora y sé parte de este momento especial."
-                : info}
-            </p>
-          </div>
-
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_330px]">
-            {/* ── La pantalla ── */}
-            <div className="min-w-0 space-y-6">
-              <CinemaScreen live={Boolean(isLive)}>
-                {isLoading ? (
-                  <div className="flex aspect-video items-center justify-center rounded-md bg-zinc-950">
-                    <div className="flex flex-col items-center gap-2 text-orange-100/70">
-                      <Signal className="w-8 h-8 animate-pulse" />
-                      <p className="text-sm">Conectando...</p>
-                    </div>
-                  </div>
-                ) : isError ? (
-                  <div className="flex aspect-video items-center justify-center rounded-md bg-zinc-950">
-                    <div className="flex flex-col items-center gap-2 px-6 text-center text-orange-100/70">
-                      <Radio className="w-10 h-10 text-primary" />
-                      <p className="font-bold text-lg text-white">Avivando el Fuego Radio</p>
-                      <p className="text-sm max-w-xs">La señal está disponible. Vuelve pronto para escuchar nuestra programación en vivo.</p>
-                    </div>
-                  </div>
-                ) : isLive ? (
-                  <VideoPlayer sourceType={config.sourceType} sourceUrl={config.sourceUrl} />
-                ) : (
-                  <RadioOnAir />
-                )}
-              </CinemaScreen>
-
-              {/* Butaca técnica: estado + plataformas */}
-              <div className="hud-frame flex flex-wrap items-center justify-between gap-4 rounded-md bg-black/40 px-5 py-4">
-                <div className="flex items-center gap-3">
-                  {isLive ? <PulsingDot /> : <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />}
-                  <p className="data-label">{isLive ? `Transmitiendo por ${getSourceLabel(activeSource)}` : "Radio activa · señal propia"}</p>
-                </div>
-                <div className="flex items-center gap-4 text-orange-100/60">
-                  <Radio className="h-4 w-4" />
-                  <SiYoutube className="h-4 w-4" />
-                  <SiFacebook className="h-4 w-4" />
-                  <SiTiktok className="h-4 w-4" />
-                  <Cast className="h-4 w-4" />
-                  <Signal className="h-4 w-4" />
-                </div>
-              </div>
-
-              {/* Radio de respaldo cuando hay video en vivo */}
-              {isLive && config?.radioUrl && (
-                <div className="hud-frame rounded-md bg-black/40 p-5" data-testid="card-radio-fallback">
-                  <div className="mb-4 flex items-center gap-3">
-                    <Radio className="w-5 h-5 text-primary" />
-                    <p className="data-label">Mientras tanto, la radio sigue sonando</p>
-                  </div>
-                  <RadioOnAir compact />
-                </div>
-              )}
-
-              {/* Sala de transmisión (Jitsi) */}
-              {user && (
-                <div className="hud-frame rounded-md bg-black/40 p-5">
-                  <p className="data-label mb-2">Cabina de transmisión</p>
-                  <h2 className="heading-display mb-5 text-2xl md:text-3xl">Sala en vivo del ministerio</h2>
-                  <LiveRoom
-                    context="live"
-                    contextId="main"
-                    roomTitle="Transmisión en Vivo - Culto"
-                    canManage={isTeacherOrAdminRole(user.role)}
-                    userName={user.displayName || user.username}
-                    userEmail={user.email}
-                    startLabel="Iniciar transmisión en vivo"
-                    joinLabel="Unirse a la transmisión"
-                    startDescription="Se creará una sala de video para transmitir un culto, reunión o evento en vivo. Todos los usuarios recibirán una notificación automática."
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* ── Cartelera lateral ── */}
-            <div className="space-y-6">
-              {funciones.length > 0 && (
-                <div className="hud-frame rounded-md bg-black/40 p-5" data-testid="card-schedule">
-                  <div className="mb-5 flex items-center justify-between">
-                    <h3 className="flex items-center gap-2 font-display text-lg font-black uppercase tracking-wide">
-                      <Calendar className="w-4 h-4 text-primary" />
-                      Funciones
-                    </h3>
-                    <p className="data-label">Semanal</p>
-                  </div>
-                  <div className="divide-y divide-white/10">
-                    {funciones.map((f, i) => (
-                      <div key={i} className="flex items-center gap-4 py-4" data-testid={`schedule-${i}`}>
-                        <p className="font-display w-24 shrink-0 text-xl font-black leading-none text-orange-300">{horaFuncion(f.hora)}</p>
-                        <div className="min-w-0">
-                          <p className="font-bold">{f.nombre}</p>
-                          <p className="data-label mt-1">{f.que && <><span>{f.que}</span> · </>}<span>{f.dia}</span></p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="hud-frame rounded-md bg-black/40 p-5" data-testid="card-connect-info">
-                <h3 className="mb-4 flex items-center gap-2 font-display text-lg font-black uppercase tracking-wide">
-                  <Music className="w-4 h-4 text-primary" />
-                  Cómo conectarte
-                </h3>
-                <div className="space-y-3 text-sm text-orange-50/70">
-                  <div className="flex items-start gap-3">
-                    <Radio className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    <p><span className="font-bold text-white">Radio 24/7:</span> música cristiana, predicaciones y enseñanzas las 24 horas.</p>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <Video className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    <p><span className="font-bold text-white">En vivo:</span> cultos, reuniones y eventos transmitidos en tiempo real.</p>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <Mic className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    <p><span className="font-bold text-white">Interactivo:</span> participa con nosotros desde cualquier lugar del mundo.</p>
-                  </div>
-                </div>
+      <div className="vv-columnas">
+        <div className="vv-columna">
+          {isLoading ? (
+            <div className="vv-pantalla">
+              <div className="vv-cargando">
+                <Signal className="w-8 h-8 animate-pulse" aria-hidden="true" />
+                <p>Conectando...</p>
               </div>
             </div>
-          </div>
+          ) : noLlego ? (
+            <NoLlego alIntentar={refetch} />
+          ) : isLive ? (
+            <div className="vv-pantalla">
+              <VideoPlayer sourceType={config.sourceType} sourceUrl={config.sourceUrl} />
+            </div>
+          ) : !salaAbierta ? (
+            <RadioOnAir />
+          ) : !user && (
+            <div className="pg-vacio" data-testid="sala-abierta-visita">
+              <i aria-hidden="true"><Video /></i>
+              <b>Hay una sala de video abierta</b>
+              <p>Entra con tu cuenta para unirte.</p>
+              <Link href={loginUrl("/en-vivo")} className="pg-boton">Entrar</Link>
+            </div>
+          )}
+
+          {/* Radio de respaldo cuando hay video en vivo */}
+          {isLive && config?.radioUrl && radioAparte}
+
+          {/* Sala de transmisión (Jitsi) */}
+          {user && (
+            <LiveRoom
+              context="live"
+              contextId="main"
+              roomTitle="Transmisión en Vivo - Culto"
+              canManage={isTeacherOrAdminRole(user.role)}
+              userName={user.displayName || user.username}
+              userEmail={user.email}
+              startLabel="Iniciar transmisión en vivo"
+              joinLabel="Unirse a la transmisión"
+              startDescription="Se creará una sala de video para transmitir un culto, reunión o evento en vivo. Todos los usuarios recibirán una notificación automática."
+            />
+          )}
+          {salaAbierta && radioAparte}
         </div>
-      </section>
-    </Layout>
+
+        <div className="vv-columna">
+          {funciones.length > 0 && (
+            <section className="pg-tarjeta" data-testid="card-schedule">
+              <h2 className="pg-h2"><Calendar aria-hidden="true" /> Funciones <span className="pg-chip vv-semanal">Semanal</span></h2>
+              <div className="vv-horario">
+                {funciones.map((f, i) => (
+                  <div key={i} data-testid={`schedule-${i}`}>
+                    <p className="vv-hora">{horaFuncion(f.hora)}</p>
+                    <div>
+                      <b>{f.nombre}</b>
+                      <small>{f.que && <><span>{f.que}</span> · </>}<span>{f.dia}</span></small>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="pg-tarjeta" data-testid="card-connect-info">
+            <h2 className="pg-h2"><Music aria-hidden="true" /> Cómo conectarte</h2>
+            <div className="vv-como">
+              <div>
+                <Radio aria-hidden="true" />
+                <p><span>Radio 24/7:</span> música cristiana, predicaciones y enseñanzas las 24 horas.</p>
+              </div>
+              <div>
+                <Video aria-hidden="true" />
+                <p><span>En vivo:</span> cultos, reuniones y eventos transmitidos en tiempo real.</p>
+              </div>
+              <div>
+                <Mic aria-hidden="true" />
+                <p><span>Interactivo:</span> participa con nosotros desde cualquier lugar del mundo.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </Pagina>
   );
 }
