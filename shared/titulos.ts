@@ -70,9 +70,9 @@ export const TITULOS = {
  * Las rutas (y lo que va debajo) cuya página pone su propio título con lo que muestra: la academia (la lección, la
  * materia…), Juegos (el juego) y Mensajes (los no leídos). Aquí no se tocan.
  */
-const CON_TITULO_PROPIO = ["/academia", "/admin/academia", "/maestro/academia", "/mi-iglesia/academia", "/juegos/mesa", "/juegos/accion", "/juegos", "/mensajes"];
+const CON_TITULO_PROPIO = ["/academia", "/admin/academia", "/maestro/academia", "/mi-iglesia/academia", "/juegos/mesa", "/juegos/accion", "/juegos/mente", "/juegos", "/mensajes"];
 /** Hasta dónde llegan por debajo: Mensajes es una sola página, Juegos lleva a lo sumo el juego (/juegos/:slug) y los juegos de mesa, el código de la sala. */
-const PARTES_COMO_MAXIMO: Record<string, number> = { "/mensajes": 2, "/juegos/mesa": 5, "/juegos/accion": 4, "/juegos": 3 };
+const PARTES_COMO_MAXIMO: Record<string, number> = { "/mensajes": 2, "/juegos/mesa": 5, "/juegos/accion": 4, "/juegos/mente": 4, "/juegos": 3 };
 
 /** La ruta sin la consulta, sin barras dobles y sin la barra del final (salvo la portada). */
 export function normalizarRuta(ruta: string): string {

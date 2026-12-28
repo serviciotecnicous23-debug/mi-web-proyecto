@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ACCION } from "./arcade/todos";
+import { MENTE } from "./mente/todos";
 import { azarConSemilla, nombreDeBot, opcionesElegidas, quienesJuegan, type NivelBot } from "./mesa";
 import { NUEVO, PUNTOS_ESTRELLA, RANGO_DESDE, TOPE_PARTIDAS, abierto, defHecho, esDelCapitulo, misionesDe, rangoDe, semanaDe, sumar, textoMeta } from "./mesa/avance";
 import { CAMINOS, CITAS_DE_CAMINOS, NARRADORES } from "./mesa/caminos";
@@ -52,8 +53,8 @@ function partida(id: string, nivel: NivelBot, rivales: number, op: Record<string
 }
 
 test("cada juego trae lo suyo: rangos, misiones, medallas y, si se juega contra la computadora, su historia", () => {
-  // los de mesa, los de acción (shared/arcade) y «¿Quién es sabio?», que lleva su historia aparte (shared/sabio-columnas.ts)
-  assert.deepEqual(Object.keys(CAMINOS).sort(), [...Object.keys(MESAS), ...Object.keys(ACCION), "sabio"].sort());
+  // los de mesa, los de acción (shared/arcade), los de palabras y mente (shared/mente) y «¿Quién es sabio?», que lleva su historia aparte
+  assert.deepEqual(Object.keys(CAMINOS).sort(), [...Object.keys(MESAS), ...Object.keys(ACCION), ...Object.keys(MENTE), "sabio"].sort());
   for (const [id, c] of Object.entries(CAMINOS)) {
     assert.equal(new Set(c.rangos).size, 5, id);
     assert.ok(c.misiones.length >= 9 && c.logros.length >= 3, id);
@@ -70,7 +71,7 @@ test("cada juego trae lo suyo: rangos, misiones, medallas y, si se juega contra 
       const g = MESAS[id], n = (k.rivales ?? 1) + 1;
       assert.ok(NARRADORES[k.quien] && existsSync(`${ARTE}retratos/${k.quien}.webp`) && existsSync(`${ARTE}retratos/cara/${k.quien}.webp`), `${id}: falta el retrato de ${k.quien}`);
       assert.notDeepEqual(k.metas[0], k.metas[1]);
-      if (id === "sabio" || id in ACCION) continue;
+      if (id === "sabio" || id in ACCION || id in MENTE) continue;
       assert.ok(n >= g.min && n <= g.max, `${id}: ${k.titulo} con ${n} sillas`);
       for (const [o, v] of Object.entries(k.opciones ?? {})) assert.ok(g.opciones?.find((x) => x.id === o)?.valores.some((x) => x.id === v), `${id}: ${o}=${v}`);
     }

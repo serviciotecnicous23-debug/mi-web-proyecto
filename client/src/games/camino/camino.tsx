@@ -12,6 +12,7 @@ import { MESAS } from "@shared/mesa/index";
 import { PUNTOS_ESTRELLA, PUNTOS_LOGRO, PUNTOS_MISION, RANGO_DESDE, abierto, defHecho, estrellasDe, misionesDe, rangoDe, textoMeta, type Avance, type Camino, type Ganancia, type Meta } from "@shared/mesa/avance";
 import { CAMINOS, NARRADORES } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
+import { textosDeOpciones } from "@shared/mente/temas";
 import { t, tf } from "@/idioma/contexto";
 import { loginUrl } from "@/lib/login-redirect";
 import { Cara } from "@/games/templo/mesa/vida";
@@ -92,7 +93,7 @@ export function Historia({ juego, abrir }: { juego: string; abrir: (k: number) =
 export function VentanaDeCapitulo({ juego, k, cerrar, jugar }: { juego: string; k: number; cerrar: () => void; jugar: (k: number) => void }) {
   const a = useAvance(juego), c = CAMINOS[juego], cap = c.historia!.capitulos[k];
   const bits = a.historia[k] ?? 0, rivales = cap.rivales ?? 1;
-  const op = Object.entries(cap.opciones ?? {}).map(([id, v]) => { const o = MESAS[juego]?.opciones?.find((x) => x.id === id); return o ? `${t(o.nombre)}: ${t(o.valores.find((x) => x.id === v)!.nombre)}` : ""; });
+  const op = MESAS[juego] ? Object.entries(cap.opciones ?? {}).map(([id, v]) => { const o = MESAS[juego].opciones?.find((x) => x.id === id); return o ? `${t(o.nombre)}: ${t(o.valores.find((x) => x.id === v)!.nombre)}` : ""; }) : textosDeOpciones(juego, cap.opciones ?? {}).map(([o, v]) => `${t(o)}: ${t(v)}`);
   return (
     <Ventana.Root open onOpenChange={(si) => !si && cerrar()}>
       <Ventana.Portal>
@@ -221,6 +222,10 @@ export function LoGanado({ juego, partida, capitulo, alSaber }: { juego: string;
     void anotarPartida(uid, juego, partida, capitulo).then((x) => (setG(x), alSaber?.(x)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]);
+  return <Contado juego={juego} g={g} capitulo={capitulo} />;
+}
+/** Lo mismo, para quien ya anotó la partida por su cuenta (undefined: todavía se está contando; null: no cuenta). */
+export function Contado({ juego, g, capitulo }: { juego: string; g: Ganancia | null | undefined; capitulo?: number }) {
   if (g === null) return null;
   if (!g) return <p className="cj-ganado cj-contando"><Loader2 className="animate-spin" aria-hidden="true" /> Contando los puntos…</p>;
   return <Ganado juego={juego} g={g} capitulo={capitulo} />;

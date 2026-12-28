@@ -51,7 +51,7 @@ function catalogoDe(rel: string): string | null {
   if (rel.startsWith("client/src/")) return "sitio";
   if (BANCOS.test(rel)) return "juego-banco";
   const base = path.basename(rel).replace(/\.tsx?$/, "");
-  if (rel.startsWith("shared/mesa/") || rel.startsWith("shared/arcade/")) return "juego";
+  if (/^shared\/(mesa|arcade|mente)\//.test(rel)) return "juego";
   if (rel.startsWith("shared/")) {
     if (ACADEMIA_COMUN.test(rel)) return "academia";
     return JUEGO_COMUN.includes(base) ? "juego" : "sitio";
@@ -121,7 +121,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (esClase(n)) return false;
   if (/\S\|\S/.test(n)) return false; // una lista para comparar («Mateo|Marcos|Lucas»)
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
-  if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
+  if (/^[A-ZÑ0-9_]+$/.test(n)) return false; // CONSTANTE, o un abecedario
   if (/^[\w.-]+\.(png|jpe?g|webp|gif|svg|mp3|mp4|ogg|wav|json|js|ts|tsx|css|glb|gltf|woff2?|pdf|txt|csv)$/i.test(n)) return false;
   if (/^[\w-]+(\/[\w.-]+)+$/.test(n)) return false; // ruta
   if (/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(n)) return false; // correo

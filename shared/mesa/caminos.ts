@@ -5,6 +5,7 @@
  * «¿Quién es sabio?» no es de mesa, pero usa el mismo motor: lo suyo está en `shared/sabio-columnas.ts`.
  */
 import { CAMINOS_DE_ACCION } from "../arcade/caminos-accion";
+import { CAMINOS_DE_MENTE } from "../mente/caminos-mente";
 import { CAMINO_SABIO, IMPLEMENTOS } from "../sabio-columnas";
 import type { Camino, DefHecho } from "./avance";
 
@@ -494,6 +495,7 @@ export const CAMINOS: Record<string, Camino> = {
   },
   sabio: CAMINO_SABIO,
   ...CAMINOS_DE_ACCION,
+  ...CAMINOS_DE_MENTE,
 };
 
 /** Todas las citas de las historias y de los implementos de los sabios (para el archivo de versículos y su prueba). */
