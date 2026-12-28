@@ -16,6 +16,7 @@ import { LARGO, hechosDelCordon, suLugar } from "./mente/cordon";
 import { COLORES, CUADROS, cuadrosDe } from "./mente/cuadros";
 import { FRUTOS, HUERTOS, saleMirando, soluciones } from "./mente/frutos";
 import { colorea, piensa, sigueEn } from "./mente/mosaico";
+import { aconseja } from "./mente/graneros";
 import { MATA, RUMBOS, camino, cercana } from "./mente/oveja";
 import { faltanDe, panesDe, racionDe } from "./mente/panes";
 import { MEDIDAS_PARED, SENALES } from "./mente/pared";
@@ -48,6 +49,7 @@ const SIGUE: Record<string, (e: any) => unknown> = {
   donde: (e) => { const x = e.van[e.k], [a, b] = lugarDe(x.l).en; return x.entre.length ? { i: x.entre.indexOf(x.l) } : { x: Math.round(a * 1000), y: Math.round(b * 1000) }; },
   trigo: (e) => (e.i < 0 ? { s: 1 } : { l: e.tandas[e.k].cartas[e.i].l }),
   libros: (e) => { const x = e.estantes[e.k], b = x.faltan.find((y: number) => !x.puestos.includes(y)); return { b, d: b }; },
+  graneros: aconseja,
   // a la más cercana que se pueda traer; si no alcanza el aceite para ir y volver, a casa
   oveja: (e) => {
     const gasta = (l: [number, number][]) => l.reduce((a, [x, y]) => a + (e.suelo[y * e.w + x] === MATA ? 2 : 1), 0), casa = camino(e, e.x, e.y, e.puerta.x, e.puerta.y), c = cercana(e, true);
@@ -248,7 +250,7 @@ test("los frutos: una sola solución, y en Fácil y Normal sale mirando", () => 
 });
 
 /** Los segundos que tarda por jugada quien ya es muy bueno. */
-const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, rollo: 5, pared: 9, frutos: 8, panes: 7, piedras: 10, redes: 28, cordon: 9, asientos: 55, mosaico: 3, rompecabezas: 6, soy: 14, donde: 11, trigo: 2.8, libros: 6, familias: 6, oveja: 0.9 };
+const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, rollo: 5, pared: 9, frutos: 8, panes: 7, piedras: 10, redes: 28, cordon: 9, asientos: 55, mosaico: 3, rompecabezas: 6, soy: 14, donde: 11, trigo: 2.8, libros: 6, familias: 6, oveja: 0.9, graneros: 3 };
 test("la medalla de oro por puntos se gana jugando muy bien, y no solo a toda carrera", () => {
   for (const id of Object.keys(MENTE)) {
     const oro = CAMINOS[id].logros.find((x) => x.id === "marca")!.metas[2];

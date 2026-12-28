@@ -17,6 +17,7 @@ import { PINTURAS } from "@shared/mente/pinturas";
 import { ponRedes, type EstadoRedes } from "@shared/mente/redes";
 import type { EstadoRollo } from "@shared/mente/rollo";
 import type { EstadoRompecabezas } from "@shared/mente/rompecabezas";
+import type { EstadoGraneros } from "@shared/mente/graneros";
 import type { EstadoOveja } from "@shared/mente/oveja";
 import type { EstadoSopa } from "@shared/mente/sopa";
 import { MAPAS_DONDE, lugarDe, ponDonde, type EstadoDonde } from "@shared/mente/donde";
@@ -435,5 +436,27 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     filas: (e: EstadoOveja) => [{ t: "Ovejas", v: `${e.ovejas.filter((o) => o.est === 2).length} / ${e.ovejas.length}` }, { t: "Aceite que sobró", v: String(e.fin === 1 ? e.aceite + e.cantaro : 0) }],
     verso: cierra("oveja"),
     carga: () => import("./Oveja"),
+  },
+  graneros: {
+    id: "graneros",
+    nombre: "Los graneros de José",
+    corto: "Guarda trigo en los años buenos y repártelo en los de hambre, para que a nadie le falte pan",
+    grupo: "mente",
+    carpeta: "aventura",
+    niveles: { facil: "3 ciudades, 4 años buenos y 4 malos", normal: "3 ciudades, los siete y los siete", dificil: "4 ciudades, y más peligros" },
+    como: [
+      "Cada vaca es un año: las gordas son de abundancia y las flacas, de hambre. Arriba ves cuánto trigo hace falta guardar.",
+      "Cada año tienes unos cuantos trabajos. «Cosechar» lleva hasta 8 de trigo del campo al granero de esa ciudad.",
+      "Si el trigo ya no cabe, toca «Granero» para levantar otro: caben 20 más.",
+      "Si hay ratones, ladrones o el Nilo crece, verás cuánto trigo se puede perder. Toca «Cuidar» para que no pase.",
+      "En los años de hambre, cada ciudad come de lo suyo. Si a una le falta, toca «Mandar» en otra y luego «Aquí» en la que lo necesita.",
+      "Si falta pan, el pueblo pierde fuerzas. Si te alcanza, dales también a los que llegan de lejos.",
+    ],
+    deHoy: true,
+    celebra: 2600,
+    logrado: "¡Hubo pan hasta el final!",
+    filas: (e: EstadoGraneros) => [{ t: "Trigo guardado", v: String(e.guardado) }, { t: "Años sin hambre", v: `${Math.max(0, Math.min(e.malos, e.ano - e.buenos + Number(e.fin !== 1 && e.fin !== null)) - e.conHambre)} / ${e.malos}` }],
+    verso: cierra("graneros"),
+    carga: () => import("./Graneros"),
   },
 };

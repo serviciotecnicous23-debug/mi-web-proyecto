@@ -30,6 +30,7 @@ const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta
 
 export const CATALOGO: Tarjeta[] = [
   aventura("oveja", "La oveja perdida", "Sal de noche con tu lámpara a buscarla", "La oveja"),
+  aventura("graneros", "Los graneros de José", "Guarda trigo para los años de hambre", "Los graneros"),
   biblia("soy", "¿Quién soy?", "Alguien habla detrás del velo", "¿Quién soy?"),
   biblia("donde", "¿Dónde fue?", "Lee lo que pasó y tócalo en el mapa", "¿Dónde?"),
   biblia("trigo", "El trigo y la cizaña", "¿Está en la Biblia? Sepáralo deprisa", "Trigo"),

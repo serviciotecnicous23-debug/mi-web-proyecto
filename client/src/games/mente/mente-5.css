@@ -1,0 +1,114 @@
+/* Los graneros de José (carpeta «Aventura»). El río baja por la izquierda y cada ciudad es una orilla. */
+.mn-egipto{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:7px;width:100%;max-width:760px;margin-inline:auto;color:#33200f}
+.mn-egipto>*:not(.mn-seco){position:relative}
+.mn-seco{position:fixed;inset:0;opacity:0;transition:opacity 2.4s;pointer-events:none}
+.mn-seco img{width:100%;height:100%;object-fit:cover}
+.mn-egipto[data-malos] .mn-seco{opacity:1}
+/* los años, como los soñó Faraón */
+.mn-vacas{display:flex;justify-content:center;gap:1px;padding:4px 8px;border-radius:16px;background:#2a180ccc}
+.mn-vacas li{display:grid;place-items:center;flex:0 1 42px;height:30px;border-radius:9px;opacity:.62;transition:opacity .4s,background .4s}
+.mn-vacas img{width:100%;max-width:36px;height:24px;object-fit:contain}
+.mn-vacas [data-va=ya]{opacity:.28}
+.mn-vacas [data-va=hoy]{opacity:1;background:#ffe3a2;box-shadow:0 0 0 2px #ffc44d}
+.mn-anio{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;border-radius:16px;background:#fff8e8eb}
+.mn-anio p{min-width:0}
+.mn-anio p b{display:block;font-size:17px;line-height:1.2;font-weight:800}
+.mn-anio small{display:block;font-size:13.5px;line-height:1.25;color:#6d5136}
+.mn-trabajos{display:grid;justify-items:end;flex:none}
+.mn-trabajos em{font-size:13px;line-height:1.1;font-style:normal;font-weight:750;color:#6d5136}
+.mn-trabajos i{display:flex;gap:1px}
+.mn-trabajos img{width:23px;height:25px;object-fit:contain;transition:opacity .3s,filter .3s,scale .3s}
+.mn-trabajos [data-usado]{opacity:.28;filter:grayscale(1);scale:.82}
+.mn-cuenta{display:flex;gap:7px}
+.mn-cuenta>div{position:relative;flex:1;min-height:30px;border-radius:99px;background:#2a180ccc;overflow:hidden}
+.mn-cuenta i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(#5cae6c,#35834d);transition:width .5s}
+.mn-cuenta [data-corto] i{background:linear-gradient(#e9ab3c,#c67a1c)}
+.mn-cuenta span{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px;padding:0 14px;color:#fff;font-size:14px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000b,0 0 6px #0008}
+.mn-cuenta em{display:flex;align-items:center;gap:5px;padding:0 13px;border-radius:99px;background:#2a180ccc;font-size:15px;font-style:normal;font-weight:800;color:#fff}
+.mn-cuenta em svg{width:17px;height:17px;fill:#ff7b6b;color:#ff7b6b}
+.mn-cuenta em[data-pocas]{background:#a32c17}
+.mn-nilo{display:grid;align-content:center;grid-auto-rows:minmax(74px,118px);gap:7px;min-height:0;margin-left:-10px;padding-left:41px;overflow-y:auto;scrollbar-width:none}
+/* la ribera y, encima, el agua: las orillas hacen curvas */
+.mn-nilo::before,.mn-nilo::after{content:"";position:absolute;inset:0 auto 0 0;width:38px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 160' preserveAspectRatio='none'%3E%3Cpath d='M4 0C-3 30 9 55 5 85 2 115-2 130 4 160H32C40 135 27 110 32 80 37 50 27 30 32 0Z'/%3E%3C/svg%3E") 0 0/100% 160px repeat-y;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 160' preserveAspectRatio='none'%3E%3Cpath d='M4 0C-3 30 9 55 5 85 2 115-2 130 4 160H32C40 135 27 110 32 80 37 50 27 30 32 0Z'/%3E%3C/svg%3E") 0 0/100% 160px repeat-y}
+.mn-nilo::before{background:linear-gradient(90deg,#3f5f2c,#7c9a48 30% 70%,#3f5f2c);transition:background .8s}
+.mn-nilo::after{left:5px;width:28px;background:linear-gradient(90deg,#0a3f5580,#0000 28% 72%,#0a3f5580),linear-gradient(#2f8fa8,#2f8fa8);transition:left .8s,width .8s}
+.mn-egipto[data-malos] .mn-nilo::before{background:linear-gradient(90deg,#7a5230,#b98a58 30% 70%,#7a5230)}
+.mn-egipto[data-malos] .mn-nilo::after{left:12px;width:14px}
+/* los brillos del agua que baja */
+.mn-corre{position:absolute;z-index:1;inset:0 auto 0 10px;width:18px;overflow:hidden}
+.mn-corre::before{content:"";position:absolute;inset:-90px 0 0;background:radial-gradient(7px 1.6px at 30% 14px,#eafaff,#0000),radial-gradient(6px 1.4px at 68% 44px,#eafaff,#0000),radial-gradient(8px 1.6px at 44% 73px,#eafaff,#0000);background-size:100% 90px;opacity:.75;animation:mn-corre 5s linear infinite}
+.mn-egipto[data-malos] .mn-corre::before{opacity:.3;animation-duration:12s}
+@keyframes mn-corre{to{translate:0 90px}}
+.mn-nilo>li:not(.mn-barca,.mn-corre){position:relative;display:grid;grid-template:"silos ciudad hace" minmax(0,1fr)/72px minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:6px 7px 6px 6px;border-radius:19px;background:linear-gradient(#fffbf2f2,#f6e7c9f2);box-shadow:0 9px 20px -14px #000,inset 0 0 0 1.5px #fff}
+.mn-nilo>li[data-corto]{background:linear-gradient(#fff1e8f5,#f8cfb8f5);box-shadow:0 9px 20px -14px #000,inset 0 0 0 2px #d8562b}
+.mn-silos{grid-area:silos;display:flex;flex-wrap:wrap-reverse;align-content:center;justify-content:center;gap:0 1px;height:100%;max-height:92px}
+.mn-silos i{position:relative;width:35px;height:44%;max-height:42px;background:url(/arte-juegos/v1/mente/graneros-silo.webp) center/contain no-repeat;animation:mn-crece .5s}
+.mn-silos[data-n="1"] i{width:62px;height:92%;max-height:74px}
+.mn-silos[data-n="2"] i{height:70%;max-height:44px}
+.mn-silos i::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffdf6b,#ffb52e);-webkit-mask:url(/arte-juegos/v1/mente/graneros-silo.webp) center/contain no-repeat;mask:url(/arte-juegos/v1/mente/graneros-silo.webp) center/contain no-repeat;clip-path:inset(calc(100% - var(--n)) 0 0 0);opacity:.72;mix-blend-mode:hard-light;transition:clip-path .55s}
+@keyframes mn-crece{from{scale:.2;opacity:0;translate:0 14px}}
+.mn-ciudad{grid-area:ciudad;min-width:0;line-height:1.15}
+.mn-ciudad>b{display:block;font-size:16px;font-weight:800}
+.mn-ciudad strong{font-size:21px;font-weight:850;font-variant-numeric:tabular-nums}
+.mn-ciudad small{font-size:14px;color:#6d5136;font-variant-numeric:tabular-nums}
+.mn-ciudad .mn-come{display:flex;align-items:center;gap:3px;font-size:14px;font-weight:750;color:#b3340f}
+.mn-ciudad .mn-come[data-si]{color:#2a6d3d}
+.mn-come svg{width:15px;height:15px;stroke-width:3}
+/* el peligro se pone encima del granero que lo tiene */
+.mn-peligro{grid-area:silos;align-self:center;justify-self:center;z-index:1;display:grid;grid-template-columns:auto auto;place-content:center;place-items:center;gap:0 3px;width:70px;min-height:48px;padding:3px 4px;border-radius:14px;background:#a92d10f2;box-shadow:0 6px 14px -6px #000,inset 0 0 0 1.5px #ffb79a;color:#fff;font-size:14px;line-height:1.2;font-weight:800;touch-action:manipulation;animation:mn-late 1s 4 alternate}
+.mn-peligro em{font-style:normal;font-variant-numeric:tabular-nums}
+.mn-peligro b{grid-column:1/-1}
+.mn-peligro svg{width:18px;height:18px}
+.mn-peligro:disabled{background:#8d5a4aeb;box-shadow:none}
+.mn-peligro[data-si]{align-self:end;justify-self:end;display:grid;grid-template-columns:auto;width:28px;min-height:28px;padding:0;border-radius:50%;background:#2a6d3d;box-shadow:0 0 0 2px #fff;animation:none}
+.mn-hace{grid-area:hace;display:flex;gap:6px;height:100%;max-height:76px;align-self:center}
+.mn-hace button{display:grid;align-content:center;justify-items:center;gap:2px;width:75px;min-height:56px;padding:3px 2px;border-radius:15px;background:linear-gradient(#ffe29a,#f2ab35);box-shadow:0 6px 12px -8px #000b,inset 0 -3px 0 #a8650f3d;color:#3a2004;font-size:13.5px;touch-action:manipulation}
+.mn-hace button:nth-child(2){background:linear-gradient(#e6c6a1,#c4936a)}
+.mn-hace button:active{translate:0 2px}
+.mn-hace button:disabled{background:#d9cbb4;box-shadow:none;color:#6e5f4c}
+.mn-hace button:disabled img{filter:grayscale(1);opacity:.55}
+.mn-hace span{display:flex;align-items:center;gap:3px;font-size:17px;font-weight:850}
+.mn-hace em{font-style:normal;font-variant-numeric:tabular-nums}
+.mn-hace img{width:30px;height:32px;margin-block:-3px;object-fit:contain}
+.mn-hace svg,.mn-barca svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.mn-hace b{font-weight:750}
+.mn-hace .mn-aqui{background:linear-gradient(#7fd08f,#3b9a57);color:#06260f}
+.mn-hace .mn-no{background:#fff;box-shadow:inset 0 0 0 2px #c4936a}
+.mn-egipto [data-consejo]{animation:mn-late .7s infinite alternate;box-shadow:0 0 0 4px #fff,0 0 22px 7px #ffc53d}
+.mn-nilo>.mn-barca{position:absolute;z-index:2;left:3px;top:0;color:#fff6df;animation:mn-navega 1.1s ease-in-out both}
+.mn-barca svg{width:32px;height:32px;fill:#8a5a2b;stroke:#2f1b0a}
+@keyframes mn-navega{0%{translate:0 calc(var(--a) - 16px);opacity:0}15%{opacity:1}85%{opacity:1}to{translate:0 calc(var(--b) - 16px);opacity:0}}
+.mn-pie{display:grid;gap:7px}
+/* las noticias salen sobre el letrero del año, donde no hay nada que tocar */
+.mn-egipto .mn-dicen{inset:0 0 auto;z-index:4;color:#fff8ec}
+.mn-egipto .mn-dicen span{display:grid;place-items:center;width:100%;max-width:none;min-height:51px;border-radius:16px;background:#1d1209f5}
+.mn-visita{display:flex;align-items:center;gap:9px;padding:6px 7px 6px 10px;border-radius:19px;background:#fff8e8f5;box-shadow:0 9px 20px -14px #000,inset 0 0 0 2px #b9813f;animation:ac-sale .5s both}
+.mn-visita[data-hermanos]{box-shadow:0 9px 20px -14px #000,inset 0 0 0 2.5px #e39b1b}
+.mn-visita img{width:36px;height:38px;object-fit:contain}
+.mn-visita p{flex:1;min-width:0;font-size:14.5px;line-height:1.25}
+.mn-visita p b{display:block;font-weight:800}
+.mn-visita button{min-height:46px;padding:0 20px;border-radius:15px;background:linear-gradient(#ffe29a,#f2ab35);color:#3a2004;font-size:16px;font-weight:800;touch-action:manipulation}
+.mn-visita button:disabled{background:#d9cbb4;color:#6e5f4c}
+.mn-termina{justify-self:center;width:100%;max-width:420px;min-height:52px;border-radius:19px;background:#2a180ce0;box-shadow:inset 0 0 0 2px #ffdf9f80;color:#ffecc6;font-size:17px;font-weight:800;touch-action:manipulation;transition:background .3s,color .3s}
+.mn-termina[data-ya]{background:linear-gradient(#ffe29a,#f2ab35);box-shadow:0 10px 22px -12px #000,inset 0 -3px 0 #a8650f3d;color:#3a2004}
+.mn-egipto[data-fin] :is(.mn-termina,.mn-hace){visibility:hidden}
+.mn .mn-menos{color:#ffb39a}
+@media (max-width:389px){.mn-hace{gap:5px}.mn-hace button{width:70px;font-size:13px}.mn-nilo>li:not(.mn-barca,.mn-corre){grid-template-columns:66px minmax(0,1fr) auto;gap:0 6px}.mn-ciudad>b{font-size:15.5px;letter-spacing:-.2px}.mn-silos:not([data-n="1"]) i{width:32px}}
+/* con cinco ciudades, las filas se aprietan para que quepan todas */
+.mn-nilo[data-n="5"]{gap:5px;grid-auto-rows:minmax(57px,104px)}
+.mn-nilo[data-n="5"]>li:not(.mn-barca,.mn-corre){padding-block:4px}
+.mn-nilo[data-n="5"] .mn-hace button{min-height:47px}
+@media (max-height:700px) and (orientation:portrait){.mn-egipto{gap:5px}.mn-nilo:is([data-n="4"],[data-n="5"]){gap:5px;grid-auto-rows:minmax(57px,1fr)}.mn-anio p b{font-size:16px}.mn-vacas li{height:26px}.mn-termina{min-height:48px}}
+@media (min-width:768px) and (min-height:560px){.mn-nilo{margin-left:0;padding-left:50px;gap:10px;grid-auto-rows:minmax(80px,124px)}.mn-nilo>li:not(.mn-barca,.mn-corre){grid-template-columns:240px minmax(0,1fr) auto;gap:0 18px;padding-inline:14px}.mn-nilo .mn-silos{flex-wrap:nowrap;justify-content:flex-start;gap:3px;max-height:none}.mn-nilo .mn-silos i{width:57px;height:88%;max-height:74px}.mn-nilo .mn-peligro:not([data-si]){justify-self:start;width:84px;margin-left:8px}.mn-hace button{width:108px;font-size:15px}.mn-ciudad>b{font-size:19px}}
+@media (max-height:520px) and (orientation:landscape){
+  .mn-egipto{max-width:none;grid-template:"vacas nilo" auto "anio nilo" auto "cuenta nilo" auto "pie nilo" minmax(0,1fr)/278px minmax(0,1fr);gap:6px 12px}
+  .mn-vacas{grid-area:vacas;padding:3px 5px}.mn-vacas li{height:24px}
+  .mn-anio{grid-area:anio;padding:4px 10px}.mn-anio p b{font-size:15.5px}.mn-anio small{font-size:13px}
+  .mn-trabajos img{width:17px;height:19px}
+  .mn-cuenta{grid-area:cuenta}.mn-cuenta span{padding:0 10px;font-size:13px}.mn-cuenta em{padding:0 10px}
+  .mn-nilo,.mn-nilo[data-n="5"]{grid-area:nilo;align-content:stretch;grid-auto-rows:minmax(50px,1fr);gap:5px}
+  .mn-nilo>li:not(.mn-barca,.mn-corre){padding-block:3px}.mn-nilo[data-n="3"]{align-content:center;grid-auto-rows:minmax(64px,88px)}
+  .mn-nilo:is([data-n="4"],[data-n="5"]) .mn-hace button{min-height:44px}.mn-peligro{min-height:44px}
+  .mn-pie{grid-area:pie;align-content:end}
+  .mn-visita{flex-wrap:nowrap;gap:6px}.mn-visita img{display:none}
+}

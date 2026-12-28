@@ -175,4 +175,5 @@ export const CIERRES: Record<string, string[]> = {
   libros: ["Salmos 119:105", "2 Timoteo 3:16", "Josué 1:8"],
   familias: ["Salmos 145:4", "Génesis 15:5", "2 Timoteo 1:5"],
   oveja: ["Lucas 15:6", "Salmos 23:1", "Juan 10:11"],
+  graneros: ["Génesis 45:7", "Génesis 41:36", "Génesis 50:20"],
 };

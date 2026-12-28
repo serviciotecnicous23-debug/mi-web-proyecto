@@ -72,6 +72,22 @@ export function useToque() {
     onClick: (ev: MouseEvent) => void (ev.detail === 0 && ev.timeStamp - toque.current > 700 && f()),
   });
 }
+/** Como `useToque`, pero el segundo toque de un toque doble no cuenta: lo que hay debajo del dedo ya pudo cambiar. */
+export function useUnToque() {
+  const con = useToque(), en = useRef({ t: -1e4, x: 0, y: 0 });
+  const doble = (t: number, x: number, y: number) => {
+    const { t: t0, x: x0, y: y0 } = en.current;
+    en.current = { t, x, y };
+    return t - t0 < 420 && Math.hypot(x - x0, y - y0) < 48;
+  };
+  return (f: () => void) => {
+    const b = con(f);
+    return {
+      onPointerDown: (ev: PointerEvent) => (doble(ev.timeStamp, ev.clientX, ev.clientY) ? ev.preventDefault() : void b.onPointerDown(ev)),
+      onClick: (ev: MouseEvent) => void (ev.detail === 0 && !doble(ev.timeStamp, -99, -99) && b.onClick(ev)),
+    };
+  };
+}
 /** Dice si es el segundo toque de un toque doble (en los botones que revisan: el aviso del primero no se tapa). */
 export function useDoble() {
   const en = useRef(-1e4);
