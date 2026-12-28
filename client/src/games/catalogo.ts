@@ -4,21 +4,32 @@
  */
 import { portadaMesa } from "./mesa/portadas";
 
-export type Clase = "mesa" | "arcade" | "preguntas" | "aventura";
-export type Tarjeta = { id: string; ir: string; nombre: string; texto: string; arte: string; clase: Clase; nuevo?: boolean };
+export type Clase = "mesa" | "mente" | "arcade" | "preguntas" | "aventura";
+/** `hoy`: su nombre corto en «Los de hoy», para los que traen un tablero distinto cada día. */
+export type Tarjeta = { id: string; ir: string; nombre: string; texto: string; arte: string; clase: Clase; nuevo?: boolean; hoy?: string };
 
-export const CLASES: { id: Clase; nombre: string }[] = [
-  { id: "mesa", nombre: "De mesa" },
-  { id: "arcade", nombre: "Arcade" },
-  { id: "preguntas", nombre: "De la Biblia" },
-  { id: "aventura", nombre: "Aventura" },
+/** Las carpetas, cada una con su imagen. */
+export const CLASES: { id: Clase; nombre: string; arte: string }[] = [
+  { id: "mesa", nombre: "De mesa", arte: portadaMesa("ajedrez") },
+  { id: "mente", nombre: "Palabras y mente", arte: "mente-crucigrama" },
+  { id: "arcade", nombre: "Arcade", arte: "accion-honda" },
+  { id: "preguntas", nombre: "De la Biblia", arte: "sabio-2" },
+  { id: "aventura", nombre: "Aventura", arte: "templo-ancho" },
 ];
 
 const mesa = (id: string, nombre: string, texto: string, nuevo?: boolean): Tarjeta => ({ id, ir: `/juegos/mesa/${id}`, nombre, texto, arte: portadaMesa(id), clase: "mesa", nuevo });
 
 const accion = (id: string, nombre: string, texto: string): Tarjeta => ({ id, ir: `/juegos/accion/${id}`, nombre, texto, arte: `accion-${id}`, clase: "arcade", nuevo: true });
 
+const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: `mente-${id}`, clase: "mente", nuevo: true, hoy });
+
 export const CATALOGO: Tarjeta[] = [
+  mente("sopa", "Sopa de letras", "Halla las palabras y lee lo que sobra", "Sopa"),
+  mente("crucigrama", "Crucigrama", "Pistas de toda la Biblia, con su cita", "Crucigrama"),
+  mente("lamparas", "Diez lámparas", "Adivina antes de que se apaguen", "Lámparas"),
+  mente("rollo", "El rollo de Baruc", "Junta los pedazos del versículo", "Rollo"),
+  mente("pared", "La escritura en la pared", "Un versículo escrito en señales", "Pared"),
+  mente("frutos", "Los nueve frutos", "Amor, gozo, paz: cada uno en su lugar", "Frutos"),
   accion("honda", "La honda de David", "Cinco piedras lisas contra el gigante Goliat"),
   accion("jerico", "Las murallas de Jericó", "Rompe el muro, enciende las bocinas y grita"),
   mesa("ajedrez", "Ajedrez", "Gana piezas de colección"),
@@ -45,19 +56,33 @@ export const CATALOGO: Tarjeta[] = [
   mesa("dibuja", "Dibuja y adivina", "Dibuja, y que adivinen"),
 ];
 
-/** Lo que se dejó a medias en este teléfono (games/mesa/motor.ts guarda cada partida con esta clave). */
+/** Lo que se dejó a medias en este teléfono (cada partida la guardan games/mesa/motor.ts y games/mente/guardado.ts con estas claves). */
 export function aMedias(): { t: Tarjeta; at: number }[] {
   const x: { t: Tarjeta; at: number }[] = [];
   try {
     for (const t of CATALOGO) {
-      if (t.clase !== "mesa") continue;
-      const g = JSON.parse(localStorage.getItem(`mesa-partida-v1:${t.id}`) || "null") as { at?: number; e?: unknown } | null;
-      if (g?.e) x.push({ t, at: Number(g.at) || 0 });
+      if (t.clase !== "mesa" && t.clase !== "mente") continue;
+      // los de «Palabras y mente» guardan aparte la del día y la de la historia: aquí sale el juego una vez, con la más reciente
+      const ats = (t.clase === "mente" ? ["", ":hoy", ":historia"] : [""]).flatMap((l) => {
+        const g = JSON.parse(localStorage.getItem(`${t.clase}-partida-v1:${t.id}${l}`) || "null") as { at?: number; e?: unknown; jugadas?: unknown[]; extra?: unknown } | null;
+        return g?.e || g?.jugadas?.length || g?.extra ? [Number(g.at) || 0] : [];
+      });
+      if (ats.length) x.push({ t, at: Math.max(...ats) });
     }
   } catch {
     /* sin almacenamiento */
   }
   return x.sort((a, b) => b.at - a.at);
+}
+/** Los de «Palabras y mente» que traen un tablero nuevo cada día, y si ya se resolvió el de `dia` (lo anota games/mente/guardado.ts). */
+export function losDeHoy(dia: string): { t: Tarjeta; hecho: boolean }[] {
+  return CATALOGO.filter((t) => t.hoy).map((t) => {
+    try {
+      return { t, hecho: JSON.parse(localStorage.getItem(`mente-hoy:${t.id}`) || "null")?.dia === dia };
+    } catch {
+      return { t, hecho: false };
+    }
+  });
 }
 /** Las victorias contra la computadora de este teléfono. */
 export function victorias(): Record<string, { g: number }> {

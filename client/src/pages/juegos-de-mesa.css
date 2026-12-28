@@ -102,6 +102,8 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-libre-cara{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hueso);color:var(--suave)}
 .jm-salir{justify-content:center;width:100%;margin-top:10px;color:var(--suave)}
 @media(min-width:700px){.jm-mesa{background-image:url(/arte-juegos/v1/fondo-ancho.webp);padding:max(16px,var(--app-safe-top)) max(24px,var(--app-safe-right)) 16px max(24px,var(--app-safe-left))}.jm-final{place-content:center}}
+/* el teléfono acostado: la portada a un lado, para que no tape lo demás */
+@media(max-width:899px) and (max-height:560px) and (orientation:landscape){.jm-preparar{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.jm-cubierta img{aspect-ratio:4/3}.jm-cubierta h1{font-size:24px}}
 @media(min-width:900px){.jm-preparar{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px}.jm-lado{position:sticky;top:84px;align-self:start}.jm-cubierta img{aspect-ratio:1}.jm-cubierta h1{font-size:42px}}
 @media(max-width:699px){.jm-pega{position:sticky;bottom:calc(64px + var(--app-safe-bottom));z-index:5;margin:4px -14px 0;padding:22px 14px 12px;background:linear-gradient(hsl(var(--background)/0),hsl(var(--background)) 24px)}.jm-pega .jm-ya{margin-top:0}}
 @media(prefers-reduced-motion:reduce){.jm-final>div{animation:none}}

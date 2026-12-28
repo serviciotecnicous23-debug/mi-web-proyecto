@@ -1,0 +1,90 @@
+/** Las piezas que comparten los juegos de palabras y mente: el tablero que se mide solo, el teclado, la pista con flechas y el versículo. */
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { ChevronLeft, ChevronRight, Delete } from "lucide-react";
+import type { Lengua } from "@shared/mente/base";
+import { t, tf } from "@/idioma/contexto";
+
+export const reloj = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return `${h ? `${h}:` : ""}${h ? String(m).padStart(2, "0") : m}:${String(s % 60).padStart(2, "0")}`;
+};
+export const num = (n: number) => Math.round(n).toLocaleString("es-419");
+export const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** El lado de cada casilla para que un tablero de `w`×`h`, con su `borde` (a lo ancho y a lo alto), quepa entero en su hueco. */
+export function useLado(w: number, h: number, tope = 52, borde = 0, bordeAlto = borde): [RefObject<HTMLDivElement | null>, number] {
+  const caja = useRef<HTMLDivElement>(null);
+  const [lado, setLado] = useState(0);
+  useLayoutEffect(() => {
+    const c = caja.current;
+    if (!c) return;
+    const mide = () => setLado(Math.max(14, Math.min(tope, Math.floor(Math.min((c.clientWidth - borde) / w, (c.clientHeight - bordeAlto) / h) * 4) / 4)));
+    mide();
+    const o = new ResizeObserver(mide);
+    o.observe(c);
+    return () => o.disconnect();
+  }, [w, h, tope, borde, bordeAlto]);
+  return [caja, lado];
+}
+
+const FILAS: Record<Lengua, string[]> = { es: ["QWERTYUIOP", "ASDFGHJKLÑ", "ZXCVBNM"], en: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], pt: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] };
+/** Las teclas en la pantalla, para no abrir las del teléfono. `como`: cómo se ve cada letra («si», «no»). */
+export function Teclado({ lengua, pulsa, borra, como, quieta }: { lengua: Lengua; pulsa: (l: string) => void; borra?: () => void; como?: (l: string) => "si" | "no" | undefined; quieta?: boolean }) {
+  // el lector de pantalla puede mandar las dos cosas, el toque y el clic: la letra se escribe una vez
+  const toque = useRef(0), con = (f: () => void) => ({
+    onPointerDown: (ev: PointerEvent) => (ev.preventDefault(), (toque.current = ev.timeStamp), f()),
+    onClick: (ev: MouseEvent) => void (ev.detail === 0 && ev.timeStamp - toque.current > 700 && f()),
+  });
+  return (
+    <div className="mn-teclado" data-testid="mente-teclado">
+      {FILAS[lengua].map((f, i) => (
+        <div key={i}>
+          {[...f].map((l) => <button key={l} type="button" disabled={quieta || !!como?.(l)} data-como={como?.(l)} {...con(() => !quieta && !como?.(l) && pulsa(l))} translate="no" aria-label={`Letra ${l}`}>{l}</button>)}
+          {i === 2 && borra && <button type="button" className="mn-borra" disabled={quieta} {...con(() => !quieta && borra())} aria-label="Borrar"><Delete aria-hidden="true" /></button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+/** El teclado de la computadora: letras (con o sin tilde), borrar y lo demás que pida cada juego. */
+export function useTeclas(quieta: boolean, f: { letra?: (l: string) => void; borra?: () => void; tecla?: (k: string, ev: KeyboardEvent) => boolean | void }) {
+  const r = useRef(f);
+  r.current = f;
+  useEffect(() => {
+    if (quieta) return;
+    const oye = (ev: KeyboardEvent) => {
+      const en = ev.target as HTMLElement;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || en.closest?.("[role=dialog]")) return;
+      // Enter y espacio son del botón que tiene el foco, salvo en el tablero
+      if ((ev.key === "Enter" || ev.key === " ") && en.closest?.("button,a") && !en.closest("[role=grid]")) return;
+      if (r.current.tecla?.(ev.key, ev)) return ev.preventDefault();
+      if (ev.key === "Backspace" && r.current.borra) return ev.preventDefault(), r.current.borra();
+      const l = ev.key.length === 1 ? ev.key.toUpperCase().replace("Ñ", "\u0001").normalize("NFD")[0].replace("\u0001", "Ñ") : "";
+      if (/^[A-ZÑ]$/.test(l) && r.current.letra) {
+        ev.preventDefault();
+        if (!ev.repeat) r.current.letra(l);
+      }
+    };
+    addEventListener("keydown", oye);
+    return () => removeEventListener("keydown", oye);
+  }, [quieta]);
+}
+
+/** La pista que toca, con flechas para pasar a la de antes y a la que sigue. */
+export function Pistero({ antes, sigue, titulo, children, pie, quieta }: { antes: () => void; sigue: () => void; titulo: ReactNode; children: ReactNode; pie?: ReactNode; quieta?: boolean }) {
+  return (
+    <div className="mn-pistero">
+      <button type="button" onClick={antes} disabled={quieta} aria-label="La pista de antes"><ChevronLeft aria-hidden="true" /></button>
+      <div aria-live="polite"><small>{titulo}</small><b>{children}</b>{pie}</div>
+      <button type="button" onClick={sigue} disabled={quieta} aria-label="La pista que sigue"><ChevronRight aria-hidden="true" /></button>
+    </div>
+  );
+}
+/** Un versículo en su papel. Los textos ya vienen en la lengua del juego. */
+export const Papelito = ({ titulo, texto, cita }: { titulo?: string; texto: string; cita: string }) => (
+  <figure className="mn-papelito" data-no-traducir>{titulo && <figcaption>{t(titulo)}</figcaption>}<p>{texto}</p><cite>{cita}</cite></figure>
+);
+/** Los errores que se aguantan: una marca por cada uno, y se van llenando. */
+export const Errores = ({ van, de }: { van: number; de: number }) => (
+  <span className="mn-errores" role="img" aria-label={tf("{0} errores de {1}", van, de)}>{Array.from({ length: de }, (_, i) => <i key={i} data-si={i < van || undefined} />)}</span>
+);
