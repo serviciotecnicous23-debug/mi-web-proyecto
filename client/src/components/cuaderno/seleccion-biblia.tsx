@@ -6,12 +6,12 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Copy, NotebookPen, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Copy, NotebookPen, X } from "lucide-react";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
 import { bloque } from "@shared/cuaderno";
 import { crearNota } from "./api";
+import { deLaPagina } from "./piezas";
 import { limpiarTexto, vistaPrevia } from "./seleccion";
 
 type SeleccionBiblia = { texto: string; desde: number; hasta: number; palabras: number; rect: DOMRect };
@@ -131,11 +131,12 @@ export function BarraSeleccionBiblia({ contenedor, libro, capitulo, version, alA
   };
   const estilo: React.CSSProperties | undefined = tactil
     ? undefined
-    : { left: Math.max(8, Math.min(window.innerWidth - 350, sel.rect.left + sel.rect.width / 2 - 170)), top: Math.max(8, sel.rect.top - 84) };
+    : { left: Math.max(8, Math.min(window.innerWidth - 380, sel.rect.left + sel.rect.width / 2 - 186)), top: Math.max(8, sel.rect.top - 112) };
 
   return createPortal(
     <div
-      className={`fixed z-50 rounded-2xl border bg-popover shadow-xl px-2 pt-1.5 pb-1 ${tactil ? "left-3 right-3 bottom-24" : "w-[340px]"}`}
+      className={`${deLaPagina("biblioteca")} cu-seleccion`}
+      data-dedo={tactil || undefined}
       style={estilo}
       onPointerDown={conservar}
       onMouseDown={(e) => e.preventDefault()}
@@ -143,13 +144,11 @@ export function BarraSeleccionBiblia({ contenedor, libro, capitulo, version, alA
       aria-label="Lo que seleccionaste del capítulo"
       data-testid="biblia-barra-seleccion"
     >
-      <p className={`px-1.5 text-muted-foreground leading-snug ${tactil ? "text-[13px]" : "text-xs"}`} data-testid="biblia-seleccion-vista">
-        <span className="font-semibold text-foreground">{cita}</span> · <span className="italic">«{vistaPrevia(sel.texto, 60)}»</span>
-      </p>
-      <div className={`flex items-center gap-1 mt-0.5 ${tactil ? "justify-center" : ""}`}>
-        <Button size="sm" variant="ghost" onClick={alCuaderno} data-testid="biblia-al-cuaderno"><NotebookPen className="w-4 h-4 mr-1" /> Al cuaderno</Button>
-        <Button size="sm" variant="ghost" onClick={copiar} data-testid="biblia-copiar"><Copy className="w-4 h-4 mr-1" /> Copiar con la cita</Button>
-        <Button size="sm" variant="ghost" onClick={terminar} aria-label="Cerrar"><ChevronDown className="w-4 h-4" /></Button>
+      <p data-testid="biblia-seleccion-vista"><b>{cita}</b> · <i data-no-traducir>«{vistaPrevia(sel.texto, 60)}»</i></p>
+      <div>
+        <button type="button" className="cu-pasar" onClick={() => void alCuaderno()} data-testid="biblia-al-cuaderno"><NotebookPen aria-hidden /> <span>Al cuaderno</span></button>
+        <button type="button" className="cu-pasar" data-suave="" onClick={() => void copiar()} data-testid="biblia-copiar"><Copy aria-hidden /> <span>Copiar con la cita</span></button>
+        <button type="button" className="cu-icono" onClick={terminar} aria-label="Cerrar" title="Cerrar"><X aria-hidden /></button>
       </div>
     </div>,
     document.body,

@@ -12,6 +12,29 @@ export function limpiarTexto(t: string): string {
   return t.replace(/[ \t\r\f\v ]+/g, " ").replace(/ *\n[ \n]*/g, "\n").trim();
 }
 
+/** Lo que se ve y no es parte del texto: un botón, un enlace para abrir otra cosa o lo que solo oye el lector de pantalla. */
+const APARTE = "button, a, .sr-only, [aria-hidden='true']";
+
+/** Lo que toca `rango` dentro de `el`, con cada viñeta, cada celda y cada párrafo en su renglón (antes salían pegados). */
+function textoDe(rango: Range, el: HTMLElement): string {
+  const renglones: string[] = [];
+  let caja: Element | null = null;
+  const nodos = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (nodos.nextNode()) {
+    const n = nodos.currentNode as Text;
+    const padre = n.parentElement;
+    if (!padre || !rango.intersectsNode(n) || el.contains(padre.closest(APARTE))) continue;
+    const t = n.data.slice(n === rango.startContainer ? rango.startOffset : 0, n === rango.endContainer ? rango.endOffset : undefined);
+    if (!t) continue;
+    let suya: Element = padre;
+    while (suya !== el && suya.parentElement && getComputedStyle(suya).display.startsWith("inline")) suya = suya.parentElement;
+    if (suya === caja) renglones[renglones.length - 1] += t;
+    else renglones.push(t);
+    caja = suya;
+  }
+  return limpiarTexto(renglones.join("\n"));
+}
+
 /** Lo seleccionado dentro de `caja`, recortado a ella y repartido por bloques (null si no toca ningún bloque). */
 export function seleccionExacta(sel: Selection | null, caja: HTMLElement | null): SeleccionExacta | null {
   if (!sel || sel.isCollapsed || !sel.rangeCount || !caja) return null;
@@ -25,11 +48,7 @@ export function seleccionExacta(sel: Selection | null, caja: HTMLElement | null)
   for (const el of Array.from(caja.querySelectorAll<HTMLElement>("[data-bloque]"))) {
     // solo los bloques de más adentro, y los que toca la selección
     if (el.querySelector("[data-bloque]") || !rango.intersectsNode(el)) continue;
-    const parte = document.createRange();
-    parte.selectNodeContents(el);
-    if (rango.compareBoundaryPoints(Range.START_TO_START, parte) > 0) parte.setStart(rango.startContainer, rango.startOffset);
-    if (rango.compareBoundaryPoints(Range.END_TO_END, parte) < 0) parte.setEnd(rango.endContainer, rango.endOffset);
-    const texto = limpiarTexto(parte.toString());
+    const texto = textoDe(rango, el);
     const bloque = Number(el.getAttribute("data-bloque"));
     if (texto.length >= 2 && Number.isInteger(bloque)) partes.push({ bloque, texto });
   }

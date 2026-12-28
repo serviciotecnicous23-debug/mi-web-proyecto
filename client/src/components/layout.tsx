@@ -403,12 +403,12 @@ export function Navbar() {
 
         {/* Right side: Search + Theme + Auth */}
         <div className="flex items-center gap-2">
-          <Link href="/radio">
-            <Button size="sm" className="hidden lg:inline-flex fire-btn-primary" data-testid="link-radio-quick">
+          <Button asChild size="sm" className="hidden lg:inline-flex fire-btn-primary">
+            <Link href="/radio" data-testid="link-radio-quick">
               <Radio className="w-4 h-4" />
               Radio
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <GlobalSearch />
           {user && <NotificationBell />}
           <SelectorIdioma />

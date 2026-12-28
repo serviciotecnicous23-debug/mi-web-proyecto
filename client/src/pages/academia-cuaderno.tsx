@@ -7,7 +7,6 @@ import { MenuAcademia } from "@/components/academia/menu-academia";
 import { Volver } from "@/components/volver";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
 import "@/components/academia/campus.css";
-import "@/components/academia/plan/plan.css";
 import "@/components/academia/salon/salon.css";
 
 export default function AcademiaCuaderno() {
@@ -22,12 +21,8 @@ export default function AcademiaCuaderno() {
         <div className="sa campus-pagina" data-nivel={0}>
           <Volver a="/academia/salon" texto="Mi salón" />
           <MenuAcademia actual="cuaderno" className="mt-3" />
-          <header className="sa-hero pl-hero mb-4">
-            <h1 tabIndex={-1}>Mi cuaderno</h1>
-            <p>Tus notas, tus resaltados y lo que guardas de la Biblia. Solo tú lo ves, y se guarda solo.</p>
-          </header>
+          <Cuaderno modo="academia" notaInicial={nota} nuevaAlAbrir={nueva} />
         </div>
-        <Cuaderno modo="academia" notaInicial={nota} nuevaAlAbrir={nueva} />
       </div>
     </Layout>
   );

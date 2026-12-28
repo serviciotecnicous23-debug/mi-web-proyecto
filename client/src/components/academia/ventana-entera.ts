@@ -1,6 +1,6 @@
-// Lo que comparten las ventanas que ocupan toda la pantalla (la práctica y el examen). La página de atrás se queda quieta, y el
+// Lo que comparten las ventanas que ocupan toda la pantalla (la práctica, el examen y la nota del cuaderno). La página de atrás se queda quieta, y el
 // teclado y el lector de pantalla entran en la ventana (si no, siguen en la página, que quedó tapada) y vuelven al salir.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 /** La referencia va en la ventana, con `tabIndex={-1}` y sin recuadro (`outline-none`). */
 export function useVentanaEntera() {
@@ -20,4 +20,21 @@ export function useVentanaEntera() {
     };
   }, []);
   return ventana;
+}
+
+/** Con el teclado del teléfono abierto, la ventana ocupa solo lo que se ve (en el iPhone, lo fijo queda detrás). */
+export function useLoQueSeVe(): CSSProperties | undefined {
+  const [caja, setCaja] = useState<CSSProperties>();
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const medir = () => setCaja(vv.scale === 1 && window.innerHeight - vv.height > 120 ? { height: vv.height, top: vv.offsetTop, bottom: "auto" } : undefined);
+    vv.addEventListener("resize", medir);
+    vv.addEventListener("scroll", medir);
+    return () => {
+      vv.removeEventListener("resize", medir);
+      vv.removeEventListener("scroll", medir);
+    };
+  }, []);
+  return caja;
 }

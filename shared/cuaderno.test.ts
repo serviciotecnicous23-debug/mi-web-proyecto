@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   LIMITES, PLANTILLAS, bloque, bloquesValidos, citaEscrita, citaGuardada, citasDeNota, claveDeNota, claveValida, enPedazos, etiquetasValidas, extractoDe, grupoDeFecha,
-  mismaNota, paraBuscar, sinMarcas, textoPlano, tituloLimpio, trozosDe,
+  mismaNota, paraCompartir, paraBuscar, sinMarcas, textoPlano, tituloLimpio, trozosDe,
 } from "./cuaderno";
 
 test("las marcas: negrita, cursiva y resaltado, sin tocar el resto", () => {
@@ -155,6 +155,36 @@ test("un texto muy largo se reparte en pedazos que caben, sin perder ni partir p
 });
 
 test("lo que se ve en la lista debajo del título: en un solo renglón, sin marcas y corto", () => {
-  assert.equal(extractoDe([bloque("texto", "La **gracia**"), bloque("texto", ""), bloque("texto", "de   ==Dios==")]), "La gracia de Dios");
+  assert.equal(extractoDe([bloque("texto", "La **gracia**"), bloque("texto", ""), bloque("texto", "de   ==Dios==")]), "La gracia · de Dios");
   assert.equal(extractoDe([bloque("texto", "x".repeat(400))]).length, 180);
+});
+
+test("la nota que se comparte: con su título, sin marcas, y cada renglón con su viñeta, su número o su cita", () => {
+  const n = {
+    titulo: " Mi estudio ",
+    bloques: [
+      bloque("texto", "Por **gracia** somos salvos."),
+      bloque("texto", ""),
+      bloque("numerada", "Uno"),
+      bloque("numerada", "Dos"),
+      bloque("lista", "Una viñeta", { nivel: 1 }),
+      bloque("numerada", "Otra vez uno"),
+      bloque("tarea", "Orar", { hecho: true }),
+      bloque("tarea", "Llamar"),
+      bloque("separador", ""),
+      bloque("versiculo", "Lo que entendí", { ref: "Romanos 5:8" }),
+      bloque("versiculo", "", { ref: "Juan 3:16" }),
+      bloque("cita", "Como el padre", { fuente: { tipo: "biblia", ref: "Salmos 103:13" } }),
+      bloque("resaltado", "De la lección", { color: "verde" }),
+    ],
+  };
+  assert.equal(
+    paraCompartir(n),
+    [
+      "Mi estudio", "", "Por gracia somos salvos.", "1. Uno", "2. Dos", "   • Una viñeta", "1. Otra vez uno", "☑ Orar", "☐ Llamar", "———",
+      "Romanos 5:8", "Lo que entendí", "Juan 3:16", "«Como el padre» (Salmos 103:13)", "«De la lección»",
+    ].join("\n"),
+  );
+  assert.equal(paraCompartir({ titulo: "", bloques: [bloque("texto", "Solo texto")] }), "Solo texto");
+  assert.equal(paraCompartir({ titulo: "Solo título", bloques: [bloque("texto", "")] }), "Solo título");
 });

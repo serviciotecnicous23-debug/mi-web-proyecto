@@ -1,7 +1,7 @@
 // El examen en curso (25-dic-2026): ocupa toda la pantalla para que nada distraiga ni saque de la página por
 // accidente, con cuánto falta y el reloj siempre arriba y el botón siempre abajo. El reloj lo lleva el servidor
 // (server/academia-examen.ts): aquí solo se ve, y al llegar a cero se manda lo que haya.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { AlertTriangle, ClipboardPaste, Hourglass, RotateCcw, X } from "lucide-react";
@@ -9,7 +9,7 @@ import type { EscritaExamen, MedidaExamen, PasoExamen, PreguntaExamen } from "@s
 import { useBorrador } from "@/components/academia/examen/borrador";
 import { ContadorPalabras, contarPalabras } from "@/components/academia/examen/palabras";
 import { tonoDe } from "@/components/academia/salon/piezas";
-import { useVentanaEntera } from "@/components/academia/ventana-entera";
+import { useLoQueSeVe, useVentanaEntera } from "@/components/academia/ventana-entera";
 import { useConfirmar } from "@/components/confirmar";
 import { useCerrarConAtras } from "@/lib/navegacion";
 import "@/components/academia/salon/salon.css";
@@ -56,23 +56,6 @@ function Reloj({ quedan, total }: { quedan: number; total: number }) {
       <span className="sr-only" aria-live="assertive">{quedan <= APURO && quedan > 0 ? `Quedan ${APURO} segundos` : ""}</span>
     </div>
   );
-}
-
-/** Con el teclado del teléfono abierto, el examen ocupa solo lo que se ve (en el iPhone, lo fijo queda detrás). */
-function useLoQueSeVe(): CSSProperties | undefined {
-  const [caja, setCaja] = useState<CSSProperties>();
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const medir = () => setCaja(vv.scale === 1 && window.innerHeight - vv.height > 120 ? { height: vv.height, top: vv.offsetTop, bottom: "auto" } : undefined);
-    vv.addEventListener("resize", medir);
-    vv.addEventListener("scroll", medir);
-    return () => {
-      vv.removeEventListener("resize", medir);
-      vv.removeEventListener("scroll", medir);
-    };
-  }, []);
-  return caja;
 }
 
 /** El marco: arriba salir, el avance y el reloj; en medio la pregunta; abajo, su botón. */

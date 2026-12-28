@@ -438,7 +438,8 @@ export function registerCuadernoRoutes(app: Express) {
       if (frenar(`cr:${userId}`, 250)) return res.status(429).json({ message: "Espera un momento." });
       const l = typeof req.body?.leccionId === "string" ? leccionPorId(req.body.leccionId) : undefined;
       if (!l) return res.status(400).json({ message: "No encontramos esa lección." });
-      const texto = typeof req.body?.texto === "string" ? req.body.texto.replace(/\s+/g, " ").trim() : "";
+      // (los saltos se quedan: si se seleccionaron varias viñetas, cada una va en su renglón)
+      const texto = typeof req.body?.texto === "string" ? req.body.texto.replace(/[^\S\n]+/g, " ").replace(/ ?\n[ \n]*/g, "\n").trim() : "";
       const bloqueN = Number(req.body?.bloque);
       if (texto.length < 2 || texto.length > LIMITES.textoResaltado) return res.status(400).json({ message: `Resalta de 2 a ${LIMITES.textoResaltado} letras.` });
       if (!Number.isInteger(bloqueN) || bloqueN < -2 || bloqueN > 200) return res.status(400).json({ message: "No encontramos ese texto en la lección." });
