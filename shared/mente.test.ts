@@ -1,4 +1,6 @@
 /** Los juegos de «Palabras y mente» (shared/mente): tableros que siempre se pueden resolver, y que el servidor repite igual. */
+import { cabe } from "./mente/familias";
+import { lugarDe } from "./mente/donde";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
@@ -41,6 +43,11 @@ const SIGUE: Record<string, (e: any) => unknown> = {
   asientos: (e) => ({ o: e.mesas[e.k].sol }),
   mosaico: (e) => ({ c: sigueEn(e).c }),
   rompecabezas: (e) => ({ i: e.orden.find((i: number) => !e.puestas[i] && esBorde(e.n, i)) ?? e.orden.find((i: number) => !e.puestas[i]) }),
+  soy: (e) => ({ o: e.van[e.k].si }),
+  donde: (e) => { const x = e.van[e.k], [a, b] = lugarDe(x.l).en; return x.entre.length ? { i: x.entre.indexOf(x.l) } : { x: Math.round(a * 1000), y: Math.round(b * 1000) }; },
+  trigo: (e) => (e.i < 0 ? { s: 1 } : { l: e.tandas[e.k].cartas[e.i].l }),
+  libros: (e) => { const x = e.estantes[e.k], b = x.faltan.find((y: number) => !x.puestos.includes(y)); return { b, d: b }; },
+  familias: (e) => { const r = e.ramas[e.k], d = r.puesto.indexOf(null); return { d, g: r.mano.find((g: number) => g < r.gente.length && cabe(r, r.puesto.map((y: number | null, i: number) => (i === d ? g : y)))) }; },
 };
 const semillas = (n: number) => Array.from({ length: n }, (_, i) => (i + 1) * 7919);
 const inicio = (id: string, semilla: number, nivel: NivelBot, l: Lengua): InicioMente => ({ semilla, nivel, opciones: { l, ...Object.fromEntries((OPCIONES_MENTE[id] ?? []).map((o) => [o.id, o.valores[semilla % o.valores.length].id])) } });
@@ -233,7 +240,7 @@ test("los frutos: una sola solución, y en Fácil y Normal sale mirando", () => 
 });
 
 /** Los segundos que tarda por jugada quien ya es muy bueno. */
-const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, rollo: 5, pared: 9, frutos: 8, panes: 7, piedras: 10, redes: 28, cordon: 9, asientos: 55, mosaico: 3, rompecabezas: 6 };
+const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, rollo: 5, pared: 9, frutos: 8, panes: 7, piedras: 10, redes: 28, cordon: 9, asientos: 55, mosaico: 3, rompecabezas: 6, soy: 14, donde: 11, trigo: 2.8, libros: 6, familias: 6 };
 test("la medalla de oro por puntos se gana jugando muy bien, y no solo a toda carrera", () => {
   for (const id of Object.keys(MENTE)) {
     const oro = CAMINOS[id].logros.find((x) => x.id === "marca")!.metas[2];

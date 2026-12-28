@@ -203,6 +203,11 @@ function Router() {
       <Route path="/juegos/accion/:juego" component={JuegosDeAccion} />
       <Route path="/juegos/mente" component={JuegosPage} />
       <Route path="/juegos/mente/:juego" component={JuegosDeMente} />
+      <Route path="/juegos/biblia" component={JuegosPage} />
+      <Route path="/juegos/biblia/:juego" component={JuegosDeMente} />
+      <Route path="/juegos/aventura" component={JuegosPage} />
+      <Route path="/juegos/aventura/:juego" component={JuegosDeMente} />
+      <Route path="/juegos/arcade" component={JuegosPage} />
       <Route path="/juegos/:slug" component={JuegosPage} />
       {PruebaMesa && <Route path="/mesa-prueba/:juego" component={PruebaMesa} />}
       <Route path="/finanzas" component={FinanzasPage} />

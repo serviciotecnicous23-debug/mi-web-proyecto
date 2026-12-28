@@ -5,6 +5,7 @@
 import type { Camino } from "../mesa/avance";
 import { HECHOS_DE_MENTE } from "./base";
 import { CAMINOS_DE_MENTE_2 } from "./caminos-mente-2";
+import { CAMINOS_DE_MENTE_3 } from "./caminos-mente-3";
 
 const h = HECHOS_DE_MENTE;
 export const CAMINOS_DE_MENTE: Record<string, Camino> = {
@@ -206,4 +207,5 @@ export const CAMINOS_DE_MENTE: Record<string, Camino> = {
     ],
   },
   ...CAMINOS_DE_MENTE_2,
+  ...CAMINOS_DE_MENTE_3,
 };

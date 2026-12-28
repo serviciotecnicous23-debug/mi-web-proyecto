@@ -6,6 +6,7 @@
  */
 import { CAMINOS_DE_ACCION } from "../arcade/caminos-accion";
 import { CAMINOS_DE_MENTE } from "../mente/caminos-mente";
+import { CIERRES } from "../mente/caminos-mente-3";
 import { CAMINO_SABIO, IMPLEMENTOS } from "../sabio-columnas";
 import type { Camino, DefHecho } from "./avance";
 
@@ -499,4 +500,4 @@ export const CAMINOS: Record<string, Camino> = {
 };
 
 /** Todas las citas de las historias y de los implementos de los sabios (para el archivo de versículos y su prueba). */
-export const CITAS_DE_CAMINOS = [...new Set([...Object.values(CAMINOS).flatMap((c) => c.historia?.capitulos.map((k) => k.ref) ?? []), ...Object.values(IMPLEMENTOS).map((x) => x.ref)])];
+export const CITAS_DE_CAMINOS = [...new Set([...Object.values(CAMINOS).flatMap((c) => c.historia?.capitulos.map((k) => k.ref) ?? []), ...Object.values(IMPLEMENTOS).map((x) => x.ref), ...Object.values(CIERRES).flat()])];

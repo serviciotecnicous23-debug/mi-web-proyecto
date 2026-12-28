@@ -67,7 +67,7 @@
 .ac-marca small{font-size:13px;color:#d9c4a8}
 .ac-marca b{font-size:16px}
 .ac-marca .ac-puntos{flex:none;font-size:23px}
-.ac-niveles button{flex:1 1 90px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:60px!important;border-radius:20px!important}
+.ac-niveles button{flex:1 1 90px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:60px!important;padding:9px 8px!important;border-radius:20px!important;line-height:1.25;text-wrap:balance}
 .ac-niveles small{font-size:12.5px;font-weight:600;opacity:.78}
 /* al terminar */
 .ac-fin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}

@@ -5,6 +5,11 @@ import { ponPanes } from "./panes";
 import { ponPiedras } from "./piedras";
 import { ponRedes } from "./redes";
 import { ponVersos } from "./versos";
+import { ponSoy } from "./soy";
+import { ponDonde } from "./donde";
+import { ponTrigo } from "./trigo";
+import { ponLibros } from "./libros";
+import { ponFamilias } from "./familias";
 import palabrasEs from "./datos/palabras-es.json";
 import palabrasEn from "./datos/palabras-en.json";
 import palabrasPt from "./datos/palabras-pt.json";
@@ -23,6 +28,21 @@ import redesPt from "./datos/redes-pt.json";
 import cordonEs from "./datos/cordon-es.json";
 import cordonEn from "./datos/cordon-en.json";
 import cordonPt from "./datos/cordon-pt.json";
+import soyEs from "./datos/soy-es.json";
+import soyEn from "./datos/soy-en.json";
+import soyPt from "./datos/soy-pt.json";
+import dondeEs from "./datos/donde-es.json";
+import dondeEn from "./datos/donde-en.json";
+import dondePt from "./datos/donde-pt.json";
+import trigoEs from "./datos/trigo-es.json";
+import trigoEn from "./datos/trigo-en.json";
+import trigoPt from "./datos/trigo-pt.json";
+import librosEs from "./datos/libros-es.json";
+import librosEn from "./datos/libros-en.json";
+import librosPt from "./datos/libros-pt.json";
+import familiasEs from "./datos/familias-es.json";
+import familiasEn from "./datos/familias-en.json";
+import familiasPt from "./datos/familias-pt.json";
 import "./sopa";
 import "./crucigrama";
 import "./lamparas";
@@ -45,4 +65,15 @@ for (const [l, palabras, versos, panes, piedras, redes, cordon] of [
   ponPiedras(l, piedras);
   ponRedes(l, redes);
   ponCordon(l, cordon);
+}
+for (const [l, soy, donde, trigo, libros, familias] of [
+  ["es", soyEs, dondeEs, trigoEs, librosEs, familiasEs],
+  ["en", soyEn, dondeEn, trigoEn, librosEn, familiasEn],
+  ["pt", soyPt, dondePt, trigoPt, librosPt, familiasPt],
+] as const) {
+  ponSoy(l, soy);
+  ponDonde(l, donde);
+  ponTrigo(l, trigo);
+  ponLibros(l, libros);
+  ponFamilias(l, familias);
 }

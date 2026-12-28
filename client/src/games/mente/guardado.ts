@@ -61,9 +61,9 @@ export function elDiaHecho(id: string, dia: string, x?: HechoHoy): HechoHoy | nu
 /** Un tablero para mandárselo a alguien: el mismo inicio y lo que uno hizo con él. */
 export type Reto = { inicio: InicioMente; puntos: number; t: number };
 const NIVELES: NivelBot[] = ["facil", "normal", "dificil"];
-export const enlaceDeReto = (id: string, r: Reto) => {
+export const enlaceDeReto = (id: string, r: Reto, carpeta = "mente") => {
   const { dia: _, ...o } = r.inicio.opciones;
-  return `${location.origin}/juegos/mente/${id}?reto=${btoa(JSON.stringify([NIVELES.indexOf(r.inicio.nivel), r.inicio.semilla, o, r.puntos, Math.round(r.t / 1000)])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+  return `${location.origin}/juegos/${carpeta}/${id}?reto=${btoa(JSON.stringify([NIVELES.indexOf(r.inicio.nivel), r.inicio.semilla, o, r.puntos, Math.round(r.t / 1000)])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
 };
 export function leeReto(x: string | null): Reto | null {
   try {

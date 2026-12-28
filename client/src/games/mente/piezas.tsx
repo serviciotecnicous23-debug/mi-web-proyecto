@@ -1,6 +1,6 @@
 /** Las piezas que comparten los juegos de palabras y mente: el tablero que se mide solo, el teclado, la pista con flechas y el versículo. */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
-import { ChevronLeft, ChevronRight, Delete } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Delete } from "lucide-react";
 import type { Lengua } from "@shared/mente/base";
 import { t, tf } from "@/idioma/contexto";
 
@@ -29,6 +29,21 @@ export function useLado(w: number, h: number, tope = 52, borde = 0, bordeAlto = 
     return () => o.disconnect();
   }, [w, h, tope, borde, bordeAlto]);
   return [caja, lado];
+}
+
+/** El ancho de una caja, al día. */
+export function useAncho(caja: RefObject<HTMLElement | null>): number {
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const c = caja.current;
+    if (!c) return;
+    const mide = () => setW(c.clientWidth);
+    mide();
+    const o = new ResizeObserver(mide);
+    o.observe(c);
+    return () => o.disconnect();
+  }, [caja]);
+  return w;
 }
 
 /** Cuántos de una lista que se corre quedan escondidos más abajo o más a la derecha. */
@@ -132,3 +147,77 @@ export const Papelito = ({ titulo, texto, cita }: { titulo?: string; texto: stri
 export const Errores = ({ van, de }: { van: number; de: number }) => (
   <span className="mn-errores" role="img" aria-label={tf("{0} errores de {1}", van, de)}>{Array.from({ length: de }, (_, i) => <i key={i} data-si={i < van || undefined} />)}</span>
 );
+/** Un aviso corto que se ve un momento, y que también dice el lector de pantalla. */
+export function useAviso(di: (texto: string) => void): [aviso: string, avisa: (texto: string) => void] {
+  const [aviso, setAviso] = useState(""), cuenta = useRef(0);
+  useEffect(() => () => clearTimeout(cuenta.current), []);
+  return [aviso, (x) => {
+    di(x);
+    setAviso(x);
+    clearTimeout(cuenta.current);
+    cuenta.current = window.setTimeout(() => setAviso(""), 2800);
+  }];
+}
+/** Lo que se acaba de resolver se queda a la vista, con el reloj quieto, hasta tocar «Siguiente»: el que se mira, si es ese, y cómo pasar. */
+export function useSeQueda(k: number, acabo: boolean, lee: (si: boolean) => void): [ve: number, leyendo: boolean, sigue: () => void] {
+  const [ve, setVe] = useState(k), en = useRef(0), leyendo = !acabo && ve !== k;
+  useLayoutEffect(() => {
+    en.current = performance.now();
+    lee(leyendo);
+    return () => lee(false);
+  }, [leyendo, lee]);
+  // el segundo toque del botón que estaba ahí no lo salta
+  return [acabo ? k : ve, leyendo, () => performance.now() - en.current > 450 && setVe(k)];
+}
+export const Siguiente = ({ sigue, children = "Siguiente" }: { sigue: () => void; children?: ReactNode }) => (
+  <button type="button" className="mn-sigue" autoFocus onClick={sigue} data-testid="mente-pasa">{children} <ArrowRight aria-hidden="true" /></button>
+);
+
+/**
+ * Llevar algo con el dedo hasta su lugar (lo que tenga `data-lugar`), o tocarlo y luego tocar adónde va. Lo que se lleva se dibuja en
+ * `vuelo`, debajo del dedo. Un segundo dedo no suelta lo que lleva el primero.
+ */
+export function useArrastre(quieta: boolean, f: { toca: (id: number) => void; suelta: (id: number, en: HTMLElement | null) => void }) {
+  const vuelo = useRef<HTMLDivElement>(null), dedo = useRef<{ p: number; id: number; x: number; y: number; va: boolean } | null>(null), toque = useRef(-1e4), sobre = useRef<Element | null>(null);
+  const [mano, setMano] = useState<number | null>(null);
+  const pon = () => { const d = dedo.current; if (d && vuelo.current) vuelo.current.style.transform = `translate(${d.x}px,${d.y}px)`; };
+  useLayoutEffect(pon, [mano]);
+  const debajo = (ev: PointerEvent) => document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-lugar]") ?? null;
+  const luz = (x: Element | null) => {
+    if (x === sobre.current) return;
+    sobre.current?.removeAttribute("data-encima");
+    x?.setAttribute("data-encima", "");
+    sobre.current = x;
+  };
+  const acaba = () => ((dedo.current = null), luz(null), setMano(null));
+  const con = (id: number) => ({
+    onPointerDown: (ev: PointerEvent) => {
+      if (quieta || dedo.current || ev.button) return;
+      agarra(ev.currentTarget, ev.pointerId);
+      dedo.current = { p: ev.pointerId, id, x: ev.clientX, y: ev.clientY, va: false };
+      toque.current = ev.timeStamp;
+    },
+    onPointerMove: (ev: PointerEvent) => {
+      const d = dedo.current;
+      if (d?.p !== ev.pointerId || (!d.va && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 9)) return;
+      d.x = ev.clientX;
+      d.y = ev.clientY;
+      if (!d.va) (d.va = true), setMano(id);
+      pon();
+      luz(debajo(ev));
+    },
+    onPointerUp: (ev: PointerEvent) => {
+      const d = dedo.current;
+      if (d?.p !== ev.pointerId) return;
+      const en = debajo(ev);
+      acaba();
+      if (quieta) return;
+      if (d.va) f.suelta(id, en);
+      else f.toca(id);
+    },
+    onPointerCancel: (ev: PointerEvent) => void (dedo.current?.p === ev.pointerId && acaba()),
+    // el teclado y el lector de pantalla mandan solo el clic
+    onClick: (ev: MouseEvent) => void (!quieta && ev.detail === 0 && ev.timeStamp - toque.current > 700 && f.toca(id)),
+  });
+  return { con, mano, vuelo };
+}

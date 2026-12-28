@@ -23,12 +23,12 @@ test("están todos los de acción, con su nombre y su portada", () => {
 });
 
 test("están todos los de palabras y mente, con su nombre, sus fondos y su tablero de hoy", () => {
-  const de = CATALOGO.filter((t) => t.clase === "mente");
+  const de = CATALOGO.filter((t) => /^\/juegos\/(mente|biblia|aventura)\//.test(t.ir)), carpetas = { mente: "mente", biblia: "preguntas", aventura: "aventura" } as const;
   assert.deepEqual(de.map((t) => t.id).sort(), Object.keys(MENTE).sort());
   assert.deepEqual(Object.keys(JUEGOS_DE_MENTE).sort(), Object.keys(MENTE).sort());
   for (const t of de) {
     const j = JUEGOS_DE_MENTE[t.id];
-    assert.deepEqual([t.nombre, t.ir, !!t.hoy, j.id], [j.nombre, `/juegos/mente/${t.id}`, !!j.deHoy, t.id]);
+    assert.deepEqual([t.nombre, t.ir, t.clase, !!t.hoy, j.id], [j.nombre, `/juegos/${j.carpeta ?? "mente"}/${t.id}`, carpetas[j.carpeta ?? "mente"], !!j.deHoy, t.id]);
     for (const f of ["alto", "ancho"]) assert.ok(existsSync(new URL(`../../public/arte-juegos/v1/mente/f-${t.id}-${f}.webp`, import.meta.url)), `${t.id}: fondo ${f}`);
   }
 });
