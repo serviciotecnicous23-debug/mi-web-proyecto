@@ -14,6 +14,7 @@ import type { AlumnoTabla } from "@shared/academia-tabla";
 import type { ContenidoDetalle, ContenidoLista } from "@shared/academia-calidad";
 import type { AsignacionesCurso, MiAsignacion, MisAcompanados } from "@shared/academia-escuela";
 import type { DiagnosticoVista } from "@shared/academia-base";
+import type { Escrito, Guardada } from "@shared/reflexion";
 import { conInternet } from "@/lib/pedir";
 
 export class ErrorAcademia extends Error {
@@ -460,15 +461,13 @@ export const responderRepaso = (leccionId: string, preguntaId: string, opcion: n
 export const avanceVideo = (leccionId: string, segundos: number) =>
   pedir<{ visto: number; falta: number }>("POST", `/api/academia/leccion/${encodeURIComponent(leccionId)}/video`, { segundos });
 
-export const completarLeccion = (leccionId: string, reflexion: string) =>
-  pedir<{ completada: boolean; siguiente: string | null }>(
+/** `suya`: lo que escribió en «Para la vida», si todavía no se había guardado; `reflexion`, cómo quedó. */
+export const completarLeccion = (leccionId: string, suya: (Escrito & { cuenta: number }) | null) =>
+  pedir<{ completada: boolean; siguiente: string | null; reflexion: Guardada | null }>(
     "POST",
     `/api/academia/leccion/${encodeURIComponent(leccionId)}/completar`,
-    { reflexion },
+    suya ? { suya, cuenta: suya.cuenta } : {},
   );
-
-export const guardarReflexion = (leccionId: string, texto: string) =>
-  pedir<{ guardada: boolean }>("POST", `/api/academia/leccion/${encodeURIComponent(leccionId)}/reflexion`, { texto });
 
 export type VersiculoEstudio = { ref: string; texto: string; enlace: string | null; aprendido: boolean; puntaje: number | null; intentos: number };
 export type VersiculoPractica = { ref: string; fichas: { id: string; t: string }[]; aprendido: boolean; puntaje: number | null; intentos: number };

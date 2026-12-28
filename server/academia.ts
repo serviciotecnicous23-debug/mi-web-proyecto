@@ -24,6 +24,7 @@ import {
   marcarEstudio, recalcularMateria, revisarOrdenFichas, textoDeCita, MENSAJE_CERRADA, MENSAJE_INSCRIPCION, MENSAJE_MATERIA,
 } from "./academia-comun";
 import { rachaEnGracia, rachaVigente } from "@shared/academia-perfil";
+import { LARGO_REFLEXION, aplicar, leerEscrito, leerGuardada, sello, type Guardada } from "@shared/reflexion";
 import { matriculaDe, registerAcademiaMatriculaRoutes } from "./academia-matricula";
 import { registerAcademiaCarneRoutes } from "./academia-carne";
 import { registerAcademiaSalonRoutes } from "./academia-salon";
@@ -58,7 +59,33 @@ import { sumarEstudioAuto } from "./academia-salon";
 
 export { ACADEMIA_SQL } from "./academia-comun";
 
-type FilaLeccion = { leccion_id: string; completada: boolean; repaso: Record<string, { primera?: boolean; ok?: boolean }>; reflexion: string | null };
+/** La página es de una cuenta y ahora hay otra en este aparato: lo que se escribió no se guarda a nombre de la segunda. */
+function deOtraCuenta(req: Request, res: Response): boolean {
+  if (!req.user || req.body?.cuenta == null || Number(req.body.cuenta) === req.user.id) return false;
+  res.status(409).json({ message: "Ahora hay otra cuenta abierta. Carga la página otra vez.", otraCuenta: true });
+  return true;
+}
+/** Guarda lo de «Para la vida» y devuelve cómo quedó (shared/reflexion.ts). Va dentro de `enFila`. */
+async function guardarReflexion(userId: number, leccionId: string, va: any): Promise<Guardada> {
+  const { rows } = await pool.query(`SELECT reflexion, reflexion_sello FROM academia_lecciones WHERE user_id = $1 AND leccion_id = $2`, [userId, leccionId]);
+  const hay = leerGuardada(rows[0]?.reflexion, rows[0]?.reflexion_sello);
+  // (como lo deja la base: sin caracteres nulos ni medios emojis)
+  const limpio = (t: string) => Buffer.from(t.replaceAll("\0", "")).toString();
+  const q = leerEscrito(va, limpio);
+  let queda = q ? aplicar(hay, q) : hay;
+  // (una página abierta con la versión de antes solo manda el texto: ahí vale lo último, como siempre)
+  if (!q && va?.pagina == null && typeof va?.texto === "string") queda = { ...hay, texto: limpio(va.texto.slice(0, LARGO_REFLEXION)), vez: hay.vez + 1 };
+  if (queda !== hay) {
+    await pool.query(
+      `INSERT INTO academia_lecciones (user_id, leccion_id, reflexion, reflexion_sello) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (user_id, leccion_id) DO UPDATE SET reflexion = $3, reflexion_sello = $4`,
+      [userId, leccionId, queda.texto, sello(queda)],
+    );
+  }
+  return queda;
+}
+
+type FilaLeccion = { leccion_id: string; completada: boolean; repaso: Record<string, { primera?: boolean; ok?: boolean }>; reflexion: string | null; reflexion_sello: string | null };
 
 /**
  * El orden de las opciones de un repaso: fijo para cada persona (y para los visitantes), con la buena en un lugar
@@ -401,7 +428,7 @@ export function registerAcademiaRoutes(app: Express) {
         const { rows } = await pool.query(
           `INSERT INTO academia_lecciones (user_id, leccion_id, abierta_at) VALUES ($1, $2, now())
            ON CONFLICT (user_id, leccion_id) DO UPDATE SET vista_at = now(), abierta_at = COALESCE(academia_lecciones.abierta_at, now())
-           RETURNING leccion_id, completada_at IS NOT NULL AS completada, repaso, reflexion,
+           RETURNING leccion_id, completada_at IS NOT NULL AS completada, repaso, reflexion, reflexion_sello,
                      EXTRACT(EPOCH FROM now() - abierta_at)::float AS leidos, video_seg`,
           [userId, id],
         );
@@ -409,6 +436,7 @@ export function registerAcademiaRoutes(app: Express) {
       }
       // el repaso se abre después de leer (y de ver el video, si tiene): el servidor cuenta el tiempo
       const minutos = minutosReales(l.leccion.id, l.leccion.minutos);
+      const { texto: reflexion, marcas, vez } = leerGuardada(fila?.reflexion, fila?.reflexion_sello);
       const pide = { lectura: segundosDeLectura(minutos), video: videoQuePide(contenido.bloques) };
       const bloqueo: BloqueoRepaso | null = docente || fila?.completada
         ? null
@@ -446,12 +474,13 @@ export function registerAcademiaRoutes(app: Express) {
         ideaClave: contenido.ideaClave,
         paraLaVida: contenido.paraLaVida,
         repaso,
-        progreso: fila ? { completada: !!fila.completada, reflexion: fila.reflexion ?? "" } : null,
+        progreso: fila ? { completada: !!fila.completada, reflexion, marcas, vez } : null,
         anterior: l.indice > 0 ? ms[l.indice - 1].id : null,
         siguiente: l.indice < ms.length - 1 ? ms[l.indice + 1].id : null,
         vecinas: { anterior: ms[l.indice - 1]?.titulo ?? null, siguiente: ms[l.indice + 1]?.titulo ?? null },
         publica,
         conSesion: !!userId,
+        cuenta: userId ?? null,
         matriculado,
         inscrita,
         docente,
@@ -588,24 +617,24 @@ export function registerAcademiaRoutes(app: Express) {
       const id = String(req.params.leccionId || "");
       const l = leccionPorId(id);
       if (!l || !l.materia.disponible) return res.status(404).json({ message: "Esa lección no existe." });
+      if (deOtraCuenta(req, res)) return;
       const a = await inscritoEnMateriaDe(req, res, l.materia.id);
       if (!a) return;
-      const reflexion = typeof req.body?.reflexion === "string" ? req.body.reflexion.slice(0, 2000) : null;
+      // lo de «Para la vida» que no se había guardado (una página abierta con la versión de antes manda solo el texto)
+      const suya = req.body?.suya ?? (typeof req.body?.reflexion === "string" ? { texto: req.body.reflexion } : null);
       const out = await enFila(a.userId, async () => {
         const { rows } = await pool.query(`SELECT repaso FROM academia_lecciones WHERE user_id = $1 AND leccion_id = $2`, [a.userId, id]);
         if (!rows[0]) return { error: 409, message: "Primero abre la lección." };
         const repaso = (rows[0].repaso || {}) as Record<string, { ok?: boolean }>;
         const preguntas = BANCOS.get(l.materia.id)?.repaso[id] ?? [];
         if (!preguntas.every((p) => repaso[p.id]?.ok)) return { error: 409, message: "Primero responde bien el repaso de la lección." };
-        await pool.query(
-          `UPDATE academia_lecciones SET completada_at = COALESCE(completada_at, now()), reflexion = COALESCE($3, reflexion) WHERE user_id = $1 AND leccion_id = $2`,
-          [a.userId, id, reflexion],
-        );
+        const reflexion = suya && (await guardarReflexion(a.userId, id, suya));
+        await pool.query(`UPDATE academia_lecciones SET completada_at = COALESCE(completada_at, now()) WHERE user_id = $1 AND leccion_id = $2`, [a.userId, id]);
         await asegurarAlumno(a.userId);
         await marcarEstudio(a.userId);
         await recalcularMateria(a.userId, l.materia);
         const ms = l.materia.lecciones;
-        return { completada: true, siguiente: l.indice < ms.length - 1 ? ms[l.indice + 1].id : null };
+        return { completada: true, siguiente: l.indice < ms.length - 1 ? ms[l.indice + 1].id : null, reflexion };
       });
       if ("error" in out) return res.status(out.error as number).json({ message: out.message });
       res.json(out);
@@ -615,21 +644,16 @@ export function registerAcademiaRoutes(app: Express) {
     }
   });
 
-  // La nota privada de la lección («Para la vida»): solo la ve el alumno.
+  // La respuesta de «Para la vida». (No lleva nota; además del alumno, la ve la Administración en su ficha.)
   app.post("/api/academia/leccion/:leccionId/reflexion", async (req, res) => {
     try {
+      if (deOtraCuenta(req, res)) return;
       const a = await alumnoDe(req, res);
       if (!a) return;
       const id = String(req.params.leccionId || "");
       if (!leccionPorId(id)) return res.status(404).json({ message: "Esa lección no existe." });
       if (frenar(`rf:${a.userId}`, 1500)) return res.status(429).json({ message: "Espera un momento." });
-      const texto = String(req.body?.texto ?? "").slice(0, 2000);
-      await pool.query(
-        `INSERT INTO academia_lecciones (user_id, leccion_id, reflexion) VALUES ($1, $2, $3)
-         ON CONFLICT (user_id, leccion_id) DO UPDATE SET reflexion = $3`,
-        [a.userId, id, texto],
-      );
-      res.json({ guardada: true });
+      res.json({ guardada: true, ...(await enFila(a.userId, () => guardarReflexion(a.userId, id, req.body))) });
     } catch (err) {
       console.error("[academia] reflexión:", err);
       res.sendStatus(500);

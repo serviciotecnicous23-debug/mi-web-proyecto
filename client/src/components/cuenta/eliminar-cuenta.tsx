@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { borrarSinEnviar } from "@/lib/cuaderno-sin-enviar";
 import { marcarCuentaEliminada } from "@/lib/cuenta-eliminada";
 import { trasCerrarCapa } from "@/lib/navegacion";
 // las piezas del sitio (ps-tarjeta, ps-suave): la tarjeta lleva su propia raíz .pa-sitio, también en /eliminar-cuenta
@@ -27,6 +29,7 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
   const [confirmacion, setConfirmacion] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const cuenta = useAuth().user?.id as number | undefined;
   const [, setLocation] = useLocation();
   // el botón que abre la ventana: no es un botón de Radix, así que al cerrarla (sobre todo con el botón atrás) el foco caía al
   // principio de la página; vuelve a él si sigue ahí
@@ -63,6 +66,7 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
         setLocation("/", { replace: true });
         queryClient.setQueryData(["/api/user"], null);
         queryClient.clear();
+        if (cuenta) borrarSinEnviar(cuenta);
       });
     },
     onError: (err: Error) => {

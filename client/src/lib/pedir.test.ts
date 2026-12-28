@@ -42,6 +42,9 @@ test("pedir: una respuesta «correcta» que no se puede leer es una falla de con
     contesta('{"paso":', 200);
     await assert.rejects(pedir("POST", "/api/x", {}), SIN_CONEXION);
   }
+  // y en el cuaderno, un «esta nota cambió» cortado: sin la nota que trae no se sabe qué hacer, así que se manda otra vez
+  contesta('{"conflicto":true,"nota":{"titu', 409);
+  await assert.rejects(pedirCuaderno("PUT", "/api/x", {}), (e: Error) => SIN_CONEXION.test(e.message) && !(e instanceof ErrorCuaderno));
 });
 
 test("pedir (sitio): al guardar, el servidor puede contestar sin datos", async () => {
