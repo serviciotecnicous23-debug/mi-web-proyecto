@@ -10,6 +10,10 @@ export const reloj = (ms: number) => {
 };
 export const num = (n: number) => Math.round(n).toLocaleString("es-419");
 export const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Sacude lo que no iba, las veces que haga falta y sin volver a montarlo. */
+export const sacude = (que: Iterable<Element> | null | undefined) => {
+  if (!quieto()) for (const x of que ?? []) x.animate([{ translate: "0" }, { translate: "-4px", offset: 0.25 }, { translate: "4px", offset: 0.6 }, { translate: "0" }], 380);
+};
 
 /** El lado de cada casilla para que un tablero de `w`×`h`, con su `borde` (a lo ancho y a lo alto), quepa entero en su hueco. */
 export function useLado(w: number, h: number, tope = 52, borde = 0, bordeAlto = borde): [RefObject<HTMLDivElement | null>, number] {
@@ -25,6 +29,22 @@ export function useLado(w: number, h: number, tope = 52, borde = 0, bordeAlto = 
     return () => o.disconnect();
   }, [w, h, tope, borde, bordeAlto]);
   return [caja, lado];
+}
+
+/** Cuántos de una lista que se corre quedan escondidos más abajo o más a la derecha. */
+export function useEscondidos(caja: RefObject<HTMLElement | null>, de: unknown, cuales = "li"): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const c = caja.current;
+    if (!c) return;
+    const mira = () => { const f = c.getBoundingClientRect(); setN([...c.querySelectorAll(cuales)].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > f.bottom + 12 || r.right > f.right + 12; }).length); };
+    mira();
+    const o = new ResizeObserver(mira);
+    o.observe(c);
+    c.addEventListener("scroll", mira, { passive: true });
+    return () => { o.disconnect(); c.removeEventListener("scroll", mira); };
+  }, [caja, de, cuales]);
+  return n;
 }
 
 const FILAS: Record<Lengua, string[]> = { es: ["QWERTYUIOP", "ASDFGHJKLÑ", "ZXCVBNM"], en: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], pt: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] };

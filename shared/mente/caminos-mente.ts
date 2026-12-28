@@ -4,6 +4,7 @@
  */
 import type { Camino } from "../mesa/avance";
 import { HECHOS_DE_MENTE } from "./base";
+import { CAMINOS_DE_MENTE_2 } from "./caminos-mente-2";
 
 const h = HECHOS_DE_MENTE;
 export const CAMINOS_DE_MENTE: Record<string, Camino> = {
@@ -204,4 +205,5 @@ export const CAMINOS_DE_MENTE: Record<string, Camino> = {
       { id: "marca", nombre: "Cosecha abundante", metas: [600, 1500, 2300] },
     ],
   },
+  ...CAMINOS_DE_MENTE_2,
 };

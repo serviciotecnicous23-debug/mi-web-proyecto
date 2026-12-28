@@ -302,6 +302,11 @@ line.mn-capsula[pathLength]{stroke-dasharray:1 1;animation:mn-traza .38s ease-ou
 .mn-temas li button[aria-pressed=true]{background:#f2b33d;color:#2b1606}
 .mn-temas li img{flex:none;width:56px;height:56px;border-radius:14px;object-fit:cover}
 .mn-temas li svg{position:absolute;top:5px;left:5px;width:22px;height:22px;padding:4px;border-radius:50%;background:#2f7a4f;color:#fff;stroke-width:4}
+/* elegir el mosaico o la pintura */
+.mn-cuadros li :is(i,.mn-mini){flex:none;width:60px;height:60px;border-radius:14px}
+.mn-cuadros li i{display:grid;place-items:center;background:#33241a linear-gradient(135deg,#8a5a34,#4a2c17);color:#ffd98d;font:700 27px/1 Georgia,"Noto Serif",serif}
+.mn-cuadros li .mn-mini{position:static;padding:5px;background:#fffaf0;color:inherit;stroke-width:0}
+.mn-cuadros li img{width:60px;height:60px}
 
 /* un teléfono bajo, de pie: la pared entera, sin tener que deslizar */
 @media(max-height:720px) and (orientation:portrait){
