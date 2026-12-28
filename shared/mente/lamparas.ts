@@ -4,7 +4,7 @@
  */
 import type { NivelBot } from "../mesa";
 import { palabrasDe, type Palabra } from "./banco";
-import { NADA_HECHO, POR_NIVEL, porRapido, registraMente, type EstadoMente } from "./base";
+import { NADA_HECHO, POR_NIVEL, porRapido, porSuParte, registraMente, type EstadoMente } from "./base";
 
 export const ENCENDIDAS: Record<NivelBot, number> = { facil: 10, normal: 7, dificil: 5 };
 const LARGO: Record<NivelBot, [number, number]> = { facil: [4, 7], normal: [5, 9], dificil: [6, 11] };
@@ -36,7 +36,7 @@ function repasa(e: EstadoLamparas, t: number) {
   e.dichas = "";
   if (e.k < e.palabras.length) return;
   e.fin = 1;
-  e.puntos += Math.round(e.lamparas * 15 * v) + porRapido(t, 180);
+  e.puntos += porSuParte(e.lamparas * 15 * v + porRapido(t, 180), e.pistas, e.palabras.reduce((a, x) => a + new Set(x.l).size, 0));
 }
 export const LAMPARAS = registraMente<EstadoLamparas, JugadaLamparas>({
   id: "lamparas",
@@ -52,6 +52,7 @@ export const LAMPARAS = registraMente<EstadoLamparas, JugadaLamparas>({
     if (typeof j !== "object" || !j) return false;
     const p = e.palabras[e.k];
     if ("p" in j) {
+      if (j.p !== 1) return false;
       const l = [...p.l].find((x) => !e.dichas.includes(x))!;
       e.dichas += l;
       p.ayuda++;

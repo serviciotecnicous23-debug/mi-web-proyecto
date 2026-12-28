@@ -222,6 +222,10 @@ export function LoGanado({ juego, partida, capitulo, alSaber }: { juego: string;
     void anotarPartida(uid, juego, partida, capitulo).then((x) => (setG(x), alSaber?.(x)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]);
+  return <Contado juego={juego} g={g} capitulo={capitulo} />;
+}
+/** Lo mismo, para quien ya anotó la partida por su cuenta (undefined: todavía se está contando; null: no cuenta). */
+export function Contado({ juego, g, capitulo }: { juego: string; g: Ganancia | null | undefined; capitulo?: number }) {
   if (g === null) return null;
   if (!g) return <p className="cj-ganado cj-contando"><Loader2 className="animate-spin" aria-hidden="true" /> Contando los puntos…</p>;
   return <Ganado juego={juego} g={g} capitulo={capitulo} />;

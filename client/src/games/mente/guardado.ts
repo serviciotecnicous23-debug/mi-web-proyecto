@@ -2,7 +2,8 @@
 import type { InicioMente } from "@shared/mente/base";
 import type { NivelBot } from "@shared/mesa";
 
-export type Guardada = { inicio: InicioMente; capitulo?: number; jugadas: [unknown, number][]; t: number; extra?: unknown; at: number };
+/** `h`: la huella del tablero, por si cambiaran las palabras (ya no sería el mismo). */
+export type Guardada = { inicio: InicioMente; capitulo?: number; reto?: Reto; jugadas: [unknown, number][]; t: number; extra?: unknown; h: number; at: number };
 const lee = <T,>(clave: string): T | null => {
   try {
     return JSON.parse(localStorage.getItem(clave) || "null") as T | null;
@@ -18,11 +19,20 @@ const pon = (clave: string, x: unknown) => {
     /* sin espacio: dura lo que dure la página */
   }
 };
-export const partidaGuardada = (id: string) => {
-  const g = lee<Guardada>(`mente-partida-v1:${id}`);
-  return g?.inicio && Array.isArray(g.jugadas) && g.jugadas.length + (g.extra ? 1 : 0) > 0 ? g : null;
-};
-export const guardaPartida = (id: string, g: Guardada | null) => pon(`mente-partida-v1:${id}`, g);
+/** De cada juego caben tres a medias, para que abrir una no borre otra: la suelta, la del día y la de la historia. */
+export const LUGARES = ["", ":hoy", ":historia"];
+type Cual = Pick<Guardada, "inicio" | "capitulo">;
+const lugar = (id: string, x: Cual) => `mente-partida-v1:${id}${LUGARES[x.inicio.opciones.dia ? 1 : x.capitulo !== undefined ? 2 : 0]}`;
+/** Las que hay, de la más reciente a la más vieja. */
+export const partidasGuardadas = (id: string): Guardada[] =>
+  LUGARES.map((l) => lee<Guardada>(`mente-partida-v1:${id}${l}`)).filter((g): g is Guardada => !!g?.inicio && Array.isArray(g.jugadas) && (g.jugadas.length > 0 || !!g.extra)).sort((a, b) => b.at - a.at);
+export const guardaPartida = (id: string, g: Guardada) => pon(lugar(id, g), g);
+export const olvidaPartida = (id: string, x: Cual) => pon(lugar(id, x), null);
+export function huellaDe(x: unknown): number {
+  let h = 2166136261;
+  for (const c of JSON.stringify(x)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return h;
+}
 
 type Elegido = { nivel: NivelBot; opciones: Record<string, string> };
 export function elegido(id: string, x?: Elegido): Elegido {
@@ -36,7 +46,8 @@ export function temasHechos(id: string, nuevo?: string): string[] {
   if (nuevo && !v.includes(nuevo)) pon(`mente-temas:${id}`, [...v, nuevo]);
   return nuevo && !v.includes(nuevo) ? [...v, nuevo] : v;
 }
-export type HechoHoy = { dia: string; puntos: number; t: number };
+/** `visto`: pidió la solución, y ya no vale resolverlo. */
+export type HechoHoy = { dia: string; puntos: number; t: number; visto?: true };
 export function elDiaHecho(id: string, dia: string, x?: HechoHoy): HechoHoy | null {
   if (x) pon(`mente-hoy:${id}`, x);
   const v = x ?? lee<HechoHoy>(`mente-hoy:${id}`);

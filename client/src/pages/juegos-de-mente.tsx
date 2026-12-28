@@ -13,7 +13,7 @@ import { CAMINOS } from "@shared/mesa/caminos";
 import { hoy, useAvance } from "@/games/camino/avance-red";
 import { Historia, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
 import { EligeTema } from "@/games/mente/ajustes";
-import { elDiaHecho, elegido, leeReto, partidaGuardada } from "@/games/mente/guardado";
+import { elDiaHecho, elegido, leeReto, partidasGuardadas, type Guardada } from "@/games/mente/guardado";
 import { JUEGOS_DE_MENTE } from "@/games/mente/juegos";
 import { Partida, type Ronda } from "@/games/mente/partida";
 import { num, reloj } from "@/games/mente/piezas";
@@ -45,7 +45,10 @@ function Juego({ d }: { d: DefMente }) {
   const lista = useRef<HTMLDivElement>(null);
   const cambia = (x: Partial<typeof mio>) => setMio(elegido(d.id, { ...mio, ...x }));
   const opcion = (id: string) => mio.opciones[id] ?? (id === "tema" ? TODO : ops.find((o) => o.id === id)!.valores[0].id);
-  const empieza = (inicio: InicioMente, mas: Partial<Ronda> = {}) => (setAbierto(null), setRonda({ inicio, llave: Date.now(), ...mas }));
+  // la dirección dice «seguir»: si el teléfono vuelve a cargar la página, se sigue la partida y no se empieza otra
+  const empieza = (inicio: InicioMente, mas: Partial<Ronda> = {}) => (setAbierto(null), history.replaceState(null, "", `${location.pathname}?seguir=1`), setRonda({ inicio, llave: Date.now(), ...mas }));
+  const deja = () => (history.replaceState(null, "", location.pathname), setRonda(null));
+  const sigue = (g: Guardada) => empieza(g.inicio, { capitulo: g.capitulo, reto: g.reto, sigue: g });
   const semilla = () => Math.floor(Math.random() * 2 ** 32);
   const jugar = (capitulo?: number) => {
     const cap = capitulo === undefined ? null : c.historia!.capitulos[capitulo];
@@ -53,9 +56,10 @@ function Juego({ d }: { d: DefMente }) {
     const suyas = cap?.opciones ?? Object.fromEntries([...(conTema ? ["tema"] : []), ...ops.map((o) => o.id)].map((x) => [x, opcion(x)]));
     empieza({ semilla: semilla(), nivel: cap?.nivel ?? mio.nivel, opciones: { l: lengua(), ...suyas } }, { capitulo });
   };
-  const guardada = ronda ? null : partidaGuardada(d.id);
+  const guardadas = ronda ? [] : partidasGuardadas(d.id), deHoy = guardadas.find((g) => g.inicio.opciones.dia === dia && g.inicio.opciones.l === lengua());
   const hecho = d.deHoy ? elDiaHecho(d.id, dia) : null, delDia = d.deHoy ? elDeHoy(d.id, dia, lengua()) : null;
   const jugarHoy = () => {
+    if (deHoy) return sigue(deHoy);
     const { dia: _, ...o } = delDia!.opciones;
     // el de hoy cuenta una vez; repetirlo es una partida más
     empieza(hecho ? { ...delDia!, opciones: o } : delDia!);
@@ -67,13 +71,13 @@ function Juego({ d }: { d: DefMente }) {
   };
   useEffect(() => {
     const q = consulta(), k = q.get("jugar");
-    if (q.has("seguir") && guardada) empieza(guardada.inicio, { capitulo: guardada.capitulo, sigue: guardada });
-    else if (q.has("hoy") && delDia) jugarHoy();
+    if (q.has("seguir") && guardadas.length) sigue(guardadas[0]);
+    else if (q.has("hoy") && delDia && !hecho?.visto) jugarHoy();
     else if (k !== null) jugar(k ? Number(k) : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (ronda) return <Partida key={ronda.llave} d={d} ronda={ronda} otra={() => (ronda.inicio.opciones.dia || ronda.reto ? (setRonda(null), scrollTo(0, 0)) : jugar(ronda.capitulo))} capitulo={(k) => (setRonda(null), setVer("historia"), setAbierto(k))} salir={() => setRonda(null)} />;
+  if (ronda) return <Partida key={ronda.llave} d={d} ronda={ronda} otra={() => (ronda.inicio.opciones.dia || ronda.reto ? (deja(), scrollTo(0, 0)) : jugar(ronda.capitulo))} capitulo={(k) => (deja(), setVer("historia"), setAbierto(k))} salir={deja} />;
   const tema = TEMAS.find((x) => x.id === opcion("tema"));
   return (
     <div className="jm mn-portada">
@@ -94,18 +98,18 @@ function Juego({ d }: { d: DefMente }) {
             {ver === "historia" ? <Historia juego={d.id} abrir={setAbierto} /> : ver === "misiones" ? <Misiones juego={d.id} /> : ver === "tabla" ? <Tabla juego={d.id} marcas /> : (
               <>
                 {reto && (
-                  <button type="button" className="mn-ficha" data-reto onClick={() => (setReto(null), history.replaceState(null, "", location.pathname), empieza(reto.inicio, { reto }))} data-testid="mente-reto">
+                  <button type="button" className="mn-ficha" data-reto onClick={() => (setReto(null), empieza(reto.inicio, { reto }))} data-testid="mente-reto">
                     <Swords aria-hidden="true" /><span><small>Te mandaron un tablero</small><b>{tf("{0} puntos en {1}", num(reto.puntos), reloj(reto.t))}</b><i>{t("Es el mismo para los dos: a ver quién hace más")}</i></span><Play aria-hidden="true" />
                   </button>
                 )}
-                {guardada && (
-                  <button type="button" className="mn-ficha" onClick={() => empieza(guardada.inicio, { capitulo: guardada.capitulo, sigue: guardada })} data-testid="mente-sigue">
-                    <Play aria-hidden="true" /><span><small>Seguir donde te quedaste</small><b>{[t(NIVELES_BOT[guardada.inicio.nivel].nombre), ...textosDeOpciones(d.id, guardada.inicio.opciones).map(([, v]) => t(v))].join(" · ")}</b><i>{tf("Llevas {0}", reloj(guardada.t))}</i></span><ChevronRight aria-hidden="true" />
+                {guardadas.map((g) => g !== deHoy && (
+                  <button key={g.at} type="button" className="mn-ficha" onClick={() => sigue(g)} data-testid="mente-sigue">
+                    <Play aria-hidden="true" /><span><small>Seguir donde te quedaste</small><b>{g.capitulo === undefined ? [t(NIVELES_BOT[g.inicio.nivel].nombre), ...textosDeOpciones(d.id, g.inicio.opciones).map(([, v]) => t(v))].join(" · ") : t(c.historia!.capitulos[g.capitulo]?.titulo ?? "")}</b><i>{tf("Llevas {0}", reloj(g.t))}</i></span><ChevronRight aria-hidden="true" />
                   </button>
-                )}
+                ))}
                 {delDia && (
-                  <button type="button" className="mn-ficha" data-hecho={!!hecho || undefined} onClick={jugarHoy} data-testid="mente-hoy">
-                    {hecho ? <Check aria-hidden="true" /> : <CalendarCheck aria-hidden="true" />}<span><small>{hecho ? "El de hoy, resuelto" : "El de hoy"}</small><b>{conTema ? t(TEMAS.find((x) => x.id === delDia.opciones.tema)!.nombre) : t("El mismo tablero para todos")}</b><i>{hecho ? tf("{0} puntos en {1}", num(hecho.puntos), reloj(hecho.t)) : conTema ? t("El mismo tablero para todos") : t("Mañana hay otro")}</i></span><ChevronRight aria-hidden="true" />
+                  <button type="button" className="mn-ficha" data-hecho={(hecho && !hecho.visto) || undefined} disabled={hecho?.visto} onClick={jugarHoy} data-testid="mente-hoy">
+                    {hecho && !hecho.visto ? <Check aria-hidden="true" /> : <CalendarCheck aria-hidden="true" />}<span><small>{deHoy ? "El de hoy, a medias" : hecho && !hecho.visto ? "El de hoy, resuelto" : "El de hoy"}</small><b>{conTema ? t(TEMAS.find((x) => x.id === delDia.opciones.tema)!.nombre) : t("El mismo tablero para todos")}</b><i>{deHoy ? tf("Llevas {0}", reloj(deHoy.t)) : hecho?.visto ? t("Ya viste la solución. Mañana hay otro") : hecho ? tf("{0} puntos en {1}", num(hecho.puntos), reloj(hecho.t)) : conTema ? t("El mismo tablero para todos") : t("Mañana hay otro")}</i></span><ChevronRight aria-hidden="true" />
                   </button>
                 )}
                 <SigueLaHistoria juego={d.id} abrir={setAbierto} />

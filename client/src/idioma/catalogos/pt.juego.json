@@ -11199,7 +11199,6 @@
 "«Pista» pone el pedazo que sigue.":"“Dica” coloca o próximo pedaço.",
 "«Pista» te da la letra de la casilla en la que estás.":"“Dica” dá a letra da casa em que você está.",
 "«Pista» te enseña dónde empieza una palabra, y si la pides otra vez, dónde termina. Esa palabra valdrá menos.":"“Dica” mostra onde começa uma palavra e, se pedir de novo, onde termina. Essa palavra passa a valer menos.",
-"«Revisar» te marca las letras que no van, y te quita unos pocos puntos.":"“Revisar” marca as letras erradas e tira alguns poucos pontos.",
 "{0} errores de {1}":"{0} erros de {1}",
 "{0} lámparas encendidas de 10":"{0} lâmpadas acesas de 10",
 "{0} letras":"{0} letras",
@@ -11584,4 +11583,7 @@
 "Invitado a las bodas":"Convidado das bodas",
 "Portador de luz":"Portador de luz",
 "Con aceite de sobra":"Com azeite de sobra",
-"Ve que van bien sus negocios; Su lámpara no se apaga de noche.":"Ela vê que é boa a sua mercadoria; a sua lâmpada não se apaga de noite."}
+"Ve que van bien sus negocios; Su lámpara no se apaga de noche.":"Ela vê que é boa a sua mercadoria; a sua lâmpada não se apaga de noite.",
+"«Revisar» te marca las letras que no van y las borra. Te quita unos pocos puntos.":"“Revisar” marca as letras erradas e as apaga. Tira alguns poucos pontos.",
+"Toca primero una casilla vacía":"Toque primeiro numa casa vazia",
+"Una letra no va":"Uma letra está errada"}

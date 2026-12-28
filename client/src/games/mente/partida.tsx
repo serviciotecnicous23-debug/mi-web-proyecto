@@ -5,17 +5,18 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Eye, Lightbulb, Loader2, Pause, Play, RotateCcw, Share2, X } from "lucide-react";
-import { empieza, juega as haz, lenguaDeOpciones, partidaDeMente, type EstadoMente, type InicioMente } from "@shared/mente/base";
+import { TOPE, empieza, juega as haz, lenguaDeOpciones, partidaDeMente, type EstadoMente, type InicioMente } from "@shared/mente/base";
 import { TODO, textosDeOpciones } from "@shared/mente/temas";
 import { CAMINOS } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
 import { t, tf } from "@/idioma/contexto";
 import { useVuelan } from "@/games/accion/piezas";
 import { musica } from "@/games/accion/sonido";
-import { useAvance } from "@/games/camino/avance-red";
-import { LoGanado } from "@/games/camino/camino";
+import type { Ganancia } from "@shared/mesa/avance";
+import { anotarPartida, useAvance, useMiCuenta } from "@/games/camino/avance-red";
+import { Contado } from "@/games/camino/camino";
 import { Confeti } from "@/games/templo/mesa/vida";
-import { elDiaHecho, enlaceDeReto, guardaPartida, temasHechos, type Guardada, type Reto } from "./guardado";
+import { elDiaHecho, enlaceDeReto, guardaPartida, huellaDe, olvidaPartida, temasHechos, type Guardada, type Reto } from "./guardado";
 import { num, quieto, reloj as enReloj } from "./piezas";
 import { suena } from "./sonido";
 import { Sonido } from "./ajustes";
@@ -65,7 +66,8 @@ export function Partida(p: Props) {
     };
   }, [d]);
   return createPortal(
-    <div className="mn" data-juego={d.id} data-testid="mente-partida">
+    // el ratón no se lleva el foco a los botones: Enter y espacio siguen siendo del tablero
+    <div className="mn" data-juego={d.id} onMouseDown={(ev) => (ev.target as Element).closest("button") && ev.preventDefault()} data-testid="mente-partida">
       <picture className="mn-fondo"><source media="(min-aspect-ratio:1/1)" srcSet={`/arte-juegos/v1/mente/f-${d.id}-ancho.webp`} /><img src={`/arte-juegos/v1/mente/f-${d.id}-alto.webp`} alt="" /></picture>
       {cosa === "no" ? (
         <div className="mn-espera" role="alert"><p>No pudimos bajar el juego. Revisa tu conexión.</p><button type="button" className="jg-jugar" onClick={() => setVez(vez + 1)}>Intentar otra vez</button><button type="button" onClick={salir}>Volver</button></div>
@@ -76,52 +78,78 @@ export function Partida(p: Props) {
 }
 
 function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado }) {
-  const { inicio } = ronda, c = CAMINOS[d.id], Pantalla = cosa.default;
-  const jugadas = useRef<[unknown, number][]>([]), extra = useRef<unknown>(undefined);
+  const { inicio } = ronda, c = CAMINOS[d.id], Pantalla = cosa.default, uid = useMiCuenta();
+  const jugadas = useRef<[unknown, number][]>([]), extra = useRef<unknown>(undefined), tirada = useRef(false);
   const [record] = useState(useAvance(d.id).total.marca ?? 0);
-  // al seguir una partida se repiten sus jugadas; si ya no cuadran (cambiaron las palabras), se empieza de nuevo
-  const [{ e, r }] = useState(() => {
+  // al seguir una partida se repiten sus jugadas; si el tablero ya no es el mismo, se empieza de nuevo
+  const [{ e, r, h }] = useState(() => {
     const g = ronda.sigue;
     let e: EstadoMente = empieza(cosa.motor, inicio);
-    if (g) {
+    const h = huellaDe(e);
+    if (g?.h === h) {
       if (g.jugadas.every(([j, ms]) => haz(cosa.motor, e, j, ms)) && e.fin === null) {
         jugadas.current = [...g.jugadas];
         extra.current = g.extra;
-        return { e, r: new Reloj(g.t) };
+        return { e, r: new Reloj(g.t), h };
       }
       e = empieza(cosa.motor, inicio);
     }
-    return { e, r: new Reloj() };
+    return { e, r: new Reloj(), h };
   });
   const [, pinta] = useReducer((x: number) => x + 1, 0);
-  const [pausa, setPausa] = useState(false), [seguro, setSeguro] = useState(false);
+  const [pausa, setPausa] = useState(false), /** Cuándo se tocó «Ver la solución» por primera vez (0: no). */ [seguro, setSeguro] = useState(0);
   const [fin, setFin] = useState<"no" | "sale" | "mira">("no");
   const [voz, setVoz] = useState("");
   const [capa, sube] = useVuelan();
   const pista = useRef<(() => void) | null>(null);
   const [hayPista, setHayPista] = useState(true);
 
-  const guardar = useCallback(() => e.fin === null && guardaPartida(d.id, { inicio, capitulo: ronda.capitulo, jugadas: jugadas.current, t: r.ahora(), extra: extra.current, at: Date.now() }), [d, e, inicio, r, ronda]);
-  const acaba = useRef(0);
+  const guardar = useCallback(() => {
+    // un tablero que no se ha tocado no borra el que estaba a medias
+    if (e.fin === null && !tirada.current && (jugadas.current.length || extra.current)) guardaPartida(d.id, { inicio, capitulo: ronda.capitulo, reto: ronda.reto, jugadas: jugadas.current, t: r.ahora(), extra: extra.current, h, at: Date.now() });
+  }, [d, e, h, inicio, r, ronda]);
+  const acaba = useRef(0), ultima = useRef({ j: "", en: 0 });
   const juega = useCallback((j: unknown) => {
-    const ms = Math.round(r.ahora());
-    if (!haz(cosa.motor, e, j, ms)) return false;
+    // la misma jugada dos veces en medio segundo es un toque doble, no otra jugada
+    const igual = JSON.stringify(j), ya = performance.now(), ms = Math.min(TOPE, Math.round(r.ahora()));
+    if ((igual === ultima.current.j && ya - ultima.current.en < 500) || !haz(cosa.motor, e, j, ms)) return false;
+    ultima.current = { j: igual, en: ya };
     jugadas.current.push([j, ms]);
     if (e.fin !== null) {
       r.anda(false);
-      guardaPartida(d.id, null);
-      if (e.fin === 1) {
-        if (inicio.opciones.tema && inicio.opciones.tema !== TODO) temasHechos(d.id, inicio.opciones.tema);
-        if (inicio.opciones.dia) elDiaHecho(d.id, inicio.opciones.dia, { dia: inicio.opciones.dia, puntos: e.puntos, t: e.t });
-      }
+      olvidaPartida(d.id, ronda);
+      const { tema, dia } = inicio.opciones;
+      if (e.fin === 1 && tema && tema !== TODO) temasHechos(d.id, tema);
+      if (dia && (e.fin === 1 || j === "me-rindo")) elDiaHecho(d.id, dia, { dia, puntos: e.puntos, t: e.t, ...(e.fin === 1 ? {} : { visto: true }) });
       // quien pidió la solución la ve antes que el resultado
       if (j === "me-rindo") setFin("mira");
       else acaba.current = window.setTimeout(() => (setFin("sale"), e.fin ? suena.gana() : suena.pierde()), quieto() ? 700 : e.fin === 1 ? d.celebra : 1300);
     } else guardar();
     pinta();
     return true;
-  }, [cosa, d, e, guardar, inicio, r]);
+  }, [cosa, d, e, guardar, inicio, r, ronda]);
   useEffect(() => () => clearTimeout(acaba.current), []);
+  // se anota en cuanto termina: quien sale durante la celebración no pierde lo que ganó
+  const acabo = e.fin !== null, anotada = useRef(false), [ganado, setGanado] = useState<Ganancia | null | undefined>();
+  useEffect(() => {
+    if (!acabo || anotada.current || uid === undefined) return;
+    anotada.current = true;
+    void anotarPartida(uid, d.id, partidaDeMente(inicio, jugadas.current), ronda.capitulo).then(setGanado);
+  }, [acabo, d, inicio, ronda, uid]);
+  // recién llegado, el tablero no hace caso: el segundo toque sobre «Jugar otro» caería en él
+  const [recien, setRecien] = useState(true), calma = useRef(0);
+  useEffect(() => {
+    const x = setTimeout(() => setRecien(false), 400);
+    return () => clearTimeout(x);
+  }, []);
+  const pide = () => {
+    if (performance.now() < calma.current) return;
+    calma.current = performance.now() + 500;
+    pista.current?.();
+  };
+  useEffect(() => {
+    if (!pausa) setSeguro(0);
+  }, [pausa]);
 
   // el reloj solo anda con el tablero a la vista
   const corre = !pausa && e.fin === null;
@@ -146,7 +174,15 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
     return () => removeEventListener("keydown", tecla);
   }, [e]);
 
+  // sin un lugar de dónde salir es un recado, no unos puntos: se queda lo que se tarda en leerlo
+  const [aviso, setAviso] = useState<{ x: string } | null>(null);
+  useEffect(() => {
+    if (!aviso) return;
+    const x = setTimeout(() => setAviso(null), 2600);
+    return () => clearTimeout(x);
+  }, [aviso]);
   const vuela = useCallback((texto: string, de?: Element | null, clase?: string) => {
+    if (de === undefined) return setAviso({ x: texto });
     const b = de?.getBoundingClientRect();
     sube(texto, b ? b.left + b.width / 2 : innerWidth / 2, b ? Math.max(90, b.top + b.height / 2) : innerHeight * 0.42, clase);
   }, [sube]);
@@ -160,36 +196,37 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
       <header className="mn-arriba">
         <button type="button" onClick={() => (e.fin === null ? setPausa(true) : salir())} aria-label={e.fin === null ? "Pausa" : "Salir"} data-testid="mente-pausa">{e.fin === null ? <Pause aria-hidden="true" /> : <X aria-hidden="true" />}</button>
         <p><Tiempo r={r} /><b translate="no" aria-label={tf("{0} puntos", num(e.puntos))} data-testid="mente-puntos">{num(e.puntos)}</b></p>
-        <button type="button" className="mn-pista" disabled={!corre || !hayPista} onClick={() => pista.current?.()} data-testid="mente-pista"><Lightbulb aria-hidden="true" /> Pista</button>
+        <button type="button" className="mn-pista" disabled={!corre || !hayPista} onClick={pide} data-testid="mente-pista"><Lightbulb aria-hidden="true" /> Pista</button>
       </header>
-      <main className="mn-juego">
+      <main className="mn-juego" data-recien={recien || undefined} data-mira={fin === "mira" || undefined}>
         <Pantalla e={e} inicio={inicio} juega={juega} quieta={!corre} extra={extra.current} guarda={guarda} ponPista={ponPista} vuela={vuela} di={setVoz} />
       </main>
       <p className="sr-only" aria-live="polite">{voz}</p>
       <div className="ac-vuelan" ref={capa} aria-hidden="true" />
+      <p className="mn-aviso" role="status">{aviso && <span>{aviso.x}</span>}</p>
       {fin === "mira" && <button type="button" className="jg-jugar mn-volver" onClick={() => setFin("sale")}>Ver el resultado</button>}
       {pausa && e.fin === null && (
         <div className="ac-pausa mn-pausa" role="dialog" aria-modal="true" aria-labelledby="mn-p" data-testid="mente-pausado">
           <h2 id="mn-p" className="font-serif italic">Pausa</h2>
           {que && <p>{que}</p>}
-          <button type="button" autoFocus onClick={() => (setPausa(false), setSeguro(false))} data-testid="mente-seguir"><Play aria-hidden="true" /> Seguir</button>
-          <button type="button" onClick={() => (guardaPartida(d.id, null), otra())}><RotateCcw aria-hidden="true" /> Empezar otro</button>
-          <button type="button" onClick={() => (seguro ? (setPausa(false), r.anda(true), juega("me-rindo")) : setSeguro(true))} data-testid="mente-rendirse"><Eye aria-hidden="true" /> {seguro ? "Sí, enséñame la solución" : "Ver la solución"}</button>
+          <button type="button" autoFocus onClick={() => setPausa(false)} data-testid="mente-seguir"><Play aria-hidden="true" /> Seguir</button>
+          <button type="button" onClick={() => ((tirada.current = true), olvidaPartida(d.id, ronda), otra())}><RotateCcw aria-hidden="true" /> Empezar otro</button>
+          <button type="button" onClick={() => (!seguro ? setSeguro(performance.now()) : performance.now() - seguro > 500 && (setPausa(false), r.anda(true), juega("me-rindo")))} data-testid="mente-rendirse"><Eye aria-hidden="true" /> {seguro ? "Sí, enséñame la solución" : "Ver la solución"}</button>
           <Sonido />
           <button type="button" onClick={() => (guardar(), salir())} data-testid="mente-dejar"><X aria-hidden="true" /> Salir y seguir después</button>
         </div>
       )}
-      {fin === "sale" && <Final d={d} e={e} ronda={ronda} record={record} jugadas={jugadas.current} otra={otra} capitulo={capitulo} salir={salir} mirar={() => setFin("mira")} cap={cap && <blockquote data-no-traducir>{t(VERSOS_CAMINO[cap.ref])}<cite>{t(cap.ref)}</cite></blockquote>} />}
+      {fin === "sale" && <Final d={d} e={e} ronda={ronda} record={record} ganado={ganado} otra={otra} capitulo={capitulo} salir={salir} mirar={() => setFin("mira")} cap={cap && <blockquote data-no-traducir>{t(VERSOS_CAMINO[cap.ref])}<cite>{t(cap.ref)}</cite></blockquote>} />}
     </>
   );
 }
 
-function Final({ d, e, ronda, record, jugadas, otra, capitulo, salir, mirar, cap }: { d: DefMente; e: EstadoMente; ronda: Ronda; record: number; jugadas: [unknown, number][]; otra: () => void; capitulo: (k: number) => void; salir: () => void; mirar: () => void; cap?: ReactNode }) {
+function Final({ d, e, ronda, record, ganado, otra, capitulo, salir, mirar, cap }: { d: DefMente; e: EstadoMente; ronda: Ronda; record: number; ganado: Ganancia | null | undefined; otra: () => void; capitulo: (k: number) => void; salir: () => void; mirar: () => void; cap?: ReactNode }) {
   const c = CAMINOS[d.id], gano = e.fin === 1, { reto, inicio } = ronda;
-  const partida = useMemo(() => partidaDeMente(inicio, jugadas), [inicio, jugadas]);
   const sigue = ronda.capitulo !== undefined && gano && c.historia!.capitulos[ronda.capitulo + 1] ? ronda.capitulo + 1 : null;
-  const [copiado, setCopiado] = useState(false);
-  const leer = d.leer?.(e) ?? [], verso = gano ? d.verso?.(e) : undefined;
+  const [copiado, setCopiado] = useState(false), titulo = useRef<HTMLHeadingElement>(null);
+  const leer = d.leer?.(e) ?? [], verso = d.verso?.(e);
+  useEffect(() => titulo.current?.focus(), []);
   const mandar = async () => {
     const url = enlaceDeReto(d.id, { inicio, puntos: e.puntos, t: e.t }), text = tf("{0}: lo resolví en {1} con {2} puntos. A ver tú con el mismo tablero.", t(d.nombre), enReloj(e.t), num(e.puntos));
     try {
@@ -204,19 +241,19 @@ function Final({ d, e, ronda, record, jugadas, otra, capitulo, salir, mirar, cap
     <div className="jm-final" role="dialog" aria-modal="true" aria-labelledby="mn-fin" data-testid="mente-final">
       <Confeti disparo={gano ? 1 : 0} />
       <div>
-        <h2 id="mn-fin" className="font-serif italic">{gano ? t(d.logrado) : e.fin ? "¡Llegaste lejos!" : "Esta vez no salió"}</h2>
+        <h2 id="mn-fin" ref={titulo} tabIndex={-1} className="font-serif italic">{gano ? t(d.logrado) : e.fin ? "¡Llegaste lejos!" : "Esta vez no salió"}</h2>
         <b className="mn-total" translate="no">{num(e.puntos)} <small>{t("puntos")}</small></b>
         {e.puntos > record && record > 0 && <p className="ac-record">{tf("¡Nuevo récord! El de antes era {0}", num(record))}</p>}
         {reto && gano && <p className="ac-record">{e.puntos > reto.puntos ? tf("Le ganaste por {0} puntos a quien te mandó este tablero", num(e.puntos - reto.puntos)) : e.puntos === reto.puntos ? "¡Empate con quien te mandó este tablero!" : tf("Te faltaron {0} puntos para alcanzar a quien te mandó este tablero", num(reto.puntos - e.puntos))}</p>}
         <div className="ac-fin">{[{ t: "Tiempo", v: enReloj(e.t) }, ...d.filas(e), { t: "Pistas", v: String(e.pistas) }].map((f) => <div key={f.t}><small>{t(f.t)}</small><b translate="no">{f.v}</b></div>)}</div>
-        <LoGanado juego={d.id} partida={partida} capitulo={ronda.capitulo} />
+        <Contado juego={d.id} g={ganado} capitulo={ronda.capitulo} />
         {cap ?? (verso && <blockquote data-no-traducir>{verso.t}<cite>{verso.ref}</cite></blockquote>)}
         {leer.length > 0 && <details className="mn-leer"><summary><BookOpen aria-hidden="true" /> Dónde leerlas en la Biblia</summary><ul data-no-traducir>{leer.map((x) => <li key={x.w}><b>{x.w}</b><span>{x.ref}</span></li>)}</ul></details>}
         <div className="jm-fin-pie">
           {sigue !== null ? <button type="button" className="jg-jugar jm-ya" onClick={() => capitulo(sigue)} data-testid="mente-siguiente"><Play aria-hidden="true" /> Siguiente capítulo</button> : <button type="button" className="jg-jugar jm-ya" onClick={otra} data-testid="mente-otra"><RotateCcw aria-hidden="true" /> {gano ? "Jugar otro" : "Intentar otra vez"}</button>}
           <p>
             <button type="button" onClick={mirar}><Eye aria-hidden="true" /> Ver tablero</button>
-            {gano && <button type="button" onClick={() => void mandar()} title={t("Mandar este mismo tablero a alguien")} data-testid="mente-retar"><Share2 aria-hidden="true" /> {copiado ? "Enlace copiado" : "Retar"}</button>}
+            {gano && <button type="button" onClick={() => void mandar()} title={t("Mandar este mismo tablero a alguien")} data-testid="mente-retar"><Share2 aria-hidden="true" /> {copiado ? "Copiado" : "Retar"}</button>}
             <button type="button" onClick={salir}><X aria-hidden="true" /> Salir</button>
           </p>
         </div>

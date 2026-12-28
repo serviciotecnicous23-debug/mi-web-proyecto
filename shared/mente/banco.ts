@@ -1,7 +1,9 @@
 /**
  * El banco de palabras: 32 temas con unas 700 palabras de la Biblia, cada una con dos pistas (fácil y difícil) y su cita, en tres
  * lenguas. Lo usan la sopa de letras, el crucigrama y las diez lámparas. Los datos salen de `datos/palabras-<lengua>.json`, que se
- * arma con `empaca-banco.py` a partir de los temas revisados. (Al agregar palabras o temas, siempre al final.)
+ * arma con `empaca-banco.py` a partir de los temas revisados. Una vez publicado
+ * no se toca: el tablero sale de la semilla y de estas listas, así que una palabra más cambia todos los de su tema, los de «todo» y
+ * el del día, y las partidas que esperaban para contarse ya no se podrían comprobar.
  */
 import type { Azar } from "../mesa";
 import { letrasDe, type Lengua } from "./base";

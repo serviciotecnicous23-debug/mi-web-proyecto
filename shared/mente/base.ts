@@ -53,7 +53,7 @@ export function hechosDe<E extends EstadoMente>(g: JuegoDeMente<E, any>, e: E, o
 
 // ---------------------------------------------------------------- una partida, para guardarla y repetirla
 /** Seis horas de juego: nadie tarda más. */
-const TOPE = 6 * 3600 * 1000;
+export const TOPE = 6 * 3600 * 1000;
 export const partidaDeMente = (o: InicioMente, jugadas: [unknown, number][]): PartidaJugada => ({ nivel: o.nivel, semilla: o.semilla, sillas: 2, opciones: o.opciones, jugadas: jugadas.map(([j, t]) => [0, j, t]) });
 export function empieza<E extends EstadoMente>(g: JuegoDeMente<E, any>, o: InicioMente): E {
   return g.empezar(o, azarConSemilla(o.semilla));
@@ -77,14 +77,17 @@ export function juega<E extends EstadoMente, J>(g: JuegoDeMente<E, J>, e: E, j: 
 export function rejuegaDeMente(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
   const g = MENTE[juego];
   if (!g) return null;
-  const opciones: Record<string, string> = {};
-  for (const [k, v] of Object.entries(p.opciones ?? {}).slice(0, 8)) if (typeof v === "string" && v.length < 24) opciones[k] = v;
+  const opciones: Record<string, string> = {}, todas = Object.entries(p.opciones ?? {}), ultima = p.jugadas.at(-1);
+  // nadie hace una jugada cada décima de segundo, ni trae más opciones de las que hay
+  if (todas.length > 8 || !ultima || (ultima[2] ?? 0) < p.jugadas.length * 100) return null;
+  for (const [k, v] of todas) if (typeof v === "string" && v.length < 24) opciones[k] = v;
   const o: InicioMente = { semilla: p.semilla, nivel: p.nivel, opciones };
   if (opciones.dia && p.semilla !== semillaDelDia(juego, opciones.dia, opciones.l)) return null;
   try {
     const e = empieza(g, o);
     for (const [a, j, t = 0] of p.jugadas) if (a !== 0 || !juega(g, e, j, t)) return null;
-    return e.fin === null ? null : { h: hechosDe(g, e, o), mias: p.jugadas.length };
+    // quien pide la solución sin haber hecho nada no jugó
+    return e.fin === null || (ultima[1] === ME_RINDO && !e.puntos) ? null : { h: hechosDe(g, e, o), mias: p.jugadas.length };
   } catch {
     return null; // una jugada inventada
   }
@@ -113,3 +116,7 @@ export const ABECEDARIO: Record<Lengua, string> = { es: "ABCDEFGHIJKLMNÑOPQRSTU
 export const POR_NIVEL: Record<NivelBot, number> = { facil: 1, normal: 1.5, dificil: 2 };
 /** Lo que se gana por terminar antes: dos puntos por cada segundo que sobre. */
 export const porRapido = (t: number, segundos: number) => Math.max(0, Math.round(segundos - t / 1000)) * 2;
+/** El premio del final va por la parte que hizo la persona (lo demás lo pusieron las pistas): con puras pistas, no hay premio. */
+export const porSuParte = (premio: number, pistas: number, total: number) => Math.round(premio * Math.max(0, 1 - pistas / Math.max(1, total)));
+/** «Sin ningún error» es de quien lo resolvió, no de quien fue pidiendo pistas: la mitad, por lo menos, tiene que ser suya. */
+export const sinErrores = (e: EstadoMente, fallas: number, total: number) => (e.fin === 1 && !fallas && e.pistas * 2 <= total ? 1 : 0);

@@ -11199,7 +11199,6 @@
 "«Pista» pone el pedazo que sigue.":"“Hint” places the next piece.",
 "«Pista» te da la letra de la casilla en la que estás.":"“Hint” gives you the letter for the square you’re on.",
 "«Pista» te enseña dónde empieza una palabra, y si la pides otra vez, dónde termina. Esa palabra valdrá menos.":"“Hint” shows you where a word begins, and if you ask again, where it ends. That word will be worth less.",
-"«Revisar» te marca las letras que no van, y te quita unos pocos puntos.":"“Review” marks the letters that don’t belong, and takes away a few points.",
 "{0} errores de {1}":"{0} of {1} mistakes",
 "{0} lámparas encendidas de 10":"{0} of 10 lamps lit",
 "{0} letras":"{0} letters",
@@ -11584,4 +11583,7 @@
 "Invitado a las bodas":"Wedding guest",
 "Portador de luz":"Light bearer",
 "Con aceite de sobra":"Oil to spare",
-"Ve que van bien sus negocios; Su lámpara no se apaga de noche.":"She perceiveth that her merchandise is good: her candle goeth not out by night."}
+"Ve que van bien sus negocios; Su lámpara no se apaga de noche.":"She perceiveth that her merchandise is good: her candle goeth not out by night.",
+"«Revisar» te marca las letras que no van y las borra. Te quita unos pocos puntos.":"“Review” marks the letters that don’t belong and erases them. It takes away a few points.",
+"Toca primero una casilla vacía":"First tap an empty square",
+"Una letra no va":"One letter doesn’t belong"}

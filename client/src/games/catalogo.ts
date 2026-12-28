@@ -62,8 +62,12 @@ export function aMedias(): { t: Tarjeta; at: number }[] {
   try {
     for (const t of CATALOGO) {
       if (t.clase !== "mesa" && t.clase !== "mente") continue;
-      const g = JSON.parse(localStorage.getItem(`${t.clase}-partida-v1:${t.id}`) || "null") as { at?: number; e?: unknown; inicio?: unknown } | null;
-      if (g?.e || g?.inicio) x.push({ t, at: Number(g.at) || 0 });
+      // los de «Palabras y mente» guardan aparte la del día y la de la historia: aquí sale el juego una vez, con la más reciente
+      const ats = (t.clase === "mente" ? ["", ":hoy", ":historia"] : [""]).flatMap((l) => {
+        const g = JSON.parse(localStorage.getItem(`${t.clase}-partida-v1:${t.id}${l}`) || "null") as { at?: number; e?: unknown; jugadas?: unknown[]; extra?: unknown } | null;
+        return g?.e || g?.jugadas?.length || g?.extra ? [Number(g.at) || 0] : [];
+      });
+      if (ats.length) x.push({ t, at: Math.max(...ats) });
     }
   } catch {
     /* sin almacenamiento */

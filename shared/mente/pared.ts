@@ -3,7 +3,7 @@
  * cuál, hasta que la pared se pueda leer.
  */
 import type { NivelBot } from "../mesa";
-import { ABECEDARIO, NADA_HECHO, POR_NIVEL, baraja, lenguaDeOpciones, letrasDe, porRapido, registraMente, type EstadoMente } from "./base";
+import { ABECEDARIO, NADA_HECHO, POR_NIVEL, baraja, lenguaDeOpciones, letrasDe, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente } from "./base";
 import { versosDe } from "./versos";
 
 /** Cuántas letras se dan al empezar, cuántos errores se aguantan y cuántas letras tiene el versículo. */
@@ -22,6 +22,8 @@ export type EstadoPared = EstadoMente & {
   sabidas: string;
   /** Las que descubrió la persona, sin las dadas ni las de las pistas. */
   suyas: string;
+  /** Las que ya se probaron mal en la señal de cada letra: no vuelven a contar. */
+  probadas: Record<string, string>;
   fallas: number;
   errores: number;
   nivel: NivelBot;
@@ -39,7 +41,7 @@ export function cuentaLetras(t: string): [letra: string, veces: number][] {
 function repasa(e: EstadoPared, t: number) {
   if (Object.keys(e.clave).some((x) => !e.sabidas.includes(x))) return;
   e.fin = 1;
-  e.puntos += Math.round((e.errores - e.fallas) * 25 * POR_NIVEL[e.nivel]) + porRapido(t, { facil: 150, normal: 240, dificil: 360 }[e.nivel]);
+  e.puntos += porSuParte((e.errores - e.fallas) * 25 * POR_NIVEL[e.nivel] + porRapido(t, { facil: 150, normal: 240, dificil: 360 }[e.nivel]), e.pistas, e.pistas + e.suyas.length);
 }
 export const PARED = registraMente<EstadoPared, JugadaPared>({
   id: "pared",
@@ -50,7 +52,7 @@ export const PARED = registraMente<EstadoPared, JugadaPared>({
     const clave = Object.fromEntries(cuenta.map(([x]) => [x, dibujos[letras.indexOf(x)]]));
     // en Fácil y Normal se da la que más sale; en Difícil, una de las de la mitad
     const orden = o.nivel === "dificil" ? baraja(azar, cuenta.slice(4, 9)) : [cuenta[0], ...baraja(azar, cuenta.slice(1))];
-    return { ...NADA_HECHO, t0: v.t, ref: v.ref, clave, sabidas: orden.slice(0, m.dadas).map(([x]) => x).join(""), suyas: "", fallas: 0, errores: m.errores, nivel: o.nivel, hilo: 0, mejorHilo: 0 };
+    return { ...NADA_HECHO, t0: v.t, ref: v.ref, clave, sabidas: orden.slice(0, m.dadas).map(([x]) => x).join(""), suyas: "", probadas: {}, fallas: 0, errores: m.errores, nivel: o.nivel, hilo: 0, mejorHilo: 0 };
   },
   jugar(e, j, t) {
     if (typeof j !== "object" || !j) return false;
@@ -61,8 +63,9 @@ export const PARED = registraMente<EstadoPared, JugadaPared>({
       e.pistas++;
       e.hilo = 0;
     } else {
-      if (typeof j.l !== "string" || !/^[A-ZÑ]$/.test(j.l) || e.sabidas.includes(j.l)) return false;
+      if (typeof j.l !== "string" || !/^[A-ZÑ]$/.test(j.l) || e.sabidas.includes(j.l) || e.probadas[letra]?.includes(j.l)) return false;
       if (j.l !== letra) {
+        e.probadas[letra] = (e.probadas[letra] ?? "") + j.l;
         e.hilo = 0;
         if (++e.fallas > e.errores) {
           const n = [...letrasDe(e.t0)];
@@ -79,6 +82,6 @@ export const PARED = registraMente<EstadoPared, JugadaPared>({
     return true;
   },
   hechos(e) {
-    return { senales: e.suyas.length, hilo: e.mejorHilo, sinError: e.fin === 1 && !e.fallas ? 1 : 0, largos: e.fin === 1 && letrasDe(e.t0).length >= 70 ? 1 : 0 };
+    return { senales: e.suyas.length, hilo: e.mejorHilo, sinError: sinErrores(e, e.fallas, e.pistas + e.suyas.length), largos: e.fin === 1 && letrasDe(e.t0).length >= 70 ? 1 : 0 };
   },
 });

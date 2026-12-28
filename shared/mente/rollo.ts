@@ -3,7 +3,7 @@
  * orden, y después decir de dónde es. Los versículos van al pie de la letra.
  */
 import type { NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, lenguaDeOpciones, letrasDe, porRapido, registraMente, type EstadoMente } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, lenguaDeOpciones, letrasDe, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente } from "./base";
 import { versosDe, type Verso } from "./versos";
 
 /** Cuántos pedazos, cuántos de otro versículo se mezclan, cuántos errores se aguantan y cuántas letras tiene. */
@@ -21,6 +21,8 @@ export type Rasgado = Verso & {
   puestos: number;
   fallas: number;
   ayuda: number;
+  /** Los pedazos que ya se probaron en el lugar que toca, y no iban. */
+  malos: number[];
   /** Las tres citas para escoger, y la que se escogió. */
   citas: string[];
   cita: number | null;
@@ -47,6 +49,7 @@ export function rasga(texto: string, n: number): string[] {
   for (let i = k, b = m; i > 0; i--) (x.unshift(w.slice(de[i][b], b).join(" ")), (b = de[i][b]));
   return x;
 }
+const cuantosPedazos = (e: EstadoRollo) => e.versos.reduce((a, v) => a + v.trozos.length, 0);
 export const ROLLO = registraMente<EstadoRollo, JugadaRollo>({
   id: "rollo",
   empezar(o, azar) {
@@ -58,8 +61,8 @@ export const ROLLO = registraMente<EstadoRollo, JugadaRollo>({
       // que nunca salga ya ordenado
       if (pedazos.every((t, j) => t === trozos[j])) pedazos = [...pedazos.slice(1), pedazos[0]];
       const libro = v.ref.replace(/ \d+:\d+.*$/, "");
-      const otras = todos.filter((x) => x.ref !== v.ref && (o.nivel === "dificil" || !x.ref.startsWith(libro))).slice(i * 2 + 7, i * 2 + 9).map((x) => x.ref);
-      return { ...v, trozos, pedazos: pedazos.map((t) => ({ t, usado: false })), puestos: 0, fallas: 0, ayuda: 0, citas: baraja(azar, [v.ref, ...otras]), cita: null };
+      const otras = todos.filter((x) => x.ref !== v.ref && x.t !== v.t && (o.nivel === "dificil" || !x.ref.startsWith(libro))).slice(i * 2 + 7, i * 2 + 9).map((x) => x.ref);
+      return { ...v, trozos, pedazos: pedazos.map((t) => ({ t, usado: false })), puestos: 0, fallas: 0, ayuda: 0, malos: [], citas: baraja(azar, [v.ref, ...otras]), cita: null };
     });
     return { ...NADA_HECHO, versos, k: 0, fallas: 0, errores: m.errores, nivel: o.nivel, hilo: 0, mejorHilo: 0 };
   },
@@ -68,28 +71,31 @@ export const ROLLO = registraMente<EstadoRollo, JugadaRollo>({
     const v = e.versos[e.k], n = POR_NIVEL[e.nivel], entero = v.puestos === v.trozos.length;
     const pon = (p: Pedazo) => {
       p.usado = true;
+      v.malos = [];
       if (++v.puestos === v.trozos.length && !v.fallas && !v.ayuda) e.puntos += Math.round(60 * n);
     };
     if ("c" in j) {
-      if (!entero || !v.citas[j.c]) return false;
+      if (!entero || !Number.isInteger(j.c) || !v.citas[j.c]) return false;
       v.cita = j.c;
       if (v.citas[j.c] === v.ref) e.puntos += Math.round(50 * n);
       if (++e.k === e.versos.length) {
         e.fin = 1;
-        e.puntos += porRapido(t, { facil: 150, normal: 210, dificil: 270 }[e.nivel]);
+        e.puntos += porSuParte(porRapido(t, { facil: 150, normal: 210, dificil: 270 }[e.nivel]), e.pistas, cuantosPedazos(e));
       }
       return true;
     }
     if (entero) return false;
     if ("p" in j) {
+      if (j.p !== 1) return false;
       pon(v.pedazos.find((p) => !p.usado && p.t === v.trozos[v.puestos])!);
       v.ayuda++;
       e.pistas++;
       e.hilo = 0;
       return true;
     }
-    const p = v.pedazos[j.i];
-    if (!p || p.usado) return false;
+    const p = Number.isInteger(j.i) ? v.pedazos[j.i] : undefined;
+    // el que ya se probó aquí no vuelve a contar
+    if (!p || p.usado || v.malos.includes(j.i)) return false;
     if (p.t === v.trozos[v.puestos]) {
       e.mejorHilo = Math.max(e.mejorHilo, ++e.hilo);
       e.puntos += Math.round((10 + Math.min(e.hilo, 10)) * n);
@@ -97,12 +103,13 @@ export const ROLLO = registraMente<EstadoRollo, JugadaRollo>({
       return true;
     }
     v.fallas++;
+    v.malos.push(j.i);
     e.hilo = 0;
     if (++e.fallas > e.errores) e.fin = e.k >= 2 ? 0.5 : 0;
     return true;
   },
   hechos(e) {
     const ya = e.versos.filter((v) => v.puestos === v.trozos.length);
-    return { versiculos: ya.length, enteros: ya.filter((v) => !v.fallas && !v.ayuda).length, citas: ya.filter((v) => v.cita !== null && v.citas[v.cita] === v.ref).length, hilo: e.mejorHilo, sinError: e.fin === 1 && !e.fallas ? 1 : 0 };
+    return { versiculos: ya.length, enteros: ya.filter((v) => !v.fallas && !v.ayuda).length, citas: ya.filter((v) => v.cita !== null && v.citas[v.cita] === v.ref).length, hilo: e.mejorHilo, sinError: sinErrores(e, e.fallas, cuantosPedazos(e)) };
   },
 });

@@ -3,7 +3,7 @@
  * terminada (las letras sueltas se quedan en el teléfono): el servidor arma el mismo tablero y va contando.
  */
 import type { Azar, NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, porRapido, registraMente, type EstadoMente } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, type EstadoMente } from "./base";
 import { palabrasDe, type Palabra } from "./banco";
 
 export const TAMANOS: Record<NivelBot, { w: number; h: number; n: number; segundos: number }> = {
@@ -108,7 +108,7 @@ function repasa(e: EstadoCrucigrama, t: number) {
     }
   if (e.palabras.every((p) => p.hecha)) {
     e.fin = 1;
-    e.puntos += porRapido(t, TAMANOS[e.nivel].segundos);
+    e.puntos += porSuParte(porRapido(t, TAMANOS[e.nivel].segundos), e.pistas, e.letras.filter(Boolean).length);
   }
 }
 export const CRUCIGRAMA = registraMente<EstadoCrucigrama, JugadaCrucigrama>({
@@ -118,7 +118,7 @@ export const CRUCIGRAMA = registraMente<EstadoCrucigrama, JugadaCrucigrama>({
     return { ...NADA_HECHO, ...x, fijas: x.letras.map(() => false), nivel: o.nivel, revisadas: 0, hilo: 0, mejorHilo: 0 };
   },
   jugar(e, j, t) {
-    if (typeof j !== "object" || !j) return false;
+    if (typeof j !== "object" || !j || !Object.values(j).every(Number.isInteger)) return false;
     if ("i" in j) {
       const p = e.palabras[j.i];
       if (!p || p.hecha) return false;

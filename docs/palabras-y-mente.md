@@ -17,17 +17,21 @@ los arcades y los juegos de la Biblia.
 Todos traen lo mismo que los de mesa (`docs/camino-de-los-juegos.md`): historia de 6 capítulos con tres estrellas, tres misiones al día,
 medallas, rangos y tabla. Y además:
 - **El de hoy**: un tablero nuevo cada día, el mismo para todos. La fila «Los de hoy» sale arriba de la carpeta. Cuenta una vez, y vale
-  ese día y el siguiente (para quien lo empezó de noche).
+  ese día y el siguiente (para quien lo empezó de noche). Quien pide la solución ya no puede cobrarlo.
 - **Retar**: un enlace con el mismo tablero y los puntos que hizo quien lo manda (`?reto=`). No lleva el nombre de nadie.
-- **Seguir después**: la partida se guarda en el aparato con cada jugada; al volver se repiten las jugadas y sigue donde iba.
+- **Seguir después**: la partida se guarda en el aparato con cada jugada; al volver se repiten las jugadas y sigue donde iba. Cada juego
+  guarda hasta tres a la vez: la del día, la de la historia y una suelta.
+- **Sin señal o sin cuenta**: lo terminado espera en el aparato y se cuenta al volver la señal o al entrar.
 
 ## Cómo están hechos
 Cada juego tiene un motor sin pantalla en `shared/mente/<id>.ts`, registrado con `registraMente({ id, empezar, jugar, hechos })`:
 - `empezar(opciones, azar)` arma el tablero solo con la semilla: la misma semilla da siempre el mismo tablero, en el teléfono y en el servidor.
-- `jugar(estado, jugada, t)` cambia el estado y dice si la jugada valía. Nunca lanza errores con una jugada rara: dice que no.
+- `jugar(estado, jugada, t)` cambia el estado y dice si la jugada valía. Nunca lanza errores con una jugada rara: dice que no. Tampoco
+  cuenta dos veces el mismo error: repetir lo que ya se probó no castiga.
 - `hechos(estado)` son las cuentas para las misiones y las medallas.
 
-El teléfono manda la semilla y las jugadas; el servidor las repite (`rejuegaDeMente`) y solo cuenta lo que le da igual a él.
+El teléfono manda la semilla y las jugadas; el servidor las repite (`rejuegaDeMente`) y solo cuenta lo que le da igual a él. No cuenta
+una partida jugada más rápido de lo que una persona puede tocar.
 
 | Pieza | Archivo |
 |---|---|
@@ -54,7 +58,9 @@ Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de
 6. Los textos nuevos, a los catálogos de inglés y portugués (`docs/idiomas.md`).
 
 ## Agregar palabras o versículos
-- Una palabra nueva va **al final** de su tema: si se mete en medio, cambian los tableros ya empezados.
+- **Los tableros salen de la semilla y de la lista**: agregar, quitar o mover una palabra o un versículo cambia los tableros. Una partida a
+  medias se descarta sola (guarda la huella de su tablero), y un reto ya mandado deja de ser el mismo. Por eso se agrega todo de una vez,
+  y nunca se retoca la lista por gusto.
 - La respuesta tiene que estar en el versículo que se cita, y la pista no puede traer la palabra ni otra de su familia.
 - Las pistas no dicen nada que la Biblia no diga (los magos no eran «tres»), ni entran en lo que se discute entre iglesias.
 - Los versículos van al pie de la letra, sin títulos de salmo ni marcas.

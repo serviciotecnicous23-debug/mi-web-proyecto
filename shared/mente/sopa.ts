@@ -3,7 +3,7 @@
  * trozo de un versículo: el tablero se arma hasta que las casillas libres son justo las de ese trozo.
  */
 import type { Azar, NivelBot } from "../mesa";
-import { ABECEDARIO, NADA_HECHO, POR_NIVEL, baraja, porRapido, registraMente, type EstadoMente } from "./base";
+import { ABECEDARIO, NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, type EstadoMente } from "./base";
 import { lenguaDe, palabrasDe, type Palabra } from "./banco";
 import { trozosDe, type Trozo } from "./versos";
 
@@ -102,7 +102,7 @@ export const SOPA = registraMente<EstadoSopa, JugadaSopa>({
   jugar(e, j, t) {
     if (typeof j !== "object" || !j) return false;
     if ("p" in j) {
-      const p = e.palabras[j.p];
+      const p = Number.isInteger(j.p) ? e.palabras[j.p] : undefined;
       if (!p || p.hallada || p.ayuda >= 2) return false;
       p.ayuda++;
       e.pistas++;
@@ -117,7 +117,7 @@ export const SOPA = registraMente<EstadoSopa, JugadaSopa>({
     e.puntos += Math.round((p.l.length * 10 * POR_NIVEL[e.nivel] * (e.conPistas ? 1.5 : 1)) / (p.ayuda + 1)) + Math.min(e.hilo - 1, 5) * 10;
     if (e.palabras.every((x) => x.hallada)) {
       e.fin = 1;
-      e.puntos += porRapido(t, MEDIDAS[e.nivel].segundos * (e.conPistas ? 1.4 : 1));
+      e.puntos += porSuParte(porRapido(t, MEDIDAS[e.nivel].segundos * (e.conPistas ? 1.4 : 1)), e.pistas, e.palabras.length * 2);
     }
     return true;
   },

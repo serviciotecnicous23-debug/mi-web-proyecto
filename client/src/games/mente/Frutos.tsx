@@ -1,8 +1,9 @@
 /** Los nueve frutos: cada uno una vez por fila, por columna y por huerto. Las reglas están en shared/mente/frutos.ts. */
 import { useEffect, useRef, useState } from "react";
 import { Eraser, Pencil } from "lucide-react";
-import { FRUTOS, FRUTOS_JUEGO, vecinasDe, type EstadoFrutos } from "@shared/mente/frutos";
-import { versoDe } from "@shared/mente/versos";
+import { lenguaDeOpciones } from "@shared/mente/base";
+import { FRUTOS, FRUTOS_JUEGO, vecinasDe, yaProbado, type EstadoFrutos } from "@shared/mente/frutos";
+import { versosDe } from "@shared/mente/versos";
 import { idiomaActual, t, tf } from "@/idioma/contexto";
 import { Papelito, useLado, useTeclas } from "./piezas";
 import { suena } from "./sonido";
@@ -16,7 +17,7 @@ const entero = (f: number) => PROPIOS[FRUTOS[f].id]?.[idiomaActual().codigo] ?? 
 /** El nombre, con el lugar por donde se parte si no cabe (en las tres lenguas). */
 const nombre = (f: number) => entero(f).replace(/(dumbre|suffering|midade|nidade?|ran[cç][ae]|planza|ness)$/, "\u00AD$1");
 
-export default function Frutos({ e, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoFrutos>) {
+export default function Frutos({ e, inicio, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoFrutos>) {
   const [caja, lado] = useLado(e.n, e.n, 62, 18), tablero = useRef<HTMLDivElement>(null), acabo = e.fin !== null;
   /** Lo apuntado con el lápiz en cada casilla: un bit por fruto. */
   const notas: Record<number, number> = extra?.notas ?? {};
@@ -34,6 +35,10 @@ export default function Frutos({ e, juega, quieta, extra, guarda, ponPista, vuel
     return () => clearTimeout(x);
   }, [verso, acabo]);
   const donde = (i: number) => tablero.current?.children[i];
+  // con las flechas, el foco va con la casilla
+  useEffect(() => {
+    if (c !== null && tablero.current?.contains(document.activeElement)) (tablero.current.children[c] as HTMLElement).focus({ preventScroll: true });
+  }, [c]);
   const tras = (i: number, antes: { puntos: number; completos: number }) => {
     const y = { ...notas }, v = e.sol[i];
     delete y[i];
@@ -47,14 +52,16 @@ export default function Frutos({ e, juega, quieta, extra, guarda, ponPista, vuel
     if (e.puntos > antes.puntos) vuela(`+${e.puntos - antes.puntos}`, donde(i), e.completos.length > antes.completos ? "mn-mucho" : "");
   };
   const pon = (v: number) => {
-    if (quieta || c === null || e.puestas[c]) return;
+    if (quieta) return;
+    if (c === null || e.puestas[c]) return vuela(t("Toca primero una casilla vacía"));
     if (lapiz) {
       suena.toca();
       return guarda({ notas: { ...notas, [c]: (notas[c] ?? 0) ^ (1 << v) } });
     }
-    const antes = { puntos: e.puntos, completos: e.completos.length }, fallas = e.fallas;
-    if (!juega({ c, v })) return;
-    if (e.fallas > fallas) (suena.no(), setMal({ c, v }), di(t("Ahí no va")));
+    const antes = { puntos: e.puntos, completos: e.completos.length }, fallas = e.fallas, ya = yaProbado(e, c, v);
+    if (!ya && !juega({ c, v })) return;
+    // el que ya se probó en esta casilla vuelve a temblar, pero no se cuenta otra vez
+    if (ya || e.fallas > fallas) (suena.no(), setMal({ c, v }), di(t("Ahí no va")));
     else tras(c, antes);
   };
   const borra = () => {
@@ -85,7 +92,7 @@ export default function Frutos({ e, juega, quieta, extra, guarda, ponPista, vuel
       if (q === " ") return setLapiz(!lapiz), true;
     },
   });
-  const v = verso === null ? undefined : versoDe(t(FRUTOS[verso].ref));
+  const v = verso === null || acabo ? undefined : versosDe(lenguaDeOpciones(inicio))[FRUTOS[verso].v];
   return (
     <div className="mn-frutos">
       <div className="mn-hueco" ref={caja}>
@@ -93,7 +100,7 @@ export default function Frutos({ e, juega, quieta, extra, guarda, ponPista, vuel
           {e.sol.map((x, i) => {
             const y = e.puestas[i] || (e.fin === 0 ? x : 0), cx = i % e.n, cy = Math.floor(i / e.n);
             return (
-              <button key={i} type="button" role="gridcell" tabIndex={i === (c ?? 0) ? 0 : -1} disabled={quieta} onClick={() => (setC(i === c ? null : i), suena.toca())}
+              <button key={i} type="button" role="gridcell" tabIndex={i === (c ?? 0) ? 0 : -1} disabled={quieta} onClick={() => (setC(i), suena.toca())}
                 data-dada={e.dadas[i] || undefined} data-aqui={i === c || undefined} data-cerca={cerca.includes(i) || undefined} data-igual={(mira > 0 && y === mira) || undefined} data-mal={mal?.c === i || undefined} data-derecha={(cx % e.w === e.w - 1 && cx < e.n - 1) || undefined} data-abajo={(cy % e.h === e.h - 1 && cy < e.n - 1) || undefined} data-falto={(e.fin === 0 && !e.puestas[i]) || undefined}
                 style={{ "--i": cx + cy } as React.CSSProperties} aria-label={tf("Fila {0}, columna {1}: {2}", cy + 1, cx + 1, y ? entero(e.cuales[y - 1]) : t("vacía"))}>
                 {mal?.c === i ? <img src={arte(e.cuales[mal.v - 1])} alt="" /> : y ? <img src={arte(e.cuales[y - 1])} alt="" draggable={false} /> : notas[i] ? <span>{e.cuales.map((f, k) => <i key={f}>{(notas[i] >> (k + 1)) & 1 ? <img src={arte(f)} alt="" /> : null}</i>)}</span> : null}
@@ -101,14 +108,14 @@ export default function Frutos({ e, juega, quieta, extra, guarda, ponPista, vuel
             );
           })}
         </div>
+        {/* encima del tablero, para que nada se mueva debajo del dedo; en la mitad donde no se acaba de jugar */}
+        {v && verso !== null && <div className="mn-dicho" data-abajo={(c !== null && c < e.sol.length / 2) || undefined} onClick={() => setVerso(null)}><Papelito titulo={entero(verso)} texto={v.t} cita={v.ref} /></div>}
       </div>
       <div className="mn-abajo">
-        {v && verso !== null ? <Papelito titulo={entero(verso)} texto={v.t} cita={v.ref} /> : (
-          <div className="mn-mandos">
-            <button type="button" aria-pressed={lapiz} onClick={() => (setLapiz(!lapiz), suena.toca())} disabled={quieta} data-testid="frutos-lapiz"><Pencil aria-hidden="true" /> Lápiz</button>
-            <button type="button" onClick={borra} disabled={quieta || c === null || !notas[c]}><Eraser aria-hidden="true" /> Borrar</button>
-          </div>
-        )}
+        <div className="mn-mandos">
+          <button type="button" aria-pressed={lapiz} onClick={() => (setLapiz(!lapiz), suena.toca())} disabled={quieta} data-testid="frutos-lapiz"><Pencil aria-hidden="true" /> Lápiz</button>
+          <button type="button" onClick={borra} disabled={quieta || c === null || !notas[c]}><Eraser aria-hidden="true" /> Borrar</button>
+        </div>
         <div className="mn-cesta" role="group" aria-label={t("Los frutos")}>
           {e.cuales.map((f, i) => { const n = quedan(i + 1); return <button key={f} type="button" disabled={quieta || !n} data-igual={mira === i + 1 || undefined} onClick={() => pon(i + 1)} data-testid={`fruto-${i + 1}`}><img src={arte(f)} alt="" /><b data-no-traducir>{nombre(f)}</b><i translate="no">{n}</i></button>; })}
         </div>

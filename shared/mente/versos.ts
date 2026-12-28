@@ -22,6 +22,7 @@ const trozos: Partial<Record<Lengua, Map<number, Trozo[]>>> = {};
  * llenan las casillas que sobran en la sopa de letras.
  */
 export function trozosDe(l: Lengua): Map<number, Trozo[]> {
+  if (!versosDe(l).length) return new Map(); // todavía no se han bajado: no hay nada que recordar
   return (trozos[l] ??= (() => {
     const m = new Map<number, Trozo[]>(), ya = new Set<string>();
     for (const v of versosDe(l)) {

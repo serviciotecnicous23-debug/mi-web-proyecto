@@ -3,19 +3,22 @@
  * Normal todo sale mirando filas, columnas y huertos; en Difícil hay que pensar un poco más. La solución siempre es una sola.
  */
 import type { NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, porRapido, registraMente, type EstadoMente } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente } from "./base";
 
-/** Su nombre y la cita de un versículo que habla de él (el texto está en `versos-….json`). */
-export const FRUTOS: { id: string; nombre: string; ref: string }[] = [
-  { id: "amor", nombre: "Amor", ref: "1 Juan 4:19" },
-  { id: "gozo", nombre: "Gozo", ref: "Filipenses 4:4" },
-  { id: "paz", nombre: "Paz", ref: "Juan 14:27" },
-  { id: "paciencia", nombre: "Paciencia", ref: "Romanos 12:12" },
-  { id: "benignidad", nombre: "Benignidad", ref: "Efesios 4:32" },
-  { id: "bondad", nombre: "Bondad", ref: "Romanos 12:21" },
-  { id: "fe", nombre: "Fe", ref: "Hebreos 11:1" },
-  { id: "mansedumbre", nombre: "Mansedumbre", ref: "Mateo 5:5" },
-  { id: "templanza", nombre: "Templanza", ref: "2 Timoteo 1:7" },
+/**
+ * Su nombre y un versículo que habla de él: su cita, y su lugar en `versosDe`, que es el mismo en las tres listas (la partida puede
+ * ir en una lengua distinta de la de la web).
+ */
+export const FRUTOS: { id: string; nombre: string; ref: string; v: number }[] = [
+  { id: "amor", nombre: "Amor", ref: "1 Juan 4:19", v: 227 },
+  { id: "gozo", nombre: "Gozo", ref: "Filipenses 4:4", v: 200 },
+  { id: "paz", nombre: "Paz", ref: "Juan 14:27", v: 165 },
+  { id: "paciencia", nombre: "Paciencia", ref: "Romanos 12:12", v: 179 },
+  { id: "benignidad", nombre: "Benignidad", ref: "Efesios 4:32", v: 194 },
+  { id: "bondad", nombre: "Bondad", ref: "Romanos 12:21", v: 180 },
+  { id: "fe", nombre: "Fe", ref: "Hebreos 11:1", v: 217 },
+  { id: "mansedumbre", nombre: "Mansedumbre", ref: "Mateo 5:5", v: 126 },
+  { id: "templanza", nombre: "Templanza", ref: "2 Timoteo 1:7", v: 212 },
 ];
 export const HUERTOS: Record<NivelBot, { n: 6 | 9; w: number; h: number; dadas: number; segundos: number }> = {
   facil: { n: 6, w: 3, h: 2, dadas: 17, segundos: 180 },
@@ -34,6 +37,8 @@ export type EstadoFrutos = EstadoMente & {
   /** Los frutos completos, por orden. */
   completos: number[];
   suyas: number;
+  /** Los frutos que ya se probaron en cada casilla y no eran: un bit por fruto. */
+  probadas: Record<number, number>;
   fallas: number;
   nivel: NivelBot;
   hilo: number;
@@ -122,23 +127,24 @@ export function armaHuerto(azar: () => number, nivel: NivelBot): { sol: number[]
   }
   return { sol, dadas: g.map(Boolean) };
 }
+export const yaProbado = (e: EstadoFrutos, c: number, v: number) => !!((e.probadas[c] ?? 0) & (1 << v));
 function pon(e: EstadoFrutos, c: number, t: number) {
   const v = e.sol[c];
   e.puestas[c] = v;
   if (e.sol.every((x, i) => x !== v || e.puestas[i])) {
     e.completos.push(v);
-    e.puntos += Math.round(30 * POR_NIVEL[e.nivel]);
+    e.puntos += porSuParte(30 * POR_NIVEL[e.nivel], e.pistas, e.pistas + e.suyas);
   }
   if (e.puestas.some((x) => !x)) return;
   e.fin = 1;
-  e.puntos += Math.max(0, 100 - e.fallas * 25) + porRapido(t, HUERTOS[e.nivel].segundos);
+  e.puntos += porSuParte(Math.max(0, 100 - e.fallas * 25) + porRapido(t, HUERTOS[e.nivel].segundos), e.pistas, e.pistas + e.suyas);
 }
 export const FRUTOS_JUEGO = registraMente<EstadoFrutos, JugadaFrutos>({
   id: "frutos",
   empezar(o, azar) {
     const { n, w, h } = HUERTOS[o.nivel], { sol, dadas } = armaHuerto(azar, o.nivel);
     const puestas = sol.map((v, i) => (dadas[i] ? v : 0)), completos = Array.from({ length: n }, (_, i) => i + 1).filter((v) => sol.every((x, i) => x !== v || dadas[i]));
-    return { ...NADA_HECHO, n, w, h, cuales: baraja(azar, FRUTOS.map((_, i) => i)).slice(0, n).sort((a, b) => a - b), sol, puestas, dadas, completos, suyas: 0, fallas: 0, nivel: o.nivel, hilo: 0, mejorHilo: 0 };
+    return { ...NADA_HECHO, n, w, h, cuales: baraja(azar, FRUTOS.map((_, i) => i)).slice(0, n).sort((a, b) => a - b), sol, puestas, dadas, completos, suyas: 0, probadas: {}, fallas: 0, nivel: o.nivel, hilo: 0, mejorHilo: 0 };
   },
   jugar(e, j, t) {
     if (typeof j !== "object" || !j) return false;
@@ -148,8 +154,10 @@ export const FRUTOS_JUEGO = registraMente<EstadoFrutos, JugadaFrutos>({
       e.pistas++;
       e.hilo = 0;
     } else {
-      if (!Number.isInteger(j.v) || j.v < 1 || j.v > e.n) return false;
+      // el fruto que ya no fue en esa casilla no vuelve a contar
+      if (!Number.isInteger(j.v) || j.v < 1 || j.v > e.n || yaProbado(e, c, j.v)) return false;
       if (j.v !== e.sol[c]) {
+        e.probadas[c] = (e.probadas[c] ?? 0) | (1 << j.v);
         e.fallas++;
         e.hilo = 0;
         e.puntos = Math.max(0, e.puntos - 10);
@@ -163,6 +171,6 @@ export const FRUTOS_JUEGO = registraMente<EstadoFrutos, JugadaFrutos>({
     return true;
   },
   hechos(e) {
-    return { casillas: e.suyas, frutos: e.completos.length, sinError: e.fin === 1 && !e.fallas ? 1 : 0, hilo: e.mejorHilo, grandes: e.fin === 1 && e.n === 9 ? 1 : 0 };
+    return { casillas: e.suyas, frutos: e.completos.length, sinError: sinErrores(e, e.fallas, e.pistas + e.suyas), hilo: e.mejorHilo, grandes: e.fin === 1 && e.n === 9 ? 1 : 0 };
   },
 });

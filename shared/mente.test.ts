@@ -1,7 +1,6 @@
 /** Los juegos de «Palabras y mente» (shared/mente): tableros que siempre se pueden resolver, y que el servidor repite igual. */
 import assert from "node:assert/strict";
-import { Traductor } from "../client/src/idioma/traductor";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import type { NivelBot } from "./mesa";
 import { misionesDe, sumar } from "./mesa/avance";
@@ -63,27 +62,27 @@ for (const id of Object.keys(MENTE))
   });
 
 test("lo que no vale no se juega, ni cambia nada", () => {
-  const malas = [null, 0, "x", [], {}, { i: -1 }, { i: "length" }, { i: 999 }, { l: "É" }, { l: 7 }, { l: "AB" }, { p: "constructor" }, { p: 1e9 }, { p: -1 }, { c: 0.5, v: 1 }, { c: 0, v: 0 }, { c: 0, v: 99 }, { s: 99, l: "A" }, { a: 0, b: 0 }, { r: 2 }, { g: [0, 0, 0, 0] }, { o: [1, 1] }, { w: "" }, { d: 99 }];
+  const malas: unknown[] = [null, 0, "x", [], {}, { i: -1 }, { i: 999 }, { l: "É" }, { l: -7 }, { l: "AB" }, { p: 1e9 }, { p: -1 }, { c: -1 }, { a: 0, b: 0 }, { r: 2 }, { g: [0, 0, 0, 0] }, { o: [1, 1] }, { w: "" }, { d: 99 }];
+  // ni los nombres que trae todo objeto o toda lista, ni un número escrito como texto
+  const trampas = ["__proto__", "constructor", "length", "toString", "0", "1", 0.5, NaN, null, undefined, [0], { 0: 1 }];
+  for (const k of "abcdgiloprsuvw") for (const x of trampas) malas.push({ [k]: x });
+  /** Las jugadas de dos partes de cada juego: una bien y la otra mal. */
+  const dobles: Record<string, object[]> = { sopa: [{ a: 0 }, { b: 0 }], pared: [{ l: "A" }, { s: 0 }], frutos: [{ v: 1 }, { c: 0 }, { c: 1 }, { c: 2 }] }, faltan: Record<string, string> = { a: "b", b: "a", l: "s", s: "l", v: "c", c: "v" };
   for (const id of Object.keys(MENTE)) {
-    const o = inicio(id, 4242, "normal", "es");
-    for (const j of malas) {
-      const e = empieza(MENTE[id], o), antes = JSON.stringify(e);
-      let valio = false;
-      try {
-        valio = juega(MENTE[id], e, j, 1000);
-      } catch {
-        // si revienta, el servidor la da por mala
-        assert.equal(rejuega(id, partidaDeMente(o, [[j, 1000]])), null);
-        continue;
-      }
-      if (!valio) assert.equal(JSON.stringify(e), antes, `${id}: ${JSON.stringify(j)}`);
+    const o = inicio(id, 4242, "normal", "es"), e = empieza(MENTE[id], o), antes = JSON.stringify(e);
+    const suyas = (dobles[id] ?? []).flatMap((x) => [...trampas, 99, -1].map((y) => ({ ...x, [faltan[Object.keys(x)[0]]]: y })));
+    for (const j of [...malas, ...suyas]) {
+      assert.equal(juega(MENTE[id], e, j, 1000), false, `${id}: ${JSON.stringify(j)} valió`);
+      assert.equal(JSON.stringify(e), antes, `${id}: ${JSON.stringify(j)}`);
     }
     // el tiempo no va para atrás, y rendirse termina sin ganar
-    const e = empieza(MENTE[id], o);
     assert.ok(juega(MENTE[id], e, SIGUE[id](e), 5000));
-    if (e.fin === null) assert.equal(juega(MENTE[id], e, SIGUE[id](e), 4000), false);
-    if (e.fin === null) assert.ok(juega(MENTE[id], e, "me-rindo", 9000));
+    assert.equal(juega(MENTE[id], e, SIGUE[id](e), 4000), false);
+    assert.ok(juega(MENTE[id], e, "me-rindo", 9000));
     assert.equal(e.fin, 0);
+    // quien se rinde sin haber hecho nada no jugó, y nadie hace todas las jugadas en el mismo instante
+    assert.equal(rejuega(id, partidaDeMente(o, [["me-rindo", 9000]])), null);
+    assert.equal(rejuega(id, partidaDeMente(o, resuelve(id, o, 1).jugadas)), null);
   }
 });
 
@@ -137,6 +136,7 @@ test("los versículos: los mismos en las tres lenguas, y solo el versículo", ()
   for (const l of LENGUAS) {
     assert.equal(versosDe(l).length, versosDe("es").length, l);
     assert.equal(new Set(versosDe(l).map((v) => v.ref)).size, versosDe(l).length, l);
+    for (const [i, v] of versosDe(l).entries()) assert.equal(v.ref.match(/\d+:.*$/)![0], versosDe("es")[i].ref.match(/\d+:.*$/)![0], `${l}: ${v.ref}, en otro orden`);
     for (const v of versosDe(l)) assert.doesNotMatch(v.t, /Psalm of|Musician|Salmo de|cantor-mor|degrees|degraus|Selah|[<>[\]{}_*\d]| {2}/, v.ref);
   }
 });
@@ -201,12 +201,8 @@ test("la pared: cada letra con su señal, y ninguna señal para dos letras", () 
 
 test("los frutos: una sola solución, y en Fácil y Normal sale mirando", () => {
   for (const f of FRUTOS) assert.ok(existsSync(`client/public/arte-juegos/v1/mente/fruto-${f.id}.webp`), f.id);
-  // el versículo de cada fruto está en las tres lenguas, con la cita como la escribe la web en esa lengua
-  for (const l of LENGUAS) {
-    const tr = new Traductor();
-    if (l !== "es") tr.cargar(JSON.parse(readFileSync(`client/src/idioma/catalogos/${l}.juego.json`, "utf8")));
-    for (const f of FRUTOS) assert.ok(versosDe(l).some((v) => v.ref === tr.traducir(f.ref)), `${l} ${f.ref} ${tr.traducir(f.ref)}`);
-  }
+  // su versículo está en el mismo lugar de las tres listas
+  for (const f of FRUTOS) assert.equal(versosDe("es")[f.v].ref, f.ref);
   for (const nivel of NIVELES)
     for (const s of semillas(20)) {
       const e = empieza(MENTE.frutos, inicio("frutos", s, nivel, "es")) as any, { n, w, h, dadas } = HUERTOS[nivel];

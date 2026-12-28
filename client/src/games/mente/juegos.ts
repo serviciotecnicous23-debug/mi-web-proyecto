@@ -46,7 +46,7 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
       "Cuando una palabra queda bien, sus letras se vuelven de oro y ya no se borran.",
       "«Cita» te dice en qué versículo está la respuesta: ábrelo en tu Biblia y búscala.",
       "«Pista» te da la letra de la casilla en la que estás.",
-      "«Revisar» te marca las letras que no van, y te quita unos pocos puntos.",
+      "«Revisar» te marca las letras que no van y las borra. Te quita unos pocos puntos.",
     ],
     deHoy: true,
     celebra: 1900,

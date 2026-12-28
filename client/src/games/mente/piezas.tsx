@@ -1,5 +1,5 @@
 /** Las piezas que comparten los juegos de palabras y mente: el tablero que se mide solo, el teclado, la pista con flechas y el versículo. */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, Delete } from "lucide-react";
 import type { Lengua } from "@shared/mente/base";
 import { t, tf } from "@/idioma/contexto";
@@ -30,12 +30,17 @@ export function useLado(w: number, h: number, tope = 52, borde = 0, bordeAlto = 
 const FILAS: Record<Lengua, string[]> = { es: ["QWERTYUIOP", "ASDFGHJKLÑ", "ZXCVBNM"], en: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], pt: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] };
 /** Las teclas en la pantalla, para no abrir las del teléfono. `como`: cómo se ve cada letra («si», «no»). */
 export function Teclado({ lengua, pulsa, borra, como, quieta }: { lengua: Lengua; pulsa: (l: string) => void; borra?: () => void; como?: (l: string) => "si" | "no" | undefined; quieta?: boolean }) {
+  // el lector de pantalla puede mandar las dos cosas, el toque y el clic: la letra se escribe una vez
+  const toque = useRef(0), con = (f: () => void) => ({
+    onPointerDown: (ev: PointerEvent) => (ev.preventDefault(), (toque.current = ev.timeStamp), f()),
+    onClick: (ev: MouseEvent) => void (ev.detail === 0 && ev.timeStamp - toque.current > 700 && f()),
+  });
   return (
     <div className="mn-teclado" data-testid="mente-teclado">
       {FILAS[lengua].map((f, i) => (
         <div key={i}>
-          {[...f].map((l) => <button key={l} type="button" disabled={quieta || !!como?.(l)} data-como={como?.(l)} onPointerDown={(ev) => (ev.preventDefault(), !quieta && !como?.(l) && pulsa(l))} onClick={(ev) => ev.detail === 0 && pulsa(l)} translate="no" aria-label={`Letra ${l}`}>{l}</button>)}
-          {i === 2 && borra && <button type="button" className="mn-borra" disabled={quieta} onPointerDown={(ev) => (ev.preventDefault(), !quieta && borra())} onClick={(ev) => ev.detail === 0 && borra()} aria-label="Borrar"><Delete aria-hidden="true" /></button>}
+          {[...f].map((l) => <button key={l} type="button" disabled={quieta || !!como?.(l)} data-como={como?.(l)} {...con(() => !quieta && !como?.(l) && pulsa(l))} translate="no" aria-label={`Letra ${l}`}>{l}</button>)}
+          {i === 2 && borra && <button type="button" className="mn-borra" disabled={quieta} {...con(() => !quieta && borra())} aria-label="Borrar"><Delete aria-hidden="true" /></button>}
         </div>
       ))}
     </div>
@@ -48,13 +53,16 @@ export function useTeclas(quieta: boolean, f: { letra?: (l: string) => void; bor
   useEffect(() => {
     if (quieta) return;
     const oye = (ev: KeyboardEvent) => {
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target as HTMLElement).closest?.("[role=dialog]")) return;
+      const en = ev.target as HTMLElement;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || en.closest?.("[role=dialog]")) return;
+      // Enter y espacio son del botón que tiene el foco, salvo en el tablero
+      if ((ev.key === "Enter" || ev.key === " ") && en.closest?.("button,a") && !en.closest("[role=grid]")) return;
       if (r.current.tecla?.(ev.key, ev)) return ev.preventDefault();
       if (ev.key === "Backspace" && r.current.borra) return ev.preventDefault(), r.current.borra();
       const l = ev.key.length === 1 ? ev.key.toUpperCase().replace("Ñ", "\u0001").normalize("NFD")[0].replace("\u0001", "Ñ") : "";
       if (/^[A-ZÑ]$/.test(l) && r.current.letra) {
         ev.preventDefault();
-        r.current.letra(l);
+        if (!ev.repeat) r.current.letra(l);
       }
     };
     addEventListener("keydown", oye);

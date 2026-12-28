@@ -37,9 +37,10 @@ export default function Pared({ e, inicio, juega, quieta, ponPista, vuela, di }:
   const donde = () => pared.current?.querySelector(`[data-l="${cual}"]`);
   const dice = (l: string) => {
     if (quieta || !falta(cual) || e.sabidas.includes(l)) return;
-    const antes = e.puntos, fallas = e.fallas;
-    if (!juega({ s: e.clave[cual], l })) return;
-    if (e.fallas > fallas) {
+    const antes = e.puntos, fallas = e.fallas, ya = !!e.probadas[cual]?.includes(l);
+    if (!ya && !juega({ s: e.clave[cual], l })) return;
+    // la que ya se probó en esta señal vuelve a temblar, pero no se cuenta otra vez
+    if (ya || e.fallas > fallas) {
       suena.no();
       setMal(Date.now());
       return di(tf("No es la {0}", l));
@@ -56,7 +57,7 @@ export default function Pared({ e, inicio, juega, quieta, ponPista, vuela, di }:
     const n = orden.find(falta);
     if (n) setCual(n);
   } : null));
-  useTeclas(quieta, { letra: dice, tecla: (q) => (q === "ArrowRight" || q === "Tab" ? (pasa(1), true) : q === "ArrowLeft" ? (pasa(-1), true) : undefined) });
+  useTeclas(quieta, { letra: dice, tecla: (q) => (q === "ArrowRight" ? (pasa(1), true) : q === "ArrowLeft" ? (pasa(-1), true) : undefined) });
   return (
     <div className="mn-pared">
       <div className="mn-estado">
@@ -74,7 +75,7 @@ export default function Pared({ e, inicio, juega, quieta, ponPista, vuela, di }:
           ))}
         </div>
       </div>
-      {acabo ? <Papelito texto={e.t0} cita={e.ref} /> : <div className="mn-abajo"><Teclado lengua={lenguaDeOpciones(inicio)} pulsa={dice} quieta={quieta} como={(l) => (e.sabidas.includes(l) ? "si" : undefined)} /></div>}
+      {acabo ? <Papelito texto={e.t0} cita={e.ref} /> : <div className="mn-abajo"><Teclado lengua={lenguaDeOpciones(inicio)} pulsa={dice} quieta={quieta} como={(l) => (e.sabidas.includes(l) ? "si" : e.probadas[cual]?.includes(l) ? "no" : undefined)} /></div>}
     </div>
   );
 }
