@@ -102,7 +102,7 @@ export function VentanaDeCapitulo({ juego, k, cerrar, jugar }: { juego: string; 
           <div className="cj-desliza">
           <div className="cj-pinta">
             <img src={retrato(cap.quien)} alt="" width={640} height={640} />
-            <div><small>{tf("Capítulo {0} · {1}", k + 1, t(NARRADORES[cap.quien]))}</small><Ventana.Title className="font-serif italic">{cap.titulo}</Ventana.Title></div>
+            <div><small>{tf("Capítulo {0} · {1}", k + 1, t(cap.como ?? NARRADORES[cap.quien]))}</small><Ventana.Title className="font-serif italic">{cap.titulo}</Ventana.Title></div>
           </div>
           <div className="cj-cuerpo">
             <p className="cj-cuenta">{cap.texto}</p>

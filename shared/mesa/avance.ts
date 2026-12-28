@@ -13,7 +13,7 @@ export type Hechos = Record<string, number>;
 export type DefHecho = { t: string; uno?: string; tipo?: "suma" | "mayor" | "menor" };
 export type Meta = [hecho: string, n: number];
 export type Logro = { id: string; nombre: string; metas: [number, number, number] };
-export type Capitulo = { titulo: string; quien: string; texto: string; ref: string; nivel: NivelBot; rivales?: number; opciones?: Record<string, string>; metas: [Meta, Meta]; /** La primera estrella de este capítulo, cuando no es la de todos (`gana` del camino). */ gana?: string; /** Los capítulos que hay que ganar antes (si no se dice: el anterior). */ pide?: number[] };
+export type Capitulo = { titulo: string; quien: string; /** Cómo se le dice a quien cuenta, si su nombre solo se confunde con otro (la María de Éxodo es Miriam en inglés). */ como?: string; texto: string; ref: string; nivel: NivelBot; rivales?: number; opciones?: Record<string, string>; metas: [Meta, Meta]; /** La primera estrella de este capítulo, cuando no es la de todos (`gana` del camino). */ gana?: string; /** Los capítulos que hay que ganar antes (si no se dice: el anterior). */ pide?: number[] };
 export type Historia = { titulo: string; texto: string; capitulos: Capitulo[] };
 export type Camino = { historia?: Historia; /** Cómo se dice la primera estrella (si no, «Gana la partida»). */ gana?: string; rangos: [string, string, string, string, string]; hechos: Record<string, DefHecho>; misiones: Meta[]; logros: Logro[] };
 
