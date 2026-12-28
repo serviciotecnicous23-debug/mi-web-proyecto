@@ -77,6 +77,9 @@ export function Partida(p: Props) {
   );
 }
 
+/** «Doce piedras»: quitar la última. */
+const VOLVER = JSON.stringify({ u: 1 });
+
 function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado }) {
   const { inicio } = ronda, c = CAMINOS[d.id], Pantalla = cosa.default, uid = useMiCuenta();
   const jugadas = useRef<[unknown, number][]>([]), extra = useRef<unknown>(undefined), tirada = useRef(false);
@@ -110,16 +113,16 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
   }, [d, e, h, inicio, r, ronda]);
   const acaba = useRef(0), ultima = useRef({ j: "", en: 0 });
   const juega = useCallback((j: unknown) => {
-    // la misma jugada dos veces en medio segundo es un toque doble, no otra jugada
+    // la misma jugada dos veces en medio segundo es un toque doble, no otra jugada (menos volver atrás, que sí se repite de prisa)
     const igual = JSON.stringify(j), ya = performance.now(), ms = Math.min(TOPE, Math.round(r.ahora()));
-    if ((igual === ultima.current.j && ya - ultima.current.en < 500) || !haz(cosa.motor, e, j, ms)) return false;
+    if ((igual === ultima.current.j && igual !== VOLVER && ya - ultima.current.en < 500) || !haz(cosa.motor, e, j, ms)) return false;
     ultima.current = { j: igual, en: ya };
     jugadas.current.push([j, ms]);
     if (e.fin !== null) {
       r.anda(false);
       olvidaPartida(d.id, ronda);
-      const { tema, dia } = inicio.opciones;
-      if (e.fin === 1 && tema && tema !== TODO) temasHechos(d.id, tema);
+      const { tema, cuadro, dia } = inicio.opciones, cual = cuadro ?? tema;
+      if (e.fin === 1 && cual && cual !== TODO) temasHechos(d.id, cual);
       if (dia && (e.fin === 1 || j === "me-rindo")) elDiaHecho(d.id, dia, { dia, puntos: e.puntos, t: e.t, ...(e.fin === 1 ? {} : { visto: true }) });
       // quien pidió la solución la ve antes que el resultado
       if (j === "me-rindo") setFin("mira");

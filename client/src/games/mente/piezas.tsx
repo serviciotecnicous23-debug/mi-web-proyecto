@@ -10,6 +10,10 @@ export const reloj = (ms: number) => {
 };
 export const num = (n: number) => Math.round(n).toLocaleString("es-419");
 export const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Sacude lo que no iba, las veces que haga falta y sin volver a montarlo. */
+export const sacude = (que: Iterable<Element> | null | undefined) => {
+  if (!quieto()) for (const x of que ?? []) x.animate([{ translate: "0" }, { translate: "-4px", offset: 0.25 }, { translate: "4px", offset: 0.6 }, { translate: "0" }], 380);
+};
 
 /** El lado de cada casilla para que un tablero de `w`×`h`, con su `borde` (a lo ancho y a lo alto), quepa entero en su hueco. */
 export function useLado(w: number, h: number, tope = 52, borde = 0, bordeAlto = borde): [RefObject<HTMLDivElement | null>, number] {
@@ -27,14 +31,54 @@ export function useLado(w: number, h: number, tope = 52, borde = 0, bordeAlto = 
   return [caja, lado];
 }
 
-const FILAS: Record<Lengua, string[]> = { es: ["QWERTYUIOP", "ASDFGHJKLÑ", "ZXCVBNM"], en: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], pt: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] };
-/** Las teclas en la pantalla, para no abrir las del teléfono. `como`: cómo se ve cada letra («si», «no»). */
-export function Teclado({ lengua, pulsa, borra, como, quieta }: { lengua: Lengua; pulsa: (l: string) => void; borra?: () => void; como?: (l: string) => "si" | "no" | undefined; quieta?: boolean }) {
-  // el lector de pantalla puede mandar las dos cosas, el toque y el clic: la letra se escribe una vez
-  const toque = useRef(0), con = (f: () => void) => ({
+/** Cuántos de una lista que se corre quedan escondidos más abajo o más a la derecha. */
+export function useEscondidos(caja: RefObject<HTMLElement | null>, cuales = "li"): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const c = caja.current;
+    if (!c) return;
+    const mira = () => { const f = c.getBoundingClientRect(); setN([...c.querySelectorAll(cuales)].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > f.bottom + 12 || r.right > f.right + 12; }).length); };
+    mira();
+    // cambia de tamaño, se corre, o llega lo que faltaba (la pintura tarda en bajar)
+    const o = new ResizeObserver(mira), p = new MutationObserver(mira);
+    o.observe(c);
+    p.observe(c, { childList: true, subtree: true, characterData: true });
+    c.addEventListener("scroll", mira, { passive: true });
+    return () => { o.disconnect(); p.disconnect(); c.removeEventListener("scroll", mira); };
+  }, [caja, cuales]);
+  return n;
+}
+
+/** Un botón que responde al bajar el dedo. El lector de pantalla puede mandar las dos cosas, el toque y el clic: se cuenta una sola vez. */
+export function useToque() {
+  const toque = useRef(-1e4);
+  return (f: () => void) => ({
     onPointerDown: (ev: PointerEvent) => (ev.preventDefault(), (toque.current = ev.timeStamp), f()),
     onClick: (ev: MouseEvent) => void (ev.detail === 0 && ev.timeStamp - toque.current > 700 && f()),
   });
+}
+/** Dice si es el segundo toque de un toque doble (en los botones que revisan: el aviso del primero no se tapa). */
+export function useDoble() {
+  const en = useRef(-1e4);
+  return () => {
+    const ya = performance.now(), doble = ya - en.current < 500;
+    if (!doble) en.current = ya;
+    return doble;
+  };
+}
+/** Que lo que haga ese dedo llegue siempre a `x`. El «dedo» de un lector de pantalla no es de verdad, y no se puede agarrar. */
+export const agarra = (x: Element, dedo: number) => {
+  try {
+    x.setPointerCapture(dedo);
+  } catch {
+    /* sigue igual, sin agarrarlo */
+  }
+};
+
+const FILAS: Record<Lengua, string[]> = { es: ["QWERTYUIOP", "ASDFGHJKLÑ", "ZXCVBNM"], en: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], pt: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] };
+/** Las teclas en la pantalla, para no abrir las del teléfono. `como`: cómo se ve cada letra («si», «no»). */
+export function Teclado({ lengua, pulsa, borra, como, quieta }: { lengua: Lengua; pulsa: (l: string) => void; borra?: () => void; como?: (l: string) => "si" | "no" | undefined; quieta?: boolean }) {
+  const con = useToque();
   return (
     <div className="mn-teclado" data-testid="mente-teclado">
       {FILAS[lengua].map((f, i) => (

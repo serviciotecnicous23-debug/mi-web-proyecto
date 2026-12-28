@@ -1,6 +1,6 @@
 /** Los juegos de «Palabras y mente» (shared/mente): tableros que siempre se pueden resolver, y que el servidor repite igual. */
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import type { NivelBot } from "./mesa";
 import { misionesDe, sumar } from "./mesa/avance";
@@ -8,8 +8,18 @@ import { CAMINOS } from "./mesa/caminos";
 import { leePartida, rejuega } from "./mesa/hechos";
 import { ABECEDARIO, empieza, juega, letrasDe, partidaDeMente, semillaDelDia, type InicioMente, type Lengua } from "./mente/base";
 import { temasDe } from "./mente/banco";
+import { INVITADOS, cumple, maneras } from "./mente/asientos";
+import { citaDe, ponCitas } from "./mente/citas";
+import { LARGO, hechosDelCordon, suLugar } from "./mente/cordon";
+import { COLORES, CUADROS, cuadrosDe } from "./mente/cuadros";
 import { FRUTOS, HUERTOS, saleMirando, soluciones } from "./mente/frutos";
+import { colorea, piensa, sigueEn } from "./mente/mosaico";
+import { faltanDe, panesDe, racionDe } from "./mente/panes";
 import { MEDIDAS_PARED, SENALES } from "./mente/pared";
+import { DOCE, enQueVa, lejosDe, rioDe } from "./mente/piedras";
+import { PINTURAS } from "./mente/pinturas";
+import { gruposDe } from "./mente/redes";
+import { esBorde } from "./mente/rompecabezas";
 import { MEDIDAS, veces } from "./mente/sopa";
 import { OPCIONES_MENTE, TEMAS, TODO, elDeHoy } from "./mente/temas";
 import { MENTE } from "./mente/todos";
@@ -24,6 +34,13 @@ const SIGUE: Record<string, (e: any) => unknown> = {
   rollo: (e) => { const v = e.versos[e.k]; return v.puestos === v.trozos.length ? { c: v.citas.indexOf(v.ref) } : { i: v.pedazos.findIndex((p: any) => !p.usado && p.t === v.trozos[v.puestos]) }; },
   pared: (e) => { const l = Object.keys(e.clave).find((x) => !e.sabidas.includes(x))!; return { s: e.clave[l], l }; },
   frutos: (e) => { const c = e.puestas.indexOf(0); return { c, v: e.sol[c] }; },
+  panes: (e) => ({ w: faltanDe(e)[0][0] }),
+  piedras: (e) => { const c = e.cruces[e.k], r = rioDe(e.l), d = lejosDe(r, c.b, true); return { w: r.v.get(enQueVa(c))!.filter((x) => d.has(x)).sort((a, b) => d.get(a)! - d.get(b)!)[0] }; },
+  redes: (e) => { const k = e.cestas.findIndex((c: any) => !c.hecha); return { g: e.peces.flatMap((p: any, i: number) => (p.c === k ? [i] : [])) }; },
+  cordon: (e) => ({ d: suLugar(e) }),
+  asientos: (e) => ({ o: e.mesas[e.k].sol }),
+  mosaico: (e) => ({ c: sigueEn(e).c }),
+  rompecabezas: (e) => ({ i: e.orden.find((i: number) => !e.puestas[i] && esBorde(e.n, i)) ?? e.orden.find((i: number) => !e.puestas[i]) }),
 };
 const semillas = (n: number) => Array.from({ length: n }, (_, i) => (i + 1) * 7919);
 const inicio = (id: string, semilla: number, nivel: NivelBot, l: Lengua): InicioMente => ({ semilla, nivel, opciones: { l, ...Object.fromEntries((OPCIONES_MENTE[id] ?? []).map((o) => [o.id, o.valores[semilla % o.valores.length].id])) } });
@@ -82,7 +99,9 @@ test("lo que no vale no se juega, ni cambia nada", () => {
     assert.equal(e.fin, 0);
     // quien se rinde sin haber hecho nada no jugó, y nadie hace todas las jugadas en el mismo instante
     assert.equal(rejuega(id, partidaDeMente(o, [["me-rindo", 9000]])), null);
-    assert.equal(rejuega(id, partidaDeMente(o, resuelve(id, o, 1).jugadas)), null);
+    // (el rompecabezas ni siquiera deja poner dos piezas tan seguidas)
+    if (id !== "rompecabezas") assert.equal(rejuega(id, partidaDeMente(o, resuelve(id, o, 1).jugadas)), null);
+    else assert.throws(() => resuelve(id, o, 1), /no valió/);
   }
 });
 
@@ -211,4 +230,157 @@ test("los frutos: una sola solución, y en Fácil y Normal sale mirando", () => 
       const van = e.puestas.filter(Boolean).length;
       assert.ok(van <= dadas + (nivel === "dificil" ? 8 : 4), `${nivel}: ${van} puestas`);
     }
+});
+
+/** Los segundos que tarda por jugada quien ya es muy bueno. */
+const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, rollo: 5, pared: 9, frutos: 8, panes: 7, piedras: 10, redes: 28, cordon: 9, asientos: 55, mosaico: 3, rompecabezas: 6 };
+test("la medalla de oro por puntos se gana jugando muy bien, y no solo a toda carrera", () => {
+  for (const id of Object.keys(MENTE)) {
+    const oro = CAMINOS[id].logros.find((x) => x.id === "marca")!.metas[2];
+    for (const l of LENGUAS) {
+      const v = semillas(id === "crucigrama" ? 3 : 15).map((s) => resuelve(id, inicio(id, s, "dificil", l), RITMO[id] * 1000).e.puntos).sort((a, b) => a - b), medio = v[v.length >> 1];
+      assert.ok(medio >= oro, `${id} (${l}): el oro pide ${oro}, y jugando muy bien salen ${medio}`);
+    }
+  }
+});
+
+test("doce piedras: la pista que se deshace no quita las piedras que puso quien juega", () => {
+  const o: InicioMente = { semilla: 11, nivel: "facil", opciones: { l: "es" } }, p = MENTE.piedras, e = empieza(p, o) as any;
+  // tres veces la misma pista, y la deshace
+  for (let n = 0; n < 3; n++) assert.ok(juega(p, e, { p: 1 }, 1000) && juega(p, e, { u: 1 }, 1000));
+  const c = e.cruces[0], total = c.par;
+  while (!c.hecho) assert.ok(juega(p, e, SIGUE.piedras(e), 2000));
+  assert.ok(total > 1 && e.puntos > 0);
+  const h = p.hechos(e) as Record<string, number>;
+  assert.equal(h.cruces, 1);
+  // todas menos la que decía la pista
+  assert.equal(h.piedras, c.pasos.filter((w: string) => !c.dadas.includes(w)).length);
+  assert.ok(h.piedras >= total - 1);
+});
+
+test("pidiendo solo pistas también se termina, pero sin puntos ni logros", () => {
+  for (const id of ["panes", "piedras", "asientos", "mosaico", "rompecabezas"])
+    for (const nivel of NIVELES)
+      for (const l of LENGUAS)
+        for (const s of semillas(6)) {
+          const o = inicio(id, s, nivel, l), e = empieza(MENTE[id], o) as any;
+          let n = 0;
+          for (let t = 2000; e.fin === null; t += 2000) {
+            assert.ok(n++ < 700, `${id} ${nivel} ${l} ${s}: no termina`);
+            const falta = id === "rompecabezas" ? e.orden.find((i: number) => !e.puestas[i]) : 0;
+            assert.ok(juega(MENTE[id], e, id !== "rompecabezas" ? { p: 1 } : e.dadas.includes(falta) ? { i: falta } : { p: falta }, t), `${id} ${nivel} ${l} ${s}`);
+          }
+          assert.equal(e.puntos, 0, id);
+          const h = MENTE[id].hechos(e);
+          for (const k of Object.keys(h)) assert.equal(h[k], 0, `${id}: ${k}`);
+        }
+});
+
+test("cinco panes: las siete letras arman todas sus palabras, y con las corrientes alcanza", () => {
+  for (const l of LENGUAS) {
+    assert.ok(panesDe(l).length >= 40, l);
+    for (const x of panesDe(l)) {
+      const siete = new Set(letrasDe(x.clave)), todas = [...x.comunes, ...x.raras].map(letrasDe);
+      assert.equal(siete.size, 7, x.clave);
+      assert.ok(x.comunes.some((w) => new Set(letrasDe(w)).size === 7), x.clave);
+      assert.equal(new Set(todas).size, todas.length, `${x.clave}: repetida`);
+      for (const w of todas) assert.ok(w.length >= 4 && [...w].every((c) => siete.has(c)), `${x.clave}: ${w}`);
+    }
+    for (const nivel of NIVELES)
+      for (const s of semillas(20)) {
+        const e = empieza(MENTE.panes, inicio("panes", s, nivel, l)) as any;
+        assert.ok(e.meta <= e.comunes.reduce((a: number, [w]: [string]) => a + racionDe(w), 0) * 0.75, `${l} ${e.clave}`);
+      }
+  }
+});
+
+test("doce piedras: de una orilla a la otra se llega por palabras corrientes, en los pasos que dice", () => {
+  for (const l of LENGUAS)
+    for (const nivel of NIVELES) {
+      const r = rioDe(l), pares = r.pares[nivel];
+      assert.ok(pares.length >= 40, `${l} ${nivel}: ${pares.length}`);
+      for (const [a, b, par] of pares.filter((_, i) => i % Math.ceil(pares.length / 25) === 0)) {
+        assert.ok(par > 2 && par <= 7 && par < DOCE, `${a} ${b}`);
+        assert.equal(lejosDe(r, letrasDe(b), true).get(letrasDe(a)), par, `${l}: ${a} ${b}`);
+      }
+    }
+});
+
+test("la red: ningún pez cabe en dos cestas", () => {
+  for (const l of LENGUAS) {
+    const g = gruposDe(l);
+    assert.deepEqual(g.map((x) => [x.id, x.clase]), gruposDe("es").map((x) => [x.id, x.clase]), l);
+    for (const [i, x] of g.entries()) {
+      assert.ok(x.de.length >= 4 && new Set(x.de).size === x.de.length && x.de.every((w) => w.length <= 30 && w.split(/[\s\u00ad-]/).every((p) => p.length <= 12)), `${l} ${x.id}: ${x.de}`);
+      for (const k of x.choca) assert.ok(k !== i && g[k].choca.includes(i), `${l} ${x.id} y ${g[k]?.id}`);
+      for (const [k, y] of g.entries()) if (k !== i && !x.choca.includes(k)) assert.deepEqual(x.de.filter((w) => y.de.includes(w)), [], `${l}: ${x.id} y ${y.id}`);
+    }
+    for (const nivel of NIVELES)
+      for (const s of semillas(60)) {
+        const e = empieza(MENTE.redes, inicio("redes", s, nivel, l)) as any;
+        assert.equal(new Set(e.peces.map((p: any) => p.w)).size, nivel === "dificil" ? 18 : 16);
+        for (const k of [0, 1, 2, 3]) assert.equal(e.peces.filter((p: any) => p.c === k).length, 4);
+      }
+  }
+});
+
+test("el cordón: nunca salen dos hechos demasiado cercanos", () => {
+  for (const l of LENGUAS) {
+    assert.deepEqual(hechosDelCordon(l).map((x) => x.ref.match(/\d+:.*$/)![0]), hechosDelCordon("es").map((x) => x.ref.match(/\d+:.*$/)![0]), l);
+    assert.equal(new Set(hechosDelCordon(l).map((x) => x.t)).size, hechosDelCordon(l).length, l);
+    for (const nivel of NIVELES)
+      for (const s of semillas(60)) {
+        const e = empieza(MENTE.cordon, inicio("cordon", s, nivel, l)) as any, v = e.hechos.map((h: any) => h.o).sort((a: number, b: number) => a - b);
+        assert.equal(v.length, LARGO[nivel].n);
+        for (let i = 1; i < v.length; i++) assert.ok(v[i] - v[i - 1] >= LARGO[nivel].lejos, `${nivel}: ${v}`);
+        assert.ok(v[0] >= 0 && v.at(-1) < hechosDelCordon(l).length);
+      }
+  }
+});
+
+test("los asientos: cada mesa se sienta de una sola manera, y sus pistas son ciertas", () => {
+  for (const g of INVITADOS) assert.ok(existsSync(`client/public/arte-juegos/v1/retratos/cara/${g}.webp`), g);
+  for (const nivel of NIVELES)
+    for (const s of semillas(25)) {
+      const e = empieza(MENTE.asientos, inicio("asientos", s, nivel, "es")) as any;
+      assert.equal(new Set(e.mesas.flatMap((m: any) => m.gente)).size, e.mesas.reduce((a: number, m: any) => a + m.gente.length, 0), "nadie en dos mesas");
+      for (const m of e.mesas) {
+        assert.equal(maneras(m.gente.length, m.pistas), 1);
+        for (const p of m.pistas) assert.equal(cumple(m.sol, p), true);
+      }
+    }
+});
+
+test("los mosaicos: se resuelven pensando línea por línea, derechos y vueltos", () => {
+  for (const nivel of NIVELES) assert.ok(cuadrosDe(nivel).length >= 10, nivel);
+  assert.equal(new Set(CUADROS.map((q) => q.id)).size, CUADROS.length);
+  for (const q of CUADROS) {
+    assert.ok(q.f.every((r) => r.length === q.f[0].length && /^[^\s]+$/.test(r)) && q.f.length <= 15 && q.f[0].length <= 15, q.id);
+    assert.ok([...q.f.join("")].every((x) => x === "." || x in COLORES), q.id);
+    for (const vuelto of [false, true]) {
+      const x = colorea(q, vuelto), r = piensa(x, x.color.map(() => null)).sabe;
+      assert.deepEqual(r, x.color.map(Boolean), `${q.id}: hay que adivinar`);
+    }
+  }
+});
+
+test("cada mosaico y cada pintura tiene su versículo en las tres lenguas, y su dibujo", () => {
+  for (const p of PINTURAS) assert.ok(existsSync(`client/public/arte-juegos/v1/mente/cuadro-${p.id}.webp`), p.id);
+  const refs = [...new Set([...CUADROS, ...PINTURAS].map((x) => x.ref))].sort();
+  for (const l of LENGUAS) {
+    ponCitas(l, JSON.parse(readFileSync(`shared/mente/datos/citas-${l}.json`, "utf8")));
+    for (const ref of refs) assert.match(citaDe(ref)?.t ?? "", /^[^<>[\]{}_*\d]{20,}$/, `${l}: ${ref}`);
+  }
+  for (const id of ["mosaico", "rompecabezas"])
+    for (const c of CAMINOS[id].historia!.capitulos) {
+      const van = id === "mosaico" ? cuadrosDe(c.nivel) : PINTURAS;
+      assert.ok(van.some((q) => q.id === c.opciones?.cuadro), `${id}: ${c.titulo}`);
+    }
+});
+
+test("ningún efecto devuelve lo que devuelve un «scroll»: en Chrome es una promesa, y al salir se caería la página", () => {
+  const mal: string[] = [];
+  for (const f of readdirSync("client/src", { recursive: true, encoding: "utf8" }))
+    if (/\.tsx?$/.test(f) && /use(?:Layout)?Effect\(\s*\(\)\s*=>\s*[^{\s][^;\n]*\.scroll(?:To|IntoView|By)?\(/.test(readFileSync(`client/src/${f}`, "utf8"))) mal.push(f);
+  assert.deepEqual(mal, []);
 });

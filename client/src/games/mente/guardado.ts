@@ -27,7 +27,11 @@ const lugar = (id: string, x: Cual) => `mente-partida-v1:${id}${LUGARES[x.inicio
 export const partidasGuardadas = (id: string): Guardada[] =>
   LUGARES.map((l) => lee<Guardada>(`mente-partida-v1:${id}${l}`)).filter((g): g is Guardada => !!g?.inicio && Array.isArray(g.jugadas) && (g.jugadas.length > 0 || !!g.extra)).sort((a, b) => b.at - a.at);
 export const guardaPartida = (id: string, g: Guardada) => pon(lugar(id, g), g);
-export const olvidaPartida = (id: string, x: Cual) => pon(lugar(id, x), null);
+/** Olvida la guardada si es esta misma: dejar un tablero que nadie tocó no borra la que esperaba en su lugar. */
+export const olvidaPartida = (id: string, x: Cual) => {
+  const g = lee<Guardada>(lugar(id, x));
+  if (g && JSON.stringify(g.inicio) === JSON.stringify(x.inicio)) pon(lugar(id, x), null);
+};
 export function huellaDe(x: unknown): number {
   let h = 2166136261;
   for (const c of JSON.stringify(x)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
