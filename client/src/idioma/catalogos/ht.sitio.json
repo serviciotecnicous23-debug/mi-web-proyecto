@@ -6484,7 +6484,7 @@
 "r.id, r.user_id, r.clave, r.intento, r.pregunta_id, r.texto, r.nota_auto, r.nota_final, r.detalle, r.revisada_at, r.motivo, r.created_at, rv.display_name AS rev_nombre, rv.username AS rev_usuario, i.nombres, i.apellidos, u.display_name, u.username, a.matricula, ap.id AS apelacion_id":"r.id, r.user_id, r.clave, r.intento, r.pregunta_id, r.texto, r.nota_auto, r.nota_final, r.detalle, r.revisada_at, r.motivo, r.created_at, rv.display_name AS rev_nombre, rv.username AS rev_usuario, i.nombres, i.apellidos, u.display_name, u.username, a.matricula, ap.id AS apelacion_id",
 "Racha":"Seri",
 "Racha de {0}":"Seri {0}",
-"Racha de {0}: tus puntos valen por {1}":"Seri {0}: pwen ou yo vo {1}",
+"Racha de {0}: tus puntos valen por {1}":"Seri {0}: pwen ou yo konte {1} fwa",
 "Racha de 100 días":"Seri 100 jou",
 "Racha de 30 días":"Seri 30 jou",
 "Racha de 7 días":"Seri 7 jou",
@@ -8829,4 +8829,9 @@
 "d MMM yyyy":"d MMM yyyy",
 "Hay una sala de video abierta":"Gen yon sal videyo ki louvri",
 "Día de la semana":"Jou nan semèn nan",
-"No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.":"Nou pa t kapab chaje kalandriye a. Verifye koneksyon ou epi eseye ankò."}
+"No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.":"Nou pa t kapab chaje kalandriye a. Verifye koneksyon ou epi eseye ankò.",
+"«No apaguéis al Espíritu»":"“Pa antrave travay Sentespri a”",
+"Esta página tuvo un problema":"Paj sa a te gen yon pwoblèm",
+"Puedes recargarla, volver al inicio o ir a otra parte desde el menú.":"Ou ka rechaje l, retounen nan akèy la oswa ale yon lòt kote nan meni an.",
+"La página se cerró por un fallo. Vuelve a abrirla desde el inicio.":"Paj la fèmen akòz yon erè. Louvri l ankò depi akèy la.",
+"Detalle del problema":"Detay pwoblèm nan"}

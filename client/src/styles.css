@@ -1964,30 +1964,6 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   .tabbar__icon, .tabbar__icon::before { transition: none; }
 }
 
-/* ── Las actividades de la portada de visita (PortadaVisita) ─────────────────── */
-.today-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 10px;
-  margin: 0 -10px;
-  border-radius: 14px;
-  transition: background 0.2s ease;
-}
-.today-row:hover, .today-row:focus-visible { background: hsl(var(--muted) / 0.55); }
-.today-date {
-  flex: none;
-  width: 48px;
-  text-align: center;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: hsl(var(--primary));
-}
-.today-row:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
-
 /* el título y los renglones de una nota del cuaderno, sin el vidrio ni el brillo de los demás campos de la web: una hoja limpia */
 .notas-campo,
 .notas-campo:focus {

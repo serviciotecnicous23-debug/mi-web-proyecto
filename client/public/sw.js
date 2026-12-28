@@ -2,7 +2,7 @@
 
 // Cambiar el número cuando cambie este archivo: así se borran las cachés viejas.
 const CACHE_NAME = "avivando-app-v11";
-const OFFLINE_URL = "/offline.html";
+const OFFLINE_URL = "/offline.html"; // (28-dic-2026: en la lengua y el tema de cada quien; al cambiar este archivo se vuelve a guardar)
 const STATIC_ASSETS = [
   "/manifest.json",
   "/icons/icon-192.png",

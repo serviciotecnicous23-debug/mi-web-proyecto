@@ -472,16 +472,16 @@ function SessionCard({
         <div className="pg-campos">
           <div className="au-campo">
             <Label>Título</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nombre de la sesión" />
+            <Input aria-label="Título" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nombre de la sesión" />
           </div>
           <div data-par>
             <div className="au-campo">
               <Label>Fecha y hora</Label>
-              <Input type="datetime-local" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} />
+              <Input aria-label="Fecha y hora" type="datetime-local" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} />
             </div>
             <div className="au-campo">
               <Label>Duración (min)</Label>
-              <Input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min="15" max="480" />
+              <Input aria-label="Duración (min)" type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min="15" max="480" />
             </div>
           </div>
           <div className="au-campo">
@@ -497,11 +497,11 @@ function SessionCard({
           </div>
           <div className="au-campo">
             <Label>URL de reunión</Label>
-            <Input value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://zoom.us/j/..." />
+            <Input aria-label="URL de reunión" value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://zoom.us/j/..." />
           </div>
           <div className="au-campo">
             <Label>Descripción</Label>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción de la sesión..." rows={2} />
+            <Textarea aria-label="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción de la sesión..." rows={2} />
           </div>
         </div>
         <div className="au-acciones">
@@ -591,16 +591,16 @@ function CreateSessionDialog({ courseId, onSubmit, isPending }: { courseId: numb
         <div className="pg-campos">
           <div className="au-campo">
             <Label>Título *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Clase 1 - Introducción" />
+            <Input aria-label="Título" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Clase 1 - Introducción" />
           </div>
           <div data-par>
             <div className="au-campo">
               <Label>Fecha y hora *</Label>
-              <Input type="datetime-local" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} />
+              <Input aria-label="Fecha y hora" type="datetime-local" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} />
             </div>
             <div className="au-campo">
               <Label>Duración (min)</Label>
-              <Input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min="15" max="480" />
+              <Input aria-label="Duración (min)" type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min="15" max="480" />
             </div>
           </div>
           <div data-par>
@@ -617,12 +617,12 @@ function CreateSessionDialog({ courseId, onSubmit, isPending }: { courseId: numb
             </div>
             <div className="au-campo">
               <Label>URL de reunión</Label>
-              <Input value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://zoom.us/j/..." />
+              <Input aria-label="URL de reunión" value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://zoom.us/j/..." />
             </div>
           </div>
           <div className="au-campo">
             <Label>Descripción</Label>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción de la sesión..." rows={2} />
+            <Textarea aria-label="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción de la sesión..." rows={2} />
           </div>
         </div>
         <DialogFooter>
@@ -678,16 +678,16 @@ function ScheduleEntryCard({
           <div className="au-dos-horas">
             <div className="au-campo">
               <Label>Hora de inicio</Label>
-              <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+              <Input aria-label="Hora de inicio" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
             </div>
             <div className="au-campo">
               <Label>Hora de fin</Label>
-              <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+              <Input aria-label="Hora de fin" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
             </div>
           </div>
           <div className="au-campo">
             <Label>Fecha específica</Label>
-            <Input type="date" value={specificDate} onChange={(e) => setSpecificDate(e.target.value)} />
+            <Input aria-label="Fecha específica" type="date" value={specificDate} onChange={(e) => setSpecificDate(e.target.value)} />
           </div>
           <div className="au-campo">
             <Label>Plataforma</Label>
@@ -702,11 +702,11 @@ function ScheduleEntryCard({
           </div>
           <div className="au-campo">
             <Label>URL de reunión</Label>
-            <Input value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://..." />
+            <Input aria-label="URL de reunión" value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://..." />
           </div>
           <div className="au-campo">
             <Label>Descripción</Label>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción..." />
+            <Input aria-label="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción..." />
           </div>
         </div>
         <div className="au-acciones">
@@ -794,17 +794,17 @@ function CreateScheduleDialog({ courseId, onSubmit, isPending }: { courseId: num
           </div>
           <div className="au-campo">
             <Label>Fecha específica</Label>
-            <Input type="date" value={specificDate} onChange={(e) => setSpecificDate(e.target.value)} />
+            <Input aria-label="Fecha específica" type="date" value={specificDate} onChange={(e) => setSpecificDate(e.target.value)} />
             <p className="au-ayuda">Opcional: fecha exacta para este horario</p>
           </div>
           <div className="au-dos-horas">
             <div className="au-campo">
               <Label>Hora de inicio *</Label>
-              <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+              <Input aria-label="Hora de inicio" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
             </div>
             <div className="au-campo">
               <Label>Hora de fin *</Label>
-              <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+              <Input aria-label="Hora de fin" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
             </div>
           </div>
           <div data-par>
@@ -821,12 +821,12 @@ function CreateScheduleDialog({ courseId, onSubmit, isPending }: { courseId: num
             </div>
             <div className="au-campo">
               <Label>URL de reunión</Label>
-              <Input value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://..." />
+              <Input aria-label="URL de reunión" value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://..." />
             </div>
           </div>
           <div className="au-campo">
             <Label>Descripción</Label>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ej: Clase principal, Taller práctico..." />
+            <Input aria-label="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ej: Clase principal, Taller práctico..." />
           </div>
         </div>
         <DialogFooter>
@@ -887,7 +887,7 @@ function MaterialCard({
         <div className="pg-campos">
           <div className="au-campo">
             <Label>Título</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título del material" />
+            <Input aria-label="Título" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título del material" />
           </div>
           <div className="au-campo">
             <Label>Tipo</Label>
@@ -902,11 +902,11 @@ function MaterialCard({
           </div>
           <div className="au-campo">
             <Label>URL del recurso</Label>
-            <Input value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} placeholder="https://..." />
+            <Input aria-label="URL del recurso" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} placeholder="https://..." />
           </div>
           <div className="au-campo">
             <Label>Descripción</Label>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción del material..." rows={2} />
+            <Textarea aria-label="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción del material..." rows={2} />
           </div>
         </div>
         <div className="au-acciones">
@@ -987,7 +987,7 @@ function CreateMaterialDialog({ courseId, onSubmit, isPending }: { courseId: num
           <div data-par>
             <div className="au-campo">
               <Label>Título *</Label>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nombre del material" />
+              <Input aria-label="Título" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nombre del material" />
             </div>
             <div className="au-campo">
               <Label>Tipo</Label>
@@ -1014,12 +1014,12 @@ function CreateMaterialDialog({ courseId, onSubmit, isPending }: { courseId: num
           {uploadMode === "enlace" ? (
             <div className="au-campo">
               <Label>URL del recurso</Label>
-              <Input value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} placeholder="https://drive.google.com/... o enlace directo" />
+              <Input aria-label="URL del recurso" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} placeholder="https://drive.google.com/... o enlace directo" />
             </div>
           ) : (
             <div className="au-campo">
               <Label>Archivo</Label>
-              <Input
+              <Input aria-label="Archivo"
                 type="file"
                 accept={ACCEPT_ALL}
                 ref={fileInputRef}
@@ -1075,7 +1075,7 @@ function CreateMaterialDialog({ courseId, onSubmit, isPending }: { courseId: num
           )}
           <div className="au-campo">
             <Label>Descripción</Label>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción breve del material..." rows={2} />
+            <Textarea aria-label="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción breve del material..." rows={2} />
           </div>
         </div>
         <DialogFooter>
@@ -1140,15 +1140,15 @@ function AnnouncementCard({
         <div className="pg-campos">
         <div className="au-campo">
           <Label>Título</Label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Input aria-label="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="au-campo">
           <Label>Contenido</Label>
-          <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} />
+          <Textarea aria-label="Contenido" value={content} onChange={(e) => setContent(e.target.value)} rows={4} />
         </div>
         <div className="au-campo">
           <Label>Adjuntar archivo</Label>
-          <Input
+          <Input aria-label="Adjuntar archivo"
             type="file"
             ref={editFileInputRef}
             onChange={async (e) => {
@@ -1267,15 +1267,15 @@ function CreateAnnouncementDialog({ courseId, onSubmit, isPending }: { courseId:
         <div className="pg-campos">
           <div className="au-campo">
             <Label>Título *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título del anuncio" />
+            <Input aria-label="Título" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título del anuncio" />
           </div>
           <div className="au-campo">
             <Label>Contenido *</Label>
-            <Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Escribe el contenido del anuncio..." rows={4} />
+            <Textarea aria-label="Contenido" value={content} onChange={(e) => setContent(e.target.value)} placeholder="Escribe el contenido del anuncio..." rows={4} />
           </div>
           <div className="au-campo">
             <Label>Adjuntar archivo</Label>
-            <Input
+            <Input aria-label="Adjuntar archivo"
               type="file"
               ref={fileInputRef}
               onChange={async (e) => {

@@ -6484,7 +6484,7 @@
 "r.id, r.user_id, r.clave, r.intento, r.pregunta_id, r.texto, r.nota_auto, r.nota_final, r.detalle, r.revisada_at, r.motivo, r.created_at, rv.display_name AS rev_nombre, rv.username AS rev_usuario, i.nombres, i.apellidos, u.display_name, u.username, a.matricula, ap.id AS apelacion_id":"r.id, r.user_id, r.clave, r.intento, r.pregunta_id, r.texto, r.nota_auto, r.nota_final, r.detalle, r.revisada_at, r.motivo, r.created_at, rv.display_name AS rev_nombre, rv.username AS rev_usuario, i.nombres, i.apellidos, u.display_name, u.username, a.matricula, ap.id AS apelacion_id",
 "Racha":"Série",
 "Racha de {0}":"Série de {0}",
-"Racha de {0}: tus puntos valen por {1}":"Série de {0} : vos points comptent {1}",
+"Racha de {0}: tus puntos valen por {1}":"Série de {0} : vos points comptent {1} fois",
 "Racha de 100 días":"Série de 100 jours",
 "Racha de 30 días":"Série de 30 jours",
 "Racha de 7 días":"Série de 7 jours",
@@ -8829,4 +8829,9 @@
 "d MMM yyyy":"d MMM yyyy",
 "Hay una sala de video abierta":"Une salle vidéo est ouverte",
 "Día de la semana":"Jour de la semaine",
-"No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.":"Impossible de charger le calendrier. Vérifiez votre connexion et réessayez."}
+"No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.":"Impossible de charger le calendrier. Vérifiez votre connexion et réessayez.",
+"«No apaguéis al Espíritu»":"« N'éteignez pas l'Esprit »",
+"Esta página tuvo un problema":"Cette page a rencontré un problème",
+"Puedes recargarla, volver al inicio o ir a otra parte desde el menú.":"Vous pouvez la recharger, revenir à l'accueil ou aller ailleurs depuis le menu.",
+"La página se cerró por un fallo. Vuelve a abrirla desde el inicio.":"La page s'est fermée à cause d'une erreur. Rouvrez-la depuis l'accueil.",
+"Detalle del problema":"Détail du problème"}

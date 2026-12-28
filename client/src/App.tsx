@@ -28,11 +28,10 @@ function MediaDockSlot() {
 import { PageTransition } from "@/components/PageTransition";
 import { GlassCursor } from "@/components/GlassCursor";
 import { Layout } from "@/components/layout";
-import { Button } from "@/components/ui/button";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import MasPage from "@/pages/mas";
-import { Loader2 } from "lucide-react";
+import { Loader2, TriangleAlert } from "lucide-react";
 
 // Cada página se descarga al visitarla (antes todo iba en un JS de 2,2 MB que el
 // celular bajaba entero para mostrar la portada). Portada y 404 van directas.
@@ -326,32 +325,39 @@ function AtrapaErrores({ aviso, children }: { aviso: AvisoDeError; children: Rea
   );
 }
 
+const FALLO_FUERTE = "min-h-12 rounded-2xl bg-[#cb4a0d] px-6 font-bold text-white shadow-[0_3px_0_#7a2a0a] dark:bg-[#bd450e]";
+const FALLO_SUAVE = "min-h-12 rounded-2xl bg-[#ffe8d8] px-6 font-bold text-[#ac3a08] dark:bg-[#3a2314] dark:text-[#ffa05c]";
+
+/** El aviso de un fallo: qué pasó, en palabras sencillas, y cómo seguir. Lo técnico va plegado, para quien da soporte. */
+function AvisoDeFallo({ titulo, texto, error, children }: { titulo: string; texto: string; error: Error; children: ReactNode }) {
+  return (
+    <div className="mx-auto grid max-w-md grid-cols-1 justify-items-center px-5 py-14 text-center" role="alert" data-testid="pantalla-error">
+      <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-[22px] bg-[#ffe8d8] text-[#ac3a08] dark:bg-[#3a2314] dark:text-[#ffa05c]">
+        <TriangleAlert className="h-8 w-8" />
+      </span>
+      <h1 className="mt-4 text-[22px] font-extrabold leading-7 tracking-tight text-balance">{titulo}</h1>
+      <p className="mt-2 text-[15.5px] leading-6 text-muted-foreground text-pretty">{texto}</p>
+      <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">{children}</div>
+      {error.message && (
+        <details className="mt-5 w-full text-[13.5px] text-muted-foreground">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-center font-semibold">Detalle del problema</summary>
+          <p className="break-words rounded-2xl bg-muted/60 p-3 text-left" translate="no">{error.message}</p>
+        </details>
+      )}
+    </div>
+  );
+}
+
 /** Una página que falla: el aviso va con el menú, para seguir a otra parte sin recargar. */
 function ErrorDePagina({ error, reintentar }: { error: Error; reintentar: () => void }) {
   const [, navegar] = useLocation();
+  const alInicio = () => { reintentar(); navegar("/"); };
   return (
     <Layout>
-      <div className="mx-auto max-w-xl px-4 py-16 text-center" role="alert" data-testid="pantalla-error">
-        <h1 className="mb-3 text-2xl font-bold text-red-600 dark:text-red-400">Algo salió mal</h1>
-        <p className="mb-2 text-muted-foreground">
-          Esta página tuvo un problema. Puedes ir a otra desde el menú, volver al inicio o recargarla.
-        </p>
-        <p className="mb-6 text-sm text-muted-foreground break-words">{error.message || "Error desconocido"}</p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <Button
-            onClick={() => {
-              reintentar();
-              navegar("/");
-            }}
-            data-testid="boton-error-inicio"
-          >
-            Volver al inicio
-          </Button>
-          <Button variant="outline" onClick={() => window.location.reload()} data-testid="boton-error-recargar">
-            Recargar la página
-          </Button>
-        </div>
-      </div>
+      <AvisoDeFallo titulo="Esta página tuvo un problema" texto="Puedes recargarla, volver al inicio o ir a otra parte desde el menú." error={error}>
+        <button type="button" className={FALLO_FUERTE} onClick={() => window.location.reload()} data-testid="boton-error-recargar">Recargar la página</button>
+        <button type="button" className={FALLO_SUAVE} onClick={alInicio} data-testid="boton-error-inicio">Volver al inicio</button>
+      </AvisoDeFallo>
     </Layout>
   );
 }
@@ -359,30 +365,9 @@ function ErrorDePagina({ error, reintentar }: { error: Error; reintentar: () => 
 /** Si falla algo de fuera de las páginas (el tema, la radio, el menú de abajo…): sin menú, y al inicio recargando. */
 function ErrorGeneral({ error }: { error: Error; reintentar: () => void }) {
   return (
-    <div role="alert" style={{ padding: "2rem", textAlign: "center", fontFamily: "sans-serif" }}>
-      <h1 style={{ color: "#e53e3e", fontSize: "1.5rem", marginBottom: "1rem" }}>
-        Algo salió mal
-      </h1>
-      <p style={{ color: "#666", marginBottom: "1rem" }}>
-        {error.message || "Error desconocido"}
-      </p>
-      <button
-        onClick={() => {
-          window.location.href = "/";
-        }}
-        style={{
-          padding: "0.5rem 1.5rem",
-          background: "#e67e22",
-          color: "white",
-          border: "none",
-          borderRadius: "0.375rem",
-          cursor: "pointer",
-          fontSize: "1rem",
-        }}
-      >
-        Volver al inicio
-      </button>
-    </div>
+    <AvisoDeFallo titulo="Algo salió mal" texto="La página se cerró por un fallo. Vuelve a abrirla desde el inicio." error={error}>
+      <button type="button" className={FALLO_FUERTE} onClick={() => { window.location.href = "/"; }} data-testid="boton-error-inicio">Volver al inicio</button>
+    </AvisoDeFallo>
   );
 }
 
