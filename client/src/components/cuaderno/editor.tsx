@@ -2,16 +2,18 @@
 // de corrido (cada renglón es un bloque, pero no se ven cajas ni formularios). Enter sigue la lista, borrar en un renglón
 // vacío lo quita y Tab da sangría. La barra tiene «Aa» (el estilo del renglón: título, encabezado, cuerpo o cita; negrita,
 // cursiva, subrayado, tachado y resaltado; las listas y la sangría), la lista de tareas, insertar (un versículo, una idea
-// importante o una línea) y deshacer. Se guarda solo (api.ts): una nota nueva se crea con lo primero que se escribe.
-import { useEffect, useRef, useState } from "react";
+// importante o una línea), deshacer y rehacer. Se guarda solo (escritorio.ts): una nota nueva se crea con lo primero que se escribe.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { AlertTriangle, Bold, BookOpen, Check, Cloud, CloudOff, Highlighter, Italic, Lightbulb, List, ListChecks, ListIndentDecrease, ListIndentIncrease, ListOrdered, Loader2, Minus, Strikethrough, TextQuote, Underline, Undo2, ChevronUp } from "lucide-react";
+import { AlertTriangle, Bold, BookOpen, Check, Cloud, CloudOff, Highlighter, Italic, Lightbulb, List, ListChecks, ListIndentDecrease, ListIndentIncrease, ListOrdered, Loader2, Minus, Redo2, Strikethrough, TextQuote, Underline, Undo2, ChevronUp } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { bloque, citaEscrita, type BloqueCuaderno, type NotaCompleta, type TipoBloque } from "@shared/cuaderno";
+import { LIMITES, bloque, citaEscrita, enPedazos, type BloqueCuaderno, type NotaCompleta, type TipoBloque } from "@shared/cuaderno";
 import { citaVisible } from "@shared/citas";
 import { contiene } from "@shared/buscar-texto";
-import { useNotaEditable, type EstadoGuardado } from "./api";
+import { useNotaEditable } from "./escritorio";
+import type { EstadoGuardado, NotaEnCurso, Paso } from "./guardado";
+import { Historia } from "./historia";
 import { TextoCuaderno, TextoDeCita, fondoDeColor, type AlAbrirCita } from "./texto";
 
 /** El nombre de cada tipo de renglón y su texto de ayuda (el menú «/» y los lectores de pantalla). */
@@ -37,23 +39,39 @@ const CON_SANGRIA = SIGUE_IGUAL;
 const BOTON_BARRA =
   "h-9 min-w-9 px-2 shrink-0 rounded-full inline-flex items-center justify-center text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 active:bg-amber-500/20 disabled:opacity-35 disabled:pointer-events-none transition-colors";
 
-function EstadoChip({ estado }: { estado: EstadoGuardado }) {
-  const m: Record<EstadoGuardado, [string, React.ReactNode]> = {
-    guardado: ["Guardado", <Cloud key="i" className="w-3.5 h-3.5" />],
-    guardando: ["Guardando…", <Loader2 key="i" className="w-3.5 h-3.5 animate-spin" />],
-    pendiente: ["Guardando…", <Loader2 key="i" className="w-3.5 h-3.5" />],
-    "sin-conexion": ["Sin conexión: se guardará al volver", <CloudOff key="i" className="w-3.5 h-3.5" />],
-    conflicto: ["Esta nota cambió en otro equipo: lo tuyo quedó como copia", <AlertTriangle key="i" className="w-3.5 h-3.5" />],
-    error: ["No se pudo guardar: lo tuyo sigue en este equipo", <AlertTriangle key="i" className="w-3.5 h-3.5" />],
+/** Lo que hizo otro equipo con la nota mientras se escribía aquí, y dónde está lo de aquí. */
+const EN_OTRO_EQUIPO: Record<Paso, string> = {
+  copia: "Cambió en otro equipo: esta es tu copia",
+  aparte: "Cambió en otro equipo: lo tuyo quedó en una copia",
+  eliminada: "Se eliminó en otro equipo: lo tuyo sigue en una nota nueva",
+};
+
+/** Lo que se dice de cada estado del guardado (corto: en el teléfono va en un renglón), y si es algo que la persona tiene que saber. */
+function comoVa(estado: EstadoGuardado, paso: Paso | null, porque: string | null, anotada: boolean) {
+  const textos: Record<EstadoGuardado, string> = {
+    guardado: "Guardado",
+    guardando: "Guardando…",
+    pendiente: "Guardando…",
+    "sin-conexion": anotada ? "Sin conexión: se guardará al volver" : "Sin señal ni espacio: no cierres esta página",
+    conflicto: EN_OTRO_EQUIPO[paso ?? "copia"],
+    error: porque ? `No se guardó. ${porque}` : anotada ? "No se pudo guardar: lo tuyo sigue en este equipo" : "No se pudo guardar: no cierres esta página",
   };
-  const [texto, icono] = m[estado];
-  const malo = estado === "sin-conexion" || estado === "conflicto" || estado === "error";
+  return { texto: textos[estado], avisa: estado === "sin-conexion" || estado === "conflicto" || estado === "error" };
+}
+
+/** En la barra. Los avisos, si no hay ancho para leerlos ahí, van debajo, en el lugar de la fecha (así el texto no salta). */
+function EstadoChip({ estado, texto, avisa, angosto }: { estado: EstadoGuardado; texto: string; avisa: boolean; angosto?: boolean }) {
+  const Icono = { guardado: Cloud, guardando: Loader2, pendiente: Loader2, "sin-conexion": CloudOff, conflicto: AlertTriangle, error: AlertTriangle }[estado];
   return (
-    <span className={`inline-flex items-center gap-1 text-xs ${malo ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`} role="status" title={texto} data-testid="cuaderno-estado">
-      {icono} <span className={malo ? "" : "sr-only sm:not-sr-only"}>{texto}</span>
+    <span className={`inline-flex items-center gap-1 text-xs ${avisa ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`} role="status" title={texto} data-testid="cuaderno-estado">
+      <Icono className={`w-4 h-4 shrink-0 ${estado === "guardando" ? "animate-spin" : ""}`} aria-hidden />
+      <span className={!avisa ? "sr-only sm:not-sr-only" : angosto ? "sr-only" : "sr-only lg:not-sr-only"}>{texto}</span>
     </span>
   );
 }
+
+/** El cursor está en otra casilla del mismo renglón (la cita de un versículo): no se lleva al texto. */
+const enOtraCasilla = (texto: HTMLElement) => document.activeElement !== texto && !!texto.closest("[data-tipo]")?.contains(document.activeElement);
 
 /** La fecha de arriba, como en Notas: «23 de noviembre de 2026, 10:42». */
 const fechaDeNota = (iso: string) =>
@@ -65,57 +83,72 @@ type Props = {
   compacto?: boolean;
   alAbrirCita?: AlAbrirCita;
   alGuardar?: (n: NotaCompleta) => void;
-  /** Para agregar bloques desde afuera (lo resaltado en una lección). */
-  registrarAgregar?: (f: ((bloques: BloqueCuaderno[]) => void) | null) => void;
+  /** Dice en cuál se está escribiendo (puede pasar a ser una copia, o una nueva); null al cerrarse. */
+  alAbrir?: (n: NotaEnCurso | null) => void;
   /** Solo para leer (la papelera). */
   soloLeer?: boolean;
 };
 
-export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, registrarAgregar, soloLeer }: Props) {
-  const { nota, estado, cambiar } = useNotaEditable(inicial, alGuardar);
+/** Para deshacer: el texto y dónde estaba el cursor. */
+type Punto = { bloques: BloqueCuaderno[]; cursor: { id: string; en: number } | null };
+
+export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, alAbrir, soloLeer }: Props) {
+  const { nota, estado, paso, porque, anotada, deAfuera, cambiar, enCurso } = useNotaEditable(inicial, alGuardar, soloLeer);
+  useEffect(() => {
+    alAbrir?.(enCurso);
+    return () => alAbrir?.(null);
+  }, [alAbrir, enCurso]);
   const [enfocado, setEnfocado] = useState<string | null>(null);
   const [cursorAlFinal, setCursorAlFinal] = useState(true);
   const [formato, setFormato] = useState(false);
-  const historia = useRef<BloqueCuaderno[][]>([]);
+  // (si el texto cambió desde otro equipo, o ahora es otra nota, deshacer no lo puede quitar: se empieza otra vez)
+  const historia = useRef({ de: deAfuera, pasos: new Historia<Punto>() });
+  if (historia.current.de !== deAfuera) historia.current = { de: deAfuera, pasos: new Historia() };
+  const { pasos } = historia.current;
   const areas = useRef(new Map<string, HTMLTextAreaElement>());
   const titulo = useRef<HTMLInputElement | null>(null);
+  // si el título cambia desde afuera (pasó a ser una copia) con el cursor en él, el navegador lo manda al final: sigue donde estaba
+  const enTitulo = useRef({ texto: nota.titulo, desde: 0, hasta: 0 });
+  useLayoutEffect(() => {
+    const { texto, desde, hasta } = enTitulo.current;
+    enTitulo.current.texto = nota.titulo;
+    if (texto !== nota.titulo && document.activeElement === titulo.current) titulo.current?.setSelectionRange(desde, hasta);
+  }, [nota.titulo]);
 
-  const bloques = nota?.bloques ?? [];
-  const setBloques = (f: (b: BloqueCuaderno[]) => BloqueCuaderno[], conHistoria = true) =>
+  const { bloques } = nota;
+  const va = comoVa(estado, paso, porque, anotada);
+  /** Dónde estaba el cursor antes de este cambio (al teclear, el navegador ya puso la letra). */
+  const cursor = (): Punto["cursor"] => {
+    const a = enfocado ? areas.current.get(enfocado) : undefined;
+    const b = bloques.find((x) => x.id === enfocado);
+    return a && b ? { id: b.id, en: Math.max(0, a.selectionStart - (a.value.length - b.texto.length)) } : null;
+  };
+  /** `tecleando`: la casilla en la que se está escribiendo (lo que se teclea seguido se deshace junto). */
+  const setBloques = (f: (b: BloqueCuaderno[]) => BloqueCuaderno[], tecleando: string | null = null) => {
+    const antes = cursor();
     cambiar((n) => {
-      if (conHistoria) {
-        historia.current.push(n.bloques);
-        if (historia.current.length > 60) historia.current.shift();
-      }
+      pasos.anotar({ bloques: n.bloques, cursor: antes }, tecleando);
       return { ...n, bloques: f(n.bloques) };
     });
+  };
 
-  // lo que se agrega desde afuera (lo copiado de una lección) entra al final de la nota abierta
-  useEffect(() => {
-    registrarAgregar?.((nuevos) => setBloques((b) => [...b.filter((x) => x.t !== "texto" || x.texto.trim() || b.length > 1), ...nuevos]));
-    return () => registrarAgregar?.(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [registrarAgregar, nota?.id]);
-
-  // al enfocar un renglón, el cursor va al final (o al principio, al unir dos renglones)
+  // al enfocar un renglón, el cursor va al final (o al principio, al unir dos renglones); si se tocó la cita de un versículo, queda en ella
   useEffect(() => {
     if (!enfocado) return;
     const a = areas.current.get(enfocado);
-    if (!a) return;
+    if (!a || enOtraCasilla(a)) return;
     a.focus();
     const p = cursorAlFinal ? a.value.length : 0;
     a.setSelectionRange(p, p);
   }, [enfocado, cursorAlFinal]);
-
-  if (!nota) return null;
 
   const indice = (id: string) => bloques.findIndex((b) => b.id === id);
   const enfocar = (id: string | null, alFinal = true) => {
     setCursorAlFinal(alFinal);
     setEnfocado(id);
   };
-  const cambiarBloque = (id: string, f: (b: BloqueCuaderno) => BloqueCuaderno, conHistoria = false) =>
-    setBloques((bs) => bs.map((b) => (b.id === id ? f(b) : b)), conHistoria);
+  const cambiarBloque = (id: string, f: (b: BloqueCuaderno) => BloqueCuaderno, casilla?: string) =>
+    setBloques((bs) => bs.map((b) => (b.id === id ? f(b) : b)), casilla && `${id}:${casilla}`);
   const insertarDespues = (id: string | null, nuevo: BloqueCuaderno) => {
     setBloques((bs) => {
       const i = id ? bs.findIndex((b) => b.id === id) : bs.length - 1;
@@ -124,6 +157,19 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
       return out;
     });
     enfocar(nuevo.t === "separador" ? null : nuevo.id, true);
+  };
+  const recienPuesto = useRef<string | null>(null);
+  const insertar = (nuevo: BloqueCuaderno) => {
+    recienPuesto.current = nuevo.id;
+    insertarDespues(enfocado ?? (bloques.length ? bloques[bloques.length - 1].id : null), nuevo);
+  };
+  /** Al cerrarse, el menú «Insertar» devolvía el cursor a su botón: va a lo que se acaba de poner (en un versículo, a su cita). */
+  const alCerrarInsertar = (e: Event) => {
+    const a = areas.current.get(recienPuesto.current ?? "");
+    recienPuesto.current = null;
+    if (!a) return;
+    e.preventDefault();
+    (a.closest("[data-tipo='versiculo']")?.querySelector("input") ?? a).focus();
   };
   const quitar = (id: string) => {
     const i = indice(id);
@@ -135,30 +181,43 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
   const convertir = (id: string, t: TipoBloque) => {
     const b = bloques.find((x) => x.id === id);
     const nuevoTipo: TipoBloque = b && b.t === t && t !== "texto" && t !== "separador" ? "texto" : t;
-    cambiarBloque(
-      id,
-      (x) => ({
-        ...x,
-        t: nuevoTipo,
-        texto: x.texto.replace(/^\/\S*$/, ""),
-        ref: nuevoTipo === "versiculo" ? x.ref ?? "" : x.ref,
-        hecho: nuevoTipo === "tarea" ? !!x.hecho : undefined,
-        color: nuevoTipo === "aviso" ? x.color ?? "naranja" : x.color,
-        nivel: CON_SANGRIA.has(nuevoTipo) ? x.nivel : undefined,
+    const sigue = nuevoTipo === "separador" ? bloque("texto") : null;
+    setBloques((bs) =>
+      bs.flatMap((x) => {
+        if (x.id !== id) return [x];
+        const nuevo: BloqueCuaderno = {
+          ...x,
+          t: nuevoTipo,
+          texto: x.texto.replace(/^\/\S*$/, ""),
+          ref: nuevoTipo === "versiculo" ? x.ref ?? "" : x.ref,
+          hecho: nuevoTipo === "tarea" ? !!x.hecho : undefined,
+          color: nuevoTipo === "aviso" ? x.color ?? "naranja" : x.color,
+          nivel: CON_SANGRIA.has(nuevoTipo) ? x.nivel : undefined,
+        };
+        return sigue ? [nuevo, sigue] : [nuevo];
       }),
-      true,
     );
-    if (nuevoTipo === "separador") insertarDespues(id, bloque("texto"));
-    else enfocar(id, true);
+    enfocar(sigue?.id ?? id, true);
   };
   const sangria = (d: -1 | 1) => {
     if (!enfocado) return;
-    cambiarBloque(enfocado, (x) => (CON_SANGRIA.has(x.t) ? { ...x, nivel: Math.max(0, Math.min(2, (x.nivel ?? 0) + d)) || undefined } : x), true);
+    cambiarBloque(enfocado, (x) => (CON_SANGRIA.has(x.t) ? { ...x, nivel: Math.max(0, Math.min(2, (x.nivel ?? 0) + d)) || undefined } : x));
     enfocar(enfocado, true);
   };
-  const deshacer = () => {
-    const prev = historia.current.pop();
-    if (prev) cambiar((n) => ({ ...n, bloques: prev }));
+  /** Deshace o rehace lo último, y el cursor vuelve a donde estaba (si no se está escribiendo, no se abre el teclado). */
+  const volverA = (mover: "deshacer" | "rehacer") => {
+    const va = pasos[mover]({ bloques, cursor: cursor() });
+    if (!va) return;
+    cambiar((n) => ({ ...n, bloques: va.bloques }));
+    if (!enfocado || !va.cursor) return;
+    const { id, en } = va.cursor;
+    enfocar(id, true);
+    requestAnimationFrame(() => {
+      const a = areas.current.get(id);
+      if (!a || enOtraCasilla(a)) return;
+      a.focus();
+      a.setSelectionRange(en, en);
+    });
   };
   const listo = () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -192,19 +251,32 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
       desde = s + m.length;
       hasta = s + m.length + sel.length;
     }
-    cambiarBloque(enfocado, (b) => ({ ...b, texto: nuevo }), true);
+    if (nuevo.length > LIMITES.textoBloque) return;
+    cambiarBloque(enfocado, (b) => ({ ...b, texto: nuevo }));
     requestAnimationFrame(() => {
       a.focus();
       a.setSelectionRange(desde, hasta);
     });
   };
 
+  /** Al pegar algo muy largo, el navegador corta sin decir nada lo que no cabe en el renglón: se reparte en varios. */
+  const alPegar = (e: React.ClipboardEvent<HTMLTextAreaElement>, b: BloqueCuaderno) => {
+    const { selectionStart: s, selectionEnd: f, value } = e.currentTarget;
+    const todo = value.slice(0, s) + e.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n") + value.slice(f);
+    if (todo.length <= LIMITES.textoBloque) return;
+    e.preventDefault();
+    const [primero, ...resto] = enPedazos(todo);
+    const nuevos = resto.map((x) => bloque("texto", x));
+    setBloques((bs) => bs.flatMap((x) => (x.id === b.id ? [{ ...x, texto: primero }, ...nuevos] : [x])));
+    enfocar(nuevos[nuevos.length - 1].id);
+  };
+
   const alTeclear = (e: React.KeyboardEvent<HTMLTextAreaElement>, b: BloqueCuaderno) => {
     const a = e.currentTarget;
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === "z") {
+    if (mod && ["z", "y"].includes(e.key.toLowerCase())) {
       e.preventDefault();
-      deshacer();
+      volverA(e.key.toLowerCase() === "y" || e.shiftKey ? "rehacer" : "deshacer");
       return;
     }
     if (mod && ["b", "i", "u"].includes(e.key.toLowerCase())) {
@@ -219,17 +291,9 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
         return;
       }
       const corte = a.selectionStart;
-      const resto = b.texto.slice(corte);
-      cambiarBloque(b.id, (x) => ({ ...x, texto: x.texto.slice(0, corte) }), true);
-      const nuevo = bloque(SIGUE_IGUAL.has(b.t) ? b.t : "texto", resto, b.nivel ? { nivel: b.nivel } : {});
-      setCursorAlFinal(false);
-      setBloques((bs) => {
-        const i = bs.findIndex((x) => x.id === b.id);
-        const out = [...bs];
-        out.splice(i + 1, 0, nuevo);
-        return out;
-      }, false);
-      setEnfocado(nuevo.id);
+      const nuevo = bloque(SIGUE_IGUAL.has(b.t) ? b.t : "texto", b.texto.slice(corte), b.nivel ? { nivel: b.nivel } : {});
+      setBloques((bs) => bs.flatMap((x) => (x.id === b.id ? [{ ...x, texto: x.texto.slice(0, corte) }, nuevo] : [x])));
+      enfocar(nuevo.id, false);
       return;
     }
     if (e.key === "Backspace" && a.selectionStart === 0 && a.selectionEnd === 0) {
@@ -249,6 +313,8 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
       if (b.texto && prev && !["separador", "versiculo"].includes(prev.t)) {
         e.preventDefault();
         const largo = prev.texto.length;
+        // (los dos juntos no caben en un renglón: solo se pasa al de arriba)
+        if (largo + b.texto.length > LIMITES.textoBloque) return enfocar(prev.id);
         setBloques((bs) => bs.filter((x) => x.id !== b.id).map((x) => (x.id === prev.id ? { ...x, texto: x.texto + b.texto } : x)));
         setEnfocado(prev.id);
         setCursorAlFinal(true);
@@ -263,7 +329,7 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
     }
     if (e.key === "Tab" && CON_SANGRIA.has(b.t)) {
       e.preventDefault();
-      cambiarBloque(b.id, (x) => ({ ...x, nivel: Math.max(0, Math.min(2, (x.nivel ?? 0) + (e.shiftKey ? -1 : 1))) || undefined }), true);
+      cambiarBloque(b.id, (x) => ({ ...x, nivel: Math.max(0, Math.min(2, (x.nivel ?? 0) + (e.shiftKey ? -1 : 1))) || undefined }));
       return;
     }
     if (e.key === "ArrowUp" && a.selectionStart === 0) {
@@ -349,23 +415,28 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
             <DropdownMenuTrigger asChild>
               <button type="button" className={BOTON_BARRA} aria-label="Insertar" title="Insertar" data-testid="cuaderno-insertar"><ChevronUp className="w-[18px] h-[18px]" /></button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="notas-sistema w-60">
-              <DropdownMenuItem onSelect={() => insertarDespues(enfocado ?? (bloques.length ? bloques[bloques.length - 1].id : null), bloque("versiculo", "", { ref: "" }))} data-testid="cuaderno-versiculo">
+            <DropdownMenuContent align="start" className="notas-sistema w-60" onCloseAutoFocus={alCerrarInsertar}>
+              <DropdownMenuItem onSelect={() => insertar(bloque("versiculo", "", { ref: "" }))} data-testid="cuaderno-versiculo">
                 <BookOpen className="w-4 h-4 mr-2 text-amber-600" /> Un versículo
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => insertarDespues(enfocado ?? (bloques.length ? bloques[bloques.length - 1].id : null), bloque("aviso", "", { color: "naranja" }))}>
+              <DropdownMenuItem onSelect={() => insertar(bloque("aviso", "", { color: "naranja" }))}>
                 <Lightbulb className="w-4 h-4 mr-2 text-amber-600" /> Una idea importante
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => insertarDespues(enfocado ?? (bloques.length ? bloques[bloques.length - 1].id : null), bloque("separador"))}>
+              <DropdownMenuItem onSelect={() => insertar(bloque("separador"))}>
                 <Minus className="w-4 h-4 mr-2 text-amber-600" /> Una línea
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <button type="button" className={BOTON_BARRA} onMouseDown={(e) => e.preventDefault()} onClick={deshacer} disabled={!historia.current.length} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
+          <button type="button" className={BOTON_BARRA} onMouseDown={(e) => e.preventDefault()} onClick={() => volverA("deshacer")} disabled={!pasos.puedeDeshacer} aria-label="Deshacer" title="Deshacer (Ctrl+Z)" data-testid="cuaderno-deshacer">
             <Undo2 className="w-[18px] h-[18px]" />
           </button>
+          {pasos.puedeRehacer && (
+            <button type="button" className={BOTON_BARRA} onMouseDown={(e) => e.preventDefault()} onClick={() => volverA("rehacer")} aria-label="Rehacer" title="Rehacer (Ctrl+Y)" data-testid="cuaderno-rehacer">
+              <Redo2 className="w-[18px] h-[18px]" />
+            </button>
+          )}
           <span className="flex-1 min-w-2" />
-          <EstadoChip estado={estado} />
+          <EstadoChip estado={estado} {...va} angosto={compacto} />
           {enfocado && (
             <button type="button" onClick={listo} className="ml-1 h-9 px-3 shrink-0 rounded-full text-[15px] font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/10" data-testid="cuaderno-listo-editar">
               Listo
@@ -374,12 +445,19 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
         </div>
       )}
 
-      <p className="text-center text-xs text-muted-foreground mt-2" data-testid="cuaderno-fecha">{nota.id ? fechaDeNota(nota.actualizada) : "Nota nueva"}</p>
+      {va.avisa && <p className={`text-center text-xs text-amber-700 dark:text-amber-300 mt-2 ${compacto ? "" : "lg:hidden"}`} aria-hidden data-testid="cuaderno-aviso">{va.texto}</p>}
+      <p className={`text-center text-xs text-muted-foreground mt-2 ${!va.avisa ? "" : compacto ? "hidden" : "hidden lg:block"}`} data-testid="cuaderno-fecha">{nota.id ? fechaDeNota(nota.actualizada) : "Nota nueva"}</p>
       <input
         ref={titulo}
         value={nota.titulo}
         readOnly={soloLeer}
-        onChange={(e) => cambiar((x) => ({ ...x, titulo: e.target.value.slice(0, 160) }))}
+        onChange={(e) => {
+          const texto = e.target.value.slice(0, 160);
+          const en = e.target.selectionStart ?? texto.length;
+          enTitulo.current = { texto, desde: en, hasta: en };
+          cambiar((x) => ({ ...x, titulo: texto }));
+        }}
+        onSelect={(e) => Object.assign(enTitulo.current, { desde: e.currentTarget.selectionStart ?? 0, hasta: e.currentTarget.selectionEnd ?? 0 })}
         onFocus={() => setEnfocado(null)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || (e.key === "ArrowDown" && e.currentTarget.selectionStart === e.currentTarget.value.length)) {
@@ -413,8 +491,9 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
             ayuda={b.id === primerTexto && vacia ? "Escribe o pega aquí tu nota…" : undefined}
             soloLeer={soloLeer}
             alEnfocar={() => enfocar(b.id, true)}
-            alCambiar={(f) => cambiarBloque(b.id, f)}
+            alCambiar={(f, casilla) => cambiarBloque(b.id, f, casilla)}
             alTeclear={(e) => alTeclear(e, b)}
+            alPegar={(e) => alPegar(e, b)}
             alElegirTipo={(t) => convertir(b.id, t)}
             registrar={(el) => {
               if (el) areas.current.set(b.id, el);
@@ -457,8 +536,10 @@ type PropsBloque = {
   ayuda?: string;
   soloLeer?: boolean;
   alEnfocar: () => void;
-  alCambiar: (f: (b: BloqueCuaderno) => BloqueCuaderno) => void;
+  /** `casilla`: en cuál se está tecleando (sin ella, es un cambio aparte). */
+  alCambiar: (f: (b: BloqueCuaderno) => BloqueCuaderno, casilla?: "texto" | "cita") => void;
   alTeclear: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  alPegar: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   alElegirTipo: (t: TipoBloque) => void;
   registrar: (el: HTMLTextAreaElement | null) => void;
   alAbrirCita?: AlAbrirCita;
@@ -471,7 +552,7 @@ const ESTILO: Partial<Record<TipoBloque, string>> = {
 };
 const CUERPO = "text-[17px] leading-[1.6]";
 
-function BloqueEditable({ b, numero, enfocado, ayuda, soloLeer, alEnfocar, alCambiar, alTeclear, alElegirTipo, registrar, alAbrirCita }: PropsBloque) {
+function BloqueEditable({ b, numero, enfocado, ayuda, soloLeer, alEnfocar, alCambiar, alTeclear, alPegar, alElegirTipo, registrar, alAbrirCita }: PropsBloque) {
   const area = useRef<HTMLTextAreaElement | null>(null);
   const ajustar = () => {
     const a = area.current;
@@ -495,9 +576,10 @@ function BloqueEditable({ b, numero, enfocado, ayuda, soloLeer, alEnfocar, alCam
       }}
       value={b.texto}
       rows={1}
-      maxLength={6000}
-      onChange={(e) => alCambiar((x) => ({ ...x, texto: e.target.value }))}
+      maxLength={LIMITES.textoBloque}
+      onChange={(e) => alCambiar((x) => ({ ...x, texto: e.target.value }), "texto")}
       onKeyDown={alTeclear}
+      onPaste={alPegar}
       onInput={ajustar}
       placeholder={textoAyuda}
       className={`notas-campo block w-full resize-none bg-transparent outline-none p-0 ${CUERPO} placeholder:text-muted-foreground/45 ${ESTILO[b.t] ?? ""}`}
@@ -629,14 +711,20 @@ function BloqueVersiculo({
   b, enfocado, soloLeer, alCambiar, alEnfocar, contenido, alAbrirCita,
 }: { b: BloqueCuaderno; enfocado: boolean; soloLeer?: boolean; alCambiar: PropsBloque["alCambiar"]; alEnfocar: () => void; contenido: React.ReactNode; alAbrirCita?: AlAbrirCita }) {
   const cita = b.ref ? citaEscrita(b.ref) : null;
+  const casilla = useRef<HTMLInputElement | null>(null);
+  // (recién puesto, lo primero que se escribe es la cita)
+  useEffect(() => {
+    if (enfocado && !b.ref && !b.texto) casilla.current?.focus();
+  }, []);
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 my-1">
       <div className="flex items-center gap-2">
         <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
         <input
+          ref={casilla}
           value={b.ref ?? ""}
           readOnly={soloLeer}
-          onChange={(e) => alCambiar((x) => ({ ...x, ref: e.target.value.slice(0, 40) }))}
+          onChange={(e) => alCambiar((x) => ({ ...x, ref: e.target.value.slice(0, 40) }), "cita")}
           onFocus={alEnfocar}
           placeholder="Escribe la cita: Juan 3:16"
           className="notas-campo flex-1 min-w-0 bg-transparent outline-none font-semibold text-[16px] placeholder:font-normal placeholder:text-muted-foreground/50"

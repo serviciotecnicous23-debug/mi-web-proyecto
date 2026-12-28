@@ -3,28 +3,31 @@
 // nota nueva, que se abre al instante con su título y su texto (se crea con lo primero que se escribe). También los
 // resaltados de las lecciones y lo que se guardó en la Biblia. Es el mismo en la academia (/academia/cuaderno) y en la
 // Biblioteca (pestaña «Cuaderno»). En el teléfono, la lista y la nota se ven de a una.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ChevronLeft, Ellipsis, Folder, NotebookPen, Pin, PinOff, RotateCcw, Search, SquarePen, Tag, Trash2, ChevronDown } from "lucide-react";
+import { BookOpen, ChevronLeft, CloudOff, Ellipsis, Folder, Loader2, NotebookPen, Pin, PinOff, RotateCcw, Search, SquarePen, Tag, Trash2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import { useConfirmar } from "@/components/confirmar";
-import { bloque, grupoDeFecha, type NotaCompleta, type NotaResumen, type ResaltadoLeccion } from "@shared/cuaderno";
+import { bloque, grupoDeFecha, mismaNota, paraBuscar, textoPlano, type NotaCompleta, type NotaResumen, type ResaltadoLeccion } from "@shared/cuaderno";
 import { citaVisible, type Cita } from "@shared/citas";
 import {
-  ErrorCuaderno, agregarALeccion, borrarNota, borrarResaltado, cambiarNota, notaNueva, pedir, reintentar, restaurarNota, useCuaderno, useResaltados, type FiltrosCuaderno,
+  ErrorCuaderno, borrarNota, borrarResaltado, cambiarNota, pedir, reintentar, restaurarNota, useCuaderno, useResaltados, type FiltrosCuaderno,
 } from "./api";
 import { EditorNota } from "./editor";
-import { NoLlego } from "./no-llego";
+import { escritorio, quitarDeLaPagina, useLaDeAqui, useSinEnviar } from "./escritorio";
+import { notaNueva, type NotaEnCurso, type SinEnviar } from "./guardado";
+import { NoLlego, quedoAqui, useIntentar } from "./no-llego";
 import { fondoDeColor, type AlAbrirCita } from "./texto";
 
 type Vista = "notas" | "resaltados" | "biblia";
-type Seleccion = number | "nueva" | null;
+/** La nota abierta: una del servidor (su id), una de este equipo (nueva, o con algo que todavía no se pudo mandar) o ninguna. */
+type Seleccion = number | "de-aqui" | null;
 
 /** La hora o la fecha de cada nota en la lista, como en Notas: «10:42», «ayer», «lunes» o «21/11/26». */
 const cuandoCorto = (iso: string) => {
@@ -36,13 +39,18 @@ const cuandoCorto = (iso: string) => {
   return d.toLocaleDateString("es", { day: "numeric", month: "numeric", year: "2-digit" });
 };
 
+/** Lo que se le cambia a una nota sin escribir en ella. */
+const conLoDe = (v: NotaCompleta, r: NotaResumen): NotaCompleta => ({ ...v, fijada: r.fijada, etiquetas: r.etiquetas, color: r.color, borrada: r.borrada });
+
 function useNota(id: number | null) {
   return useQuery<NotaCompleta, ErrorCuaderno>({
     queryKey: ["cuaderno", "nota", id],
     queryFn: () => pedir("GET", `/api/cuaderno/notas/${id}`),
     enabled: !!id,
     retry: reintentar,
-    staleTime: Infinity,
+    // (al abrirla otra vez o al volver a la página se pide de nuevo: pudo cambiar en otro equipo)
+    staleTime: 5_000,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -54,33 +62,47 @@ export function Cuaderno({
   const [buscar, setBuscar] = useState("");
   const [q, setQ] = useState("");
   const [filtros, setFiltros] = useState<FiltrosCuaderno>({ vista: "todas" });
-  const [sel, setSel] = useState<Seleccion>(notaInicial ?? (nuevaAlAbrir ? "nueva" : null));
-  // la clave del editor: no cambia cuando la nota nueva se crea (así no se pierde lo que se está escribiendo)
-  const [claveEditor, setClaveEditor] = useState(() => (nuevaAlAbrir && !notaInicial ? "nueva-al-abrir" : `n${notaInicial ?? ""}`));
+  const [sel, setSel] = useState<Seleccion>(notaInicial ?? (nuevaAlAbrir ? "de-aqui" : null));
+  const [deAqui, setDeAqui] = useState(() => notaNueva());
+  // cada vez que se abre una nota, todo nuevo; cuando la nota nueva se crea, sigue el mismo editor (no se pierde lo que se escribe)
+  const [apertura, setApertura] = useState(0);
   const lista = useCuaderno({ ...filtros, q }, vista === "notas");
+  const sinEnviar = useSinEnviar();
 
   useEffect(() => {
     const t = window.setTimeout(() => setQ(buscar.trim()), 300);
     return () => window.clearTimeout(t);
   }, [buscar]);
+  // (si la web se abrió sin señal, así aparece aquí lo que ya había quedado sin mandar)
+  useEffect(() => escritorio.mandarTodo(), []);
+  const laInicial = useRef(notaInicial);
   useEffect(() => {
-    if (notaInicial) {
+    if (notaInicial && notaInicial !== laInicial.current) {
       setSel(notaInicial);
-      setClaveEditor(`n${notaInicial}`);
+      setApertura((x) => x + 1);
     }
+    laInicial.current = notaInicial;
   }, [notaInicial]);
 
-  const abrir = (id: number) => {
-    setSel(id);
-    setClaveEditor(`n${id}`);
+  const abierta = sel === "de-aqui" ? deAqui.id || deAqui.clave : sel;
+  const abrirDeAqui = (n: NotaCompleta) => {
+    setDeAqui(n);
+    setSel("de-aqui");
+    setApertura((x) => x + 1);
+  };
+  const abrir = (n: NotaResumen) => {
+    if (n.id === abierta) return;
+    const conAlgo = sinEnviar.find((x) => mismaNota(x, n));
+    if (conAlgo) return abrirDeAqui(conLoDe(conAlgo, n));
+    setSel(n.id);
+    setApertura((x) => x + 1);
   };
   const nueva = () => {
     setVista("notas");
     if (filtros.vista === "papelera") setFiltros({ vista: "todas" });
-    setSel("nueva");
-    setClaveEditor(`nueva-${Date.now()}`);
+    abrirDeAqui(notaNueva());
   };
-  /** La nota nueva ya existe en el servidor: queda abierta, con el mismo editor. */
+  /** Lo de aquí ya está en el servidor: queda abierta, con el mismo editor. */
   const alCrear = (r: NotaCompleta) => {
     qc.setQueryData(["cuaderno", "nota", r.id], r);
     setSel(r.id);
@@ -98,6 +120,10 @@ export function Cuaderno({
     }
     return [...(fijadas.length ? ([["Fijadas", fijadas]] as [string, NotaResumen[]][]) : []), ...porGrupo];
   }, [notas, papelera]);
+  // lo que todavía no se pudo mandar: arriba, si no está en la lista (en «Todas», y si es lo que se busca)
+  const todas = filtros.vista === "todas" && !filtros.materia && !filtros.etiqueta;
+  const soloAqui = todas ? sinEnviar.filter((n) => !notas.some((x) => mismaNota(x, n)) && paraBuscar(`${n.titulo} ${textoPlano(n.bloques)}`).includes(paraBuscar(q))) : [];
+  const cuantas = notas.length + soloAqui.length;
 
   if (lista.error?.status === 401) {
     return (
@@ -192,8 +218,19 @@ export function Cuaderno({
 
             <div className="space-y-4" data-testid="cuaderno-lista">
               {lista.isLoading && <p className="text-sm text-muted-foreground px-1">Cargando tu cuaderno…</p>}
+              {soloAqui.length > 0 && (
+                <section aria-label="Solo en este equipo" data-testid="cuaderno-solo-aqui">
+                  <h3 className="text-[15px] font-bold px-1">Solo en este equipo</h3>
+                  {soloAqui.some((n) => !n.porque) && <p className="text-xs text-muted-foreground px-1">Se guardan solas en tu cuenta al volver la conexión.</p>}
+                  <ul className="notas-papel rounded-2xl border divide-y divide-border/70 overflow-hidden mt-1.5">
+                    {soloAqui.map((n) => (
+                      <FilaNota key={n.clave ?? n.id} n={n} activa={abierta === (n.id || n.clave)} alAbrir={() => abierta !== (n.id || n.clave) && abrirDeAqui(n)} conCarpeta deAqui={n} />
+                    ))}
+                  </ul>
+                </section>
+              )}
               {!lista.isLoading && !lista.data && <NoLlego q={lista} />}
-              {lista.data && !notas.length && (
+              {lista.data && !notas.length && !soloAqui.length && (
                 <div className="notas-papel rounded-2xl border p-6 text-center text-sm text-muted-foreground" data-testid="cuaderno-vacio">
                   {q || filtros.materia || filtros.etiqueta || filtros.vista !== "todas" ? (
                     "No hay notas aquí."
@@ -214,15 +251,16 @@ export function Cuaderno({
                 <section key={g} aria-label={g}>
                   <h3 className="text-[15px] font-bold px-1 mb-1.5">{g}</h3>
                   <ul className="notas-papel rounded-2xl border divide-y divide-border/70 overflow-hidden">
-                    {ns.map((n) => (
-                      <FilaNota key={n.id} n={n} activa={sel === n.id} alAbrir={() => abrir(n.id)} conCarpeta={!filtros.materia} />
-                    ))}
+                    {ns.map((n) => {
+                      const conAlgo = sinEnviar.find((x) => mismaNota(x, n));
+                      return <FilaNota key={n.id} n={conAlgo ? { ...n, titulo: conAlgo.titulo, extracto: conAlgo.extracto } : n} activa={abierta === n.id} alAbrir={() => abrir(n)} conCarpeta={!filtros.materia} deAqui={conAlgo} />;
+                    })}
                   </ul>
                 </section>
               ))}
-              {!!notas.length && (
+              {!!cuantas && (
                 <p className="text-center text-xs text-muted-foreground" data-testid="cuaderno-cuantas">
-                  {notas.length} {notas.length === 1 ? "nota" : "notas"}
+                  {cuantas} {cuantas === 1 ? "nota" : "notas"}
                 </p>
               )}
             </div>
@@ -237,11 +275,12 @@ export function Cuaderno({
         {vista === "notas" &&
           (sel != null ? (
             <NotaAbierta
-              id={sel}
-              claveEditor={claveEditor}
-              papelera={papelera}
+              key={apertura}
+              id={sel === "de-aqui" ? null : sel}
+              deAqui={sel === "de-aqui" ? deAqui : undefined}
               alCerrar={() => setSel(null)}
               alCrear={alCrear}
+              alCambiar={(r) => setDeAqui((v) => (v.id === r.id ? conLoDe(v, r) : v))}
               alAbrirCita={alAbrirCita}
             />
           ) : (
@@ -281,7 +320,8 @@ function Carpeta({ activa, onClick, children }: { activa: boolean; onClick: () =
   );
 }
 
-function FilaNota({ n, activa, alAbrir, conCarpeta }: { n: NotaResumen; activa: boolean; alAbrir: () => void; conCarpeta: boolean }) {
+/** `deAqui`: tiene algo que el servidor todavía no tiene (o que no aceptó, y entonces se dice por qué). */
+function FilaNota({ n, activa, alAbrir, conCarpeta, deAqui }: { n: NotaResumen; activa: boolean; alAbrir: () => void; conCarpeta: boolean; deAqui?: SinEnviar }) {
   return (
     <li>
       <button
@@ -292,6 +332,7 @@ function FilaNota({ n, activa, alAbrir, conCarpeta }: { n: NotaResumen; activa: 
       >
         <span className="flex items-center gap-1.5">
           <span className="font-semibold text-[16px] leading-snug truncate flex-1 min-w-0">{n.titulo || "Nota nueva"}</span>
+          {deAqui && <CloudOff className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-label="Todavía sin guardar en tu cuenta" />}
           {n.fijada && <Pin className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-label="Fijada" />}
         </span>
         <span className="block text-[14px] text-muted-foreground truncate mt-0.5">
@@ -299,6 +340,7 @@ function FilaNota({ n, activa, alAbrir, conCarpeta }: { n: NotaResumen; activa: 
           {"  "}
           {n.extracto || "Sin más texto"}
         </span>
+        {deAqui?.porque && <span className="block text-[13px] leading-snug text-amber-700 dark:text-amber-300 mt-0.5">No se guardó. {deAqui.porque}</span>}
         {conCarpeta && n.materiaTitulo && (
           <span className="mt-1 inline-flex items-center gap-1 text-[12px] text-muted-foreground max-w-full">
             <Folder className="w-3 h-3 shrink-0" /> <span className="truncate">{n.materiaTitulo}</span>
@@ -320,48 +362,110 @@ function SinNota() {
 }
 
 function NotaAbierta({
-  id, claveEditor, papelera, alCerrar, alCrear, alAbrirCita,
-}: { id: number | "nueva"; claveEditor: string; papelera: boolean; alCerrar: () => void; alCrear: (r: NotaCompleta) => void; alAbrirCita?: AlAbrirCita }) {
+  id, deAqui, alCerrar, alCrear, alCambiar, alAbrirCita,
+}: { id: number | null; deAqui?: NotaCompleta; alCerrar: () => void; alCrear: (r: NotaCompleta) => void; alCambiar: (r: NotaCompleta) => void; alAbrirCita?: AlAbrirCita }) {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const intentar = useIntentar();
   const { pedir: pedirConfirmar, ventana } = useConfirmar();
-  const q = useNota(typeof id === "number" ? id : null);
-  const [borrador] = useState(() => notaNueva());
+  const q = useNota(id);
   const [etiquetas, setEtiquetas] = useState(false);
-  const n = id === "nueva" ? borrador : q.data;
-  if (id !== "nueva" && q.isLoading) return <div className="notas-papel rounded-2xl border p-6 text-sm text-muted-foreground">Abriendo la nota…</div>;
-  if (!n) return <div className="notas-papel rounded-2xl border p-6 text-sm">No se pudo abrir esa nota. <button className="underline" onClick={alCerrar}>Volver</button></div>;
-  const nuevaSinGuardar = n.id === 0;
+  // la que se está escribiendo: si otro equipo la cambió o la eliminó, ya no es la que se abrió, sino la copia o la nueva con lo de aquí
+  const [enEditor, setEnEditor] = useState<NotaEnCurso | null>(null);
+  const [eliminando, setEliminando] = useState(false);
+  const sigueAqui = useRef(true);
+  useEffect(() => {
+    sigueAqui.current = true;
+    return () => {
+      sigueAqui.current = false;
+    };
+  }, []);
+  // (si no llegó, se puede seguir en lo que quedó de ella en este equipo)
+  const [quedo, setQuedo] = useLaDeAqui(q, (x) => x.id === id, id != null);
+  const n = deAqui ?? q.data ?? quedo;
+  const soloAqui = useSinEnviar().some((x) => !x.id && !!n && mismaNota(x, n));
+  const volver = (
+    <button type="button" onClick={alCerrar} className="h-9 pl-1 pr-2 rounded-full inline-flex items-center text-[16px] text-amber-600 dark:text-amber-400 hover:bg-amber-500/10" data-testid="cuaderno-cerrar-nota">
+      <ChevronLeft className="w-6 h-6 -ml-0.5" /> Notas
+    </button>
+  );
+  if (!n) return <div>{volver}{q.isLoading ? <p className="notas-papel rounded-2xl border p-6 text-sm text-muted-foreground">Abriendo la nota…</p> : <NoLlego q={q} />}</div>;
+  // (la eliminaron en otro equipo con algo escrito aquí: se sigue escribiendo, y al mandarlo queda como una nota nueva)
+  const borrada = !!n.borrada && (!enEditor || enEditor.quieta);
 
+  /** Si mientras se esperaba se abrió otra, esa no se cierra. */
+  const cerrar = () => {
+    if (sigueAqui.current) alCerrar();
+  };
   const refrescar = async (r?: NotaCompleta) => {
-    if (r) qc.setQueryData(["cuaderno", "nota", r.id], (v: NotaCompleta | undefined) => (v ? { ...v, fijada: r.fijada, etiquetas: r.etiquetas, color: r.color, borrada: r.borrada } : r));
+    if (r) {
+      enEditor?.donde.llega(r);
+      qc.setQueryData(["cuaderno", "nota", r.id], (v: NotaCompleta | undefined) => (v ? conLoDe(v, r) : r));
+      alCambiar(r);
+    }
     await qc.invalidateQueries({ queryKey: ["cuaderno", "lista"] });
   };
-  const fijar = async () => refrescar(await cambiarNota(n.id, { fijada: !n.fijada }));
-  const aLaPapelera = async () => {
-    await borrarNota(n.id);
-    qc.removeQueries({ queryKey: ["cuaderno", "nota", n.id] });
-    await refrescar();
-    toast({ title: "La nota está en Eliminadas", description: "Puedes recuperarla durante 30 días." });
-    alCerrar();
+  /** Cambia algo de la que se ve sin escribir en ella (si todavía no tiene su número en la cuenta, espera a que llegue). */
+  const cambiarla = async (que: (suya: NotaCompleta) => Parameters<typeof cambiarNota>[1]) => {
+    if (enEditor && !enEditor.nota.id) await enEditor.alDia();
+    const suya = enEditor?.donde.nota ?? n;
+    if (!suya.id) throw new Error("Esta nota todavía no llegó a tu cuenta. Inténtalo cuando vuelva la conexión.");
+    await refrescar(await cambiarNota(suya.id, que(suya)));
   };
-  const restaurar = async () => {
-    const r = await restaurarNota(n.id);
-    qc.setQueryData(["cuaderno", "nota", r.id], r);
-    await refrescar();
-    toast({ title: "Nota recuperada" });
-  };
+  const fijar = () => intentar(() => cambiarla((suya) => ({ fijada: !suya.fijada })));
+  /** Se elimina la que se ve, con lo último que se escribió: si después se recupera, está todo. */
+  const aLaPapelera = () =>
+    intentar(async () => {
+      setEliminando(true);
+      try {
+        const llego = enEditor ? await enEditor.alDia() : true;
+        const { nota: suya, porque } = enEditor ? enEditor.donde.foto() : { nota: n, porque: null };
+        const eliminar = async () => {
+          const suya = enEditor?.donde.nota ?? n;
+          if (suya.id) await borrarNota(suya.id);
+          if (enEditor) escritorio.olvidar(enEditor.donde);
+          quitarDeLaPagina(suya);
+          toast(suya.id ? { title: "La nota está en Eliminadas", description: "Puedes recuperarla durante 30 días." } : { title: "Nota eliminada" });
+          cerrar();
+          await refrescar();
+        };
+        if (llego) return await eliminar();
+        if (suya.id && !porque) throw new Error("Lo último que escribiste todavía no llegó a tu cuenta. Elimínala cuando vuelva la conexión.");
+        pedirConfirmar({
+          titulo: "¿Eliminar esta nota?",
+          detalle: suya.id ? "Lo último que escribiste no se pudo guardar y se perdería. Lo demás lo puedes recuperar durante 30 días." : "Está solo en este equipo: si la eliminas, no se puede recuperar.",
+          boton: "Eliminar",
+          accion: () =>
+            void intentar(async () => {
+              await enEditor?.alDia(); // (pudo llegar mientras se leía la pregunta: así va a Eliminadas)
+              await eliminar();
+            }),
+        });
+      } finally {
+        setEliminando(false);
+      }
+    });
+  const restaurar = () =>
+    intentar(async () => {
+      const r = await restaurarNota(n.id);
+      escritorio.recuperada(r.id);
+      qc.setQueryData(["cuaderno", "nota", r.id], r);
+      void qc.invalidateQueries({ queryKey: ["cuaderno", "leccion"] });
+      toast({ title: "Nota recuperada" });
+      await refrescar(r);
+    });
   const borrarDelTodo = () =>
     pedirConfirmar({
       titulo: "¿Borrar esta nota para siempre?",
       detalle: "No se puede deshacer.",
       boton: "Borrar para siempre",
-      accion: async () => {
-        await borrarNota(n.id, true);
-        qc.removeQueries({ queryKey: ["cuaderno", "nota", n.id] });
-        await refrescar();
-        alCerrar();
-      },
+      accion: () =>
+        intentar(async () => {
+          await borrarNota(n.id, true);
+          cerrar();
+          qc.removeQueries({ queryKey: ["cuaderno", "nota", n.id] });
+          await refrescar();
+        }),
     });
 
   return (
@@ -369,9 +473,7 @@ function NotaAbierta({
       {ventana}
       <div className="flex items-center gap-0.5 -mx-1">
         {/* salir de la nota: se guarda sola, así que solo vuelve a la lista */}
-        <button type="button" onClick={alCerrar} className="h-9 pl-1 pr-2 rounded-full inline-flex items-center text-[16px] text-amber-600 dark:text-amber-400 hover:bg-amber-500/10" data-testid="cuaderno-cerrar-nota">
-          <ChevronLeft className="w-6 h-6 -ml-0.5" /> Notas
-        </button>
+        {volver}
         <span className="flex-1" />
         {n.leccionId && (
           <Link href={`/academia/leccion/${n.leccionId}`} data-testid="cuaderno-ir-leccion">
@@ -380,17 +482,18 @@ function NotaAbierta({
             </span>
           </Link>
         )}
-        {n.borrada ? (
+        {borrada ? (
           <>
             <Button variant="ghost" size="sm" className="text-amber-700 dark:text-amber-300" onClick={restaurar} data-testid="cuaderno-restaurar"><RotateCcw className="w-4 h-4 mr-1" /> Recuperar</Button>
             <Button variant="ghost" size="sm" className="text-red-600" onClick={borrarDelTodo} data-testid="cuaderno-borrar-definitiva"><Trash2 className="w-4 h-4 mr-1" /> Borrar</Button>
           </>
         ) : (
-          !nuevaSinGuardar && (
+          (!!n.id || soloAqui) && (
             <>
               <button
                 type="button"
                 onClick={fijar}
+                disabled={eliminando}
                 className={`h-9 w-9 rounded-full inline-flex items-center justify-center hover:bg-amber-500/10 ${n.fijada ? "text-amber-500" : "text-amber-600/80 dark:text-amber-400/80"}`}
                 aria-label={n.fijada ? "Quitar de arriba" : "Fijar arriba"}
                 title={n.fijada ? "Quitar de arriba" : "Fijar arriba"}
@@ -400,8 +503,8 @@ function NotaAbierta({
               </button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button type="button" className="h-9 w-9 rounded-full inline-flex items-center justify-center text-amber-600 dark:text-amber-400 hover:bg-amber-500/10" aria-label="Más" title="Más" data-testid="cuaderno-mas">
-                    <Ellipsis className="w-5 h-5" />
+                  <button type="button" disabled={eliminando} className="h-9 w-9 rounded-full inline-flex items-center justify-center text-amber-600 dark:text-amber-400 hover:bg-amber-500/10" aria-label="Más" title="Más" data-testid="cuaderno-mas">
+                    {eliminando ? <Loader2 className="w-5 h-5 animate-spin" /> : <Ellipsis className="w-5 h-5" />}
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="notas-sistema w-56">
@@ -415,42 +518,56 @@ function NotaAbierta({
           )
         )}
       </div>
-      {n.borrada || papelera ? (
+      {borrada ? (
         <div className="opacity-80 select-text">
           <p className="text-sm text-amber-700 dark:text-amber-300 mt-2">Esta nota está en Eliminadas: recupérala para seguir escribiendo.</p>
           <EditorNota key={`${n.id}-${n.version}-p`} nota={n} alAbrirCita={alAbrirCita} soloLeer />
         </div>
       ) : (
-        <EditorNota
-          key={claveEditor}
-          nota={n}
-          alAbrirCita={alAbrirCita}
-          alGuardar={(r) => {
-            if (id === "nueva" && r.id) alCrear(r);
-            else if (r.id === n.id) qc.setQueryData<NotaCompleta>(["cuaderno", "nota", n.id], r);
-          }}
-        />
+        // (mientras se elimina no se escribe en ella: se perdería)
+        <div inert={eliminando} className={eliminando ? "opacity-50" : ""}>
+          <EditorNota
+            nota={n}
+            alAbrir={setEnEditor}
+            alAbrirCita={alAbrirCita}
+            // (la nueva ya existe, o lo de aquí quedó como otra nota: una copia)
+            alGuardar={(r) => (r.id !== id ? alCrear(r) : quedo && setQuedo(r))}
+          />
+        </div>
       )}
-      {!n.borrada && n.etiquetas.length > 0 && (
+      {!borrada && n.etiquetas.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
           {n.etiquetas.map((e) => <span key={e} className="px-2 py-0.5 rounded-full bg-muted">#{e}</span>)}
         </div>
       )}
-      {!nuevaSinGuardar && <VentanaEtiquetas nota={n} abierta={etiquetas} alCerrar={() => setEtiquetas(false)} alCambiar={refrescar} />}
+      <VentanaEtiquetas etiquetas={n.etiquetas} abierta={etiquetas} alCerrar={() => setEtiquetas(false)} cambiar={(f) => cambiarla((suya) => ({ etiquetas: f(suya.etiquetas) }))} />
     </div>
   );
 }
 
 /** Las etiquetas de una nota, en una ventana aparte (opcional: el cuaderno no las pide). */
-function VentanaEtiquetas({ nota, abierta, alCerrar, alCambiar }: { nota: NotaCompleta; abierta: boolean; alCerrar: () => void; alCambiar: (r?: NotaCompleta) => Promise<void> }) {
+function VentanaEtiquetas({ etiquetas, abierta, alCerrar, cambiar }: { etiquetas: string[]; abierta: boolean; alCerrar: () => void; cambiar: (f: (ya: string[]) => string[]) => Promise<void> }) {
   const [texto, setTexto] = useState("");
-  const agregar = async () => {
+  const intentar = useIntentar();
+  // una por una: cada cambio parte de lo que dejó el anterior, aunque la señal tarde
+  const fila = useRef<Promise<unknown>>(Promise.resolve());
+  const enFila = (f: (ya: string[]) => string[], siFalla?: () => void) => {
+    fila.current = fila.current.then(() =>
+      intentar(() =>
+        cambiar(f).catch((e) => {
+          siFalla?.();
+          throw e;
+        }),
+      ),
+    );
+  };
+  const agregar = () => {
     const t = texto.trim();
     if (!t) return;
     setTexto("");
-    await alCambiar(await cambiarNota(nota.id, { etiquetas: [...nota.etiquetas, t] }));
+    enFila((ya) => [...ya, t], () => setTexto((x) => x || t));
   };
-  const quitar = async (t: string) => alCambiar(await cambiarNota(nota.id, { etiquetas: nota.etiquetas.filter((x) => x !== t) }));
+  const quitar = (t: string) => enFila((ya) => ya.filter((x) => x !== t));
   return (
     <Dialog open={abierta} onOpenChange={(v) => !v && alCerrar()}>
       <DialogContent className="notas-sistema w-[calc(100vw-1.5rem)] max-w-sm rounded-2xl">
@@ -459,8 +576,8 @@ function VentanaEtiquetas({ nota, abierta, alCerrar, alCambiar }: { nota: NotaCo
           <DialogDescription>Para encontrar tus notas por tema. Son opcionales.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-1.5">
-          {nota.etiquetas.length ? (
-            nota.etiquetas.map((e) => (
+          {etiquetas.length ? (
+            etiquetas.map((e) => (
               <span key={e} className="pl-2.5 pr-1 py-1 rounded-full bg-muted inline-flex items-center gap-1 text-sm">
                 #{e}
                 <button type="button" onClick={() => quitar(e)} className="p-0.5 rounded-full hover:bg-background" aria-label={`Quitar la etiqueta ${e}`}><ChevronDown className="w-3.5 h-3.5" /></button>
@@ -477,7 +594,7 @@ function VentanaEtiquetas({ nota, abierta, alCerrar, alCambiar }: { nota: NotaCo
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                void agregar();
+                agregar();
               }
             }}
             placeholder="Nueva etiqueta"
@@ -485,7 +602,7 @@ function VentanaEtiquetas({ nota, abierta, alCerrar, alCambiar }: { nota: NotaCo
             aria-label="Nueva etiqueta"
             data-testid="cuaderno-etiqueta"
           />
-          <Button onClick={() => void agregar()} disabled={!texto.trim()} className="h-10 bg-amber-500 hover:bg-amber-600 text-white">Agregar</Button>
+          <Button onClick={agregar} disabled={!texto.trim()} className="h-10 bg-amber-500 hover:bg-amber-600 text-white">Agregar</Button>
         </div>
         <Button variant="ghost" onClick={alCerrar} className="text-amber-700 dark:text-amber-300">Listo</Button>
       </DialogContent>
@@ -496,6 +613,7 @@ function VentanaEtiquetas({ nota, abierta, alCerrar, alCambiar }: { nota: NotaCo
 function VistaResaltados() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const intentar = useIntentar();
   const q = useResaltados();
   const grupos = useMemo(() => {
     const m = new Map<string, { titulo: string; materia: string | null; leccionId: string; items: ResaltadoLeccion[] }>();
@@ -514,19 +632,19 @@ function VistaResaltados() {
         Todavía no resaltaste nada. En una lección, selecciona un texto con el dedo o el mouse y elige un color.
       </div>
     );
-  const pasar = async (r: ResaltadoLeccion) => {
-    try {
-      await agregarALeccion(r.leccionId, [bloque("resaltado", r.texto, { color: r.color, fuente: { tipo: "leccion", id: r.leccionId, titulo: r.leccionTitulo ?? r.leccionId } })]);
+  const pasar = (r: ResaltadoLeccion) =>
+    intentar(async () => {
+      const { leccionId, leccionTitulo } = r, titulo = leccionTitulo ?? leccionId;
+      const n = escritorio.sumarALeccion(notaNueva({ leccionId, leccionTitulo, titulo }), [bloque("resaltado", r.texto, { color: r.color, fuente: { tipo: "leccion", id: leccionId, titulo } })]);
+      const llego = await n.alDia();
+      toast({ title: "Pasado a tu nota de la lección", description: llego ? titulo : quedoAqui(n) });
       await qc.invalidateQueries({ queryKey: ["cuaderno"] });
-      toast({ title: "Pasado a tu nota de la lección", description: r.leccionTitulo ?? undefined });
-    } catch (e: any) {
-      toast({ title: "No se pudo", description: e?.message, variant: "destructive" });
-    }
-  };
-  const quitar = async (r: ResaltadoLeccion) => {
-    await borrarResaltado(r.id);
-    await qc.invalidateQueries({ queryKey: ["cuaderno"] });
-  };
+    });
+  const quitar = (r: ResaltadoLeccion) =>
+    intentar(async () => {
+      await borrarResaltado(r.id);
+      await qc.invalidateQueries({ queryKey: ["cuaderno"] });
+    });
   return (
     <div className="space-y-4" data-testid="cuaderno-resaltados">
       {grupos.map((g) => (

@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  LIMITES, PLANTILLAS, bloque, bloquesValidos, citaEscrita, citaGuardada, citasDeNota, etiquetasValidas, grupoDeFecha, paraBuscar, sinMarcas, textoPlano, trozosDe,
+  LIMITES, PLANTILLAS, bloque, bloquesValidos, citaEscrita, citaGuardada, citasDeNota, claveDeNota, claveValida, enPedazos, etiquetasValidas, extractoDe, grupoDeFecha,
+  mismaNota, paraBuscar, sinMarcas, textoPlano, tituloLimpio, trozosDe,
 } from "./cuaderno";
 
 test("las marcas: negrita, cursiva y resaltado, sin tocar el resto", () => {
@@ -101,4 +102,59 @@ test("los grupos de la lista por fecha: hoy, ayer, los últimos 7 y 30 días, el
   assert.equal(grupoDeFecha(hace(20), ahora), "Últimos 30 días");
   assert.equal(grupoDeFecha(new Date(2026, 2, 5).toISOString(), ahora), "Marzo");
   assert.equal(grupoDeFecha(new Date(2025, 6, 1).toISOString(), ahora), "2025");
+});
+
+test("lo que la base no puede guardar se quita (el carácter nulo y los medios emojis), y lo demás queda igual", () => {
+  const v = bloquesValidos([
+    { id: "a", t: "texto", texto: "Fe\u0000 y \ud83d obras \udc4d 🙏 ñ" },
+    { id: "b", t: "versiculo", texto: "", ref: "Juan\u0000 3:16" },
+    { id: "c", t: "cita", texto: "x", fuente: { tipo: "leccion", id: "n1\u0000", titulo: "La \ud83dfe" } },
+    { id: "d", t: "cita", texto: "y", fuente: { tipo: "biblia", ref: "Efesios\u0000 2:8" } },
+  ]);
+  assert.ok("bloques" in v);
+  assert.equal(v.bloques[0].texto, "Fe y  obras  🙏 ñ");
+  assert.equal(v.bloques[1].ref, "Juan 3:16");
+  assert.deepEqual(v.bloques[2].fuente, { tipo: "leccion", id: "n1", titulo: "La fe" });
+  assert.deepEqual(v.bloques[3].fuente, { tipo: "biblia", ref: "Efesios 2:8" });
+});
+
+test("el título: sin espacios de más, hasta el tope y sin cortar un emoji por la mitad", () => {
+  assert.equal(tituloLimpio("  La   gracia\n de\u0000 Dios "), "La gracia de Dios");
+  assert.equal(tituloLimpio(undefined), "");
+  const justo = "a".repeat(LIMITES.titulo - 1);
+  assert.equal(tituloLimpio(`${justo}🙏`), justo);
+  assert.equal(tituloLimpio(tituloLimpio(`${justo} b`)), tituloLimpio(`${justo} b`), "limpiarlo dos veces da lo mismo");
+});
+
+test("la clave de una nota nueva: al azar, y solo vale si tiene la forma esperada", () => {
+  const claves = new Set(Array.from({ length: 500 }, claveDeNota));
+  assert.equal(claves.size, 500);
+  for (const k of claves) assert.equal(claveValida(k), k);
+  for (const mala of ["corta", "con espacio 123", "x".repeat(33), "acentuada-ñ", 12345678, null, undefined, { a: 1 }]) assert.equal(claveValida(mala), null, String(mala));
+});
+
+test("si dos son la misma nota: por el número o por la clave, y dos sin número ni clave no lo son", () => {
+  assert.ok(mismaNota({ id: 3 }, { id: 3, clave: "a" }));
+  assert.ok(mismaNota({ id: 0, clave: "a" }, { id: 3, clave: "a" }), "una todavía no sabe su número");
+  assert.ok(!mismaNota({ id: 0 }, { id: 0 }));
+  assert.ok(!mismaNota({ id: 0, clave: null }, { id: 3, clave: null }));
+  assert.ok(!mismaNota({ id: 2, clave: "a" }, { id: 3, clave: "b" }));
+});
+
+test("un texto muy largo se reparte en pedazos que caben, sin perder ni partir palabras", () => {
+  assert.deepEqual(enPedazos("corto"), ["corto"]);
+  assert.deepEqual(enPedazos(""), [""]);
+  assert.deepEqual(enPedazos("uno dos tres", 9), ["uno dos", "tres"]);
+  const palabras = Array.from({ length: 4000 }, (_, i) => `palabra${i}`);
+  const partes = enPedazos(palabras.join(" "));
+  assert.ok(partes.length > 1 && partes.every((x) => x.length <= LIMITES.textoBloque));
+  assert.deepEqual(partes.join(" ").split(" "), palabras);
+  assert.deepEqual(enPedazos("a\nbb cc dd", 7), ["a", "bb cc dd".slice(0, 5), "dd"], "mejor en un cambio de renglón");
+  const seguido = "x".repeat(20);
+  assert.equal(enPedazos(seguido, 7).join(""), seguido, "sin espacios se corta donde toca");
+});
+
+test("lo que se ve en la lista debajo del título: en un solo renglón, sin marcas y corto", () => {
+  assert.equal(extractoDe([bloque("texto", "La **gracia**"), bloque("texto", ""), bloque("texto", "de   ==Dios==")]), "La gracia de Dios");
+  assert.equal(extractoDe([bloque("texto", "x".repeat(400))]).length, 180);
 });

@@ -2,7 +2,8 @@
 // resaltarlo en cinco colores, pasarlo al cuaderno o copiarlo; el botón «Cuaderno» abre la nota de esa lección, con el
 // estilo de Notas: el título y el texto, sin elegir nada antes (si todavía no hay nota, se crea con lo primero que se
 // escribe). Lo resaltado se ve pintado en la lección (marcas.tsx) y, como lo pasado al cuaderno, queda también en la
-// nota de la lección: el aviso trae «Ver mi nota», que la abre justo en lo nuevo.
+// nota de la lección: el aviso trae «Ver mi nota», que la abre justo en lo nuevo. Lo que se escribe y lo que se pasa al
+// cuaderno queda enseguida en este equipo y, si no hay señal, se guarda solo al volver (escritorio.ts); resaltar la necesita.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
@@ -12,10 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
-import { COLORES, bloque, type BloqueCuaderno, type ColorCuaderno, type NotaCompleta, type ResaltadoLeccion } from "@shared/cuaderno";
-import { agregarALeccion, borrarResaltado, cambiarResaltado, notaNueva, resaltar, useCuadernoLeccion } from "./api";
-import { NoLlego } from "./no-llego";
+import { COLORES, bloque, type ColorCuaderno, type NotaCompleta, type ResaltadoLeccion } from "@shared/cuaderno";
+import { borrarResaltado, cambiarResaltado, resaltar, useCuadernoLeccion } from "./api";
+import { NoLlego, quedoAqui, useIntentar } from "./no-llego";
 import { EditorNota } from "./editor";
+import { escritorio, useLaDeAqui } from "./escritorio";
+import { notaNueva } from "./guardado";
 import { fondoDeColor } from "./texto";
 import type { Marca } from "./marcas";
 import { seleccionExacta, vistaPrevia, type SeleccionExacta } from "./seleccion";
@@ -47,18 +50,24 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
 }) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const q = useCuadernoLeccion(leccionId);
+  const intentar = useIntentar();
   const [abierto, setAbierto] = useState(false);
+  const q = useCuadernoLeccion(leccionId, true, abierto);
   const [pestana, setPestana] = useState<"nota" | "resaltados">("nota");
   const [sel, setSel] = useState<Seleccion | null>(null);
   const [alFinal, setAlFinal] = useState(false);
   const fin = useRef<HTMLDivElement | null>(null);
-  const agregar = useRef<((b: BloqueCuaderno[]) => void) | null>(null);
   const ocultar = useRef<number | null>(null);
   const tactil = useMemo(() => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches, []);
   const clave = ["cuaderno", "leccion", leccionId];
   const nota = q.data?.nota ?? null;
   const resaltados = q.data?.resaltados ?? [];
+  // la nota de la lección todavía sin crear: el título es el de la lección y se crea con lo primero que se escriba
+  const nueva = () => notaNueva({ leccionId, titulo: leccionTitulo, leccionTitulo });
+  const borrador = useMemo(nueva, [leccionId, leccionTitulo, nota?.id]);
+  // (si no llegó la del servidor, se puede seguir en lo que se escribió aquí sin señal)
+  const [deAqui, setDeAqui] = useLaDeAqui(q, (n) => n.leccionId === leccionId, abierto);
+  const laNota = q.data ? nota ?? borrador : deAqui;
 
   // lo seleccionado dentro del texto de la lección: el texto exacto de cada párrafo que toca (seleccion.ts)
   useEffect(() => {
@@ -98,20 +107,25 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
     setSel(null);
     document.getSelection()?.removeAllRanges();
   };
+  /** Abre el panel; si lo del servidor se pidió hace un rato, se pide otra vez (pudo cambiar en otro equipo). */
+  const abrirPanel = () => {
+    setAbierto(true);
+    if (Date.now() - q.dataUpdatedAt > 20_000) void q.refetch();
+  };
   /** Abre la nota de la lección y baja hasta lo último que se guardó. */
   const verNota = () => {
     setPestana("nota");
     setAlFinal(true);
-    setAbierto(true);
+    abrirPanel();
   };
   useEffect(() => {
-    if (!abierto || !alFinal || !nota) return;
+    if (!abierto || !alFinal || !laNota) return;
     const t = window.setTimeout(() => {
       fin.current?.scrollIntoView({ behavior: "smooth", block: "end" });
       setAlFinal(false);
     }, 350);
     return () => window.clearTimeout(t);
-  }, [abierto, alFinal, nota]);
+  }, [abierto, alFinal, laNota]);
   const avisoGuardado = (titulo: string, lo?: string) =>
     toast({
       title: titulo,
@@ -127,6 +141,8 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
     }
   };
 
+  /** La nota de la lección quedó así en el servidor. */
+  const alQuedar = (n: NotaCompleta) => qc.setQueryData(clave, (v: any) => v && { ...v, nota: n });
   const resaltarSel = async (color: ColorCuaderno) => {
     const s = sel;
     if (!s) return;
@@ -139,16 +155,17 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
       for (const p of partes) {
         if (hechos) await esperar(320);
         const { notaLeccion: notaDelServidor, ...r } = await resaltar({ leccionId, bloque: p.bloque, texto: p.texto.slice(0, 1200), color });
-        qc.setQueryData(clave, (v: any) => (v ? { ...v, resaltados: [...v.resaltados, r], nota: notaDelServidor ?? v.nota } : { nota: notaDelServidor, resaltados: [r] }));
-        if (notaDelServidor) ultimaNota = notaDelServidor;
+        if (notaDelServidor) alQuedar((ultimaNota = escritorio.guardada(notaDelServidor)));
+        qc.setQueryData(clave, (v: any) => v && { ...v, resaltados: [...v.resaltados, r] });
         hechos++;
       }
+      if (!q.data) void qc.invalidateQueries({ queryKey: clave });
       qc.invalidateQueries({ queryKey: ["cuaderno", "resaltados"] });
-      qc.invalidateQueries({ queryKey: ["cuaderno", "lista"] });
       if (ultimaNota) avisoGuardado(hechos > 1 ? `${hechos} párrafos resaltados y guardados en tu nota` : "Resaltado y guardado en tu nota");
       if (s.partes.length > partes.length) toast({ title: "Se resaltaron los primeros 8 párrafos", description: "Para más, resalta por partes." });
     } catch (e: any) {
       toast({ title: hechos ? `Se resaltaron ${hechos} párrafos, pero no todos` : "No se pudo resaltar", description: e?.message, variant: "destructive" });
+      void qc.invalidateQueries({ queryKey: clave }); // (pudo quedar, y perderse la respuesta)
     }
   };
   const alCuaderno = async () => {
@@ -160,19 +177,17 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
       bloque("cita", p.texto.slice(0, 6000), i === s.partes.length - 1 ? { fuente: { tipo: "leccion", id: leccionId, titulo: leccionTitulo } } : {}),
     );
     const resumen = `«${vistaPrevia(s.texto, 90)}»`;
-    if (agregar.current) {
-      agregar.current(bloques);
-      toast({ title: "Agregado a tu nota", description: `${resumen} quedó al final de la nota de esta lección.` });
-      return;
+    const n = escritorio.sumarALeccion(nueva(), bloques);
+    if (await n.alDia()) {
+      alQuedar(n.donde.nota);
+      return avisoGuardado(s.partes.length > 1 ? `Guardaste ${s.partes.length} párrafos en tu cuaderno` : "Guardado en tu cuaderno", resumen);
     }
-    try {
-      const n = await agregarALeccion(leccionId, bloques);
-      qc.setQueryData(clave, (v: any) => (v ? { ...v, nota: n } : { nota: n, resaltados: [] }));
-      qc.invalidateQueries({ queryKey: ["cuaderno", "lista"] });
-      avisoGuardado(s.partes.length > 1 ? `Guardaste ${s.partes.length} párrafos en tu cuaderno` : "Guardado en tu cuaderno", resumen);
-    } catch (e: any) {
-      toast({ title: "No se pudo agregar", description: e?.message, variant: "destructive" });
-    }
+    toast({
+      title: "Agregado a tu nota",
+      description: quedoAqui(n),
+      duration: 10_000,
+      action: <ToastAction altText="Ver mi nota" onClick={verNota} data-testid="cuaderno-ver-nota">Ver mi nota</ToastAction>,
+    });
   };
   const copiar = async () => {
     const s = sel;
@@ -186,8 +201,6 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
     }
   };
 
-  // la nota de la lección todavía sin crear: el título es el de la lección y se crea con lo primero que se escriba
-  const borrador = useMemo(() => notaNueva({ leccionId, titulo: leccionTitulo, leccionTitulo }), [leccionId, leccionTitulo]);
   const quitarResaltado = async (r: ResaltadoLeccion) => {
     await borrarResaltado(r.id);
     qc.setQueryData(clave, (v: any) => (v ? { ...v, resaltados: v.resaltados.filter((x: ResaltadoLeccion) => x.id !== r.id) } : v));
@@ -239,7 +252,7 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
       {/* fijo en una caja aparte: el botón con fuego lleva position: relative */}
       <div className={`fixed z-40 right-4 bottom-24 md:bottom-6 transition-[opacity,translate,visibility] duration-200 ${sel ? "hidden" : ""} ${aparte ? "invisible translate-y-4 opacity-0" : ""}`}>
         {/* (13-dic) en el teléfono, un círculo: tapa mucho menos texto de la lección que la píldora con el nombre */}
-        <Button onClick={() => setAbierto(true)} className="rounded-full shadow-lg fire-btn-primary h-12 w-12 p-0 md:w-auto md:px-5" data-testid="cuaderno-abrir" aria-label="Abrir mi cuaderno de esta lección">
+        <Button onClick={abrirPanel} className="rounded-full shadow-lg fire-btn-primary h-12 w-12 p-0 md:w-auto md:px-5" data-testid="cuaderno-abrir" aria-label="Abrir mi cuaderno de esta lección">
           <NotebookPen className="w-5 h-5 md:mr-1.5" /> <span className="hidden md:inline">Cuaderno</span>
           {resaltados.length > 0 && (
             <span className="absolute -top-1 -right-1 min-w-5 h-5 rounded-full bg-white text-orange-700 px-1 text-xs font-bold flex items-center justify-center shadow md:static md:ml-1.5 md:bg-white/25 md:text-white md:shadow-none">
@@ -280,23 +293,16 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
           </div>
 
           {pestana === "nota" &&
-            (q.isLoading ? (
-              <p className="text-sm text-muted-foreground mt-3">Abriendo tu nota…</p>
-            ) : !q.data ? (
-              // (en blanco parecería que no hay nota, y lo que se escribiera crearía otra)
-              <div className="mt-3"><NoLlego q={q} /></div>
+            (!laNota ? (
+              // (en blanco parecería que no hay nota)
+              q.isLoading ? <p className="text-sm text-muted-foreground mt-3">Abriendo tu nota…</p> : <div className="mt-3"><NoLlego q={q} /></div>
             ) : (
               <EditorNota
                 // la misma clave antes y después de crearse: no se pierde lo que se está escribiendo
                 key={`leccion-${leccionId}`}
-                nota={nota ?? borrador}
+                nota={laNota}
                 compacto
-                registrarAgregar={(f) => {
-                  agregar.current = f;
-                }}
-                alGuardar={(r: NotaCompleta) => {
-                  qc.setQueryData(clave, (v: any) => (v ? { ...v, nota: r } : { nota: r, resaltados: [] }));
-                }}
+                alGuardar={(r) => (q.data ? alQuedar(r) : setDeAqui(r))}
               />
             ))}
 
@@ -319,10 +325,10 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
                     <p className={`rounded-lg px-2 py-1 text-[15px] leading-7 ${fondoDeColor(r.color)}`}>{r.texto}</p>
                     <div className="flex items-center gap-1 mt-1.5">
                       {COLORES.map((c) => (
-                        <button key={c} type="button" onClick={() => colorResaltado(r, c)} className={`w-5 h-5 rounded-full border ${PUNTO[c]} ${r.color === c ? "ring-2 ring-offset-1 ring-amber-500" : "border-black/10"}`} aria-label={`Cambiar a ${c}`} />
+                        <button key={c} type="button" onClick={() => intentar(() => colorResaltado(r, c))} className={`w-5 h-5 rounded-full border ${PUNTO[c]} ${r.color === c ? "ring-2 ring-offset-1 ring-amber-500" : "border-black/10"}`} aria-label={`Cambiar a ${c}`} />
                       ))}
                       <span className="flex-1" />
-                      <Button size="sm" variant="ghost" onClick={() => quitarResaltado(r)} aria-label="Quitar el resaltado"><Trash2 className="w-4 h-4" /></Button>
+                      <Button size="sm" variant="ghost" onClick={() => intentar(() => quitarResaltado(r))} aria-label="Quitar el resaltado"><Trash2 className="w-4 h-4" /></Button>
                     </div>
                   </li>
                 ))}

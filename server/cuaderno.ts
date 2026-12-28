@@ -4,6 +4,7 @@
  *
  * - Se guarda en la cuenta: se ve igual en todos los equipos. Cada guardado lleva la versión de la nota; si otro equipo
  *   guardó antes, responde 409 con lo guardado (la página no pisa nada: guarda lo suyo como copia).
+ * - Una nota nueva llega con una clave al azar: si se manda dos veces (se perdió la respuesta), es la misma nota.
  * - Es privado: solo su dueño lo ve. Ni los profesores ni la Administración leen el cuaderno de nadie.
  * - Las notas borradas van a la papelera y se borran solas a los 30 días. Se borra todo con la cuenta.
  * - Las citas bíblicas de cada nota quedan guardadas («Juan|3|16|16»): la Biblioteca muestra «tus apuntes sobre este
@@ -12,8 +13,8 @@
 import type { Express, Request, Response } from "express";
 import { pool } from "./db";
 import {
-  COLORES, LIMITES, PLANTILLAS, bloque, bloquesValidos, citaGuardada, citasDeNota, etiquetasValidas, paraBuscar, textoPlano,
-  type BloqueCuaderno, type ColorCuaderno, type CuadernoLista, type NotaCompleta, type NotaResumen, type ResaltadoLeccion,
+  COLORES, LIMITES, PLANTILLAS, bloque, bloquesValidos, citaGuardada, citasDeNota, claveValida, etiquetasValidas, extractoDe, paraBuscar, textoPlano, tituloLimpio,
+  type BloqueCuaderno, type ColorCuaderno, type CuadernoLista, type NotaCompleta, type NotaCreada, type NotaResumen, type ResaltadoLeccion,
 } from "@shared/cuaderno";
 import { leccionPorId, materiaPorId } from "@shared/academia";
 import { BIBLE_BOOK_CHAPTERS } from "@shared/bible";
@@ -40,6 +41,8 @@ CREATE TABLE IF NOT EXISTS "cuaderno_notas" (
 );
 CREATE INDEX IF NOT EXISTS "cuaderno_notas_user_idx" ON "cuaderno_notas" ("user_id", "updated_at" DESC);
 CREATE INDEX IF NOT EXISTS "cuaderno_notas_leccion_idx" ON "cuaderno_notas" ("user_id", "leccion_id");
+ALTER TABLE "cuaderno_notas" ADD COLUMN IF NOT EXISTS "clave" text;
+CREATE UNIQUE INDEX IF NOT EXISTS "cuaderno_notas_clave_idx" ON "cuaderno_notas" ("user_id", "clave") WHERE "clave" IS NOT NULL;
 CREATE TABLE IF NOT EXISTS "cuaderno_resaltados" (
   "id" serial PRIMARY KEY,
   "user_id" integer NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
@@ -55,10 +58,18 @@ CREATE INDEX IF NOT EXISTS "cuaderno_resaltados_idx" ON "cuaderno_resaltados" ("
 
 const COLOR = new Set<string>(COLORES);
 
-/** La persona con sesión (también una cuenta por aprobar: estudia en la academia y lee la Biblia), o 401. */
+/**
+ * La persona con sesión (también una cuenta por aprobar: estudia en la academia y lee la Biblia), o 401. (27-dic) La página dice de
+ * qué cuenta es: si después entró otra persona en ese navegador, ninguna ve ni toca el cuaderno de la otra.
+ */
 function dueñoDe(req: Request, res: Response): number | null {
   if (!req.isAuthenticated() || !req.user) {
     res.status(401).json({ message: "Entra con tu cuenta para usar tu cuaderno." });
+    return null;
+  }
+  const deLaPagina = req.get("X-Cuenta");
+  if (deLaPagina && Number(deLaPagina) !== req.user.id) {
+    res.status(409).json({ message: "Ahora hay otra cuenta abierta. Carga la página otra vez.", otraCuenta: true });
     return null;
   }
   return req.user.id;
@@ -82,6 +93,7 @@ function resumenDe(r: any): NotaResumen {
     fijada: !!r.fijada,
     actualizada: iso(r.updated_at)!,
     borrada: iso(r.borrada_at),
+    clave: r.clave ?? null,
   };
 }
 
@@ -91,16 +103,11 @@ function completaDe(r: any): NotaCompleta {
 
 /** Lo que se guarda para buscar, el extracto de la lista y las citas de una nota. */
 function derivados(titulo: string, bloques: BloqueCuaderno[]) {
-  const plano = textoPlano(bloques);
   return {
-    buscar: paraBuscar(`${titulo}\n${plano}`),
-    extracto: plano.replace(/\s+/g, " ").trim().slice(0, 180),
+    buscar: paraBuscar(`${titulo}\n${textoPlano(bloques)}`),
+    extracto: extractoDe(bloques),
     citas: citasDeNota(bloques).map(citaGuardada),
   };
-}
-
-function tituloValido(t: unknown): string {
-  return typeof t === "string" ? t.replace(/\s+/g, " ").trim().slice(0, LIMITES.titulo) : "";
 }
 
 /** La materia y la lección de una nota nueva, si son de verdad. */
@@ -111,9 +118,25 @@ function vinculo(materiaId: unknown, leccionId: unknown): { materia: string | nu
   return { materia: m ? m.id : null, leccion: null };
 }
 
-async function notaDe(userId: number, id: number): Promise<any | null> {
-  if (!Number.isInteger(id) || id <= 0) return null;
-  const { rows } = await pool.query(`SELECT * FROM cuaderno_notas WHERE id = $1 AND user_id = $2`, [id, userId]);
+/** El número que viene en la dirección (0, que no es de ninguna, si no es un número o no cabe en la base). */
+const numero = (x: unknown) => {
+  const n = Number(x);
+  return Number.isInteger(n) && n > 0 && n < 2 ** 31 ? n : 0;
+};
+
+async function notaDe(userId: number, id: unknown): Promise<any | null> {
+  const { rows } = await pool.query(`SELECT * FROM cuaderno_notas WHERE id = $1 AND user_id = $2`, [numero(id), userId]);
+  return rows[0] ?? null;
+}
+
+async function notaConClave(userId: number, clave: string): Promise<any | null> {
+  const { rows } = await pool.query(`SELECT * FROM cuaderno_notas WHERE user_id = $1 AND clave = $2`, [userId, clave]);
+  return rows[0] ?? null;
+}
+
+/** La nota de una lección: la más reciente que no está en la papelera. */
+async function notaDeLeccion(userId: number, leccionId: string): Promise<any | null> {
+  const { rows } = await pool.query(`SELECT * FROM cuaderno_notas WHERE user_id = $1 AND leccion_id = $2 AND borrada_at IS NULL ORDER BY updated_at DESC LIMIT 1`, [userId, leccionId]);
   return rows[0] ?? null;
 }
 
@@ -124,28 +147,30 @@ type LeccionHallada = NonNullable<ReturnType<typeof leccionPorId>>;
  * «Al cuaderno» y los resaltados: así todo lo que se toma de una lección queda en su nota.
  */
 async function agregarALaNotaDeLeccion(userId: number, l: LeccionHallada, nuevos: BloqueCuaderno[]): Promise<{ nota: NotaCompleta; creada: boolean } | { error: string }> {
-  const { rows } = await pool.query(`SELECT * FROM cuaderno_notas WHERE user_id = $1 AND leccion_id = $2 AND borrada_at IS NULL ORDER BY updated_at DESC LIMIT 1`, [userId, l.leccion.id]);
-  if (!rows[0]) {
-    const r = await crearNota(userId, l.leccion.titulo, nuevos, l.materia.id, l.leccion.id);
-    return { nota: completaDe(r), creada: true };
+  // (si la nota se guarda justo entre leerla y sumarle, se vuelve a leer: lo que se acaba de escribir no se pisa)
+  for (let vez = 0; vez < 5; vez++) {
+    const n = await notaDeLeccion(userId, l.leccion.id);
+    if (!n) return { nota: completaDe(await crearNota(userId, l.leccion.titulo, nuevos, l.materia.id, l.leccion.id)), creada: true };
+    const todo = bloquesValidos([...(n.bloques as BloqueCuaderno[]), ...nuevos]);
+    if ("error" in todo) return { error: todo.error };
+    const d = derivados(n.titulo, todo.bloques);
+    const { rows } = await pool.query(
+      `UPDATE cuaderno_notas SET bloques = $3::jsonb, buscar = $4, extracto = $5, citas = $6::text[], version = version + 1, updated_at = now()
+        WHERE id = $1 AND user_id = $2 AND version = $7 RETURNING *`,
+      [n.id, userId, JSON.stringify(todo.bloques), d.buscar, d.extracto, d.citas, n.version],
+    );
+    if (rows[0]) return { nota: completaDe(rows[0]), creada: false };
   }
-  const todo = bloquesValidos([...(rows[0].bloques as BloqueCuaderno[]), ...nuevos]);
-  if ("error" in todo) return { error: todo.error };
-  const d = derivados(rows[0].titulo, todo.bloques);
-  const { rows: out } = await pool.query(
-    `UPDATE cuaderno_notas SET bloques = $3::jsonb, buscar = $4, extracto = $5, citas = $6::text[], version = version + 1, updated_at = now()
-      WHERE id = $1 AND user_id = $2 RETURNING *`,
-    [rows[0].id, userId, JSON.stringify(todo.bloques), d.buscar, d.extracto, d.citas],
-  );
-  return { nota: completaDe(out[0]), creada: false };
+  return { error: "No se pudo agregar a tu nota. Inténtalo otra vez." };
 }
 
-async function crearNota(userId: number, titulo: string, bloques: BloqueCuaderno[], materia: string | null, leccion: string | null): Promise<any> {
+/** Crea la nota. Con una clave que ya tiene otra (dos pedidos iguales a la vez), no crea nada y devuelve undefined. */
+async function crearNota(userId: number, titulo: string, bloques: BloqueCuaderno[], materia: string | null, leccion: string | null, clave: string | null = null): Promise<any> {
   const d = derivados(titulo, bloques);
   const { rows } = await pool.query(
-    `INSERT INTO cuaderno_notas (user_id, titulo, bloques, buscar, extracto, citas, materia_id, leccion_id)
-     VALUES ($1, $2, $3::jsonb, $4, $5, $6::text[], $7, $8) RETURNING *`,
-    [userId, titulo, JSON.stringify(bloques), d.buscar, d.extracto, d.citas, materia, leccion],
+    `INSERT INTO cuaderno_notas (user_id, titulo, bloques, buscar, extracto, citas, materia_id, leccion_id, clave)
+     VALUES ($1, $2, $3::jsonb, $4, $5, $6::text[], $7, $8, $9) ON CONFLICT DO NOTHING RETURNING *`,
+    [userId, titulo, JSON.stringify(bloques), d.buscar, d.extracto, d.citas, materia, leccion, clave],
   );
   return rows[0];
 }
@@ -198,7 +223,7 @@ export function registerCuadernoRoutes(app: Express) {
       if (req.query.vista === "fijadas") filtros.push(`fijada`);
       const [{ rows }, { rows: mats }, { rows: etq }, { rows: pap }] = await Promise.all([
         pool.query(
-          `SELECT id, titulo, extracto, materia_id, leccion_id, etiquetas, color, fijada, updated_at, borrada_at
+          `SELECT id, titulo, extracto, materia_id, leccion_id, etiquetas, color, fijada, updated_at, borrada_at, clave
              FROM cuaderno_notas WHERE ${filtros.join(" AND ")} ORDER BY fijada DESC, updated_at DESC LIMIT 500`,
           valores,
         ),
@@ -222,22 +247,33 @@ export function registerCuadernoRoutes(app: Express) {
   });
 
   // Una nota nueva: en blanco, con una plantilla o con sus bloques; puede ir unida a una materia o a una lección.
+  // (27-dic) Lo que se escribe en el cuaderno trae dos datos más (client/src/components/cuaderno/guardado.ts): `clave`, para que
+  // mandarla otra vez no cree otra, y `unica`, para que lo escrito en una lección que ya tiene su nota se sume a esa.
   app.post("/api/cuaderno/notas", async (req, res) => {
     try {
       const userId = dueñoDe(req, res);
       if (userId == null) return;
       if (frenar(`cn:${userId}`, 300)) return res.status(429).json({ message: "Espera un momento." });
-      const { rows: n } = await pool.query(`SELECT count(*)::int AS n FROM cuaderno_notas WHERE user_id = $1`, [userId]);
-      if (Number(n[0].n) >= LIMITES.notas) return res.status(409).json({ message: `Tu cuaderno llegó a ${LIMITES.notas} notas. Vacía la papelera o borra algunas.` });
+      const responder = (estado: number, nota: NotaCreada) => {
+        res.setHeader("Cache-Control", "no-store");
+        res.status(estado).json(nota);
+      };
+      const clave = claveValida(req.body?.clave);
+      const ya = clave ? await notaConClave(userId, clave) : null;
+      if (ya) return responder(200, { ...completaDe(ya), hallada: "misma" });
       const plantilla = PLANTILLAS.find((p) => p.id === req.body?.plantilla);
       const v = bloquesValidos(req.body?.bloques ?? (plantilla ? plantilla.bloques() : []));
       if ("error" in v) return res.status(400).json({ message: v.error });
       const { materia, leccion } = vinculo(req.body?.materiaId, req.body?.leccionId);
-      let titulo = tituloValido(req.body?.titulo);
+      const suya = leccion && req.body?.unica === true ? await notaDeLeccion(userId, leccion) : null;
+      if (suya) return responder(200, { ...completaDe(suya), hallada: "leccion" });
+      const { rows: n } = await pool.query(`SELECT count(*)::int AS n FROM cuaderno_notas WHERE user_id = $1`, [userId]);
+      if (Number(n[0].n) >= LIMITES.notas) return res.status(409).json({ message: `Tu cuaderno llegó a ${LIMITES.notas} notas. Vacía la papelera o borra algunas.` });
+      let titulo = tituloLimpio(req.body?.titulo);
       if (!titulo && leccion) titulo = leccionPorId(leccion)?.leccion.titulo ?? "";
-      const r = await crearNota(userId, titulo, v.bloques, materia, leccion);
-      res.setHeader("Cache-Control", "no-store");
-      res.status(201).json(completaDe(r));
+      const r = await crearNota(userId, titulo, v.bloques, materia, leccion, clave);
+      if (r) return responder(201, completaDe(r));
+      responder(200, { ...completaDe(await notaConClave(userId, clave!)), hallada: "misma" });
     } catch (err) {
       error500(res, "crear", err);
     }
@@ -248,7 +284,7 @@ export function registerCuadernoRoutes(app: Express) {
     try {
       const userId = dueñoDe(req, res);
       if (userId == null) return;
-      const r = await notaDe(userId, Number(req.params.id));
+      const r = await notaDe(userId, req.params.id);
       if (!r) return res.status(404).json({ message: "No encontramos esa nota." });
       res.setHeader("Cache-Control", "no-store");
       res.json(completaDe(r));
@@ -263,9 +299,9 @@ export function registerCuadernoRoutes(app: Express) {
       const userId = dueñoDe(req, res);
       if (userId == null) return;
       if (frenar(`cg:${userId}:${req.params.id}`, 200)) return res.status(429).json({ message: "Espera un momento." });
-      const r = await notaDe(userId, Number(req.params.id));
+      const r = await notaDe(userId, req.params.id);
       if (!r) return res.status(404).json({ message: "No encontramos esa nota." });
-      if (r.borrada_at) return res.status(409).json({ message: "Esa nota está en la papelera: restáurala para seguir escribiendo." });
+      if (r.borrada_at) return res.status(409).json({ message: "Esa nota está en la papelera: restáurala para seguir escribiendo.", papelera: true });
       if (Number(req.body?.version) !== Number(r.version)) {
         return res.status(409).json({ message: "Esta nota cambió en otro equipo.", conflicto: true, nota: completaDe(r) });
       }
@@ -273,7 +309,7 @@ export function registerCuadernoRoutes(app: Express) {
       if ("error" in v) return res.status(400).json({ message: v.error });
       const json = JSON.stringify(v.bloques);
       if (json.length > LIMITES.bytes) return res.status(413).json({ message: "La nota es demasiado larga: divídela en dos." });
-      const titulo = tituloValido(req.body?.titulo);
+      const titulo = tituloLimpio(req.body?.titulo);
       const d = derivados(titulo, v.bloques);
       const { rows } = await pool.query(
         `UPDATE cuaderno_notas SET titulo = $3, bloques = $4::jsonb, buscar = $5, extracto = $6, citas = $7::text[], version = version + 1, updated_at = now()
@@ -296,7 +332,7 @@ export function registerCuadernoRoutes(app: Express) {
     try {
       const userId = dueñoDe(req, res);
       if (userId == null) return;
-      const r = await notaDe(userId, Number(req.params.id));
+      const r = await notaDe(userId, req.params.id);
       if (!r) return res.status(404).json({ message: "No encontramos esa nota." });
       const fijada = typeof req.body?.fijada === "boolean" ? req.body.fijada : r.fijada;
       const color = req.body?.color === null ? null : COLOR.has(req.body?.color) ? req.body.color : r.color;
@@ -316,7 +352,7 @@ export function registerCuadernoRoutes(app: Express) {
     try {
       const userId = dueñoDe(req, res);
       if (userId == null) return;
-      const r = await notaDe(userId, Number(req.params.id));
+      const r = await notaDe(userId, req.params.id);
       if (!r) return res.status(404).json({ message: "No encontramos esa nota." });
       if (req.query.definitiva === "1") {
         if (!r.borrada_at) return res.status(409).json({ message: "Primero mándala a la papelera." });
@@ -334,7 +370,7 @@ export function registerCuadernoRoutes(app: Express) {
     try {
       const userId = dueñoDe(req, res);
       if (userId == null) return;
-      const { rows } = await pool.query(`UPDATE cuaderno_notas SET borrada_at = NULL, updated_at = now() WHERE id = $1 AND user_id = $2 RETURNING *`, [Number(req.params.id), userId]);
+      const { rows } = await pool.query(`UPDATE cuaderno_notas SET borrada_at = NULL, updated_at = now() WHERE id = $1 AND user_id = $2 RETURNING *`, [numero(req.params.id), userId]);
       if (!rows[0]) return res.status(404).json({ message: "No encontramos esa nota." });
       res.json(completaDe(rows[0]));
     } catch (err) {
@@ -349,18 +385,19 @@ export function registerCuadernoRoutes(app: Express) {
       if (userId == null) return;
       const l = leccionPorId(String(req.params.leccionId));
       if (!l) return res.status(404).json({ message: "No encontramos esa lección." });
-      const [{ rows: notas }, { rows: res2 }] = await Promise.all([
-        pool.query(`SELECT * FROM cuaderno_notas WHERE user_id = $1 AND leccion_id = $2 AND borrada_at IS NULL ORDER BY updated_at DESC LIMIT 1`, [userId, l.leccion.id]),
+      const [nota, { rows: res2 }] = await Promise.all([
+        notaDeLeccion(userId, l.leccion.id),
         pool.query(`SELECT * FROM cuaderno_resaltados WHERE user_id = $1 AND leccion_id = $2 ORDER BY bloque, id`, [userId, l.leccion.id]),
       ]);
       res.setHeader("Cache-Control", "no-store");
-      res.json({ nota: notas[0] ? completaDe(notas[0]) : null, resaltados: res2.map(resaltadoDe) });
+      res.json({ nota: nota ? completaDe(nota) : null, resaltados: res2.map(resaltadoDe) });
     } catch (err) {
       error500(res, "lección", err);
     }
   });
 
-  // Agregar bloques a la nota de una lección (la crea si no existe): lo que se copia o se resalta mientras se lee.
+  // Agregar bloques a la nota de una lección (la crea si no existe). (27-dic) La página ya no lo pide: «Al cuaderno» queda antes en el
+  // equipo y va con la nota. Es para las páginas que quedaron abiertas de antes; se puede quitar en 2027.
   app.post("/api/cuaderno/leccion/:leccionId/agregar", async (req, res) => {
     try {
       const userId = dueñoDe(req, res);
@@ -424,7 +461,7 @@ export function registerCuadernoRoutes(app: Express) {
     try {
       const userId = dueñoDe(req, res);
       if (userId == null) return;
-      const { rows: ya } = await pool.query(`SELECT * FROM cuaderno_resaltados WHERE id = $1 AND user_id = $2`, [Number(req.params.id), userId]);
+      const { rows: ya } = await pool.query(`SELECT * FROM cuaderno_resaltados WHERE id = $1 AND user_id = $2`, [numero(req.params.id), userId]);
       if (!ya[0]) return res.status(404).json({ message: "No encontramos ese resaltado." });
       const color = COLOR.has(req.body?.color) ? req.body.color : ya[0].color;
       const nota = req.body?.nota === null ? null : typeof req.body?.nota === "string" ? req.body.nota.trim().slice(0, 1000) || null : ya[0].nota;
@@ -439,7 +476,7 @@ export function registerCuadernoRoutes(app: Express) {
     try {
       const userId = dueñoDe(req, res);
       if (userId == null) return;
-      const { rowCount } = await pool.query(`DELETE FROM cuaderno_resaltados WHERE id = $1 AND user_id = $2`, [Number(req.params.id), userId]);
+      const { rowCount } = await pool.query(`DELETE FROM cuaderno_resaltados WHERE id = $1 AND user_id = $2`, [numero(req.params.id), userId]);
       if (!rowCount) return res.status(404).json({ message: "No encontramos ese resaltado." });
       res.json({ borrado: true });
     } catch (err) {

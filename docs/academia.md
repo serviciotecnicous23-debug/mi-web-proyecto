@@ -67,7 +67,13 @@ Cada lección trata una sola idea y dura de 7 a 15 minutos según el nivel: cada
    una tarjeta por fila) y los pasos (`pasos`, de 3 a 7, para métodos y procesos). Sus límites y la regla de no poner
    texto bíblico entre « » están en `server/academia/validar-bloques.ts`, que usan las pruebas y `verificar.ts`.
 4. **La idea clave.**
-5. **Para la vida:** una aplicación y una nota privada.
+5. **Para la vida:** una aplicación y la respuesta del alumno, que se guarda sola mientras la escribe y no lleva nota
+   (`leccion/para-la-vida.tsx`). Además de él, la ve la Administración en su ficha; los maestros no.
+   - Cuándo se manda y qué queda en el equipo si no hay señal está en `leccion/respuesta.ts`, sin nada de la página ni del
+     navegador (`lib/reflexion-sin-enviar.ts` lo une a la web). Se manda al volver la señal, aunque la lección ya se haya cerrado.
+   - Cada página abierta numera lo que escribe, y el servidor recuerda hasta qué número le llegó de cada una (columna
+     `reflexion_sello`): así reconoce lo que llega dos veces. Si en otro equipo se escribió algo más, quedan las dos cosas
+     (`shared/reflexion.ts`, que usan la página y el servidor).
 6. **Repaso:** preguntas con la respuesta al instante. Sin el repaso respondido bien no se puede terminar la lección.
 
 **El material de apoyo** (26-dic, `server/academia/apoyos.ts`): lo que acompaña a la lectura donde la aclara: un mapa del
@@ -251,7 +257,7 @@ la sincronización de la biblioteca»). Es el mismo cuaderno en la academia (`/a
   - Una nota es **el título y el texto**, nada más. La fecha va arriba, el título grande y el texto se escribe de corrido:
     cada renglón es un bloque, pero no se ven cajas. Tocar debajo del texto sigue escribiendo.
   - **Una nota nueva se abre al instante** y se crea en el servidor con lo primero que se escribe (`notaNueva` en
-    `api.ts`, id 0): no hay que elegir nada antes y no quedan notas vacías. En la lección, el título es el de la lección.
+    `guardado.ts`, id 0): no hay que elegir nada antes y no quedan notas vacías. En la lección, el título es el de la lección.
   - La barra (arriba, fija mientras se escribe): **«Aa»** con el estilo del renglón (título, encabezado, cuerpo o cita),
     las marcas (negrita, cursiva, subrayado, tachado y resaltar), las listas (viñetas, numerada y tareas) y la sangría; la
     **lista de tareas** con el círculo de Notas; **insertar** un versículo, una idea importante o una línea; deshacer y
@@ -261,10 +267,25 @@ la sincronización de la biblioteca»). Es el mismo cuaderno en la academia (`/a
   - Ya no se ofrecen plantillas con preguntas (siguen en `PLANTILLAS` de `shared/cuaderno.ts` para el servidor).
   - La letra es la del sistema y la hoja es blanca (oscura en el tema oscuro): clases `notas-sistema`, `notas-papel` y
     `notas-campo` en `client/src/styles.css`.
-- **Se guarda solo,** un momento después del último cambio (`useNotaEditable`).
-  - Sin conexión, lo escrito queda en el teléfono y se manda al volver la conexión.
-  - Cada guardado lleva la versión de la nota. Si otro equipo guardó antes, el servidor responde 409 con lo guardado y la
-    página no pisa nada: guarda lo de este equipo como una copia.
+- **Se guarda solo,** un momento después del último cambio, con señal o sin ella (rehecho el 27-dic: antes, una nota nueva
+  escrita sin señal se perdía al cerrar la página). Las reglas están en `guardado.ts`, sin nada de la página ni del
+  navegador, y `guardado.test.ts` las prueba con miles de cortes al azar; `escritorio.ts` las une a la web.
+  - Lo escrito se anota enseguida en el equipo y se borra de ahí solo cuando el servidor contesta que lo tiene. Si no llega,
+    se intenta otra vez al volver la señal y, por si la red falla sin avisar, a los 5, 15, 30 y 60 segundos, aunque la nota
+    ya se haya cerrado. Al abrir cualquier página de la web se manda lo que quedó (`components/layout.tsx`).
+  - Mientras tanto, la lista lo muestra arriba, en «Solo en este equipo», o con una nube tachada si la nota ya está en la
+    cuenta.
+  - Una nota nueva lleva su `clave`: si se manda dos veces (se perdió la respuesta), es la misma nota. Lo que se escribió en
+    una lección que ya tiene su nota se suma a esa (`unica`).
+  - Cada guardado lleva la versión de la nota. Si otro equipo guardó antes, el servidor responde 409 con lo guardado y no se
+    pisa nada: lo de aquí queda como una «(copia de este equipo)» y se sigue escribiendo en esa copia. (Si la eliminó, lo escrito aquí sigue en una nota nueva.) Si lo que tiene el
+    servidor salió de este mismo equipo, o es eso con algo sumado al final (un resaltado, un párrafo pasado desde otro equipo), no
+    fue un cambio de otro: se sigue sobre ella, con las dos cosas y sin copias.
+  - Lo de cada persona es suyo: lo anotado en el equipo lleva su cuenta, y cada pedido dice de qué cuenta es la página (encabezado
+    `X-Cuenta`). Si en ese navegador entró otra persona, el servidor contesta 409 (`otraCuenta`) y ninguna ve ni toca lo de la otra.
+  - Resaltar, fijar, eliminar y las etiquetas necesitan la señal; si no se pudo, lo dicen. Una nota con algo que no llegó no se
+    elimina hasta que llegue: así, lo que va a Eliminadas está completo.
+  - Deshacer y rehacer (`historia.ts`) vuelven también el cursor a su lugar. No deshacen lo que llegó de otro equipo.
 - **La organización, como en Notas:** las carpetas en una fila (todas, fijadas, cada materia, las etiquetas y
   Eliminadas), la búsqueda sin tildes («oracion» encuentra «oración») y las notas agrupadas por fecha: Fijadas, Hoy, Ayer,
   Últimos 7 días, Últimos 30 días, el mes y el año (`grupoDeFecha`). Cada nota muestra el título, la hora y el comienzo del
@@ -272,7 +293,8 @@ la sincronización de la biblioteca»). Es el mismo cuaderno en la academia (`/a
   «⋯»; las eliminadas se recuperan durante 30 días.
 - **En la lección:**
   - Al seleccionar un texto con el dedo o el mouse aparece una barra para **resaltarlo** en cinco colores, **pasarlo al
-    cuaderno** (como cita, con el enlace a la lección) o copiarlo.
+    cuaderno** (como cita, con el enlace a la lección) o copiarlo. Lo que se pasa al cuaderno queda primero en el equipo, en la
+    nota abierta o en la que falte mandar (`sumarALeccion`), así que funciona sin señal; resaltar sí la necesita.
   - Lo resaltado queda pintado en la lección y, como lo pasado al cuaderno, **se guarda también al final de la nota de
     la lección**, con su color y el enlace a la lección: todo lo que se toma de una lección está en un solo lugar. El
     aviso trae «Ver mi nota», que abre la nota justo en lo nuevo.
@@ -291,8 +313,8 @@ la sincronización de la biblioteca»). Es el mismo cuaderno en la academia (`/a
   - Las tablas son `cuaderno_notas` y `cuaderno_resaltados`, y se borran con la cuenta.
   - Rutas: `GET /api/cuaderno` (la lista), `POST/GET/PUT/PATCH/DELETE /api/cuaderno/notas/:id`,
     `POST /api/cuaderno/notas/:id/restaurar`, `GET /api/cuaderno/leccion/:leccionId` y
-    `POST /api/cuaderno/leccion/:leccionId/agregar`, `GET/POST/PATCH/DELETE /api/cuaderno/resaltados` y
-    `GET /api/cuaderno/biblia/:libro/:capitulo`.
+    `POST /api/cuaderno/leccion/:leccionId/agregar` (solo para páginas abiertas desde antes del 27-dic; se puede quitar en 2027),
+    `GET/POST/PATCH/DELETE /api/cuaderno/resaltados` y `GET /api/cuaderno/biblia/:libro/:capitulo`.
 - Las citas bíblicas viven en `shared/citas.ts`, que es liviano: el cuaderno y la Biblioteca no cargan el catálogo de la
   academia.
 
@@ -1114,7 +1136,7 @@ El mentor de cada alumno va en `academia_alumnos.mentor_user_id`.
 | `GET recursos` | Los recursos de estudio de toda la academia (videos, audios, lecturas y lecturas ampliadas), con su materia y su lección |
 | `POST repaso` | Una respuesta del repaso: `{leccionId, preguntaId, opcion}` (409 con lo que falta si todavía no se leyó la lección) |
 | `POST leccion/:leccionId/video` | Lo visto de corrido del video: `{segundos}` |
-| `POST leccion/:leccionId/completar` y `POST leccion/:leccionId/reflexion` | Terminar la lección y guardar la nota privada |
+| `POST leccion/:leccionId/completar` y `POST leccion/:leccionId/reflexion` | Terminar la lección (`{suya}`) y guardar la respuesta de «Para la vida»: `{pagina, n, texto, base, antes, primero, cuenta}` (`Escrito`, en `shared/reflexion.ts`). Contestan cómo quedó: `{texto, marcas, vez}` |
 | `GET versiculo/:materiaId` | El texto; con `?practica=1`, las fichas sin el texto |
 | `POST versiculo/:materiaId` | El orden de las fichas: `{orden}` |
 | `GET examen/:materiaId` | El estado del examen y el último resultado |
