@@ -1,8 +1,8 @@
 // Lo que se ve cuando el cuaderno no llegó del servidor: nunca «no tienes notas» ni una nota en blanco sin saberlo. Y cuando no se
 // pudo hacer algo (fijar, eliminar, cambiar un color): se dice, para que no parezca que el botón no hace nada.
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { NotaEnCurso } from "./guardado";
+import "./cuaderno.css";
 
 /** Hace algo con una nota o un resaltado y, si no se pudo, lo dice. */
 export function useIntentar() {
@@ -19,9 +19,9 @@ export function quedoAqui(n: NotaEnCurso) {
 
 export function NoLlego({ q }: { q: { error: Error | null; refetch: () => unknown } }) {
   return (
-    <div className="notas-papel rounded-2xl border p-6 text-center text-sm" role="alert" data-testid="cuaderno-no-llego">
+    <div className="cu-vacio" role="alert" data-testid="cuaderno-no-llego">
       <p>{q.error?.message || "Revisa tu conexión e inténtalo otra vez."}</p>
-      <Button variant="outline" className="mt-4" onClick={() => void q.refetch()}>Intentar otra vez</Button>
+      <button type="button" className="cu-boton mt-4" onClick={() => void q.refetch()}>Intentar otra vez</button>
     </div>
   );
 }

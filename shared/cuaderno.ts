@@ -220,6 +220,25 @@ export function textoPlano(bloques: BloqueCuaderno[]): string {
     .join("\n");
 }
 
+/** La nota como se manda a otra persona o se pega en otro programa: su título y cada renglón con su viñeta, su número o su cita. */
+export function paraCompartir(n: { titulo: string; bloques: BloqueCuaderno[] }): string {
+  let numero = 0;
+  const renglones = n.bloques.map((b) => {
+    numero = b.t === "numerada" ? numero + 1 : 0;
+    const t = sinMarcas(b.texto).trim();
+    if (b.t === "separador") return "———";
+    if (b.t === "versiculo") return [b.ref?.trim(), t].filter(Boolean).join("\n");
+    if (!t) return "";
+    const sangria = "   ".repeat(b.nivel ?? 0);
+    if (b.t === "lista") return `${sangria}• ${t}`;
+    if (b.t === "numerada") return `${sangria}${numero}. ${t}`;
+    if (b.t === "tarea") return `${sangria}${b.hecho ? "☑" : "☐"} ${t}`;
+    if (b.t === "cita" || b.t === "resaltado") return `«${t}»${b.fuente?.tipo === "biblia" ? ` (${b.fuente.ref})` : ""}`;
+    return t;
+  });
+  return [n.titulo.trim(), renglones.filter(Boolean).join("\n")].filter(Boolean).join("\n\n");
+}
+
 /** Un texto largo en pedazos que caben en un bloque: mejor en un cambio de renglón; si no, entre palabras. */
 export function enPedazos(texto: string, tope: number = LIMITES.textoBloque): string[] {
   const out: string[] = [];
@@ -233,8 +252,14 @@ export function enPedazos(texto: string, tope: number = LIMITES.textoBloque): st
   return [...out, resto];
 }
 
-/** Lo que se ve de la nota en la lista, debajo del título. */
-export const extractoDe = (bloques: BloqueCuaderno[]) => textoPlano(bloques).replace(/\s+/g, " ").trim().slice(0, 180);
+/** Lo que se ve de la nota en la lista, debajo del título: sus renglones uno tras otro («Por mamá · Por el viaje»). */
+export const extractoDe = (bloques: BloqueCuaderno[]) =>
+  textoPlano(bloques)
+    .split("\n")
+    .map((t) => t.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" · ")
+    .slice(0, 180);
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
