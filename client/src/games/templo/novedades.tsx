@@ -14,6 +14,17 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-minigolf",
+    fecha: "28 de diciembre de 2026",
+    titulo: "Nuevo juego arcade: «Rumbo a la tierra prometida»",
+    puntos: [
+      "⛳ Un minigolf en 3D con nueve hoyos: son las paradas del pueblo de Dios, desde la noche de Ramesés hasta el otro lado del Jordán. Está en Juegos, en Arcade.",
+      "🌊 Pasa entre los muros del mar abierto, rodea las doce fuentes de Elim, sube al monte Sinaí y espera a que el Jordán se detenga.",
+      "👫 Pueden jugar hasta cuatro en el mismo teléfono, por turnos, cada uno con su bola y su tarjeta.",
+      "🏆 Seis capítulos contados por Moisés, María, Aarón, Noa, Josué y Caleb, con sus misiones, sus medallas y su tabla de récords.",
+    ],
+  },
+  {
     id: "2026-12-28-juegos-nuevos",
     fecha: "28 de diciembre de 2026",
     titulo: "Veinticuatro juegos nuevos, además de Jerusalén",

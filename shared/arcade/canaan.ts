@@ -49,7 +49,7 @@ export const HOYOS: readonly Hoyo[] = [
     provisiones: [[-2.1, 3], [-2.1, 0], [-2.1, -3], [-0.4, -6], [1, -6]],
   },
   {
-    id: "mar", nombre: "El mar abierto", ref: "Éxodo 14:22", par: 3,
+    id: "mar", nombre: "El mar Rojo", ref: "Éxodo 14:22", par: 3,
     borde: [[-3.9, 7.8, 1.4], [-3.9, 1, 2.2], [0.5, -2.6, 2.2], [0.5, -7.8, 1.4], [3.9, -7.8, 1.4], [3.9, -1, 2.2], [-0.5, 2.6, 2.2], [-0.5, 7.8, 1.4]],
     sale: [-2.2, 6.5], copa: [2.2, -6.3],
     charcos: [{ x: -3.05, z: 3.4, r: 0.5 }, { x: 3.1, z: -3.5, r: 0.5 }],
@@ -57,7 +57,7 @@ export const HOYOS: readonly Hoyo[] = [
     provisiones: [[-2.3, 3.6], [-1.6, 0.9], [-0.2, 1.1], [1.6, -0.9], [2.2, -3], [2.2, -4.6]],
   },
   {
-    id: "mara", nombre: "Mara", ref: "Éxodo 15:23", par: 3,
+    id: "mara", nombre: "Mara", ref: "Éxodo 15:25", par: 3,
     borde: [[-4.2, 7.8, 3.4], [-4.2, -7.8, 3.4], [4.2, -7.8, 3.4], [4.2, 7.8, 3.4]],
     sale: [-1, 6.3], copa: [0.6, -5.9],
     agua: [{ e: [[-2.3, 3, 1.9], [-2.3, -3.4, 1.9], [2.3, -3.4, 1.9], [2.3, 3, 1.9]] }],
@@ -388,6 +388,8 @@ function sigue(e: EstadoCanaan) {
 
 export const CANAAN: JuegoDeAccion<EstadoCanaan> = registra({
   id: "canaan",
+  // cuatro amigos por turnos, sin prisa, pasan de la media hora
+  tope: CUADROS * 60 * 120,
   empezar({ nivel, opciones }: Inicio) {
     const reto = Number(opciones.reto) >= 1 && Number(opciones.reto) <= RETOS.length ? Math.floor(Number(opciones.reto)) : 0, quienes = opciones.gente ?? "1", gente = reto ? 1 : entre(Math.floor(Number(quienes[0]) || 1), 1, 4);
     const hoyos = (reto ? RETOS[reto - 1].hoyos : quienes.endsWith("c") ? "14679" : "123456789").split("").map((x) => Number(x) - 1);

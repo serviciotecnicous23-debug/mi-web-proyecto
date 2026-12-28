@@ -136,7 +136,7 @@
 .ac-vuelan{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
 .ac-vuelan span{position:absolute;font-size:19px;font-weight:900;color:#ffe3a8;text-shadow:0 2px 6px #000c,0 0 2px #000;white-space:nowrap;will-change:transform}
 .ac-vuelan .mucho{font-size:26px;color:#ffc14d}
-.ac-vuelan .alerta{font-size:17px;color:#ffc9bd}
+.ac-vuelan .alerta{padding:5px 13px;border-radius:99px;background:#3a0f0cd9;font-size:16px;color:#ffd9d0;text-shadow:none}
 .ac-vuelan .regalo{font-size:20px;color:#fff3cf}
 .ac-vuelan .grande{font-size:34px;color:#ffd36e}
 .ac-pista{position:absolute;z-index:3;inset:auto 24px 32%;margin:auto;width:fit-content;max-width:300px;padding:11px 20px;border-radius:20px;background:#1b1613d9;font-size:16px;font-weight:700;line-height:1.35;text-align:center;pointer-events:none;animation:ac-sale .5s both}

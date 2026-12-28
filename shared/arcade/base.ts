@@ -13,7 +13,7 @@ import type { Hechos } from "../mesa/avance";
 import type { PartidaJugada } from "../mesa/repetir";
 
 export const CUADROS = 60;
-/** Media hora: ninguna partida es más larga. */
+/** Media hora: ninguna partida es más larga, salvo la del juego que lo diga (`tope`). */
 export const TOPE_CUADROS = CUADROS * 60 * 30;
 
 /** Algo que pasó en el último cuadro, para que se oiga y se vea. El juego no lo necesita. */
@@ -29,6 +29,8 @@ export type Estado = {
 export type Inicio = { semilla: number; nivel: NivelBot; opciones: Record<string, string> };
 export interface JuegoDeAccion<E extends Estado = Estado> {
   id: string;
+  /** Cuántos cuadros puede durar una partida, si le hacen falta más de media hora. */
+  tope?: number;
   empezar(o: Inicio): E;
   /** Un cuadro más, con la mano en `m` (un entero; cada juego sabe qué quiere decir). Cambia el mismo estado. */
   cuadro(e: E, m: number): void;
@@ -130,7 +132,7 @@ export function rejuegaDeAccion(juego: string, p: PartidaJugada): { h: Hechos; m
   const e: Estado = g.empezar({ semilla: p.semilla, nivel: p.nivel, opciones: p.opciones as Record<string, string> });
   const bien = lee(p.cinta, (m, cuadros) => {
     for (let k = 0; k < cuadros && e.fin === null; k++) {
-      if (e.n > TOPE_CUADROS) return false;
+      if (e.n > (g.tope ?? TOPE_CUADROS)) return false;
       g.cuadro(e, m);
       e.sucesos.length = 0;
     }

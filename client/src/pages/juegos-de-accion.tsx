@@ -98,7 +98,7 @@ function Juego({ d }: { d: DefAccion }) {
             {ver === "historia" ? <Historia juego={d.id} abrir={setAbierto} /> : ver === "misiones" ? <Misiones juego={d.id} /> : ver === "tabla" ? <Tabla juego={d.id} marcas /> : (
               <>
                 <SigueLaHistoria juego={d.id} abrir={setAbierto} />
-                <div className="ac-marca"><span><small>Tu récord</small><b>{d.modo}</b></span><b className="ac-puntos" translate="no" data-testid="accion-record">{cifras(a.total.marca ?? 0)}</b></div>
+                <div className="ac-marca"><span><small>Tu récord</small><b>{d.suelta}</b></span><b className="ac-puntos" translate="no" data-testid="accion-record">{cifras(a.total.marca ?? 0)}</b></div>
                 {d.elige && (
                   <button type="button" className="ac-elige" onClick={() => setEscoge(true)} data-testid="accion-elige">
                     {d.elige.gente ? <Users aria-hidden="true" /> : <Music2 aria-hidden="true" />}<span><small>{t(d.elige.nombre)}</small><b>{t(d.elige.lista.find((x) => x.id === cual)!.nombre)}</b></span><ChevronRight aria-hidden="true" />

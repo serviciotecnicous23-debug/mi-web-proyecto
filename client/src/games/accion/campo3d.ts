@@ -3,7 +3,7 @@
  * plantas recortadas que siempre miran a la cámara, la bandera y los puntos con que se apunta. No saben de reglas.
  */
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DataTexture, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, MirroredRepeatWrapping, PlaneGeometry,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DataTexture, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, MirroredRepeatWrapping, PlaneGeometry,
   Quaternion, RepeatWrapping, SRGBColorSpace, Shape, ShapeGeometry, SphereGeometry, TextureLoader, Vector2, Vector3, Vector4, type Material, type Texture,
 } from "three";
 import type { P } from "@shared/arcade/canaan";
@@ -145,7 +145,7 @@ export function seBorra<T extends Material>(m: T, donde: { value: Vector4 }): T 
       .replace("#include <common>", `#include <common>\nuniform vec4 uBorra;${s.fragmentShader.includes("varying vec3 vDonde") ? "" : "\nvarying vec3 vDonde;"}`)
       .replace("#include <opaque_fragment>", "diffuseColor.a *= 1.0 - smoothstep(uBorra.z, uBorra.w, dot(vDonde.xz, uBorra.xy));\n#include <opaque_fragment>");
   };
-  m.customProgramCacheKey = () => `${llave}|borra`;
+  m.customProgramCacheKey = () => `${llave}:borra`;
   return m;
 }
 

@@ -7,7 +7,7 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     id: "jerico",
     nombre: "Las murallas de Jericó",
     corto: "Rompe el muro piedra por piedra, enciende las siete bocinas y grita",
-    modo: "Las siete vueltas",
+    suelta: "Las siete vueltas",
     opciones: { muro: "todos" },
     niveles: { facil: "Va despacio", normal: "Como debe ser", dificil: "Va volando" },
     como: [
@@ -26,7 +26,7 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     id: "honda",
     nombre: "La honda de David",
     corto: "Un pinball en el valle de Ela: cinco piedras lisas y un gigante al fondo",
-    modo: "Cinco piedras",
+    suelta: "Cinco piedras",
     opciones: { reto: "0" },
     niveles: { facil: "Mesa tranquila", normal: "Como debe ser", dificil: "Cuesta abajo" },
     como: [
@@ -45,7 +45,7 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     id: "escol",
     nombre: "El racimo de Escol",
     corto: "Junta tres frutas iguales y haz caer los racimos gigantes de la tierra prometida",
-    modo: "Las seis parras",
+    suelta: "Las seis parras",
     opciones: { parra: "todas" },
     niveles: { facil: "Cuatro frutas distintas", normal: "Cinco, y crece más", dificil: "Seis, y crece deprisa" },
     como: [
@@ -65,7 +65,7 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     id: "marrojo",
     nombre: "En seco",
     corto: "Guía al pueblo por el fondo del mar, con las aguas como muro a los dos lados",
-    modo: "La travesía entera",
+    suelta: "La travesía entera",
     opciones: { tramo: "7" },
     niveles: { facil: "Paso tranquilo", normal: "Paso ligero", dificil: "A toda prisa" },
     como: [
@@ -85,7 +85,7 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     id: "canaan",
     nombre: "Rumbo a la tierra prometida",
     corto: "Minigolf en nueve paradas, desde la noche de Ramesés hasta el otro lado del Jordán",
-    modo: "El camino entero",
+    suelta: "El camino entero",
     opciones: { gente: "1" },
     elige: {
       gente: true, opcion: "gente", nombre: "Quiénes juegan", titulo: "¿Quiénes juegan?",
@@ -115,7 +115,7 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     id: "salterio",
     nombre: "El salterio",
     corto: "Toca himnos de verdad con cuatro cuerdas, hasta que Saúl halle alivio",
-    modo: "Un himno a tu gusto",
+    suelta: "Un himno a tu gusto",
     opciones: { himno: "cristo" },
     elige: { opcion: "himno", nombre: "Himno", titulo: "Elige el himno", lista: [...HIMNOS.map((h) => ({ id: h.id, nombre: h.nombre, nota: h.de })), { id: "cualquiera", nombre: "El que salga", nota: "Uno distinto cada vez" }] },
     niveles: { facil: "Una nota por tiempo", normal: "Toda la melodía", dificil: "A dos voces" },
