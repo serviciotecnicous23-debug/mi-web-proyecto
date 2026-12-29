@@ -46,17 +46,22 @@ export const leerMarcas = (): Marcas => leer<Marcas>(MARCAS) ?? {};
 
 /** Quién cuenta el capítulo que se juega (y se sienta enfrente), o null. */
 export const narradorDe = (c: Pick<Config, "juego" | "capitulo">) => (c.capitulo === undefined ? null : (CAMINOS[c.juego].historia?.capitulos[c.capitulo]?.quien ?? null));
+/** Cómo se llama quien lo cuenta, en la lengua de la página, o null. */
+export const nombreDelNarrador = (c: Pick<Config, "juego" | "capitulo">) => {
+  const cap = c.capitulo === undefined ? undefined : CAMINOS[c.juego].historia?.capitulos[c.capitulo];
+  return cap ? t(cap.como ?? NARRADORES[cap.quien]) : null;
+};
 /** La mesa de un capítulo: su nivel, sus rivales y sus opciones; quien lo cuenta se sienta de primero. */
 export function cfgDeCapitulo(juego: string, k: number, yo: string): Config {
-  const cap = CAMINOS[juego].historia!.capitulos[k], bots = cap.rivales ?? 1, nombre = `${t(NARRADORES[cap.quien])} 🤖`;
+  const cap = CAMINOS[juego].historia!.capitulos[k], bots = cap.rivales ?? 1, nombre = `${nombreDelNarrador({ juego, capitulo: k })} 🤖`;
   // que nadie más se llame como quien cuenta
   const libres = NOMBRES_BOT.map((_, i) => i).filter((i) => !Array.from({ length: bots - 1 }, (_, n) => nombreDeBot(i + 1 + n)).includes(nombre));
   return { juego, modo: "computadora", nivel: cap.nivel, nombres: [yo], bots, primerBot: libres[Math.floor(Math.random() * libres.length)], opciones: opcionesElegidas(MESAS[juego], cap.opciones ?? {}), capitulo: k };
 }
 export const asientosDe = (c: Config): AsientoMesa[] => {
-  const quien = narradorDe(c);
+  const quien = nombreDelNarrador(c);
   return Array.from({ length: c.nombres.length + c.bots }, (_, n) =>
-    n < c.nombres.length ? { n, nombre: c.nombres[n], bot: null } : { n, nombre: quien && n === c.nombres.length ? `${t(NARRADORES[quien])} 🤖` : nombreDeBot(c.primerBot + n - c.nombres.length), bot: c.nivel },
+    n < c.nombres.length ? { n, nombre: c.nombres[n], bot: null } : { n, nombre: quien && n === c.nombres.length ? `${quien} 🤖` : nombreDeBot(c.primerBot + n - c.nombres.length), bot: c.nivel },
   );
 };
 

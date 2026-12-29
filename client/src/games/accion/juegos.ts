@@ -76,7 +76,7 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
       "Los charcos, las algas y las olas te hacen ir más despacio.",
       "La rueda de arriba dice qué tan lejos vienen los carros de Faraón. Cada tropiezo los acerca.",
       "Con treinta brasas se enciende la columna de fuego: ninguna roca te detiene y los carros no avanzan.",
-      "El pandero de Miriam acerca a la gente, y el viento del oriente te hace correr. En la computadora, usa el ratón o las flechas.",
+      "El pandero de María acerca a la gente, y el viento del oriente te hace correr. En la computadora, usa el ratón o las flechas.",
     ],
     musica: "juegos-rapidos-2",
     carga: () => import("./Marrojo"),

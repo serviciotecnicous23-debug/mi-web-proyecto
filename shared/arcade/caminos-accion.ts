@@ -96,7 +96,7 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
         { titulo: "Estad firmes", quien: "moises", nivel: "normal", opciones: tramo(4), metas: [["tropiezos", 2], ["animales", 8]], ref: "Éxodo 14:13", texto: "El pueblo alzó los ojos y vio que los egipcios venían detrás. Tuvieron mucho miedo. Les dije que no temieran, que estuvieran firmes y vieran la salvación de Jehová. Cada tropiezo acerca los carros. Si caminas firme, se quedan atrás." },
         { titulo: "Un recio viento oriental", quien: "aaron", nivel: "normal", opciones: tramo(5), metas: [["ayudas", 2], ["familias", 2]], ref: "Éxodo 14:21", texto: "Moisés extendió su mano sobre el mar, y Jehová lo hizo retirarse con un recio viento oriental que sopló toda la noche. Toma el viento y correrás sin que te frenen los charcos ni las algas. Toma el pandero y la gente vendrá hacia ti." },
         { titulo: "Las aguas como muro", quien: "josue", nivel: "normal", opciones: tramo(6), metas: [["pueblo", 28], ["columnas", 1]], ref: "Éxodo 14:22", texto: "Entramos por en medio del mar, en seco, con las aguas como muro a la derecha y a la izquierda. A veces una ola se sale del muro y tapa medio camino: pasa por el otro lado. ¡Ya casi se ve la orilla!" },
-        { titulo: "El pandero de Miriam", quien: "miriam", nivel: "normal", opciones: tramo(7), metas: [["familias", 5], ["marca", 2800]], ref: "Éxodo 15:20", texto: "Al otro lado tomé un pandero en mi mano, y todas las mujeres salieron detrás de mí con panderos y danzas. Esta es la travesía entera, desde Egipto hasta la otra orilla. ¡Que lleguen todos, para que todos canten!" },
+        { titulo: "El pandero de María", quien: "miriam", como: "María la profetisa", nivel: "normal", opciones: tramo(7), metas: [["familias", 5], ["marca", 2800]], ref: "Éxodo 15:20", texto: "Al otro lado tomé un pandero en mi mano, y todas las mujeres salieron detrás de mí con panderos y danzas. Esta es la travesía entera, desde Egipto hasta la otra orilla. ¡Que lleguen todos, para que todos canten!" },
       ],
     },
     rangos: ["Salió de Egipto", "Guía de una familia", "Guía de una tribu", "Ayudante de Moisés", "Voz de la otra orilla"],
@@ -120,7 +120,7 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       { id: "familias", nombre: "Casa por casa", metas: [1, 100, 500] },
       { id: "pueblo", nombre: "Gran multitud", metas: [20, 50, 70] },
       { id: "todos", nombre: "No faltó nadie", metas: [1, 8, 30] },
-      { id: "marca", nombre: "El cántico de Miriam", metas: [1500, 3200, 4500] },
+      { id: "marca", nombre: "El cántico de María", metas: [1500, 3200, 4500] },
     ],
   },
   canaan: {
