@@ -1,4 +1,4 @@
-/** La ventana para escoger lo que se va a jugar fuera de la historia: el himno del salterio. */
+/** La ventana para escoger lo que se va a jugar fuera de la historia: el himno del salterio, o cuántos van al minigolf. */
 import * as Ventana from "@radix-ui/react-dialog";
 import { Check, X } from "lucide-react";
 import { t } from "@/idioma/contexto";

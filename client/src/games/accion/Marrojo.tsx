@@ -68,7 +68,7 @@ export default function Marrojo({ inicio, pausa, pausar, salir, alTerminar }: Pr
       vuela(`+${n}`, x, y, "mucho");
     } else if (que === "pandero") {
       suena.pandero();
-      vuela(t("El pandero de Miriam"), x, y, "regalo");
+      vuela(t("El pandero de María"), x, y, "regalo");
     } else if (que === "viento") {
       suena.viento();
       vuela(t("El viento del oriente"), x, y, "regalo");
@@ -149,7 +149,7 @@ export default function Marrojo({ inicio, pausa, pausar, salir, alTerminar }: Pr
           <div className="ac-fila">
             <span className="ac-familia" role="img" aria-label={tf("Para completar la familia falta: {0}", faltan.join(", "))}>{FAMILIA.map((f, i) => <img key={f} src={`/arte-juegos/v1/accion/mr-${f}.webp`} alt="" width={16} height={38} data-si={v.hay[i] === "1" || undefined} />)}</span>
             <span className="ac-ayudas">
-              {v.pandero > 0 && <Aro arte="mr-pandero" q={v.pandero / 20} nombre={t("El pandero de Miriam")} />}
+              {v.pandero > 0 && <Aro arte="mr-pandero" q={v.pandero / 20} nombre={t("El pandero de María")} />}
               {v.viento > 0 && <Aro arte="mr-viento" q={v.viento / 20} clase="ac-aire" nombre={t("El viento del oriente")} />}
               <Aro arte="re-llama" q={v.brasas} clase={v.arde ? "ac-arde" : "ac-brasas"} nombre={v.arde ? t("Columna de fuego encendida") : tf("Brasas: {0} de {1}", Math.round(v.brasas * BRASAS), BRASAS)} />
             </span>

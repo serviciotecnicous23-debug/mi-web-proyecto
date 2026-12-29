@@ -251,4 +251,8 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "Hechos 20:24": "Pero de ninguna cosa hago caso, ni estimo preciosa mi vida para mí mismo, con tal que acabe mi carrera con gozo, y el ministerio que recibí del Señor Jesús, para dar testimonio del evangelio de la gracia de Dios.",
   "Hechos 27:25": "Por tanto, oh varones, tened buen ánimo; porque yo confío en Dios que será así como se me ha dicho.",
   "Hechos 28:31": "…predicando el reino de Dios y enseñando acerca del Señor Jesucristo, abiertamente y sin impedimento.",
+  "Éxodo 12:37": "Partieron los hijos de Israel de Ramesés a Sucot, como seiscientos mil hombres de a pie, sin contar los niños.",
+  "Éxodo 15:27": "Y llegaron a Elim, donde había doce fuentes de aguas, y setenta palmeras; y acamparon allí junto a las aguas.",
+  "Éxodo 16:18": "…y lo medían por gomer, y no sobró al que había recogido mucho, ni faltó al que había recogido poco; cada uno recogió conforme a lo que había de comer.",
+  "Éxodo 24:13": "Y se levantó Moisés con Josué su servidor, y Moisés subió al monte de Dios.",
 };

@@ -1,9 +1,10 @@
-/** «El racimo de Escol», «El salterio» y «En seco»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
+/** «El racimo de Escol», «El salterio», «En seco» y «Rumbo a la tierra prometida»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { azarConSemilla, type NivelBot } from "./mesa";
 import type { Hechos } from "./mesa/avance";
-import { Grabadora, partidaDe, rejuegaDeAccion, type Estado, type Inicio } from "./arcade/base";
+import { CUADROS, Grabadora, partidaDe, rejuegaDeAccion, type Estado, type Inicio } from "./arcade/base";
+import { BOLA, CANAAN, GOLPES, HOYOS, RETOS, camino, dentro, golpeDe, mojado, terreno, type EstadoCanaan } from "./arcade/canaan";
 import { CAMINOS_DE_ACCION } from "./arcade/caminos-accion";
 import { ESCOL, LADOS, PARRAS, VID, juntas, quedan, type EstadoEscol } from "./arcade/escol";
 import { HIMNOS, leeNotas } from "./arcade/himnos";
@@ -106,6 +107,27 @@ function juegaMar(o: Inicio, torpe = 0.4): Jugada {
   });
 }
 
+/**
+ * Golpes que de verdad llegan a la copa, por nivel y por hoyo: [en qué cuadro del hoyo se tira, mano]. Los encontró
+ * scripts/juegos/busca-golf.ts; si un hoyo cambia, se buscan otra vez.
+ */
+const TIROS: Record<string, Record<number, [number, number][]>> = {
+  facil: { 1: [[1, 45948]], 2: [[1, 39806], [149, 4840]], 3: [[1, 12352], [175, 28]], 4: [[1, 43070], [176, 22714]] },
+  normal: {
+    1: [[1, 45948]], 2: [[1, 45374], [153, 38]], 3: [[1, 12352], [175, 30]], 4: [[1, 43072], [251, 24250]], 5: [[1, 832], [180, 28094]],
+    6: [[1, 824], [163, 830]], 7: [[1, 44984], [143, 2560]], 8: [[1, 45950]], 9: [[1, 33856], [398, 27520], [563, 3892]],
+  },
+};
+/** `espera` son los cuadros que se queda pensando antes del primer golpe. */
+function juegaCanaan(o: Inicio, espera = 0): Jugada {
+  return cierra(CANAAN, CANAAN.empezar(o), (e: EstadoCanaan) => {
+    if (e.fase === "tarjeta") return 1;
+    if (e.fase !== "apunta" || e.n < espera) return 0;
+    const [cuando, mano] = TIROS[o.nivel][e.hoyos[e.k] + 1][e.golpes];
+    return e.t >= cuando ? mano : 0;
+  }, 1e7);
+}
+
 test("El racimo de Escol: cada parra se cosecha y sus estrellas se alcanzan", () => {
   assert.equal(CAMINOS_DE_ACCION.escol.historia!.capitulos.length, PARRAS.length);
   recorre("escol", juegaEscol);
@@ -147,5 +169,63 @@ test("En seco: cada tramo se cruza, sus estrellas se alcanzan y chocar siempre t
   for (let s = 0; s < 20; s++) {
     const { cosas, largo } = MARROJO.empezar({ semilla: s, nivel: "dificil", opciones: { tramo: String(1 + (s % 7)) } });
     assert.ok(cosas.every((c, i) => (!i || c.z >= cosas[i - 1].z) && Math.abs(c.x) <= MAR.medio && c.z > 15 && c.z < largo + 6), `semilla ${s}`);
+  }
+});
+
+test("Rumbo a la tierra prometida: los nueve hoyos están bien puestos", () => {
+  assert.equal(HOYOS.reduce((s, h) => s + h.par, 0), 28);
+  HOYOS.forEach((h, i) => {
+    const t = terreno(i), rio = t.agua.some((a) => a.corre), firme = ([x, z]: readonly [number, number], cabe: number) => dentro(t.borde, x, z) && !t.islas.some((q) => dentro(q.p, x, z)) && (h.postes ?? []).every((p) => Math.hypot(p.x - x, p.z - z) > p.r + cabe);
+    for (const [que, p] of [["la salida", h.sale], ["la copa", h.copa]] as const) assert.ok(firme(p, BOLA) && !mojado(t, p[0], p[1], 5), `${h.nombre}: ${que}`);
+    // a las provisiones se llega: ni en el agua (el Jordán se cruza en seco) ni debajo de un obstáculo
+    for (const p of h.provisiones) assert.ok(firme(p, 0) && !mojado(t, p[0], p[1], rio ? 0 : 5), `${h.nombre}: la provisión de ${p}`);
+  });
+});
+
+test("Rumbo a la tierra prometida: cada capítulo se gana y sus estrellas se alcanzan", () => {
+  assert.equal(CAMINOS_DE_ACCION.canaan.historia!.capitulos.length, RETOS.length);
+  recorre("canaan", juegaCanaan, 1);
+  // el camino entero, por cuenta propia
+  const { e, h } = juegaCanaan({ semilla: 1, nivel: "normal", opciones: { gente: "1" } });
+  assert.deepEqual([h.gano, h.hoyos, h.golpes, h.bajoPar, h.agua], [1, 9, 17, 8, 0]);
+  assert.equal(h.marca, e.puntos);
+  // y el paseo corto
+  assert.equal(juegaCanaan({ semilla: 1, nivel: "normal", opciones: { gente: "1c" } }).h.hoyos, 5);
+});
+
+test("Rumbo a la tierra prometida: con amigos solo cuenta quien abrió la partida, y una partida larga también vale", () => {
+  const solo = juegaCanaan({ semilla: 1, nivel: "normal", opciones: { gente: "1" } }).h, o: Inicio = { semilla: 1, nivel: "normal", opciones: { gente: "4" } };
+  // piensan cuarenta minutos antes del primer golpe
+  const { e, cinta, h } = juegaCanaan(o, CUADROS * 60 * 40), golf = e as EstadoCanaan;
+  assert.deepEqual({ ...h, segundos: 0 }, { ...solo, segundos: 0 });
+  assert.deepEqual(golf.tarjeta, Array.from({ length: 4 }, () => golf.tarjeta[0]));
+  assert.deepEqual(rejuegaDeAccion("canaan", partidaDe(o, cinta))?.h, h);
+  // pero no una que nunca acaba
+  assert.equal(rejuegaDeAccion("canaan", partidaDe(o, juegaCanaan(o, CUADROS * 60 * 121).cinta)), null);
+});
+
+test("Rumbo a la tierra prometida: una mano rara no lo tumba, y al séptimo golpe se recoge la bola", () => {
+  const e = CANAAN.empezar({ semilla: 1, nivel: "dificil", opciones: { gente: "9", reto: "77" } });
+  assert.equal(e.gente, 4);
+  for (const m of [-9, 0, 1, 0.5, NaN, 65, 1e9, golpeDe(720, 5), golpeDe(3, 0)]) CANAAN.cuadro(e, m);
+  assert.deepEqual([e.golpes, e.fase], [0, "apunta"]);
+  const { e: fin, h } = cierra(CANAAN, CANAAN.empezar({ semilla: 1, nivel: "normal", opciones: { reto: "1" } }), (x) => (x.fase === "tarjeta" ? 1 : x.fase === "apunta" ? golpeDe(360, 3) : 0));
+  assert.deepEqual([(fin as EstadoCanaan).tarjeta, h.golpes, h.hoyos ?? 0, h.gano], [[[GOLPES + 1]], GOLPES + 1, 0, 0]);
+});
+
+test("Rumbo a la tierra prometida: el Jordán se lleva la bola que se queda en su cauce, y la flecha dice la verdad", () => {
+  const e = CANAAN.empezar({ semilla: 1, nivel: "normal", opciones: { reto: "6" } });
+  Object.assign(e, { k: 1, desde: HOYOS[8].sale, tomadas: [], b: { x: 0, z: 0.6, vx: 0, vz: 0 } });
+  for (let k = 0; k < CUADROS * 8 && e.fase === "apunta"; k++) CANAAN.cuadro(e, 0);
+  assert.equal(e.fase, "agua");
+  for (let k = 0; k < CUADROS * 2; k++) CANAAN.cuadro(e, 0);
+  assert.deepEqual([e.golpes, e.b.x, e.b.z], [1, ...HOYOS[8].sale]);
+  // donde nada se mueve, la bola acaba donde acaba la flecha
+  for (const [i, rumbo, fuerza] of [[0, 14, 40], [3, 40, 30], [6, 0, 50]]) {
+    const x = CANAAN.empezar({ semilla: 1, nivel: "normal", opciones: { gente: "1" } }), h = HOYOS[i];
+    Object.assign(x, { k: i, desde: h.sale, tomadas: [], b: { x: h.sale[0], z: h.sale[1], vx: 0, vz: 0 } });
+    CANAAN.cuadro(x, golpeDe(rumbo, fuerza));
+    while (x.fase === "rueda") CANAAN.cuadro(x, 0);
+    assert.deepEqual(camino(i, h.sale[0], h.sale[1], rumbo, fuerza, 1e9, "normal").at(-1), [x.b.x, x.b.z], h.nombre);
   }
 });

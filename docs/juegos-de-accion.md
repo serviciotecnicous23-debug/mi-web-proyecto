@@ -7,6 +7,7 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 | --- | --- | --- |
 | `jerico` · Las murallas de Jericó (rompebloques) | `shared/arcade/jerico.ts` | `client/src/games/accion/Jerico.tsx` y `jerico3d.ts` |
 | `honda` · La honda de David (pinball) | `shared/arcade/honda.ts` | `client/src/games/accion/Honda.tsx` y `honda3d.ts` |
+| `canaan` · Rumbo a la tierra prometida (minigolf de nueve hoyos, hasta cuatro personas) | `shared/arcade/canaan.ts` | `client/src/games/accion/Canaan.tsx`, `canaan3d.ts` y `campo3d.ts` |
 | `marrojo` · En seco (guiar al pueblo por el mar) | `shared/arcade/marrojo.ts` | `client/src/games/accion/Marrojo.tsx` y `marrojo3d.ts` |
 | `escol` · El racimo de Escol (juntar frutas iguales) | `shared/arcade/escol.ts` | `client/src/games/accion/Escol.tsx` y `escol2d.ts` |
 | `salterio` · El salterio (himnos con cuatro cuerdas) | `shared/arcade/salterio.ts` e `himnos.ts` | `client/src/games/accion/Salterio.tsx`, `salterio2d.ts` y `arpa.ts` |
@@ -31,11 +32,17 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 - **En seco**: la gente, los animales y las rocas salen de una sola hoja (`accion/mar.webp`) y se dibujan todos en tres mallas (`Figuras`):
   acostados, parados y con luz. `mar-hoja.ts` dice dónde está cada uno y lo escribe `hoja-mar.py`: no se edita a mano. El agua, la arena y
   el cielo son dibujos hechos con código sobre una foto. Quien guía se queda en el centro del mundo; lo demás viene hacia la cámara.
+- **El minigolf**: todo sale de `HOYOS` (`canaan.ts`): el contorno, el agua, la arena, los obstáculos, las cuestas y las provisiones. Con esos
+  mismos datos se juega y se pinta, así que mover una esquina la mueve en los dos lados. `LUGARES` (`canaan3d.ts`) pone la luz, el suelo y las
+  plantas de cada parada; `campo3d.ts` trae las piezas (césped, orilla, agua, fuego, plantas, bandera). El hoyo se ve de pie y, con el teléfono
+  acostado, desde su lado derecho: **ninguna planta puede tapar el césped en ninguna de las dos vistas** (`tapa`, en `siembraSuelta`).
+  Los puntos, las misiones y el récord son del primero en tirar; los amigos solo llevan su tarjeta. Los turnos sin prisa pasan de la media
+  hora, y por eso el motor lleva su propio `tope`.
 - **Los que no son 3D** (`Lienzo2D.tsx`) reciben los dedos ya medidos y pintan en un lienzo plano: Escol y el salterio.
 - **Los himnos** (`himnos.ts`) son de dominio público y se escriben con números: el grado de la escala, `,` octava abajo, `'` octava arriba,
   `-` un tiempo más, `_` medio tiempo, `.` tiempo y medio, `/` fin de frase y `0` silencio; los acordes van aparte. La prueba revisa que cuadren.
   `arpa.ts` hace sonar cada cuerda en el momento (sin grabaciones), afinada a menos de un centésimo de semitono.
-- **Escoger algo antes de jugar** (el himno): la ficha lleva `elige`, y la página pone el botón y la ventana sola (`Escoge.tsx`).
+- **Escoger algo antes de jugar** (el himno, o quiénes juegan): la ficha lleva `elige`, y la página pone el botón y la ventana sola (`Escoge.tsx`).
 - **Cada capítulo con su propia meta**: `gana` en el capítulo dice la primera estrella («Tumba a Goliat»); si no, vale la del camino.
 
 ## Para agregar uno
@@ -43,15 +50,20 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 1. `shared/arcade/<juego>.ts` con `registra({ id, empezar, cuadro, hechos })`, y su línea en `todos.ts`.
 2. Su camino en `caminos-accion.ts` (los versículos, con `versos.py` y `versos-suma.py`).
 3. La escena y la pantalla en `client/src/games/accion/`, su ficha en `juegos.ts`, y su tarjeta en `client/src/games/catalogo.ts`.
-4. Su fondo en `Lienzo.tsx` (`FONDOS`), su portada `accion-<juego>.webp` (una foto del propio juego), su página en `server/sitemap.ts` y su
+4. Su fondo en `Lienzo.tsx` (`FONDOS`), su portada `accion-<juego>.webp` (una foto del propio juego o una pintura; el título tapa la mitad
+   de abajo, así que lo importante va arriba), su página en `server/sitemap.ts` y su
    novedad en `templo/novedades.tsx`.
 5. Una prueba en `shared/arcade-nuevos.test.ts`: con un jugador automático, `recorre` revisa que cada capítulo se gane, que sus tres
-   estrellas se alcancen y que la cinta repita lo mismo.
+   estrellas se alcancen y que la cinta repita lo mismo. En el minigolf ese jugador tira golpes ya encontrados: si un hoyo cambia, se
+   buscan otra vez con `npx tsx scripts/juegos/busca-golf.ts <hoyo> <nivel> [golpes]`, que también dice en cuántos golpes se puede ganar.
 
 ## Para probarlo a mano (solo en desarrollo)
 
 `window.__m3` es la escena y `window.__ac` trae `{ m, b }`: la mesa y su bucle. `/juegos/accion/jerico?jugar=3` abre de una vez el cuarto
 capítulo de la historia; `?jugar=` abre una partida suelta.
+
+En el minigolf, `__ac.m.golpe = 1 + rumbo * 64 + fuerza` tira la bola (rumbo en medios grados, 0 hacia arriba; fuerza de 1 a 63). Para ver otra
+parada: `const { m, b } = __ac; b.e.k = 4; m.monta(b.e.hoyos[4])`.
 
 ## Cuidados
 

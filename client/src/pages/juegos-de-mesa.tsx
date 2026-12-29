@@ -19,10 +19,10 @@ import { CON_RELOJ, DE_TURNOS, EN_3D } from "@/games/mesa/pantallas";
 import { portadaMesa } from "@/games/mesa/portadas";
 import { PremioDeVitrina } from "@/games/mesa3d/premio";
 import { CintaCtx } from "@/games/mesa/cinta";
-import { SOLO_EN_LINEA, cfgDeCapitulo, enEsteTelefono, leerGuardada, narradorDe, usePartidaLocal, type Config, type Guardada } from "@/games/mesa/motor";
+import { SOLO_EN_LINEA, cfgDeCapitulo, enEsteTelefono, leerGuardada, narradorDe, nombreDelNarrador, usePartidaLocal, type Config, type Guardada } from "@/games/mesa/motor";
 import { Historia, LoGanado, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
 import { Piezas } from "@/games/camino/piezas";
-import { CAMINOS, NARRADORES } from "@shared/mesa/caminos";
+import { CAMINOS } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
 import { VITRINAS } from "@shared/mesa/colecciones";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
@@ -275,7 +275,7 @@ function Final({ id, gane, titulo, filas, premio, verso, sigue, otra, salir }: {
 
 function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inicial: Guardada | null; otra: () => void; capitulo: (k: number) => void; salir: () => void }) {
   const quien = narradorDe(cfg);
-  fijarCaras([], quien ? { nombre: t(NARRADORES[quien]), id: quien } : null);
+  fijarCaras([], quien ? { nombre: nombreDelNarrador(cfg)!, id: quien } : null);
   useEffect(() => () => fijarCaras([]), []);
   const p = usePartidaLocal(cfg, inicial);
   const [paso, setPaso] = useState(false);

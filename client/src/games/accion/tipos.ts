@@ -10,11 +10,11 @@ export type DefAccion = {
   id: string;
   nombre: string;
   corto: string;
-  /** Lo que se juega fuera de la historia. */
-  modo: string;
+  /** Cómo se llama lo que se juega fuera de la historia. */
+  suelta: string;
   opciones: Record<string, string>;
-  /** Lo que se escoge antes de jugar fuera de la historia (el himno). Va en `opciones[elige.opcion]`. */
-  elige?: { opcion: string; nombre: string; titulo: string; lista: { id: string; nombre: string; nota: string }[] };
+  /** Lo que se escoge antes de jugar fuera de la historia (el himno, cuántos juegan). Va en `opciones[elige.opcion]`. */
+  elige?: { gente?: true; opcion: string; nombre: string; titulo: string; lista: { id: string; nombre: string; nota: string }[] };
   niveles: Record<NivelBot, string>;
   como: string[];
   musica: string;
