@@ -177,10 +177,16 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
            FROM site_content s LEFT JOIN users u ON u.id = s.updated_by WHERE s.section_key = ANY($1::text[])`,
         [[CLAVE_APP, CLAVE_PRUEBA_ABIERTA]],
       ),
+      // quien tiene dos cuentas con el mismo correo está una sola vez en la lista: cuenta que la abriera con cualquiera de las dos
       pool.query(
         `SELECT u.id, COALESCE(NULLIF(u.display_name, ''), u.username) AS nombre, u.avatar_url, p.correo, x.dias,
                 ${SEGUNDOS("p.created_at")} AS anotada, ${SEGUNDOS("p.agregado_at")} AS agregada, ${SEGUNDOS("x.ultima_at")} AS abierta
-           FROM app_probadores p JOIN users u ON u.id = p.user_id LEFT JOIN app_usos x ON x.user_id = p.user_id
+           FROM app_probadores p JOIN users u ON u.id = p.user_id
+           LEFT JOIN LATERAL (
+             SELECT max(a.ultima_at) AS ultima_at, max(a.dias) AS dias
+               FROM app_usos a JOIN users c ON c.id = a.user_id
+              WHERE a.user_id = p.user_id OR lower(trim(c.email)) = p.correo
+           ) x ON true
           ORDER BY p.agregado_at IS NOT NULL, p.created_at`,
       ),
       pool.query(`SELECT count(*)::int AS n FROM app_usos`),

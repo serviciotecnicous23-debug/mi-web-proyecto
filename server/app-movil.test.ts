@@ -271,3 +271,8 @@ test("nada corre de fondo ni se guarda quién visita sin cuenta", () => {
   assert.doesNotMatch(fuente, /setInterval|setTimeout|node-cron|schedule\(/);
   assert.match(readFileSync(new URL("./visitas.ts", import.meta.url), "utf8"), /const agente = req\.get\("user-agent"\);[^]*if \(quien && esLaAplicacion\(agente\)\) await anotarUsoDeLaApp\(quien\.id\)/);
 });
+
+test("quien tiene dos cuentas con el mismo correo está una vez en la lista: vale que la abriera con cualquiera", () => {
+  const panel = readFileSync("server/app-movil.ts", "utf8").replace(/\r\n/g, "\n");
+  assert.match(panel, /FROM app_usos a JOIN users c ON c\.id = a\.user_id\n\s+WHERE a\.user_id = p\.user_id OR lower\(trim\(c\.email\)\) = p\.correo/);
+});
