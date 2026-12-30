@@ -104,7 +104,8 @@ export interface PersonaCorreo {
   recibidos: Partial<Record<PlantillaId, string>>;
   /** La aplicación del teléfono: en qué va para todos, si esta persona la prueba y si ya la abrió. */
   /** `abierta`: cuándo aprobó Google la prueba; null mientras la revisa. */
-  app: { estado: EstadoApp; abierta: string | null; prueba: PruebaDePersona; usa: boolean };
+  /** `gmail`: el correo con que está en la prueba y, si no está, el de su cuenta. */
+  app: { estado: EstadoApp; abierta: string | null; prueba: PruebaDePersona; usa: boolean; gmail: string | null };
 }
 
 // ---------------------------------------------------------------- las plantillas
@@ -358,7 +359,8 @@ export const PLANTILLAS_CORREO: readonly Plantilla[] = [
     asunto: "{nombre}, ya puedes instalar la aplicación",
     titulo: "Ya puedes instalarla, {nombre}",
     texto:
-      "Gracias por anotarte. Abre este correo en tu teléfono Android y toca el botón: primero aceptas la invitación y después la instalas desde Google Play.\n\n" +
+      "Ya tienes acceso a nuestra aplicación antes de que salga para todos. Abre este mensaje en tu teléfono Android y toca el botón: primero aceptas la invitación de Google y después la instalas desde Google Play.\n\n" +
+      "Entra con {gmail}: con otra cuenta de Google no abre.\n\n" +
       `Te pedimos dos cosas: déjala instalada por lo menos ${DIAS_QUE_PIDE_GOOGLE} días y úsala cuando puedas. Si algo no funciona, escríbenos y lo arreglamos.`,
     boton: "Instalar la aplicación",
     destino: "instalar",
@@ -679,6 +681,7 @@ export const DATOS_TEXTO: readonly { clave: string; que: string }[] = [
   { clave: "{materia}", que: "su materia" },
   { clave: "{leccion}", que: "la lección que sigue" },
   { clave: "{dias}", que: "los días sin estudiar" },
+  { clave: "{gmail}", que: "su correo de Google" },
 ];
 
 export function completar(texto: string, p: PersonaCorreo): string {
@@ -692,6 +695,7 @@ export function completar(texto: string, p: PersonaCorreo): string {
     total: String(p.materia?.lecciones ?? 0),
     errores: String(p.errores),
     logro: logroDe(p),
+    gmail: p.app.gmail ?? "tu correo de Google",
   };
   // «1 preguntas» se lee mal: con un solo error cambia la frase
   const singular = p.errores === 1 ? texto.replace("quedaron {errores} preguntas", "quedó {errores} pregunta").replace("te las explica una por una, y al corregirlas", "te la explica, y al corregirla") : texto;
@@ -700,7 +704,7 @@ export function completar(texto: string, p: PersonaCorreo): string {
 
 /** Lo que quedó entre llaves y no se puede completar (al escribir un texto propio), para avisarlo antes de enviar. */
 export function llavesDesconocidas(texto: string): string[] {
-  const conocidas = new Set(["nombre", "usuario", "materia", "leccion", "dias", "hechas", "total", "errores", "logro"]);
+  const conocidas = new Set(["nombre", "usuario", "materia", "leccion", "dias", "hechas", "total", "errores", "logro", "gmail"]);
   return [...new Set([...texto.matchAll(/\{([^{}]*)\}/g)].filter((m) => !conocidas.has(m[1])).map((m) => m[0]))];
 }
 

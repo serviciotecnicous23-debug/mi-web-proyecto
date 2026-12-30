@@ -18,6 +18,7 @@ let enGoogle: number; // lo que responde la página de Google Play
 let preguntas: number;
 const avisos: string[][] = [];
 const fila = (id: number) => probadores.find((p) => p.user_id === id);
+let cuentas: { id: number; nombre: string; email: string | null; pendiente: boolean; activa: boolean }[] = [];
 (pool as { query: unknown }).query = async (sql: string, params: any[] = []) => {
   const responder = (rows: unknown[]) => ({ rows, rowCount: rows.length });
   if (/^INSERT INTO site_content/.test(sql.trim())) {
@@ -32,7 +33,7 @@ const fila = (id: number) => probadores.find((p) => p.user_id === id);
   if (/^SELECT content, /.test(sql)) return responder(abierta ? [{ ...abierta, seg: 1_790_000_100 }] : []);
   if (/SELECT content FROM site_content/.test(sql)) return responder(estado ? [estado] : []);
   if (/FROM site_content s LEFT JOIN/.test(sql)) return responder([...(estado ? [{ llave: CLAVE_APP, seg: 1_790_000_000, ...estado }] : []), ...(abierta ? [{ llave: CLAVE_PRUEBA_ABIERTA, seg: 1_790_000_100, ...abierta }] : [])]);
-  if (/^INSERT INTO app_probadores/.test(sql.trim())) {
+  if (/^INSERT INTO app_probadores \(user_id, correo\) VALUES/.test(sql.trim())) {
     const [user_id, correo] = params;
     const antes = fila(user_id);
     if (!antes) probadores.push({ user_id, correo, agregado_at: null });
@@ -43,6 +44,14 @@ const fila = (id: number) => probadores.find((p) => p.user_id === id);
     const quien = fila(params[0]);
     probadores = probadores.filter((p) => p !== quien);
     return responder(quien ? [quien] : []);
+  }
+  if (/FROM users u WHERE u\.id = ANY/.test(sql)) return responder(cuentas.filter((c) => params[0].includes(c.id)));
+  if (/^SELECT user_id, correo FROM app_probadores/.test(sql)) return responder(probadores);
+  if (/INSERT INTO app_probadores \(user_id, correo\) SELECT \* FROM unnest/.test(sql)) {
+    const [ids, correos] = params as [number[], string[]];
+    const puestos = ids.flatMap((user_id, i) => (fila(user_id) ? [] : [{ user_id, correo: correos[i], agregado_at: null }]));
+    probadores.push(...puestos);
+    return responder(puestos);
   }
   if (/^UPDATE app_probadores/.test(sql.trim())) {
     const van = probadores.filter((p) => params[0].includes(p.user_id) && !p.agregado_at);
@@ -175,7 +184,7 @@ test("quien se sale: la Administración lo sabe solo si ya estaba en la lista de
 });
 
 test("el panel de la aplicación es solo de la Administración", async () => {
-  const rutas: [string, string, unknown?][] = [["GET", "/api/admin/app"], ["PUT", "/api/admin/app", { ofrecer: false }], ["PUT", "/api/admin/app/abierta", { si: true }], ["POST", "/api/admin/app/agregados", { ids: [7] }], ["DELETE", "/api/admin/app/probadores/7"]];
+  const rutas: [string, string, unknown?][] = [["GET", "/api/admin/app"], ["PUT", "/api/admin/app", { ofrecer: false }], ["PUT", "/api/admin/app/abierta", { si: true }], ["POST", "/api/admin/app/agregados", { ids: [7] }], ["DELETE", "/api/admin/app/probadores/7"], ["POST", "/api/admin/app/sumar", { ids: [8] }]];
   probadores = [{ user_id: 7, correo: "ana@gmail.com", agregado_at: null }];
   for (const [metodo, ruta, cuerpo] of rutas) for (const cuenta of ["", "miembro", "otra", "por-aprobar"]) assert.equal((await pedir(ruta, cuenta, metodo, cuerpo)).status, 403, `${metodo} ${ruta} · ${cuenta || "sin cuenta"}`);
   assert.deepEqual([probadores[0].agregado_at, estado?.content, abierta?.content], [null, "prueba", "no"], "no cambió nada");
@@ -185,6 +194,31 @@ test("el panel de la aplicación es solo de la Administración", async () => {
   assert.equal((await pedir("/api/admin/app/agregados", "admin", "POST", { ids: [] })).status, 400);
   assert.equal((await pedir("/api/admin/app/probadores/7", "admin", "DELETE")).status, 200);
   assert.equal(probadores.length, 0);
+});
+
+test("sumar a quienes tienen cuenta: con su Gmail, sin repetir, y quedan por agregar", async () => {
+  const c = (id: number, email: string | null, x: { pendiente?: boolean; activa?: boolean } = {}) => ({ id, nombre: `Persona ${id}`, email, pendiente: false, activa: true, ...x });
+  cuentas = [c(20, " Ana@Gmail.com "), c(21, "ana@gmail.com"), c(22, "beto@yahoo.com"), c(23, "carla@gmail.com", { pendiente: true }), c(24, "dan@gmail.com", { activa: false }), c(25, "eva@googlemail.com"), c(26, "ya@gmail.com")];
+  probadores = [{ user_id: 26, correo: "ya@gmail.com", agregado_at: null }];
+  const sumar = (ids: unknown) => pedir("/api/admin/app/sumar", "admin", "POST", { ids });
+
+  for (const malo of [undefined, [], "20", [20, "21"], [0], [-1], [1.5], [3_000_000_000], Array.from({ length: 201 }, (_, i) => i + 1)]) {
+    const r = await sumar(malo);
+    assert.equal(r.status, 400, String(malo).slice(0, 40));
+    assert.ok(((await r.json()) as { message: string }).message.length > 10);
+  }
+  assert.equal(probadores.length, 1);
+
+  const r = (await (await sumar([20, 20, 21, 22, 23, 24, 25, 26, 99])).json()) as { ids: number[]; fuera: { id: number; nombre: string; motivo: string }[] };
+  assert.deepEqual(r.ids, [20, 25]);
+  assert.deepEqual(r.fuera.map((x) => x.id), [21, 22, 23, 24, 26, 99]);
+  assert.ok(r.fuera.every((x) => x.motivo.endsWith(".")));
+  assert.deepEqual(probadores.map((p) => [p.user_id, p.correo, p.agregado_at]), [[26, "ya@gmail.com", null], [20, "ana@gmail.com", null], [25, "eva@googlemail.com", null]]);
+  assert.deepEqual((await (await sumar([20, 25])).json() as { ids: number[] }).ids, [], "dos toques no suman dos veces");
+  assert.equal(avisos.length, 0, "lo hizo la Administración: no hay a quién avisar");
+
+  await ponerla("publicada");
+  assert.equal((await sumar([21])).status, 409);
 });
 
 test("con las visitas, una vez por hora, la web nota sola que Google la publicó; nadie espera por eso", async (t) => {

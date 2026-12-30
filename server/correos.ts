@@ -76,7 +76,7 @@ export async function personasCon(ids?: readonly number[]): Promise<PersonaCorre
       `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.country, u.avatar_url, u.role, u.email_verified, u.pendiente_revision,
               ${SEGUNDOS("u.created_at")} AS desde, a.matricula, a.estatus, EXTRACT(EPOCH FROM now() - a.ultima_at)::float8 / 86400 AS dias,
               i.user_id IS NOT NULL AS ficha, b.user_id IS NOT NULL AS baja, COALESCE(t.n, 0) AS errores, COALESCE(l.n, 0) AS lecciones,
-              pr.user_id IS NOT NULL AS prueba, pr.agregado_at IS NOT NULL AS agregada, us.user_id IS NOT NULL AS usa_app
+              pr.user_id IS NOT NULL AS prueba, pr.correo AS correo_prueba, pr.agregado_at IS NOT NULL AS agregada, us.user_id IS NOT NULL AS usa_app
          FROM users u
          LEFT JOIN academia_alumnos a ON a.user_id = u.id
          LEFT JOIN academia_inscripciones i ON i.user_id = u.id
@@ -141,7 +141,7 @@ export async function personasCon(ids?: readonly number[]): Promise<PersonaCorre
       errores: Number(r.errores),
       recordatorios: !r.baja,
       recibidos: Object.fromEntries((susCorreos.get(id) ?? []).map((x: any) => [x.plantilla, isoDe(x.cuando)])),
-      app: { estado: estadoApp, abierta, prueba: r.agregada ? "agregada" : r.prueba ? "anotada" : "no", usa: !!r.usa_app },
+      app: { estado: estadoApp, abierta, prueba: r.agregada ? "agregada" : r.prueba ? "anotada" : "no", usa: !!r.usa_app, gmail: r.correo_prueba || String(r.email ?? "").trim().toLowerCase() || null },
     };
   });
 }

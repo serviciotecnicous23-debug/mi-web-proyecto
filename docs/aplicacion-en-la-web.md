@@ -33,6 +33,7 @@ en un botón propio.
 
 1. Entra a `/aplicacion` con su cuenta y deja el correo de Google de su teléfono. Si se nota un error de dedo («gmial.com»),
    se le pregunta.
+   La Administración también la puede sumar sin que se anote (30-dic-2026): ver «Sumar personas desde el panel».
 2. A la Administración le llega un aviso. En **Administración → Sitio → Aplicación** están los correos que faltan, listos para
    copiar y pegar en la lista «Probadores de la app» de Google Play.
 3. Estar en la lista no alcanza: **nadie la puede instalar hasta que Google apruebe la prueba**, y Google no se lo cuenta a la
@@ -45,6 +46,20 @@ en un botón propio.
    en la lista se sale, la Administración también recibe el aviso: con menos de doce, los 14 días vuelven a empezar.
 
 Google no deja que un programa agregue probadores en una cuenta personal: ese paso es de la Administración.
+
+## Sumar personas desde el panel
+
+Luis ya había puesto en la lista de Google Play a los inscritos en la academia, pero la web solo conocía a quien se anotaba
+por sí mismo. En «Quiénes la prueban», **Sumar personas** (solo mientras está en prueba) deja elegir: los inscritos en la
+academia vienen marcados y las demás cuentas, plegadas y sin marcar. Entran las cuentas activas y aprobadas cuyo correo es
+de Gmail (`@gmail.com` o `@googlemail.com`), y un correo es una sola fila aunque haya dos cuentas. El panel dice qué
+inscritos quedan fuera por no tener Gmail o por tener la cuenta sin aprobar.
+
+Quedan «por agregar», como quien se anotó: copiar los correos, ponerlos en Google Play y tocar **Ya los agregué**, que abre
+el correo «Ya puedes instalar». Si alguno ya estaba en Google Play, repetirlo allá no hace daño. A cada persona agregada
+que todavía no la abre se le puede **enviar el enlace**, por correo o por WhatsApp.
+
+El paso de las doce personas avanza con las que **ya la abrieron**, no con las que están en la lista.
 
 ## El panel (Administración → Sitio → Aplicación)
 
@@ -69,15 +84,17 @@ no se le repite la misma invitación en dos semanas. Nada se envía solo.
 ## Lo que se guarda
 
 - `site_content` → `app_prueba_abierta`: que Google ya aprobó la prueba, quién lo marcó y cuándo.
-- `app_probadores`: el correo de Google con que se anotó y cuándo la agregaron.
+- `app_probadores`: el correo de Google con que se anotó (o el de su cuenta, si la sumó la Administración) y cuándo la agregaron.
 - `app_usos`: el último día que abrió la aplicación y cuántos días la ha usado.
 - El estado va en `site_content`, con la clave `app_movil`.
+
+En el correo «Ya puedes instalar», `{gmail}` es el correo con que está en la prueba (o el de su cuenta).
 
 Las dos tablas se borran con la cuenta, y la política de privacidad lo dice.
 
 ## Por dentro
 
-- `shared/app-movil.ts`: los estados, los enlaces y las reglas. `server/app-movil.ts`: las rutas.
+- `shared/app-movil.ts`: los estados, los enlaces y las reglas. `server/app-movil.ts`: las rutas. `shared/app-panel.ts`: lo que solo ve la Administración (a quiénes se puede sumar y cómo va la lista), que no se traduce.
 - `client/src/pages/aplicacion.tsx` y `client/src/components/app-movil/`. El botón está en `descarga.tsx`; va con la primera
   pantalla, así que no importa nada pesado.
 - `client/src/components/admin/sitio/aplicacion.tsx`: el panel.

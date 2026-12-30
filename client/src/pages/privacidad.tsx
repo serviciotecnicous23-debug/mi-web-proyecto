@@ -56,8 +56,8 @@ const SECCIONES: LegalSection[] = [
         <p>
           <b className="text-foreground">La aplicación del teléfono:</b> si la usas con tu cuenta, guardamos cuándo la
           abriste por última vez y cuántos días la has usado, para no invitarte otra vez a descargarla. Si te anotas para
-          probarla, guardamos el correo de Google de tu teléfono y lo ponemos en la lista de prueba de Google Play, que es
-          lo que te deja instalarla. Puedes salirte cuando quieras.
+          probarla, o si la Administración te suma con el Gmail de tu cuenta, guardamos ese correo de Google y lo ponemos
+          en la lista de prueba de Google Play, que es lo que te deja instalarla. Puedes salirte cuando quieras.
         </p>
         <p>
           <b className="text-foreground">Ofrendas y diezmos:</b> los pagos con tarjeta los procesa Stripe; nosotros no
@@ -133,7 +133,7 @@ const SECCIONES: LegalSection[] = [
           <li>Stripe: procesa las ofrendas con tarjeta.</li>
           <li>Sentry: nos avisa de errores técnicos para corregirlos.</li>
           <li>El servicio de notificaciones de tu navegador, si las activas.</li>
-          <li>Google Play: reparte la aplicación para Android y recibe tu correo de Google si te anotas para probarla.</li>
+          <li>Google Play: reparte la aplicación para Android y recibe tu correo de Google si estás en la lista de prueba.</li>
           <li>
             YouTube, Facebook o TikTok, solo si ves una transmisión incrustada: esas plataformas reciben datos según sus
             propias políticas.
@@ -239,7 +239,7 @@ export default function Privacidad() {
   return (
     <LegalPage
       title="Política de privacidad"
-      updated="27 de diciembre de 2026"
+      updated="30 de diciembre de 2026"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
     />

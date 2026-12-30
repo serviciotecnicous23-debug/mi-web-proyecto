@@ -64,8 +64,8 @@ Cada paso tiene un solo aspecto en todas las listas (color, icono y nombre corto
 | Escribir el mío | Lo escribe la Administración | La página que elija |
 
 Todos se pueden cambiar antes de enviar: el asunto, el mensaje y adónde lleva el botón. En el texto, `{nombre}`,
-`{usuario}`, `{materia}`, `{leccion}` y `{dias}` se completan con los datos de cada persona. La vista previa es el correo
-tal como le llega.
+`{usuario}`, `{materia}`, `{leccion}`, `{dias}` y `{gmail}` (su correo de Google, el de la prueba de la aplicación) se
+completan con los datos de cada persona. La vista previa es el correo tal como le llega.
 
 ## Las reglas
 

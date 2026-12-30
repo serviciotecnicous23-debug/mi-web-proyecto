@@ -2,8 +2,8 @@
 // que descargue la aplicación»): en qué va en Google Play, quién se anotó para probarla y a quién falta agregar, y las tres
 // maneras de invitar: por correo, por WhatsApp y con el código QR. Las reglas están en shared/app-movil.ts
 // (docs/aplicacion-en-la-web.md).
-import { useMemo, useState } from "react";
-import { BadgeCheck, Copy, Download, ExternalLink, Eye, EyeOff, Hourglass, Loader2, Mail, MailCheck, MailPlus, QrCode, Smartphone, UserCheck, Users, X, type LucideIcon } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { BadgeCheck, ChevronDown, Copy, Download, ExternalLink, Eye, EyeOff, Hourglass, Loader2, MailCheck, MailPlus, QrCode, Send, Smartphone, UserCheck, UserPlus, Users, X, type LucideIcon } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { Link } from "wouter";
 import { Cargando } from "@/components/admin/campos";
@@ -16,10 +16,12 @@ import type { Confirmacion } from "@/components/confirmar";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import {
-  DIAS_QUE_PIDE_GOOGLE, ENLACE_TIENDA, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, correosPorAgregar, cuantosProbadores, mensajeParaCompartir,
+  DIAS_QUE_PIDE_GOOGLE, ENLACE_TIENDA, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP,
+  correosPorAgregar, cuantosProbadores, mensajeParaCompartir,
   type AppDelPanel, type EstadoApp, type Probador,
 } from "@shared/app-movil";
-import { GRUPOS_APP, MAXIMO_DE_INVITACIONES } from "@shared/correos";
+import { MAXIMO_POR_SUMAR, MOTIVO_SIN_APROBAR, MOTIVO_SIN_GMAIL, avanceDeLaPrueba, cuantosLaAbrieron, quienesEntran } from "@shared/app-panel";
+import { GRUPOS_APP, MAXIMO_DE_INVITACIONES, type PersonaCorreo } from "@shared/correos";
 import { useAppDelPanel, useCambiosDeLaApp } from "./api-aplicacion";
 import "./sitio.css";
 
@@ -103,7 +105,7 @@ function EnQueVa({ d, escribir, confirmar }: { d: AppDelPanel; escribir: Escribi
   const { toast } = useToast();
   const { ofrecer } = useCambiosDeLaApp();
   const { s, texto, icono: Icono, dice } = ASPECTO[d.estado];
-  const n = cuantosProbadores(d.probadores);
+  const n = cuantosLaAbrieron(d.probadores);
   const cambiar = (si: boolean) => ofrecer.mutate(si, { onSuccess: () => toast({ title: si ? "La web la ofrece otra vez" : "La web ya no la ofrece" }) });
   return (
     <section className="ps-tarjeta grid content-start gap-3" aria-label="En qué va" data-testid="app-estado">
@@ -117,7 +119,7 @@ function EnQueVa({ d, escribir, confirmar }: { d: AppDelPanel; escribir: Escribi
             <div>
               <b>{`${PERSONAS_QUE_PIDE_GOOGLE} personas que la instalen`}</b>
               <span className="pa-barra" role="img" aria-label={`${n} de ${PERSONAS_QUE_PIDE_GOOGLE}`}><span style={{ width: `${Math.min(100, (n / PERSONAS_QUE_PIDE_GOOGLE) * 100)}%` }} /></span>
-              <small>{n >= PERSONAS_QUE_PIDE_GOOGLE ? `Se anotaron ${n}: ya alcanza.` : `${n === 1 ? "Se anotó 1" : `Se anotaron ${n}`}. ${PERSONAS_QUE_PIDE_GOOGLE - n === 1 ? "Falta 1" : `Faltan ${PERSONAS_QUE_PIDE_GOOGLE - n}`}.`}</small>
+              <small data-testid="app-avance">{avanceDeLaPrueba(cuantosProbadores(d.probadores), n)}</small>
             </div>
           </li>
           <li><i aria-hidden="true">3</i><div><b>{`${DIAS_QUE_PIDE_GOOGLE} días seguidos sin quitarla`}</b><small>Google los cuenta desde que ya son {PERSONAS_QUE_PIDE_GOOGLE}.</small></div></li>
@@ -160,6 +162,13 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
   const { quitar, agregados } = useCambiosDeLaApp();
   const [cuantos, setCuantos] = useState(DE_A);
   const nuevas = d.probadores.filter((p) => !p.agregada);
+  const [sumando, setSumando] = useState(false);
+  const tarjeta = useRef<HTMLElement>(null);
+  // lo que sigue (copiar los correos) sale arriba de la tarjeta: se la lleva a la vista
+  const sumadas = () => {
+    setSumando(false);
+    requestAnimationFrame(() => tarjeta.current?.scrollIntoView({ block: "start" }));
+  };
   // se pide desde aquí: al terminar ya no hay nadie por agregar y esa parte desaparece
   const yaLasAgregue = () => agregados.mutate(nuevas.map((p) => p.id), {
     onSuccess: ({ ids }) => {
@@ -169,11 +178,16 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
     },
   });
   return (
-    <section className="ps-tarjeta grid content-start gap-3" aria-label="Quiénes la prueban" data-testid="app-probadores" data-n={d.probadores.length}>
-      <TituloCuenta icono={Users} nota={`${cuantosProbadores(d.probadores)} de ${PERSONAS_QUE_PIDE_GOOGLE}`}>Quiénes la prueban</TituloCuenta>
+    <section ref={tarjeta} className="ps-tarjeta grid scroll-mt-20 grid-cols-[minmax(0,1fr)] content-start gap-3" aria-label="Quiénes la prueban" data-testid="app-probadores" data-n={d.probadores.length}>
+      <TituloCuenta icono={Users} nota={`${cuantosProbadores(d.probadores)} en la lista`}>Quiénes la prueban</TituloCuenta>
       {nuevas.length > 0 && <PorAgregar key={nuevas.map((p) => p.id).join("-")} nuevas={nuevas} abierta={!!d.abierta} alAgregar={yaLasAgregue} agregando={agregados.isPending} fallo={agregados.error} />}
+      {sumando ? (
+        <SumarPersonas d={d} cerrar={() => setSumando(false)} listo={sumadas} />
+      ) : (
+        <button type="button" className="ps-suave h-11! w-full" onClick={() => setSumando(true)} data-testid="app-sumar"><UserPlus aria-hidden="true" /> Sumar personas</button>
+      )}
       {!d.probadores.length ? (
-        <p className="text-sm leading-snug text-muted-foreground">Todavía no se ha anotado nadie. Cada quien se anota en la página de la aplicación con el correo de Google de su teléfono Android, y aquí sale su nombre. Invítalos por correo o por WhatsApp.</p>
+        <p className="text-sm leading-snug text-muted-foreground">Todavía no hay nadie en la lista. Súmalos con «Sumar personas», o que cada quien se anote en la página de la aplicación con el correo de Google de su teléfono Android: invítalos por correo o por WhatsApp.</p>
       ) : (
         <ul className="ps-hueco sa-lista">
           {d.probadores.slice(0, cuantos).map((p) => {
@@ -185,8 +199,8 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
                   <b>{p.nombre}</b>
                   <small translate="no">{p.correo}</small>
                   <span className="pa-chip" data-s={s} title={p.abierta ? `La última vez, ${cuandoFue(p.abierta)}` : undefined}>{texto}</span>
+                  {d.abierta && p.agregada && !p.abierta && <button type="button" className="ps-suave mt-2 h-11!" onClick={() => escribir([p.id], "app-instalar")} aria-label={`Enviarle el enlace a ${p.nombre}`} data-testid="app-enviar-enlace"><Send aria-hidden="true" /> Enviarle el enlace</button>}
                 </div>
-                {d.abierta && p.agregada && !p.abierta && <button type="button" className="ps-redondo" onClick={() => escribir([p.id], "app-instalar")} aria-label={`Escribirle a ${p.nombre}`} title="Escribirle"><Mail aria-hidden="true" /></button>}
                 <button
                   type="button"
                   className="ps-redondo"
@@ -209,6 +223,107 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
       )}
       {d.probadores.length > cuantos && <button type="button" className="ps-suave w-full" onClick={() => setCuantos((n) => n + 30)}>{`Ver más (quedan ${d.probadores.length - cuantos})`}</button>}
     </section>
+  );
+}
+
+/**
+ * Sumar a la prueba a quienes ya tienen cuenta, con el Gmail de ella: los inscritos en la academia vienen marcados y las
+ * demás cuentas, plegadas y sin marcar. Lo que sigue es lo de siempre: copiar los correos, ponerlos en Google Play y avisar.
+ */
+function SumarPersonas({ d, cerrar, listo }: { d: AppDelPanel; cerrar: () => void; listo: () => void }) {
+  const { toast } = useToast();
+  const { sumar } = useCambiosDeLaApp();
+  const { data, isLoading, error, refetch } = useCorreos();
+  /** A quién se le cambió la marca con la que venía. */
+  const [cambiadas, setCambiadas] = useState<ReadonlySet<number>>(new Set());
+  const [verOtras, setVerOtras] = useState(false);
+  const { inscritas, otras, sinGmail, sinAprobar } = useMemo(() => {
+    const enLaAcademia = (p: PersonaCorreo) => p.etapa !== "sin-inscribirse";
+    // primero los inscritos: entre dos cuentas con el mismo correo, sale la de la academia
+    const todas = [...(data?.personas ?? [])].sort((a, b) => Number(enLaAcademia(b)) - Number(enLaAcademia(a)) || b.desde.localeCompare(a.desde));
+    const { entran, fuera } = quienesEntran(todas.map((p) => ({ id: p.id, nombre: p.nombre, correo: p.correo, activa: true, aprobada: p.aprobada })), d.probadores);
+    const van = new Set(entran.map((p) => p.id));
+    const porNombre = (a: PersonaCorreo, b: PersonaCorreo) => a.nombre.localeCompare(b.nombre, "es");
+    const sin = (motivo: string) => {
+      const ids = new Set(fuera.filter((x) => x.motivo === motivo).map((x) => x.id));
+      return todas.filter((p) => enLaAcademia(p) && ids.has(p.id)).sort(porNombre).map((p) => p.nombre);
+    };
+    return {
+      inscritas: todas.filter((p) => van.has(p.id) && enLaAcademia(p)).sort(porNombre),
+      otras: todas.filter((p) => van.has(p.id) && !enLaAcademia(p)).sort(porNombre),
+      sinGmail: sin(MOTIVO_SIN_GMAIL),
+      sinAprobar: sin(MOTIVO_SIN_APROBAR),
+    };
+  }, [data, d.probadores]);
+  const elegidas = [...inscritas.filter((p) => !cambiadas.has(p.id)), ...otras.filter((p) => cambiadas.has(p.id))].map((p) => p.id);
+  const marcar = (id: number) => setCambiadas((antes) => {
+    const ahora = new Set(antes);
+    if (!ahora.delete(id)) ahora.add(id);
+    return ahora;
+  });
+  const enviar = () => sumar.mutate(elegidas, {
+    onSuccess: ({ ids, fuera }) => {
+      toast({
+        title: !ids.length ? "No se sumó a nadie" : ids.length === 1 ? "Se sumó 1 persona" : `Se sumaron ${ids.length} personas`,
+        description: fuera.length ? fuera.map((x) => (x.nombre ? `${x.nombre}: ${x.motivo}` : x.motivo)).join(" ") : undefined,
+      });
+      listo();
+    },
+  });
+  const filas = (gente: PersonaCorreo[], marcadas: boolean) => (
+    <ul className="max-h-[16.5rem] overflow-y-auto overscroll-contain">
+      {gente.map((p) => (
+        <li key={p.id}>
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 py-1.5 text-sm">
+            <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={marcadas !== cambiadas.has(p.id)} onChange={() => marcar(p.id)} data-testid="app-elegir" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium [overflow-wrap:anywhere]">{p.nombre}</span>
+              <span className="block truncate text-xs text-muted-foreground" translate="no">{p.app.gmail}</span>
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="ps-hueco grid grid-cols-[minmax(0,1fr)] gap-2.5" data-testid="app-selector">
+      {isLoading ? <Cargando que="las personas" /> : !data ? (
+        <div className="grid justify-items-start gap-2 text-sm"><p role="alert">{error?.message ?? "No se pudo cargar."}</p><button type="button" className="ps-suave h-11!" onClick={() => void refetch()}>Probar otra vez</button></div>
+      ) : (
+        <>
+          <div data-testid="app-inscritas">
+            <h4 className="text-sm font-bold">{`Inscritos en la academia (${inscritas.length})`}</h4>
+            {inscritas.length ? filas(inscritas, true) : <p className="py-1.5 text-sm text-muted-foreground">No queda ningún inscrito por sumar.</p>}
+          </div>
+          {sinGmail.length > 0 && (
+            <p className="text-xs leading-snug text-muted-foreground" data-testid="app-sin-gmail">
+              {sinGmail.length === 1 ? "1 inscrito no tiene Gmail en su cuenta. Pídele el suyo: " : `${sinGmail.length} inscritos no tienen Gmail en su cuenta. Pídeles el suyo: `}
+              <span translate="no">{sinGmail.join(", ")}</span>.
+            </p>
+          )}
+          {sinAprobar.length > 0 && (
+            <p className="text-xs leading-snug text-muted-foreground" data-testid="app-sin-aprobar-cuenta">
+              {sinAprobar.length === 1 ? "1 inscrito tiene la cuenta sin aprobar y no sale aquí: " : `${sinAprobar.length} inscritos tienen la cuenta sin aprobar y no salen aquí: `}
+              <span translate="no">{sinAprobar.join(", ")}</span>.
+            </p>
+          )}
+          {otras.length > 0 && (
+            <div>
+              <button type="button" className="ps-suave h-11! w-full" aria-expanded={verOtras} onClick={() => setVerOtras((v) => !v)} data-testid="app-otras">{`Otras cuentas (${otras.length})`} <ChevronDown className={verOtras ? "rotate-180" : undefined} aria-hidden="true" /></button>
+              {verOtras && filas(otras, false)}
+            </div>
+          )}
+          {elegidas.length > MAXIMO_POR_SUMAR && <p className="text-sm text-ac-mal-t" role="alert">{`Se suman ${MAXIMO_POR_SUMAR} como mucho cada vez: quita algunas marcas.`}</p>}
+        </>
+      )}
+      {sumar.error && <p className="text-sm text-ac-mal-t" role="alert">{sumar.error.message}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="ps-boton h-11! flex-1!" disabled={!data || !elegidas.length || elegidas.length > MAXIMO_POR_SUMAR || sumar.isPending} onClick={enviar} data-testid="app-sumar-ya">
+          {sumar.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <UserPlus aria-hidden="true" />} {`Sumar a ${elegidas.length}`}
+        </button>
+        <button type="button" className="ps-suave h-11!" onClick={cerrar} data-testid="app-sumar-cerrar">Cancelar</button>
+      </div>
+    </div>
   );
 }
 
