@@ -3,7 +3,8 @@
  * la tiene.
  *
  * - Al principio está «en prueba»: Google pide que doce personas la usen catorce días antes de publicarla. Quien quiera se
- *   anota en /aplicacion con su correo de Google, la Administración lo agrega en Google Play y le avisa. Si se sale, la
+ *   anota en /aplicacion con su correo de Google (o la Administración la suma con el Gmail de su cuenta), la
+ *   Administración lo agrega en Google Play y le avisa. Si se sale, la
  *   Administración también se entera: con menos de doce, los catorce días vuelven a empezar.
  * - Estar en la lista no alcanza: nadie la puede instalar hasta que Google apruebe la prueba, y Google no se lo cuenta a la
  *   web. Lo marca la Administración, y hasta entonces no sale el correo «Ya puedes instalar».
@@ -19,10 +20,12 @@ import {
   ENLACES_DE_LA_APP, ENLACE_TIENDA, ESTADO_INICIAL, RUTA_APP, RUTA_DESCARGAR, aparatoDe, destinoDeDescarga, esLaAplicacion, leerCorreoGoogle, leerEstadoApp,
   type AppDelPanel, type EstadoApp, type MiPrueba, type Probador,
 } from "@shared/app-movil";
+import { MAXIMO_POR_SUMAR, MOTIVO_SIN_CUENTA, SUMAR_A_DEMASIADOS, SUMAR_A_NADIE, SUMAR_MAL_ESCRITO, quienesEntran, type NoSumada } from "@shared/app-panel";
 import { administraWeb } from "@shared/roles";
 import { diaDeLaSede } from "@shared/visitas";
 import { SEGUNDOS, isoDe } from "./admin-resumen";
 import { pool } from "./db";
+import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
 
 /** Quién se anotó para probarla y quién la usa (aditivas). */
 export const APP_MOVIL_SQL = `
@@ -219,6 +222,43 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
     await guardar(CLAVE_PRUEBA_ABIERTA, si ? "si" : "no", req.user!.id);
     aprobada = null;
     res.json({ abierta: si });
+  });
+
+  // Sumar a la prueba a quienes tienen cuenta, con el Gmail de ella. Quedan «por agregar»: falta ponerlos en Google Play.
+  app.post("/api/admin/app/sumar", async (req, res) => {
+    if (!administra(req)) return res.sendStatus(403);
+    const pedidos: unknown = req.body?.ids;
+    if (!Array.isArray(pedidos) || !pedidos.length) return res.status(400).json({ message: SUMAR_A_NADIE });
+    if (!pedidos.every((x) => Number.isInteger(x) && x > 0 && x <= 2_147_483_647)) return res.status(400).json({ message: SUMAR_MAL_ESCRITO });
+    const ids = [...new Set(pedidos as number[])];
+    if (ids.length > MAXIMO_POR_SUMAR) return res.status(400).json({ message: SUMAR_A_DEMASIADOS });
+    if ((await estadoDeLaApp()) !== "prueba") return res.status(409).json({ message: "La prueba ya terminó." });
+    const [cuentas, lista] = await Promise.all([
+      pool.query(
+        `SELECT u.id, COALESCE(NULLIF(u.display_name, ''), u.username) AS nombre, u.email, u.pendiente_revision AS pendiente,
+                (u.is_active AND u.username !~ '${PATRON_CUENTA_ELIMINADA}') AS activa
+           FROM users u WHERE u.id = ANY($1::int[])`,
+        [ids],
+      ),
+      pool.query(`SELECT user_id, correo FROM app_probadores`),
+    ]);
+    const porId = new Map(cuentas.rows.map((r: any) => [Number(r.id), r]));
+    const noEstan: NoSumada[] = ids.filter((id) => !porId.has(id)).map((id) => ({ id, nombre: "", motivo: MOTIVO_SIN_CUENTA }));
+    // en el orden en que se pidieron: entre dos cuentas con el mismo correo entra la primera
+    const { entran, fuera } = quienesEntran(
+      ids.flatMap((id) => {
+        const r: any = porId.get(id);
+        return r ? [{ id, nombre: r.nombre, correo: r.email, activa: !!r.activa, aprobada: !r.pendiente }] : [];
+      }),
+      lista.rows.map((r: any) => ({ id: Number(r.user_id), correo: r.correo })),
+    );
+    const puestos = entran.length
+      ? (await pool.query(
+          `INSERT INTO app_probadores (user_id, correo) SELECT * FROM unnest($1::int[], $2::text[]) ON CONFLICT (user_id) DO NOTHING RETURNING user_id`,
+          [entran.map((p) => p.id), entran.map((p) => p.correo)],
+        )).rows.map((r: any) => Number(r.user_id))
+      : [];
+    res.json({ ids: puestos, fuera: [...fuera, ...noEstan] });
   });
 
   // La Administración ya puso estos correos en la lista de Google Play.

@@ -7,6 +7,7 @@ import {
   DIAS_QUE_PIDE_GOOGLE, ENLACES_DE_LA_APP, ENLACE_PRUEBA, ENLACE_TIENDA, ESTADOS_APP, ESTADO_INICIAL, HUELLAS_APP, PAQUETE_APP, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, RUTA_DESCARGAR,
   aparatoDe, correosPorAgregar, cuantosProbadores, destinoDeDescarga, esLaAplicacion, leerCorreoGoogle, leerEstadoApp, mensajeParaCompartir, quisoDecirGmail,
 } from "./app-movil";
+import { MOTIVO_SIN_APROBAR, MOTIVO_SIN_GMAIL, avanceDeLaPrueba, cuantosLaAbrieron, quienesEntran } from "./app-panel";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1";
@@ -83,4 +84,32 @@ test("el código QR lleva al enlace corto, que no cambia cuando se publique", as
   const dibujo = await QR.toString(enlace, { type: "svg", errorCorrectionLevel: "M", margin: 0, color: { dark: "#1b1210", light: "#0000" } });
   assert.equal(readFileSync("client/public/app/qr.svg", "utf8").trim(), dibujo.trim());
   assert.ok(existsSync("client/public/app/qr.png"));
+});
+
+test("sumar desde el panel: solo cuentas activas, aprobadas y con Gmail, y un correo es una sola fila", () => {
+  const c = (id: number, correo: string | null, x: { activa?: boolean; aprobada?: boolean } = {}) => ({ id, nombre: `P${id}`, correo, activa: true, aprobada: true, ...x });
+  const { entran, fuera } = quienesEntran(
+    [c(1, " Ana@Gmail.com "), c(2, "beto@googlemail.com"), c(3, "ana@gmail.com"), c(4, "carla@hotmail.com"), c(5, null), c(6, "dan@gmail.com", { activa: false }),
+      c(7, "eva@gmail.com", { aprobada: false }), c(8, "otra@gmail.com"), c(9, "vieja@gmail.com"), c(10, "f g@gmail.com"), c(11, "x@gmail.com.ve")],
+    [{ id: 8, correo: "distinta@gmail.com" }, { id: 90, correo: "Vieja@gmail.com" }],
+  );
+  assert.deepEqual(entran, [{ id: 1, nombre: "P1", correo: "ana@gmail.com" }, { id: 2, nombre: "P2", correo: "beto@googlemail.com" }]);
+  assert.deepEqual(fuera.map((x) => [x.id, x.motivo]), [
+    [3, "Otra persona de la prueba tiene ese mismo correo."], [4, MOTIVO_SIN_GMAIL], [5, MOTIVO_SIN_GMAIL], [6, "Esa cuenta no está activa."], [7, MOTIVO_SIN_APROBAR],
+    [8, "Ya está en la lista de la prueba."], [9, "Otra persona de la prueba tiene ese mismo correo."], [10, MOTIVO_SIN_GMAIL], [11, MOTIVO_SIN_GMAIL],
+  ]);
+  assert.deepEqual(quienesEntran([c(1, "a@gmail.com"), c(1, "a@gmail.com")], []).entran.length, 1, "la misma persona dos veces entra una");
+});
+
+test("los contadores avanzan con quienes ya la abrieron, en singular, en cero y al llegar", () => {
+  const p = (correo: string, abierta: string | null) => ({ correo, abierta });
+  assert.equal(cuantosLaAbrieron([p("a@gmail.com", "x"), p("a@gmail.com", "y"), p("b@gmail.com", null), p("c@gmail.com", "z")]), 2);
+  assert.equal(avanceDeLaPrueba(0, 0), "Todavía no hay nadie en la lista. Faltan 12.");
+  assert.equal(avanceDeLaPrueba(1, 0), "Hay 1 en la lista y todavía no la abre. Faltan 12.");
+  assert.equal(avanceDeLaPrueba(20, 0), "Hay 20 en la lista y ninguna la ha abierto todavía. Faltan 12.");
+  assert.equal(avanceDeLaPrueba(1, 1), "Hay 1 en la lista y la abrió 1. Faltan 11.");
+  assert.equal(avanceDeLaPrueba(20, 3), "Hay 20 en la lista y la abrieron 3. Faltan 9.");
+  assert.equal(avanceDeLaPrueba(20, 11), "Hay 20 en la lista y la abrieron 11. Falta 1.");
+  assert.equal(avanceDeLaPrueba(12, 12), "Hay 12 en la lista y la abrieron 12: ya alcanza.");
+  assert.equal(avanceDeLaPrueba(20, 15), "Hay 20 en la lista y la abrieron 15: ya alcanza.");
 });

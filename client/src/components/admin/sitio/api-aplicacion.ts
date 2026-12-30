@@ -4,6 +4,7 @@ import { PERSONAS } from "@/components/admin/correos/api-correos";
 import { leer, pedir } from "@/components/admin/miembros/api-miembros";
 import { CLAVE_TEXTOS } from "@/hooks/use-textos-web";
 import type { AppDelPanel, EstadoApp } from "@shared/app-movil";
+import type { NoSumada } from "@shared/app-panel";
 
 const APP = "/api/admin/app";
 export const useAppDelPanel = (enabled = true) => useQuery<AppDelPanel, Error>({ queryKey: [APP], queryFn: () => leer(APP), enabled, staleTime: 60_000 });
@@ -19,6 +20,8 @@ export function useCambiosDeLaApp() {
     }),
     /** Google aprobó la prueba (o todavía no). */
     abrirPrueba: useMutation<{ abierta: boolean }, Error, boolean>({ mutationFn: async (si) => (await pedir("PUT", `${APP}/abierta`, { si })).json(), onSuccess: refrescar }),
+    /** Sumar a la prueba a quienes tienen cuenta, con su Gmail. */
+    sumar: useMutation<{ ids: number[]; fuera: NoSumada[] }, Error, number[]>({ mutationFn: async (ids) => (await pedir("POST", `${APP}/sumar`, { ids })).json(), onSuccess: refrescar }),
     agregados: useMutation<{ ids: number[] }, Error, number[]>({ mutationFn: async (ids) => (await pedir("POST", `${APP}/agregados`, { ids })).json(), onSuccess: refrescar }),
     quitar: useMutation<unknown, Error, number>({ mutationFn: (id) => pedir("DELETE", `${APP}/probadores/${id}`), onSuccess: refrescar }),
   };

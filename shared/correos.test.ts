@@ -21,7 +21,7 @@ const m1 = NIVELES[0].materias[0];
 const persona = (x: Partial<PersonaCorreo> = {}): PersonaCorreo => ({
   id: 7, nombre: "María Fernanda López", usuario: "maria", correo: "maria@ejemplo.test", telefono: null, pais: null, avatar: null, verificada: true, aprobada: true,
   administra: false, desde: hace(60), etapa: "sin-inscribirse", materia: null, leccion: null, lecciones: 0, aprobadas: 0, dias: null, errores: 0, recordatorios: true, recibidos: {},
-  app: { estado: "apagada", abierta: null, prueba: "no", usa: false }, ...x,
+  app: { estado: "apagada", abierta: null, prueba: "no", usa: false, gmail: null }, ...x,
 });
 const materia = { id: m1.id, titulo: m1.titulo, hechas: 0, lecciones: m1.lecciones.length };
 const leccion = { id: m1.lecciones[0].id, titulo: m1.lecciones[0].titulo, n: 1 };
@@ -109,12 +109,12 @@ test("ningún correo sale con datos por completar ni con frases a medias", () =>
 
 test("los correos de la aplicación: a cada quien, solo el que es verdad para esa persona", () => {
   const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString();
-  const con = (estado: EstadoApp, prueba: PruebaDePersona, usa = false, x: Partial<PersonaCorreo> = {}) => persona({ app: { estado, abierta: hace(3), prueba, usa }, ...x });
+  const con = (estado: EstadoApp, prueba: PruebaDePersona, usa = false, x: Partial<PersonaCorreo> = {}) => persona({ app: { estado, abierta: hace(3), prueba, usa, gmail: null }, ...x });
   const leSirven = (p: PersonaCorreo) => correosPara(p).filter((id) => plantillaDe(id)!.grupo === "app");
   assert.deepEqual(leSirven(con("prueba", "no")), ["app-probar"]);
   assert.deepEqual(leSirven(con("prueba", "anotada")), [], "falta que la agreguen en Google Play: todavía no puede instalarla");
   assert.deepEqual(leSirven(con("prueba", "agregada")), ["app-instalar"]);
-  const enRevision = persona({ app: { estado: "prueba", abierta: null, prueba: "agregada", usa: false } });
+  const enRevision = persona({ app: { estado: "prueba", abierta: null, prueba: "agregada", usa: false, gmail: null } });
   assert.deepEqual(leSirven(enRevision), [], "Google todavía la está revisando: no la podría instalar");
   assert.match(noLeSirve("app-instalar", enRevision)!, /revisando/);
   const recibido = (dias: number) => yaLoRecibio("app-instalar", con("prueba", "agregada", false, { recibidos: { "app-instalar": hace(dias) } }));
@@ -288,4 +288,15 @@ test("las etapas y las plantillas tienen su nombre, y las lecciones se reconocen
   for (const e of Object.keys(POR_ETAPA) as EtapaPersona[]) assert.ok(NOMBRE_ETAPA[e]);
   // la consulta de server/correos.ts busca las lecciones de una materia por el comienzo de su clave
   for (const m of todasLasMaterias()) for (const l of m.lecciones) assert.ok(l.id.startsWith(`${m.id}-`) && leccionPorId(l.id)?.materia.id === m.id, l.id);
+});
+
+test("«Ya puedes instalar» dice con qué correo de Google entrar, y por WhatsApp lleva los pasos", () => {
+  const p = persona({ correo: "maria@hotmail.com", app: { estado: "prueba", abierta: hace(1), prueba: "agregada", usa: false, gmail: "maria.app@gmail.com" } });
+  const c = armarCorreo(plantillaDe("app-instalar")!, p, BASE);
+  assert.equal(c.parrafos[1], "Entra con maria.app@gmail.com: con otra cuenta de Google no abre.");
+  assert.doesNotMatch(c.parrafos.join(" "), /anotarte|[{}]/);
+  assert.match(c.parrafos[2], /por lo menos 14 días/);
+  const whatsapp = textoWhatsapp(c, BASE, "app-instalar")!;
+  assert.ok(whatsapp.includes(`${BASE}/aplicacion?instalar=1`) && whatsapp.includes("maria.app@gmail.com"), whatsapp);
+  assert.deepEqual(llavesDesconocidas("Entra con {gmail}"), []);
 });

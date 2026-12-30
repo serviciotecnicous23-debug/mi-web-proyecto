@@ -72,6 +72,7 @@ export const REGLAS: Regla[] = [
   { metodo: "POST", ruta: /^\/api\/admin\/actividad\/excel$/, accion: "cuentas.actividad", texto: () => "Descargó en Excel quién entró a la web y cuánto tiempo estuvo" },
   { metodo: "PUT", ruta: /^\/api\/admin\/app$/, accion: "sitio.aplicacion", texto: ({ r }) => (r?.estado === "apagada" ? "Dejó de ofrecer la aplicación en la web" : "Volvió a ofrecer la aplicación en la web") },
   { metodo: "PUT", ruta: /^\/api\/admin\/app\/abierta$/, accion: "sitio.aplicacion", texto: ({ r }) => (r?.abierta ? "Marcó que Google ya aprobó la prueba de la aplicación" : "Marcó que Google todavía no aprueba la prueba de la aplicación") },
+  { metodo: "POST", ruta: /^\/api\/admin\/app\/sumar$/, accion: "sitio.aplicacion", texto: ({ r }) => (r?.ids?.length ? `Sumó a ${personas(r.ids.length)} a la prueba de la aplicación` : null) },
   { metodo: "POST", ruta: /^\/api\/admin\/app\/agregados$/, accion: "sitio.aplicacion", texto: ({ r }) => (r?.ids?.length ? `Agregó a ${personas(r.ids.length)} a la prueba de la aplicación` : null) },
   { metodo: "DELETE", ruta: /^\/api\/admin\/app\/probadores\/(\d+)$/, accion: "sitio.aplicacion", persona: true, texto: () => `Quitó a ${PERSONA} de la prueba de la aplicación` },
   { metodo: "POST", ruta: /^\/api\/admin\/correos\/enviar$/, accion: "cuentas.correo", texto: ({ cuerpo }) => `Envió el correo ${c(plantillaDe(cuerpo?.plantilla)?.nombre)} a ${personas(Array.isArray(cuerpo?.para) ? cuerpo.para.length : 1)}` },
