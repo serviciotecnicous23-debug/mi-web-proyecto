@@ -94,7 +94,7 @@ Las dos tablas se borran con la cuenta, y la política de privacidad lo dice.
 
 ## Por dentro
 
-- `shared/app-movil.ts`: los estados, los enlaces y las reglas. `server/app-movil.ts`: las rutas.
+- `shared/app-movil.ts`: los estados, los enlaces y las reglas. `server/app-movil.ts`: las rutas. `shared/app-panel.ts`: lo que solo ve la Administración (a quiénes se puede sumar y cómo va la lista), que no se traduce.
 - `client/src/pages/aplicacion.tsx` y `client/src/components/app-movil/`. El botón está en `descarga.tsx`; va con la primera
   pantalla, así que no importa nada pesado.
 - `client/src/components/admin/sitio/aplicacion.tsx`: el panel.
