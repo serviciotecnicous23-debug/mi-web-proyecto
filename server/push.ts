@@ -17,6 +17,8 @@
 
 // web-push 4 es un módulo ES solo con exportaciones con nombre (sin "default"): se importa todo junto.
 import * as webPush from "web-push";
+import { PREFIJO_APP } from "@shared/avisos-app";
+import { appConfigurada, mandarALaApp } from "./push-app";
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -24,9 +26,12 @@ const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || "";
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "";
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:admin@avivandoelfuego.org";
 
-export const isPushConfigured = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+/** Los avisos del navegador (Web Push). */
+export const webConfigurada = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+/** ¿Hay por dónde avisar? Al navegador, a la aplicación de Android (server/push-app.ts) o a los dos. */
+export const isPushConfigured = webConfigurada || appConfigurada;
 
-if (isPushConfigured) {
+if (webConfigurada) {
   webPush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
   console.log("[push] Web Push notifications configured");
 } else {
@@ -63,7 +68,8 @@ export async function sendPushToSubscription(
   payload: PushPayload,
   opciones?: { ttl?: number }
 ): Promise<boolean> {
-  if (!isPushConfigured) return false;
+  if (subscription.endpoint.startsWith(PREFIJO_APP)) return mandarALaApp(subscription.endpoint, payload, opciones?.ttl);
+  if (!webConfigurada) return true; // sin claves no sale, pero el aparato no se borra
 
   try {
     await webPush.sendNotification(
