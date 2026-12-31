@@ -1,6 +1,8 @@
 // La aplicación del ministerio (26-dic-2026, pedido de Luis): cómo tenerla en cada teléfono. Aquí llega «Descarga nuestra
-// aplicación» cuando no puede ir directo a Google Play. Lo primero es lo que sirve en el aparato que se está usando; lo de los
-// otros teléfonos queda debajo. En qué va (en prueba, publicada o quitada) lo dice el servidor (server/app-movil.ts).
+// aplicación» cuando no puede ir directo a Google Play. Lo de Android va primero y abierto en cualquier teléfono, también en el
+// iPhone (Luis, 30-dic-2026): los correos invitan a la de Android, y a quien los abría en un iPhone le salía la otra y esa
+// quedaba escondida. Lo del iPhone va debajo, plegado, hasta que esté en su tienda. En qué va (en prueba, publicada o quitada)
+// lo dice el servidor (server/app-movil.ts).
 import type { ReactNode } from "react";
 import { BadgeCheck, ChevronDown, Download, Heart, Share2 } from "lucide-react";
 import { useMiPrueba, vieneAInstalar } from "@/components/app-movil/api-app";
@@ -42,13 +44,14 @@ function EnGooglePlay() {
 }
 
 /** Lo de Android, según en qué va la aplicación. */
-function ParaAndroid({ estado }: { estado: EstadoApp }) {
+function ParaAndroid({ estado, enIphone = false }: { estado: EstadoApp; enIphone?: boolean }) {
   const { user } = useAuth();
   const mia = useMiPrueba(!!user && estado === "prueba");
   if (estado === "publicada") return <EnGooglePlay />;
   // quien ya puede instalar la de Google Play no necesita además la página en su pantalla: tendría dos iguales
   const instalando = estado === "prueba" && (mia.data?.correo ? yaPuedeInstalarla(mia.data) : vieneAInstalar());
-  return <>{estado === "prueba" && <Probarla />}{!instalando && <EnAndroid mientras={estado === "prueba"} />}</>;
+  // poner la página en la pantalla de un Android se hace desde ese Android: en un iPhone el botón explicaría otros toques
+  return <>{estado === "prueba" && <Probarla />}{!instalando && !enIphone && <EnAndroid mientras={estado === "prueba"} />}</>;
 }
 
 /** En la computadora: el código que la abre en el teléfono. */
@@ -131,15 +134,16 @@ export default function AplicacionPage() {
               <div><ParaAndroid estado={estado} /></div>
               <div><EnElIPhone /></div>
             </div>
-          ) : aparato === "iphone" ? (
+          ) : aparato === "iphone" && estado === "apagada" ? (
+            // la de Android no se ofrece: en el iPhone lo primero es lo suyo
             <>
               <EnElIPhone principal />
               <Plegable titulo="¿Tienes un teléfono Android?"><ParaAndroid estado={estado} /></Plegable>
             </>
           ) : (
             <>
-              <ParaAndroid estado={estado} />
-              <Plegable titulo="¿Tienes un iPhone o un iPad?"><EnElIPhone /></Plegable>
+              <ParaAndroid estado={estado} enIphone={aparato === "iphone"} />
+              <Plegable titulo="¿Tienes un iPhone o un iPad?"><EnElIPhone principal={aparato === "iphone"} /></Plegable>
             </>
           )}
 

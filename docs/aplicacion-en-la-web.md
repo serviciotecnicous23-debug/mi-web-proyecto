@@ -9,7 +9,7 @@ la web.
 
 | Estado | Cuándo | Qué hace «Descarga nuestra aplicación» |
 |---|---|---|
-| **En prueba** | Al principio. Google pide 12 personas que la tengan instalada 14 días seguidos antes de publicarla | Lleva a `/aplicacion`: en Android, a anotarse para probarla; en iPhone, a poner la página en la pantalla |
+| **En prueba** | Al principio. Google pide 12 personas que la tengan instalada 14 días seguidos antes de publicarla | Lleva a `/aplicacion`: a anotarse para probarla en un Android. Lo del iPhone (poner la página en la pantalla) va debajo, plegado, también si se abre en un iPhone |
 | **Publicada** | Google ya la muestra a cualquiera | En un Android va directo a Google Play; en los demás, a `/aplicacion` |
 | **No se ofrece** | La Administración la apaga | No sale en ninguna parte; `/aplicacion` queda solo con cómo poner la página en la pantalla |
 
