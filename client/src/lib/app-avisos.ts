@@ -13,6 +13,8 @@ import { esDeEstaCuenta, guardarEnElServidor, quitarDelServidor } from "./avisos
 export type PuenteDeAvisos = {
   nativo<T>(metodo: string, datos?: unknown): Promise<T>;
   oir(evento: string, aviso: (datos: any) => void): void;
+  /** Cómo se llama el canal en los ajustes del teléfono, en la lengua de la persona. */
+  canal(): { name: string; description: string };
   /** Abre una página de la web, sin recargar. */
   ir(ruta: string): void;
   /** Un aviso que llega con la aplicación abierta: el teléfono no lo muestra, lo muestra la página. */
@@ -26,7 +28,7 @@ const PLAZO = 20_000;
 const permisoDe = (r: { receive?: string } | null | undefined): NotificationPermission => (r?.receive === "granted" || r?.receive === "denied" ? r.receive : "default");
 const rutaDe = (datos: any): string | null => (typeof datos?.ruta === "string" && /^\/(?![/\\])/.test(datos.ruta) ? datos.ruta : null);
 
-export async function prepararAvisos({ nativo, oir, ir, mostrar }: PuenteDeAvisos): Promise<void> {
+export async function prepararAvisos({ nativo, oir, canal, ir, mostrar }: PuenteDeAvisos): Promise<void> {
   let permiso = "default" as NotificationPermission;
   let codigo: string | null = null;
   try {
@@ -66,6 +68,9 @@ export async function prepararAvisos({ nativo, oir, ir, mostrar }: PuenteDeAviso
       nativo("register").catch(() => fin(null));
     });
 
+  // 4: suena y asoma; 0: con la pantalla bloqueada no enseña lo que dice
+  const crearCanal = () => nativo("createChannel", { ...canal(), id: CANAL_DE_LA_APP, importance: 4, visibility: 0, vibration: true }).catch(() => {});
+
   const suscripcion = (c: string) =>
     ({
       endpoint: PREFIJO_APP + c,
@@ -91,6 +96,7 @@ export async function prepararAvisos({ nativo, oir, ir, mostrar }: PuenteDeAviso
     getSubscription: async () => (codigo ? suscripcion(codigo) : null),
     permissionState: async () => (permiso === "default" ? "prompt" : permiso),
     subscribe: async () => {
+      if (permiso === "granted") await crearCanal();
       const nuevo = permiso === "granted" ? await registrarse() : null;
       if (!nuevo) throw new Error("Este teléfono no pudo registrarse para recibir avisos");
       guardar(nuevo);
@@ -123,10 +129,9 @@ export async function prepararAvisos({ nativo, oir, ir, mostrar }: PuenteDeAviso
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && void mirarPermiso());
   await mirarPermiso();
 
-  // el canal, con su nombre en los ajustes del teléfono (4: suena y asoma; 0: con la pantalla bloqueada no enseña lo que dice)
-  void nativo("createChannel", { id: CANAL_DE_LA_APP, name: "Avisos", description: "Mensajes, academia, eventos y juegos", importance: 4, visibility: 0, vibration: true }).catch(() => {});
   if (codigo && permiso === "granted")
     void registrarse().then((nuevo) => {
+      void crearCanal(); // por si cambió de lengua
       if (nuevo && codigo && nuevo !== codigo) return cambiar(codigo, nuevo);
     });
 }

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const java = readFileSync(new URL("../plugins/carro/android/src/main/java/com/ministerioavivandoelfuego/carro/CoordinadorWeb.java", import.meta.url), "utf8");
-const GUION = java.match(/GUION = """\n([\s\S]*?)"""/)[1];
+const GUION = java.match(/GUION = """\r?\n([\s\S]*?)"""/)[1];
 
 const espera = () => new Promise((r) => setTimeout(r, 5));
 

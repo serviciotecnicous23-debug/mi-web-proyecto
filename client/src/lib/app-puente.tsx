@@ -1,5 +1,6 @@
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { t } from "@/idioma/contexto";
 import { prepararAvisos } from "./app-avisos";
 
 /**
@@ -185,6 +186,7 @@ const avisosDeLaApp = () =>
   prepararAvisos({
     nativo: (metodo, datos) => nativo("PushNotifications", metodo, datos),
     oir: (evento, aviso) => void puente()!.addListener("PushNotifications", evento, aviso),
+    canal: () => ({ name: t("Avisos"), description: t("Mensajes, academia, eventos y juegos") }),
     ir,
     mostrar: ({ titulo, texto, ruta }) =>
       void toast({

@@ -49,6 +49,7 @@ const preparar = () =>
       return { receive: aparato.permiso } as any;
     },
     oir: (evento, f) => void aparato.oyentes.set(evento, f),
+    canal: () => ({ name: "Avisos", description: "" }),
     ir: (ruta) => void aparato.fue.push(ruta),
     mostrar: (a) => void aparato.mostro.push(a),
   });

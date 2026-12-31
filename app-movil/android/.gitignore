@@ -99,3 +99,6 @@ app/src/main/assets/public
 app/src/main/assets/capacitor.config.json
 app/src/main/assets/capacitor.plugins.json
 app/src/main/res/xml/config.xml
+
+# El archivo de Firebase: lo pone GitHub al compilar (secreto GOOGLE_SERVICES_JSON)
+app/google-services.json
