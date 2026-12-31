@@ -411,7 +411,7 @@ export function EntradaJerusalen({
                   <>
                     {" "}
                     · {hoy.proxima.nombre}{" "}
-                    {hoy.proxima.enDias != null ? (hoy.proxima.enDias === 1 ? "mañana" : `en ${hoy.proxima.enDias} días`) : `en ${hoy.proxima.enMinutos} min`}
+                    {hoy.proxima.enDias != null ? (hoy.proxima.enDias === 1 ? "mañana mismo" : `en ${hoy.proxima.enDias} días`) : `en ${hoy.proxima.enMinutos} min`}
                   </>
                 ) : null}
               </span>

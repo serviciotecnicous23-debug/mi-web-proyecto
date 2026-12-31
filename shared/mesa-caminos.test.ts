@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ACCION } from "./arcade/todos";
+import { IDIOMAS, IDIOMA_ORIGINAL } from "./idioma";
 import { MENTE } from "./mente/todos";
 import { azarConSemilla, nombreDeBot, opcionesElegidas, quienesJuegan, type NivelBot } from "./mesa";
 import { NUEVO, PUNTOS_ESTRELLA, RANGO_DESDE, TOPE_PARTIDAS, abierto, defHecho, esDelCapitulo, misionesDe, rangoDe, semanaDe, sumar, textoMeta } from "./mesa/avance";
@@ -82,9 +83,9 @@ test("cada juego trae lo suyo: rangos, misiones, medallas y, si se juega contra 
 test("cada capítulo tiene su versículo", () => {
   assert.deepEqual(Object.keys(VERSOS_CAMINO).sort(), [...CITAS_DE_CAMINOS].sort());
   for (const [ref, v] of Object.entries(VERSOS_CAMINO)) assert.ok(v.length > 20 && v.length < 260, ref);
-  // los versículos de los juegos y los nombres de quienes cuentan, también en inglés y en portugués (el extractor no los ve todos)
+  // los versículos de los juegos y los nombres de quienes cuentan, también en las otras lenguas (el extractor no los ve todos)
   const textos = [...Object.entries(VERSOS_CAMINO).flat(), ...Object.values(MESAS).flatMap((g) => [g.verso.text, g.verso.ref]), ...Object.values(NARRADORES)];
-  for (const l of ["en", "pt"]) {
+  for (const { codigo: l } of IDIOMAS.filter((i) => i.codigo !== IDIOMA_ORIGINAL && existsSync(`client/src/idioma/catalogos/${i.codigo}.sitio.json`))) {
     const cat = JSON.parse(readFileSync(`client/src/idioma/catalogos/${l}.juego.json`, "utf8"));
     assert.deepEqual(textos.filter((x) => !(x in cat)), [], l);
   }

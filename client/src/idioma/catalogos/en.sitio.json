@@ -8981,7 +8981,6 @@
 "{0} AND x.puntaje < 100 AND x.revisada_at IS NULL":"{0} AND x.puntaje < 100 AND x.revisada_at IS NULL",
 "nota baja":"low score",
 "Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"It scored below 40 even though the answer was long enough: the grader may not have understood it.",
-"Las lecciones, las prácticas y la Biblia siguen en español por ahora; en algunos idiomas, también los juegos. Lo demás cambia al momento.":"Lessons, practices, and the Bible remain in Spanish for now; in some languages, the games do too. Everything else changes instantly.",
 "¿No está el tuyo? El navegador también traduce: en Chrome, con los tres puntos y «Traducir»; en el iPhone, con el botón de la barra de la dirección.":"Don't see yours? Your browser can translate too: in Chrome, tap the three dots and “Translate”; on iPhone, use the button in the address bar.",
 "¡Hola,":"Hi,",
 "¿Qué entendiste?":"What did you understand?",
@@ -9172,4 +9171,7 @@
 "si la usas con tu cuenta, guardamos cuándo la abriste por última vez y cuántos días la has usado, para no invitarte otra vez a descargarla. Si te anotas para probarla, o si la Administración te suma con el Gmail de tu cuenta, guardamos ese correo de Google y lo ponemos en la lista de prueba de Google Play, que es lo que te deja instalarla. Puedes salirte cuando quieras.":"if you use it with your account, we store when you last opened it and how many days you have used it, so that we don't invite you to download it again. If you sign up to try it, or if the Administration adds you with your account's Gmail, we store that Google email and add it to the Google Play test list, which is what lets you install it. You can leave whenever you want.",
 "Google Play: reparte la aplicación para Android y recibe tu correo de Google si estás en la lista de prueba.":"Google Play: distributes the Android app and receives your Google email if you are on the test list.",
 "Con qué correo estás en la prueba y cuántos días la abriste.":"The email you are on the test list with and how many days you opened it.",
-"30 de diciembre de 2026":"December 30, 2026"}
+"30 de diciembre de 2026":"December 30, 2026",
+"Las lecciones, las prácticas y la Biblia siguen en español por ahora. Lo demás cambia al momento.":"Lessons, practices, and the Bible remain in Spanish for now. Everything else changes instantly.",
+"Las palabras y las pistas de este juego están en español.":"The words and clues in this game are in Spanish.",
+"ahora":"now"}

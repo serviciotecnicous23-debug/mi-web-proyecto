@@ -82,7 +82,7 @@ async function aplicar(codigo: string): Promise<void> {
   traductor.lengua = info.codigo;
   for (const [p, c] of catalogos) {
     if (!c) continue;
-    traductor.cargar(c);
+    traductor.cargar(c, p.startsWith("juego"));
     partesPuestas.add(p);
   }
   actual = info.codigo;
@@ -115,7 +115,7 @@ export async function pedirCatalogo(parte: string): Promise<void> {
   const codigo = actual;
   const c = await bajar(codigo, parte);
   if (!c || codigo !== actual || partesPuestas.has(parte)) return;
-  traductor.cargar(c);
+  traductor.cargar(c, parte.startsWith("juego"));
   partesPuestas.add(parte);
   traductor.repasar();
   avisar();

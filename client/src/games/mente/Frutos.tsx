@@ -12,10 +12,10 @@ import type { PropsDeMente } from "./tipos";
 export const motor = FRUTOS_JUEGO;
 const arte = (f: number) => `/arte-juegos/v1/mente/fruto-${FRUTOS[f].id}.webp`;
 /** «Paz» y «Fe» también son nombres de persona, y el traductor no toca los nombres: esos dos van escritos aquí. */
-const PROPIOS: Record<string, Record<string, string>> = { paz: { en: "Peace", pt: "Paz" }, fe: { en: "Faith", pt: "Fé" } };
+const PROPIOS: Record<string, Record<string, string>> = { paz: { en: "Peace", pt: "Paz", fr: "Paix", it: "Pace", de: "Friede", ht: "Lapè" }, fe: { en: "Faith", pt: "Fé", fr: "Foi", it: "Fede", de: "Glaube", ht: "Lafwa" } };
 const entero = (f: number) => PROPIOS[FRUTOS[f].id]?.[idiomaActual().codigo] ?? t(FRUTOS[f].nombre);
-/** El nombre, con el lugar por donde se parte si no cabe (en las tres lenguas). */
-const nombre = (f: number) => entero(f).replace(/(dumbre|suffering|midade|nidade?|ran[cç][ae]|planza|ness)$/, "\u00AD$1");
+/** El nombre, con el lugar por donde se parte si no cabe (en las siete lenguas). */
+const nombre = (f: number) => entero(f).replace(/(dumbre|suffering|midade|nidade?|ran[cç][ae]|ranza|planza|ness|keit|herrschung|nimità|nité)$/, "\u00AD$1");
 
 export default function Frutos({ e, inicio, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoFrutos>) {
   const [caja, lado] = useLado(e.n, e.n, 62, 18), tablero = useRef<HTMLDivElement>(null), acabo = e.fin !== null;
@@ -109,7 +109,7 @@ export default function Frutos({ e, inicio, juega, quieta, extra, guarda, ponPis
           })}
         </div>
         {/* encima del tablero, para que nada se mueva debajo del dedo; en la mitad donde no se acaba de jugar */}
-        {v && verso !== null && <div className="mn-dicho" data-abajo={(c !== null && c < e.sol.length / 2) || undefined} onClick={() => setVerso(null)}><Papelito titulo={entero(verso)} texto={v.t} cita={v.ref} /></div>}
+        {v && verso !== null && <div className="mn-dicho" data-abajo={(c !== null && c < e.sol.length / 2) || undefined} onClick={() => setVerso(null)}><Papelito titulo={entero(verso)} texto={t(v.t)} cita={t(v.ref)} /></div>}
       </div>
       <div className="mn-abajo">
         <div className="mn-mandos">

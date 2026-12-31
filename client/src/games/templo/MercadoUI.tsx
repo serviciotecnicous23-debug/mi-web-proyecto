@@ -213,7 +213,7 @@ function RopaQueVuelve({ temporadas, armario }: { temporadas: Record<string, Tie
               <span className="min-w-0 flex-1 truncate">
                 <Ico e={a.icono} /> {a.nombre}
               </span>
-              <span className="shrink-0 font-semibold text-stone-500">{v == null ? "más adelante" : v === 1 ? "mañana" : `en ${v} días`}</span>
+              <span className="shrink-0 font-semibold text-stone-500">{v == null ? "más adelante" : v === 1 ? "mañana mismo" : `en ${v} días`}</span>
             </li>
           );
         })}

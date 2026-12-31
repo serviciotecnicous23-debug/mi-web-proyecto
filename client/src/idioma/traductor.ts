@@ -39,6 +39,9 @@ const NOMBRES = new Set(
 );
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const esNombre = (s: string) => !/\s/.test(s) && NOMBRES.has(sinTildes(s));
+// En los juegos esas palabras son respuestas («Dios es ___: amor, luz, justo, fuerte», «Belén»), y los nombres de las
+// personas van marcados con translate="no".
+const enJuegos = () => typeof location !== "undefined" && /^\/juegos(\/|$)/.test(location.pathname);
 // Las partículas que van en medio de un nombre: «María de la Cruz», «Juan van der Berg».
 const PARTICULAS = new Set(["de", "del", "la", "las", "los", "y", "e", "da", "das", "do", "dos", "van", "von", "der", "di"]);
 /**
@@ -113,6 +116,8 @@ export const CONJUNCION: Record<string, string> = { en: "and", pt: "e", fr: "et"
 
 export class Traductor {
   private exactas = new Map<string, string>();
+  /** Palabras de los juegos que también son nombres de pila: solo se traducen en /juegos. */
+  private readonly palabrasDeJuego = new Set<string>();
   /** Los textos fijos que sí se traducen dentro de las zonas de contenido (SOLO_FIJOS); no cambian con la lengua. */
   private fijos = new Set<string>();
   private patrones: Patron[] = [];
@@ -139,9 +144,12 @@ export class Traductor {
    * Suma un catálogo (el de la web, el de la academia, el del juego…). Las frases que empiezan con un emoji entran también
    * sin él: el juego lo dibuja aparte, como un ícono (games/templo/iconos.tsx), y en la página queda solo lo demás.
    */
-  cargar(catalogo: Catalogo): void {
+  cargar(catalogo: Catalogo, deJuegos = false): void {
     const frases = Object.entries(catalogo).filter(([es, otra]) => es && otra);
-    for (const [es, otra] of frases) this.sumar(es, otra);
+    for (const [es, otra] of frases) {
+      this.sumar(es, otra);
+      if (deJuegos && esNombre(es)) this.palabrasDeJuego.add(es);
+    }
     for (const [es, otra] of frases) {
       const a = es.replace(DIBUJO, "");
       const b = otra.replace(DIBUJO, "");
@@ -185,7 +193,7 @@ export class Traductor {
   /** (con `hueco`: es lo que cae en un hueco de una frase hecha de varios nodos; ver suelto) */
   private buscar(texto: string, soloLimpio = false, enZona = false, hueco = false): string | null {
     const n = normalizar(texto);
-    if (!n || !tieneLetras(n) || esNombre(n)) return null;
+    if (!n || !tieneLetras(n) || (esNombre(n) && !(this.palabrasDeJuego.has(n) && enJuegos()))) return null;
     const e = this.exactas.get(n);
     if (e !== undefined && !/\{\d+\}/.test(n)) return enZona && !this.fijos.has(n) ? null : e;
     const p = (enZona ? null : (fechaDelCodigo(n) ?? this.cita(n))) ?? this.porPatron(n, soloLimpio, true, enZona);
@@ -256,6 +264,8 @@ export class Traductor {
     if (c === c.toUpperCase()) return null; // (ya empieza con mayúscula, o con algo que no es letra)
     const e = this.exactas.get(c.toUpperCase() + n.slice(1));
     if (e === undefined || /\{\d+\}/.test(e)) return null;
+    // En alemán, un sustantivo se queda con su mayúscula («Haus aus Stein»); lo que va delante de él, no («goldener Leuchter»).
+    if (this.lengua === "de" && !/^\S+ \p{Lu}/u.test(e)) return e;
     return e.charAt(0).toLowerCase() + e.slice(1);
   }
 

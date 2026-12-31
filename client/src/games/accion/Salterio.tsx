@@ -48,7 +48,7 @@ export default function Salterio({ inicio, pausa, pausar, salir, alTerminar }: P
     const m = mano.current;
     if (!m) return;
     const { t: que, n = 0, k, x = 0, z = 0 } = s;
-    m.suceso(s, que === "toca" ? t(k === "3" ? "¡Perfecta!" : k === "2" ? "Bien" : z < 0 ? "Temprano" : "Tarde") : undefined);
+    m.suceso(s, que === "toca" ? t(k === "3" ? "¡Perfecta!" : k === "2" ? "Bien" : z < 0 ? "Temprano" : "Muy tarde") : undefined);
     if (que === "toca") {
       arpa(e.p.cuentas[n].m, k === "3" ? 0.62 : k === "2" ? 0.54 : 0.42);
       navigator.vibrate?.(k === "3" ? 14 : 8);

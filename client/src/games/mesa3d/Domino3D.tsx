@@ -90,7 +90,7 @@ export function Domino3D({ vista, jugadas, jugar, ocupado, asientos, juegan, miA
       arriba={
         <div className="m3-tanteo m3-lado" data-orilla="arriba">
           <p className="m3-puntos">
-            {grupos.map((g) => <span key={g} data-mio={(yo >= 0 && equipo(yo) === g) || undefined}><small {...(vista.parejas ? {} : { translate: "no" as const })}>{vista.parejas ? (yo < 0 ? `Pareja ${g + 1}` : equipo(yo) === g ? "Nosotros" : "Ellos") : nombre(g)}</small><b>{vista.puntos[g] ?? 0}</b></span>)}
+            {grupos.map((g) => <span key={g} data-mio={(yo >= 0 && equipo(yo) === g) || undefined}><small>{vista.parejas ? (yo < 0 ? `Pareja ${g + 1}` : equipo(yo) === g ? "Nosotros" : "Ellos") : <Nombre de={nombre(g)} />}</small><b>{vista.puntos[g] ?? 0}</b></span>)}
             <em>a {vista.meta}</em>
           </p>
           <div className="m3-gente">

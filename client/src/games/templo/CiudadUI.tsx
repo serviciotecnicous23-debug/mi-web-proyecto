@@ -178,7 +178,7 @@ function Reloj({ hora, fecha, fase, icono }: { hora: number; fecha: string; fase
   const night = hora < 0.2 || hora > 0.8;
   const a = hora * Math.PI * 2 - Math.PI / 2;
   return (
-    <div className="flex max-w-[11rem] items-center gap-1.5 rounded-full bg-black/45 tpl-vidrio py-0.5 pl-0.5 pr-2.5 text-[11px] font-semibold text-white backdrop-blur-sm sm:max-w-none" data-testid="ciudad-reloj">
+    <div className="flex max-w-[14rem] items-center gap-1.5 rounded-full bg-black/45 tpl-vidrio py-0.5 pl-0.5 pr-2.5 text-[11px] font-semibold text-white backdrop-blur-sm sm:max-w-none" data-testid="ciudad-reloj">
       <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
         <circle cx="12" cy="12" r="11" fill={night ? "#1b2140" : "#7fb5e6"} />
         <path d="M1 12 A11 11 0 0 0 23 12 Z" fill={night ? "#0d1022" : "#d9c49a"} opacity="0.85" />
@@ -1119,7 +1119,7 @@ function AnunciosView() {
             </div>
           ) : hoy.proxima ? (
             <p className="mt-1">
-              Próxima fiesta: <Ico e={hoy.proxima.evento.icono ?? ""} /> <b>{hoy.proxima.evento.nombre}</b>, el {hoy.proxima.texto} ({hoy.proxima.enDias === 1 ? "mañana" : `en ${hoy.proxima.enDias} días`}).{" "}
+              Próxima fiesta: <Ico e={hoy.proxima.evento.icono ?? ""} /> <b>{hoy.proxima.evento.nombre}</b>, el {hoy.proxima.texto} ({hoy.proxima.enDias === 1 ? "mañana mismo" : `en ${hoy.proxima.enDias} días`}).{" "}
               <button type="button" className="font-bold text-amber-700 underline-offset-2 hover:underline dark:text-amber-300" onClick={() => gameStore.push({ kind: "calendario" })} data-testid="anuncios-calendario">
                 Ver el calendario
               </button>

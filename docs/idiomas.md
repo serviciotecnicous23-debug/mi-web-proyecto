@@ -43,7 +43,8 @@ Lo que falta en un catálogo se queda en español. Una lengua sale en la lista c
   elemento; **nunca** se le pone `data-fijo` a algo que tenga contenido adentro. Las letras de las sopas y crucigramas
   llevan `translate="no"`.
 - Las páginas de la Administración (`admin`, `finanzas`, `reportes`, `planillas`, la Dirección académica).
-- Un nombre de pila solo («Esperanza», «Paz», «Luz»…), aunque también sea una palabra.
+- Un nombre de pila solo («Esperanza», «Paz», «Luz»…), aunque también sea una palabra. Menos en `/juegos`: ahí es una
+  respuesta («Dios es ___: amor, luz, justo, fuerte», «Belén») y los nombres de las personas llevan `translate="no"`.
 - Una palabra partida para darle color («Hable<span>mos</span>») no se puede traducir por pedazos: se usa
   `TituloResaltado`, que en otra lengua traduce la palabra entera y pinta la última.
 
@@ -86,7 +87,8 @@ El catálogo se busca por la frase en español, así que la frase tiene que lleg
 
 El extractor (`scripts/idiomas/extraer.ts`) no saca: los atributos `on…` (`onClick`), las llamadas que no son texto
 (`matchMedia`, `write`, `fetch`, `cn`…), ni una palabra sola en minúscula y sin tilde dentro de una cadena o plantilla
-(parece una clave: `"aprobada"`), aunque sí la saca si es texto del JSX. Los dos puntos al final de una palabra
+(parece una clave: `"aprobada"`), aunque sí la saca si es texto del JSX o una respuesta de los bancos de preguntas
+(`correcta`, `falsas` y las filas: `"sal"`, `"luz"`). Los dos puntos al final de una palabra
 («Aciertos:») son de una etiqueta para personas; en medio («hover:bg-x») son de una clase de estilos.
 
 ## Cómo calza una frase con huecos
@@ -130,12 +132,13 @@ se elimina la cuenta en `client/src/lib/palabra-eliminar.ts`.
 |---|---|---|---|
 | inglés | completo | completo | completo |
 | portugués | completo | completo | completo |
-| francés | completo | completo | la portada de Juegos |
-| italiano | completo | completo | la portada de Juegos |
-| alemán | completo | completo | la portada de Juegos |
-| criollo haitiano | completo | completo | la portada de Juegos |
+| francés | completo | completo | completo |
+| italiano | completo | completo | completo |
+| alemán | completo | completo | completo |
+| criollo haitiano | completo | completo | completo |
 
-Francés, italiano, alemán y criollo haitiano salieron el 28-dic-2026; los juegos por dentro siguen en español en esas
-cuatro (el selector de idioma lo avisa). La Biblia que citan: francés, Louis Segond 1910; italiano, Riveduta 1927;
+Francés, italiano, alemán y criollo haitiano salieron el 28-dic-2026, y los juegos por dentro el 31-dic-2026. En esas
+cuatro, los juegos que se arman con palabras, versículos o pistas (`shared/mente/datos`, que está en español, inglés y
+portugués) se juegan en español, y su portada lo avisa. La Biblia que citan: francés, Louis Segond 1910; italiano, Riveduta 1927;
 alemán, Lutero 1912; criollo haitiano, Bib La 1985. No se traducen las lecciones, las prácticas, los exámenes, la Biblia
 ni lo que solo ve la Administración. Para cualquier otra lengua, el selector explica cómo usar el traductor del navegador.

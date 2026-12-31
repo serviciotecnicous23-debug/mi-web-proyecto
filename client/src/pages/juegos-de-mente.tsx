@@ -4,8 +4,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, Redirect, useRoute } from "wouter";
-import { ArrowLeft, BookOpen, CalendarCheck, Check, ChevronRight, Medal, Play, Swords, Trophy } from "lucide-react";
-import { idiomaActual, t, tf, usarCatalogo } from "@/idioma/contexto";
+import { ArrowLeft, BookOpen, CalendarCheck, Check, ChevronRight, Languages, Medal, Play, Swords, Trophy } from "lucide-react";
+import { idiomaActual, t, tf, useIdioma, usarCatalogo } from "@/idioma/contexto";
 import type { InicioMente } from "@shared/mente/base";
 import { CON_CUADRO, CON_TEMA, OPCIONES_MENTE, TEMAS, TODO, elDeHoy, textosDeOpciones } from "@shared/mente/temas";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
@@ -35,6 +35,8 @@ const PESTANAS: { id: Ver; nombre: string; Icono: typeof Play }[] = [
 ];
 const consulta = () => new URLSearchParams(location.search);
 const lengua = () => (["en", "pt"].includes(idiomaActual().codigo) ? idiomaActual().codigo : "es");
+/** Los que se juegan con palabras, versículos o pistas de `shared/mente/datos`, que están en español, inglés y portugués. */
+const DE_PALABRAS = ["sopa", "crucigrama", "lamparas", "rollo", "pared", "panes", "piedras", "redes", "cordon", "soy", "donde", "trigo", "libros", "familias"];
 
 /** Uno al azar de los que faltan; si ya están todos, cualquiera. */
 const unoNuevo = (todos: string[], hechos: string[]) => {
@@ -43,6 +45,7 @@ const unoNuevo = (todos: string[], hechos: string[]) => {
 };
 
 function Juego({ d }: { d: DefMente }) {
+  const { info } = useIdioma(), enEspanol = DE_PALABRAS.includes(d.id) && !["es", "en", "pt"].includes(info.codigo);
   const a = useAvance(d.id), c = CAMINOS[d.id], dia = hoy(), conTema = CON_TEMA.includes(d.id), ops = OPCIONES_MENTE[d.id] ?? [], cuadros = CON_CUADRO[d.id];
   const [ver, setVer] = useState<Ver>(() => { const v = consulta().get("ver") as Ver; return PESTANAS.some((p) => p.id === v) ? v : "jugar"; });
   const [mio, setMio] = useState(() => elegido(d.id));
@@ -108,6 +111,7 @@ function Juego({ d }: { d: DefMente }) {
           <div id="jm-panel" role="tabpanel" aria-labelledby={`pestana-${ver}`}>
             {ver === "historia" ? <Historia juego={d.id} abrir={setAbierto} /> : ver === "misiones" ? <Misiones juego={d.id} /> : ver === "tabla" ? <Tabla juego={d.id} marcas /> : (
               <>
+                {enEspanol && <p className="mn-lengua" data-testid="mente-en-espanol"><Languages aria-hidden="true" /> <span>Las palabras y las pistas de este juego están en español.</span></p>}
                 {reto && (
                   <button type="button" className="mn-ficha" data-reto onClick={acepta} data-testid="mente-reto">
                     <Swords aria-hidden="true" /><span><small>Te mandaron un tablero</small><b>{tf("{0} puntos en {1}", num(reto.puntos), reloj(reto.t))}</b><i>{t("Es el mismo para los dos: a ver quién hace más")}</i></span><Play aria-hidden="true" />

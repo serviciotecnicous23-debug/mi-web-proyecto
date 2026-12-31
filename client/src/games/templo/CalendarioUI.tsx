@@ -16,7 +16,7 @@ const SEMILLA: Record<string, string> = { trigo: "el trigo", cebada: "la cebada"
 const nombreMes = (n: number) => (n === 13 ? "Adar segundo" : MESES[n - 1]?.nombre ?? "");
 
 function cuando(p: EventoProximo): string {
-  return p.enDias === 1 ? "mañana" : `en ${p.enDias} días`;
+  return p.enDias === 1 ? "mañana mismo" : `en ${p.enDias} días`;
 }
 
 export function CalendarioView() {
