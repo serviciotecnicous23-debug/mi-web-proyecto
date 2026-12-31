@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { useToast } from "@/hooks/use-toast";
 import { useAcademiaVisible } from "@/lib/academia-visible";
-import { dondeSePermiten, esDeEstaCuenta, navegadorConAvisos, registrarTrabajadorSiFalta } from "@/lib/avisos-telefono";
+import { dondeSePermiten, esDeEstaCuenta, navegadorConAvisos, registrarTrabajadorSiFalta, servidorConAvisos, type AvisosDelServidor } from "@/lib/avisos-telefono";
 import { enLaApp } from "@/lib/en-la-app";
 import { pedir } from "@/lib/pedir";
 import { estadoDelTelefono, type CuentaPropia } from "@/lib/perfil";
@@ -32,7 +32,7 @@ export function VentanaAvisos({ user, alCerrar, alAgregarCorreo }: { user: Cuent
   );
 }
 
-/** Los avisos en este aparato (teléfono o computadora). Dentro de la aplicación, o si el servidor no los tiene encendidos, no se muestra. */
+/** Los avisos en este aparato (teléfono o computadora). Si el servidor no los tiene encendidos, o en una aplicación vieja que no puede recibirlos, no se muestra. */
 function EnEsteAparato({ cuenta }: { cuenta: number }) {
   const push = usePushNotifications();
   const { toast } = useToast();
@@ -48,7 +48,7 @@ function EnEsteAparato({ cuenta }: { cuenta: number }) {
   const [intento, setIntento] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState(false);
-  const clave = useQuery<{ configured: boolean }>({
+  const clave = useQuery<AvisosDelServidor>({
     queryKey: ["/api/push/vapid-key"],
     queryFn: async () => {
       const r = await fetch("/api/push/vapid-key");
@@ -56,7 +56,7 @@ function EnEsteAparato({ cuenta }: { cuenta: number }) {
     },
     staleTime: 10 * 60_000,
     retry: false,
-    enabled: !enLaApp(),
+    enabled: soportado || !enLaApp(),
   });
   useEffect(() => {
     if (!soportado) return;
@@ -99,7 +99,7 @@ function EnEsteAparato({ cuenta }: { cuenta: number }) {
 
   // el permiso se lee al dibujar: «Ya los permití» vuelve a dibujar y a mirar todo
   const permiso = soportado ? Notification.permission : push.permission;
-  const estado = estadoDelTelefono({ configurado: clave.isError ? false : clave.data?.configured, enLaApp: enLaApp(), soportado, sinTrabajador, permiso, suscrito });
+  const estado = estadoDelTelefono({ configurado: clave.isError ? false : servidorConAvisos(clave.data), enLaApp: enLaApp() && !soportado, soportado, sinTrabajador, permiso, suscrito });
   if (estado === "en-la-app" || estado === "sin-servidor") return null;
 
   const reintentar = () => {

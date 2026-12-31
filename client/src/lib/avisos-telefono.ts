@@ -12,6 +12,7 @@
 //     salir el servidor confirmó que eran suyos (anotarSalida). Otra cuenta no: ve «Activar» en «Avisos».
 
 import { aparatoDe } from "@shared/app-movil";
+import { enLaApp } from "./en-la-app";
 
 /**
  * Dónde se vuelven a permitir los avisos bloqueados. En el iPhone solo llegan desde el ícono de la pantalla de inicio, sin
@@ -19,6 +20,7 @@ import { aparatoDe } from "@shared/app-movil";
  * Android que la abre desde su ícono. En los demás, junto a la dirección. Lo usan «Avisos» del perfil y el juego.
  */
 export function dondeSePermiten(): string {
+  if (enLaApp()) return "Los avisos están bloqueados en este teléfono. Para permitirlos, abre la configuración del teléfono → Aplicaciones → «Avivando el Fuego» → Notificaciones.";
   const aparato = aparatoDe(navigator.userAgent, navigator.maxTouchPoints);
   if (aparato === "iphone") return "Los avisos están bloqueados en este aparato. Para permitirlos, abre Ajustes → Notificaciones → «Avivando» y activa «Permitir notificaciones».";
   if (aparato === "android" && window.matchMedia?.("(display-mode: standalone)").matches) return "Los avisos están bloqueados en este aparato. Para permitirlos, abre la configuración del teléfono → Aplicaciones → «Avivando» → Notificaciones.";
@@ -28,6 +30,11 @@ export function dondeSePermiten(): string {
 /** ¿Este navegador puede recibir avisos? (En el iPhone, solo desde el ícono de la pantalla de inicio.) */
 export const navegadorConAvisos = (): boolean =>
   typeof window !== "undefined" && typeof navigator !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+/** Lo que contesta /api/push/vapid-key: si el servidor puede avisar a los navegadores (`configured`) y a la aplicación (`app`). */
+export type AvisosDelServidor = { key?: string; configured?: boolean; app?: boolean };
+/** ¿El servidor puede mandarle avisos a este aparato? undefined mientras no se sabe. */
+export const servidorConAvisos = (d: AvisosDelServidor | undefined): boolean | undefined => d && !!(enLaApp() ? d.app : d.configured && d.key);
 
 /** La suscripción que ya tiene este navegador, sin esperar a que el trabajador de fondo termine de prepararse. */
 export async function suscripcionDelNavegador(): Promise<PushSubscription | null> {

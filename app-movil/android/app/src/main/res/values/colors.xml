@@ -2,4 +2,6 @@
 <resources>
     <!-- El mismo de backgroundColor en capacitor.config.ts. -->
     <color name="fondo">#0B0507</color>
+    <!-- El ícono de los avisos: el naranja de la llama. -->
+    <color name="aviso">#C2410C</color>
 </resources>

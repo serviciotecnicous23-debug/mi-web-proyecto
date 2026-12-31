@@ -7248,7 +7248,6 @@
 "Solo se programa la defensa del proyecto final.":"Nur für das Abschlussprojekt wird eine Verteidigung angesetzt.",
 "Solo se puede editar durante los primeros 15 minutos":"Bearbeiten geht nur in den ersten 15 Minuten",
 "Solo sugiere":"Nur ein Vorschlag",
-"Solo te pide permiso para usar el micrófono, y nada más cuando grabas una nota de voz. Las fotos y los archivos los eliges tú: no ve los demás.":"Sie bittet nur um das Mikrofon, und nur wenn du eine Sprachnachricht aufnimmst. Fotos und Dateien wählst du selbst: Die anderen sieht sie nicht.",
 "Solo tú la ves.":"Nur du siehst sie.",
 "Solo tú la ves. Está al pie de este capítulo y en «Lo que marqué».":"Nur du siehst sie. Sie steht unter diesem Kapitel und unter „Meine Markierungen“.",
 "Solo tú lo ves":"Nur du siehst das",
@@ -8843,4 +8842,13 @@
 "En la radio, con":"Im Radio, mit",
 "En el aire":"Auf Sendung",
 "Ya van {0} días de prueba":"Schon {0} Tage Test",
-"Entra a Google Play y pide que publiquen la aplicación.":"Geh zu Google Play und beantrage die Veröffentlichung der App."}
+"Entra a Google Play y pide que publiquen la aplicación.":"Geh zu Google Play und beantrage die Veröffentlichung der App.",
+"Los avisos están bloqueados en este teléfono. Para permitirlos, abre la configuración del teléfono → Aplicaciones → «Avivando el Fuego» → Notificaciones.":"Benachrichtigungen sind auf diesem Handy blockiert. Um sie zu erlauben, öffne die Handy-Einstellungen → Apps → „Avivando el Fuego“ → Benachrichtigungen.",
+"Los avisos de la aplicación:":"Benachrichtigungen der App:",
+"si los activas, guardamos el código que Google le da a tu teléfono, para poder mandártelos. Se borra al apagarlos, al salir de tu cuenta o al eliminarla.":"wenn du sie aktivierst, speichern wir den Code, den Google deinem Handy gibt, damit wir sie dir schicken können. Er wird gelöscht, wenn du sie ausschaltest, dich abmeldest oder dein Konto löschst.",
+"Firebase, de Google: entrega los avisos en la aplicación para Android, si los activas.":"Firebase von Google: stellt die Benachrichtigungen in der Android-App zu, falls du sie aktivierst.",
+"Te pide permiso para usar el micrófono solo cuando grabas una nota de voz, y para mandarte avisos solo cuando los activas. Las fotos y los archivos los eliges tú: no ve los demás.":"Sie bittet nur dann um das Mikrofon, wenn du eine Sprachnachricht aufnimmst, und nur dann um Benachrichtigungen, wenn du sie aktivierst. Fotos und Dateien wählst du selbst: Die anderen sieht sie nicht.",
+"31 de diciembre de 2026":"31. Dezember 2026",
+"Mensajes, academia, eventos y juegos":"Nachrichten, Akademie, Veranstaltungen und Spiele",
+"Este teléfono no pudo registrarse para recibir avisos":"Dieses Handy konnte nicht für Benachrichtigungen registriert werden",
+"Los avisos de la aplicación todavía no están encendidos":"Die Benachrichtigungen der App sind noch nicht eingeschaltet"}
