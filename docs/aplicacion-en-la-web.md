@@ -44,6 +44,9 @@ en un botón propio.
    14 días.
 5. La web sabe quién ya la abrió (la aplicación se anuncia al pedir cada página) y cuántos días. Si alguien que ya estaba
    en la lista se sale, la Administración también recibe el aviso: con menos de doce, los 14 días vuelven a empezar.
+6. Google cuenta a quien acepta la invitación, aunque no entre con su cuenta de la web, y tampoco dice cuándo llegó a doce
+   (en su panel tacha esa línea). Se marca en el segundo paso, «Ya contó 12»: desde ese día el panel lleva los 14 días, dice
+   cuándo se cumplen, y ese día la Administración recibe un aviso para pedir la publicación (31-dic-2026).
 
 Google no deja que un programa agregue probadores en una cuenta personal: ese paso es de la Administración.
 
@@ -89,7 +92,8 @@ no se le repite la misma invitación en dos semanas. Nada se envía solo.
 
 ## Lo que se guarda
 
-- `site_content` → `app_prueba_abierta`: que Google ya aprobó la prueba, quién lo marcó y cuándo.
+- `site_content` → `app_prueba_abierta`: que Google ya aprobó la prueba, quién lo marcó y cuándo. Lo mismo `app_prueba_doce`: que
+  Google ya contó a las doce (`avisado` cuando ya se avisó que se cumplieron los 14 días).
 - `app_probadores`: el correo de Google con que se anotó (o el de su cuenta, si la sumó la Administración) y cuándo la agregaron.
 - `app_usos`: el último día que abrió la aplicación y cuántos días la ha usado.
 - El estado va en `site_content`, con la clave `app_movil`.

@@ -1,6 +1,7 @@
 // La prueba de la aplicación en el panel (Administración → Sitio → Aplicación): cuántos la abrieron y a quiénes se puede
 // sumar. Solo lo ve la Administración, así que se queda en español (SOLO_ADMIN en scripts/idiomas/extraer.ts).
-import { PERSONAS_QUE_PIDE_GOOGLE, cuantosProbadores, leerCorreoGoogle, type Probador } from "./app-movil";
+import { DIAS_QUE_PIDE_GOOGLE, PERSONAS_QUE_PIDE_GOOGLE, cuantosProbadores, leerCorreoGoogle, type Probador } from "./app-movil";
+import { diaDeLaSede } from "./visitas";
 
 /** Cuántas personas distintas ya la abrieron: son las que de verdad la tienen instalada. */
 export const cuantosLaAbrieron = (p: readonly (Pick<Probador, "correo" | "abierta"> & { id?: number })[]): number => cuantosProbadores(p.filter((x) => x.abierta));
@@ -20,6 +21,24 @@ export function avanceDeLaPrueba(enLista: number, abrieron: number): string {
   const faltan = PERSONAS_QUE_PIDE_GOOGLE - abrieron;
   const hay = `Hay ${enLista} en la lista y ${abierta}`;
   return faltan <= 0 ? `${hay}: ya alcanza.` : `${hay}. ${faltan === 1 ? "Falta 1" : `Faltan ${faltan}`}.`;
+}
+
+/** Los días de la prueba, contados en días de la sede desde que Google contó a las doce, y el día en que se cumplen. */
+export function diasDeLaPrueba(desde: string, ahora = new Date()): { van: number; cumple: Date } {
+  const dia = (d: Date) => Date.parse(diaDeLaSede(d));
+  const empezo = dia(new Date(desde));
+  return {
+    van: Math.min(DIAS_QUE_PIDE_GOOGLE, Math.max(0, Math.round((dia(ahora) - empezo) / 86_400_000))),
+    cumple: new Date(empezo + DIAS_QUE_PIDE_GOOGLE * 86_400_000),
+  };
+}
+
+const DIA_COMPLETO = new Intl.DateTimeFormat("es", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+/** Lo que dice el panel sobre los catorce días: cuántos van y cuándo se cumplen. */
+export function avanceDeLosDias(desde: string, ahora = new Date()): string {
+  const { van, cumple } = diasDeLaPrueba(desde, ahora);
+  if (van >= DIAS_QUE_PIDE_GOOGLE) return "Ya se cumplieron.";
+  return `${van === 0 ? "Empezaron hoy" : van === 1 ? "Va 1 día" : `Van ${van} días`}. Si nadie se sale, se cumplen el ${DIA_COMPLETO.format(cumple).replace(",", "")}.`;
 }
 
 // ---------------------------------------------------------------- sumar personas desde el panel (30-dic-2026)

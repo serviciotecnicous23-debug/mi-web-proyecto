@@ -2,6 +2,7 @@ import { SITE_ORIGIN } from "@shared/site";
 import { RADIO_OFFICIAL_URL } from "@shared/radio";
 import { TITULOS, TITULO_NO_ENCONTRADA, normalizarRuta, tituloDeRuta } from "@shared/titulos";
 import { ESPECIALIDADES, NIVELES, leccionPorId, materiaPorId, todasLasMaterias } from "@shared/academia";
+import { metaDeJuego } from "./seo-juegos";
 
 // Cabecera de cada página tal como la recibe Google. La web es una SPA: sin esto,
 // todas las rutas salían con el título y la descripción de la portada, y con una
@@ -366,7 +367,7 @@ export function renderPageHtml(
     html = setMeta(html, /<meta property="og:image:alt" content="[^"]*"\s*\/?>/, `<meta property="og:image:alt" content="${escapeAttr(`Cartel del evento «${delEvento.title.replace(/ · Eventos Avivando el Fuego$/, "")}»`)}" />`);
   }
 
-  const meta: PageMeta | null = propia ? { title: propia.title, description: propia.description } : PAGE_META[path] ?? metaDeAcademia(path);
+  const meta: PageMeta | null = propia ? { title: propia.title, description: propia.description } : PAGE_META[path] ?? metaDeAcademia(path) ?? metaDeJuego(path, rawPath);
   if (!meta) return html;
   if (meta.portada) {
     const { ruta, ancho, alto, alt } = meta.portada;

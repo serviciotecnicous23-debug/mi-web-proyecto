@@ -96,6 +96,8 @@ export type AppDelPanel = {
   cambiado: { quien: string | null; cuando: string } | null;
   /** Quién marcó que Google ya aprobó la prueba, y cuándo; null mientras la revisa. Hasta entonces nadie la puede instalar. */
   abierta: { quien: string | null; cuando: string } | null;
+  /** Quién marcó que Google ya contó a las doce, y cuándo: desde ahí corren los catorce días. */
+  doce: { quien: string | null; cuando: string } | null;
   /** ¿Google Play ya la muestra a cualquiera? null si no contestó. */
   enLaTienda: boolean | null;
   probadores: Probador[];
