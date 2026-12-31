@@ -5,11 +5,11 @@
  * firmado (server/sello.ts) y lo entrega al entrar.
  */
 import { randomUUID } from "node:crypto";
-import { isIP } from "node:net";
 import type { Express, Request, RequestHandler, Response } from "express";
-import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { abierto } from "@shared/mesa/avance";
 import { CAMINO_SABIO, FINAL, LLEVAR, esImplemento, implementosDe, type FinDeLampara, type RespuestaDeLampara } from "@shared/sabio-columnas";
+import { claveDeRed } from "./frenos-de-red";
 import { cobrar, historiaDe } from "./juego-avance";
 import { contestar, encender, nivelDe, seguir, usar, ver, type Lampara } from "./sabio-columnas-motor";
 import { abrirSello, sellar } from "./sello";
@@ -20,11 +20,6 @@ const lamparas = new Map<string, Lampara>();
 function limpiar(ahora: number) {
   for (const [id, x] of lamparas) if (ahora - x.tocada > VIVE_MS || lamparas.size > CUANTAS) lamparas.delete(id);
 }
-/** De qué conexión viene quien juega sin cuenta (Cloudflare manda la suya; req.ip es la del intermediario). */
-const conexion = (req: Request) => {
-  const cf = req.headers["cf-connecting-ip"];
-  return ipKeyGenerator(typeof cf === "string" && isIP(cf) ? cf : req.ip || "");
-};
 /** La cuenta en que se suma: solo si ya está aprobada. */
 const cuenta = (req: Request) => (req.isAuthenticated() && req.user!.isActive ? req.user!.id : null);
 
@@ -42,7 +37,7 @@ export function registerSabioColumnasRoutes(app: Express) {
   const limite = rateLimit({
     windowMs: 60_000,
     max: 240,
-    keyGenerator: (req: Request) => `columnas:${req.user?.id ?? conexion(req)}`,
+    keyGenerator: (req: Request) => `columnas:${req.user?.id ?? claveDeRed(req)}`,
     message: { message: "Espera un momento." },
     standardHeaders: true,
     legacyHeaders: false,

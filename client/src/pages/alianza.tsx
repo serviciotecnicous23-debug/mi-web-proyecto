@@ -24,15 +24,15 @@ export default function AlianzaPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Error al enviar solicitud");
+      if (!res.ok) throw new Error(res.status === 429 ? (await res.json()).message : "");
       return res.json();
     },
     onSuccess: () => {
       setSubmitted(true);
       toast({ title: "Solicitud enviada", description: "Nos pondremos en contacto pronto." });
     },
-    onError: () => {
-      toast({ title: "Error", description: "No se pudo enviar la solicitud.", variant: "destructive" });
+    onError: (e) => {
+      toast({ title: "Error", description: e.message || "No se pudo enviar la solicitud.", variant: "destructive" });
     },
   });
 

@@ -200,6 +200,7 @@ export const api = {
   },
   radio: {
     station: { method: "GET" as const, path: "/api/radio/station" as const },
+    enVivo: { method: "GET" as const, path: "/api/radio/en-vivo" as const },
   },
   readingClubLikes: {
     toggle: { method: "POST" as const, path: "/api/reading-club/:id/like" as const },

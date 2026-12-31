@@ -8,6 +8,7 @@ import { recordarCuenta } from "@/lib/cuaderno-sin-enviar";
 import { olvidarCuentaEliminada } from "@/lib/cuenta-eliminada";
 import { invitacionGuardada, llegadaGuardada, olvidarLlegada } from "@/lib/de-donde-viene";
 import { enLaRadio } from "@/lib/incrustado";
+import { preguntarAlMontar } from "@/lib/puerta";
 
 /**
  * Dentro de la radio: ¿el navegador guardó la sesión? Si la radio está en otro sitio (su dirección
@@ -63,6 +64,7 @@ export function useAuth() {
     // un tropiezo (el servidor reiniciándose al publicar, demasiados pedidos) no saca a nadie: se pregunta otra vez
     retry: 2,
     retryDelay: (n) => 800 * 2 ** n,
+    retryOnMount: (consulta) => preguntarAlMontar(consulta.state),
   });
 
   const loginMutation = useMutation({

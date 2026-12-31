@@ -2,8 +2,16 @@
 // sumar. Solo lo ve la Administración, así que se queda en español (SOLO_ADMIN en scripts/idiomas/extraer.ts).
 import { PERSONAS_QUE_PIDE_GOOGLE, cuantosProbadores, leerCorreoGoogle, type Probador } from "./app-movil";
 
-/** Cuántas personas distintas de la lista ya la abrieron: son las que de verdad la tienen instalada. */
-export const cuantosLaAbrieron = (p: readonly Pick<Probador, "correo" | "abierta">[]): number => cuantosProbadores(p.filter((x) => x.abierta));
+/** Cuántas personas distintas ya la abrieron: son las que de verdad la tienen instalada. */
+export const cuantosLaAbrieron = (p: readonly (Pick<Probador, "correo" | "abierta"> & { id?: number })[]): number => cuantosProbadores(p.filter((x) => x.abierta));
+
+/** La gente de la prueba en dos partes: quienes ya la abrieron (la última que entró, primero) y quienes todavía no. */
+export function comoVaLaGente<T extends Pick<Probador, "abierta">>(p: readonly T[]): { yaLaAbrieron: T[]; todaviaNo: T[] } {
+  return {
+    yaLaAbrieron: p.filter((x) => x.abierta).sort((a, b) => b.abierta!.localeCompare(a.abierta!)),
+    todaviaNo: p.filter((x) => !x.abierta),
+  };
+}
 
 /** Lo que dice el panel sobre las doce personas: cuántas hay en la lista, cuántas la abrieron y cuántas faltan. */
 export function avanceDeLaPrueba(enLista: number, abrieron: number): string {

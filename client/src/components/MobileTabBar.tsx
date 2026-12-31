@@ -4,6 +4,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useMensajesSinLeer } from "@/hooks/use-portada";
 import { useAvisosAlVolver } from "@/hooks/use-push-notifications";
+import { useRadioEnVivo } from "@/hooks/use-radio-en-vivo";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { enLaRadio } from "@/lib/incrustado";
 
@@ -45,6 +46,7 @@ export function MobileTabBar() {
   const sinLeer = useMensajesSinLeer(!!user?.isActive);
   // dentro de la radio la barra sobra (la radio pone la suya)
   const oculta = enLaRadio() || SIN_BARRA.some((p) => estaEn(location, p));
+  const vivo = useRadioEnVivo(!oculta);
   // la radio es oscura siempre, y la barra la acompaña
   const oscura = estaEn(location, "/radio");
 
@@ -72,10 +74,11 @@ export function MobileTabBar() {
         <Link key={href} href={href} onClick={tocar(href)} className="tabbar__item" aria-current={encendida === href ? "page" : undefined} data-testid={testId}>
           <span className="tabbar__icon" aria-hidden="true">
             <Icono />
-            {href === "/radio" && <span className="tabbar__live" />}
+            {href === "/radio" && (vivo ? <span className="tabbar__vivo sello-vivo">EN VIVO</span> : <span className="tabbar__live" />)}
             {href === "/mas" && sinLeer > 0 && <span className="tabbar__punto" />}
           </span>
           <span className="tabbar__label">{label}</span>
+          {href === "/radio" && vivo && <span className="sr-only">En vivo ahora</span>}
           {href === "/mas" && sinLeer > 0 && <span className="sr-only">Tienes mensajes sin leer</span>}
         </Link>
       ))}

@@ -11,6 +11,14 @@ import type { DefHecho, Hechos } from "../mesa/avance";
 import type { PartidaJugada } from "../mesa/repetir";
 
 export type Lengua = "es" | "en" | "pt";
+/** Los juegos que van de letras (sopa, crucigrama, lámparas…) están en esas tres. Los que solo tienen pistas, en las siete de la web. */
+export type LenguaPistas = Lengua | "fr" | "ht" | "it" | "de";
+export const CON_PISTAS_EN_TODAS: readonly string[] = ["redes", "cordon", "soy", "donde", "trigo", "libros", "familias"];
+const TRES: readonly string[] = ["es", "en", "pt"], SIETE: readonly string[] = [...TRES, "fr", "ht", "it", "de"];
+/** En qué lengua sale ese juego para quien tiene la web en `codigo`. */
+export const lenguaParaJugar = (juego: string, codigo: string | undefined) => ((CON_PISTAS_EN_TODAS.includes(juego) ? SIETE : TRES).includes(codigo!) ? codigo : "es") as LenguaPistas;
+/** Las pistas en esa lengua o, si no están, en español. */
+export const enLengua = <T>(todas: Partial<Record<LenguaPistas, T>>, l: string | undefined): T | undefined => (SIETE.includes(l!) && todas[l as LenguaPistas]) || todas.es;
 /** `opciones.l`: la lengua de las palabras. `opciones.dia`: es el del día (2026-12-27), el mismo para todos. */
 export type InicioMente = { semilla: number; nivel: NivelBot; opciones: Record<string, string> };
 export const lenguaDeOpciones = (o: Pick<InicioMente, "opciones">): Lengua => (o.opciones.l === "en" || o.opciones.l === "pt" ? o.opciones.l : "es");

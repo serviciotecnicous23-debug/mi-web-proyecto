@@ -3,6 +3,8 @@
  * - Todo sale por una sola fila, de a dos por segundo y con un tope; quien pide el correo no espera.
  * - Cada llamada tiene 10 segundos; si falla, no se reintenta sola (la Administración puede hacerlo desde el panel).
  * - Sin RESEND_API_KEY no se envía nada y la web sigue igual.
+ * - (31-dic) El servicio gratis da 100 correos al día: los de un grupo y los avisos entre personas paran antes, para que
+ *   siempre queden para las contraseñas y las cuentas nuevas (HASTA, en shared/correos.ts).
  * - (24-dic) Quien lo pide puede saber cómo terminó (`alTerminar`), y todos los correos usan el mismo dibujo
  *   (shared/correo-html.ts), que nunca deja pasar código dentro de un nombre o de un mensaje.
  *
@@ -12,7 +14,7 @@
  *   APP_URL         la dirección de la web para los enlaces
  */
 import { Resend } from "resend";
-import { nombreCorto, parrafosDe, type CorreoArmado } from "@shared/correos";
+import { CORREOS_POR_DIA, HASTA, nombreCorto, parrafosDe, type CorreoArmado } from "@shared/correos";
 import { htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
@@ -45,11 +47,21 @@ export interface Envio {
 }
 /** Cómo terminó: null si salió, o el error del servicio. */
 type AlTerminar = (error: string | null) => void;
-type EnFila = Envio & { alTerminar?: AlTerminar; deGrupo?: boolean };
+/** Los que dejan sitio en el cupo del día; `false` (contraseña, cuenta, contacto) sale siempre. */
+type Cede = keyof typeof HASTA | false;
+type EnFila = Envio & { alTerminar?: AlTerminar; cede: Cede };
 
 const emailQueue: EnFila[] = [];
 let queueProcessing = false;
 let sinCupoHasta = 0;
+
+/** Cuántos lleva el servicio en su día, que es el de UTC. Lo dice en cada respuesta, y solo en el plan que tiene tope. */
+let uso = { dia: "", van: 0 };
+const diaUtc = () => new Date().toISOString().slice(0, 10);
+/** Los correos que han salido hoy; null si el servicio todavía no lo ha dicho. */
+export const correosDeHoy = (): number | null => (uso.dia === diaUtc() ? uso.van : null);
+/** ¿Queda cupo para un correo de la cuenta? (al registrarse, para no decir «Te enviamos un correo» si no va a salir). */
+export const quedaCupo = (): boolean => (correosDeHoy() ?? 0) < CORREOS_POR_DIA && Date.now() >= sinCupoHasta;
 
 const avisar = (alTerminar: AlTerminar | undefined, error: string | null) => {
   try {
@@ -66,14 +78,17 @@ const oculto = (correo: string) => correo.replace(/^(.{0,2}).*@/, "$1***@");
  * Pone un correo en la fila. `alTerminar` se llama una sola vez, salga o no. Los de una sola persona (su contraseña, su
  * cuenta) pasan antes que los de un grupo: nadie espera un código detrás de doscientos recordatorios.
  */
-export function enviarCorreo(envio: Envio, alTerminar?: AlTerminar, deGrupo = false): void {
+export function enviarCorreo(envio: Envio, alTerminar?: AlTerminar, cede: Cede = false): void {
   if (!isEmailConfigured) return avisar(alTerminar, "sin configurar");
   if (emailQueue.length >= MAX_QUEUE_SIZE) {
-    console.warn(`[email] Queue full (${MAX_QUEUE_SIZE}), dropping email to ${oculto(envio.to)}`);
-    return avisar(alTerminar, "fila llena");
+    // se pierde el último de un grupo, no el de una persona
+    const deGrupo = cede !== "grupo" && emailQueue[emailQueue.length - 1].cede === "grupo" ? emailQueue.pop() : undefined;
+    console.warn(`[email] Queue full (${MAX_QUEUE_SIZE}), dropping email to ${oculto((deGrupo ?? envio).to)}`);
+    avisar(deGrupo ? deGrupo.alTerminar : alTerminar, "fila llena");
+    if (!deGrupo) return;
   }
-  const deUnGrupo = deGrupo ? -1 : emailQueue.findIndex((x) => x.deGrupo);
-  emailQueue.splice(deUnGrupo < 0 ? emailQueue.length : deUnGrupo, 0, { ...envio, alTerminar, deGrupo });
+  const deUnGrupo = cede === "grupo" ? -1 : emailQueue.findIndex((x) => x.cede === "grupo");
+  emailQueue.splice(deUnGrupo < 0 ? emailQueue.length : deUnGrupo, 0, { ...envio, alTerminar, cede });
   void processQueue();
 }
 
@@ -82,8 +97,12 @@ async function processQueue(): Promise<void> {
   queueProcessing = true;
   while (emailQueue.length > 0) {
     const email = emailQueue.shift()!;
-    if (email.deGrupo && Date.now() < sinCupoHasta) {
+    if (email.cede === "grupo" && Date.now() < sinCupoHasta) {
       avisar(email.alTerminar, "daily_quota_exceeded");
+      continue;
+    }
+    if (email.cede && (correosDeHoy() ?? 0) >= HASTA[email.cede]) {
+      avisar(email.alTerminar, "reserva del día");
       continue;
     }
     try {
@@ -105,12 +124,16 @@ let resendClient: Resend | null = null;
 const getResend = () => (resendClient ??= new Resend(RESEND_API_KEY));
 
 async function sendEmailDirect({ to, subject, html, text, headers }: Envio): Promise<void> {
+  const dia = diaUtc();
   let reloj: NodeJS.Timeout | undefined;
   const tope = new Promise<never>((_, no) => {
     reloj = setTimeout(() => no(new Error("timeout: el servicio de correo no respondió")), TIMEOUT_MS);
   });
   try {
     const result = await Promise.race([getResend().emails.send({ from: EMAIL_FROM, to, subject, html, ...(text ? { text } : {}), ...(headers ? { headers } : {}) }), tope]);
+    // también viene cuando hay error; sin conexión no hay cabeceras
+    const van = parseInt(result.headers?.["x-resend-daily-quota"] ?? "", 10);
+    if (van >= 0) uso = { dia, van };
     if (result.error) throw new Error(`${result.error.name}: ${result.error.message || "sin detalle"}`);
     console.log(`[email] Sent → ${oculto(to)} (id: ${result.data?.id || "unknown"})`);
   } finally {
@@ -127,9 +150,9 @@ export function getEmailStatus(): { configured: boolean; queueLength: number; fr
 type Suelto = Omit<CorreoArmado, "asunto" | "area"> & { area?: CorreoArmado["area"] };
 
 /** Un correo con el dibujo de la web, sin esperar a que salga. */
-function mandar(to: string, asunto: string, c: Suelto, deGrupo = false, alTerminar?: AlTerminar): void {
+function mandar(to: string, asunto: string, c: Suelto, cede: Cede = false, alTerminar?: AlTerminar): void {
   const correo: CorreoArmado = { area: "ministerio", ...c, asunto: asunto.replace(/\s+/g, " ").trim() };
-  enviarCorreo({ to, subject: correo.asunto, html: htmlDeCorreo(correo, APP_URL), text: textoDeCorreo(correo, APP_URL) }, alTerminar, deGrupo);
+  enviarCorreo({ to, subject: correo.asunto, html: htmlDeCorreo(correo, APP_URL), text: textoDeCorreo(correo, APP_URL) }, alTerminar, cede);
 }
 
 /** «Hola, María» (o «Hola», si la cuenta no tiene nombre). */
@@ -171,7 +194,7 @@ export function sendDirectMessageEmail(to: string, senderName: string, messagePr
     recuadro: { texto: texto.length > 100 ? `${texto.slice(0, 100)}…` : texto },
     boton: { texto: "Ver el mensaje", enlace: `${APP_URL}/mensajes` },
     baja: `${APP_URL}/perfil?tab=notificaciones`,
-  });
+  }, "aviso");
 }
 
 export function sendNewCourseEmail(to: string, courseName: string, courseId: number, receiverName?: string | null): void {
@@ -181,7 +204,7 @@ export function sendNewCourseEmail(to: string, courseName: string, courseId: num
     recuadro: { texto: courseName },
     boton: { texto: "Ver el curso", enlace: `${APP_URL}/capacitaciones/${courseId}` },
     baja: `${APP_URL}/perfil?tab=notificaciones`,
-  }, true); // a todos los miembros: detrás de los correos de una persona
+  }, "grupo"); // a todos los miembros: detrás de los correos de una persona
 }
 
 /** La respuesta de la Administración a un mensaje del formulario de contacto, con lo que la persona escribió debajo. */
@@ -201,5 +224,5 @@ export function sendEventReminderEmail(to: string, eventTitle: string, eventDate
     recuadro: { texto: eventTitle, detalle: `Fecha: ${eventDate}` },
     boton: { texto: "Ver los eventos", enlace: `${APP_URL}/eventos` },
     baja: `${APP_URL}/perfil?tab=notificaciones`,
-  });
+  }, "aviso");
 }

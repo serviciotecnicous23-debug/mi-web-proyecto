@@ -20,6 +20,7 @@ import {
   FICHA_VACIA, nombreCompleto, paisDeCuenta, repartirNombre, validarFicha,
   type FichaInscripcion, type FichaVista, type IglesiaOpcion, type InscripcionEstado,
 } from "@shared/academia-inscripcion";
+import { withAccents } from "@shared/labels";
 import { academiaAbierta, alumnoDe, enFila, frenar, inscritaEnMateria, inscritoDe, nombreAcademico } from "./academia-comun";
 import { isOwnFileUrl } from "./file-storage";
 import { matricular, matriculaDe } from "./academia-matricula";
@@ -34,7 +35,7 @@ export async function iglesiasAliadas(): Promise<IglesiaOpcion[]> {
       WHERE is_active AND (church_type = 'aliada' OR alliance_status = 'activa')
       ORDER BY sort_order, name`,
   );
-  const lista = rows.map((r: any) => ({ id: Number(r.id), nombre: String(r.name), lugar: [r.city, r.country].filter(Boolean).join(", ") }));
+  const lista = rows.map((r: any) => ({ id: Number(r.id), nombre: String(r.name), lugar: [r.city, withAccents(r.country)].filter(Boolean).join(", ") }));
   iglesiasCache = { hasta: Date.now() + 60_000, lista };
   return lista;
 }

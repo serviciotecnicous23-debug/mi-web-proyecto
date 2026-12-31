@@ -1,0 +1,19 @@
+[
+["primera",1,"Premye fanmi an","Génesis 4:25",[[-1,[["Adan",""],["Ev",""]]],[0,[["Kayen",""]]],[0,[["Abèl",""]]],[0,[["Sèt",""]]]]],
+["noemi",1,"Naomi ak bèlfi li yo","Rut 1:4",[[-1,[["Elimelèk",""],["Naomi","noemi"]]],[0,[["Maklon",""],["Rit","rut"]]],[0,[["Kiljon",""],["Opa",""]]]]],
+["samuel",1,"Fanmi Samyèl","1 Samuel 8:2",[[-1,[["Elkana",""],["Ann","ana"]]],[0,[["Samyèl","samuel"]]],[1,[["Jowèl",""]]],[1,[["Abija",""]]]]],
+["timoteo",1,"Twa jenerasyon lafwa","2 Timoteo 1:5",[[-1,[["Lòyis",""]]],[0,[["Enis",""]]],[1,[["Timote",""]]]]],
+["jose",1,"Jozèf nan peyi Lejip","Génesis 41:51",[[-1,[["Jakòb","jacob"],["Rachèl","raquel"]]],[0,[["Jozèf","jose"],["Asnat",""]]],[1,[["Manase",""]]],[1,[["Efrayim",""]]],[0,[["Benjamen",""]]]]],
+["eli",2,"Fanmi Eli","1 Samuel 4:19",[[-1,[["Eli",""]]],[0,[["Ofni",""]]],[0,[["Fineas",""]]],[2,[["Ikabòd",""]]]]],
+["noe",2,"Noe ak pitit gason l yo","Génesis 10:1",[[-1,[["Metouchela",""]]],[0,[["Lemèk",""]]],[1,[["Noe","noe"]]],[2,[["Sèm",""]]],[3,[["Apachad",""]]],[2,[["Kam",""]]],[5,[["Kanaran",""]]],[2,[["Jafè",""]]]]],
+["tare",2,"Fanmi Terak","Génesis 11:27",[[-1,[["Terak",""]]],[0,[["Abraram","abraham"],["Sara","sara"]]],[1,[["Izarak","isaac"]]],[0,[["Nakò",""],["Milka",""]]],[3,[["Betwèl",""]]],[0,[["Aran",""]]],[5,[["Lòt",""]]]]],
+["abraham",2,"Pitit gason Abraram yo","Génesis 25:9",[[-1,[["Abraram","abraham"]]],[0,[["Aga",""]],1],[1,[["Izmayèl",""]]],[2,[["Keda",""]]],[0,[["Sara","sara"]],1],[4,[["Izarak","isaac"]]],[5,[["Ezaou","esau"]]],[5,[["Jakòb","jacob"]]]]],
+["isaac",2,"Rebeka ak Laban","Génesis 24:29",[[-1,[["Betwèl",""]]],[0,[["Rebeka",""],["Izarak","isaac"]]],[1,[["Ezaou","esau"]]],[1,[["Jakòb","jacob"]]],[0,[["Laban",""]]],[4,[["Leya",""]]],[4,[["Rachèl","raquel"]]]]],
+["rahab",2,"Soti nan Rarab rive sou David","Mateo 1:5",[[-1,[["Salmon",""],["Rarab","rahab"]]],[0,[["Bòz","booz"],["Rit","rut"]]],[1,[["Obèd",""]]],[2,[["Izayi","isai"]]],[3,[["David","david"]]]]],
+["moises",3,"Moyiz ak fanmi li","Éxodo 6:20",[[-1,[["Amram",""],["Jokebèd",""]]],[0,[["Miryam",""]]],[0,[["Arawon","aaron"],["Elizabèt",""]]],[2,[["Nadab",""]]],[2,[["Abiyou",""]]],[2,[["Eleaza","eleazar"]]],[2,[["Itama",""]]],[0,[["Moyiz","moises"],["Sefora",""]]],[7,[["Gèchon",""]]],[7,[["Elyezè",""]]]]],
+["tribus",3,"Douz pitit gason Jakòb yo","Génesis 35:22",[[-1,[["Jakòb","jacob"]]],[0,[["Leya",""]],1],[1,[["Woubenn","ruben"]]],[1,[["Simeyon",""]]],[1,[["Levi",""]]],[1,[["Jida","juda"]]],[1,[["Isaka",""]]],[1,[["Zabilon",""]]],[0,[["Rachèl","raquel"]],1],[8,[["Jozèf","jose"]]],[8,[["Benjamen",""]]],[0,[["Bila",""]],1],[11,[["Dann",""]]],[11,[["Neftali",""]]],[0,[["Zilpa",""]],1],[14,[["Gad",""]]],[14,[["Asè",""]]]]],
+["saul",3,"Fanmi Sayil","1 Samuel 14:49",[[-1,[["Kich",""]]],[0,[["Sayil","saul"],["Akinoam",""]]],[1,[["Jonatan","jonatan"]]],[2,[["Mefibochèt",""]]],[1,[["Merab",""]]],[1,[["Mikal",""]]]]],
+["david",3,"Fanmi David","2 Samuel 3:3",[[-1,[["David","david"]]],[0,[["Akinoam",""]],1],[1,[["Amnon",""]]],[0,[["Maka",""]],1],[3,[["Absalon",""]]],[3,[["Tamar",""]]],[0,[["Agit",""]],1],[6,[["Adoniya",""]]],[0,[["Batcheba",""]],1],[8,[["Salomon","salomon"]]],[9,[["Woboram",""]]]]],
+["reyes1",3,"Soti nan David rive sou Jozafa","Mateo 1:7",[[-1,[["David","david"]]],[0,[["Salomon","salomon"]]],[1,[["Woboram",""]]],[2,[["Abija",""]]],[3,[["Asa",""]]],[4,[["Jozafa",""]]]]],
+["reyes2",3,"Soti nan Ozyas rive sou Jozyas","Mateo 1:9",[[-1,[["Ozyas",""]]],[0,[["Jotam",""]]],[1,[["Akaz",""]]],[2,[["Ezekyas","ezequias"]]],[3,[["Manase",""]]],[4,[["Amon",""]]],[5,[["Jozyas",""]]]]]
+]

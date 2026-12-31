@@ -11,7 +11,7 @@ import "./mente-2.css";
 export const motor = REDES;
 const ARTE = "/arte-juegos/v1/mente/";
 /** Las palabras largas van en letra más chica (se parten solo por donde lo dice su guion escondido). */
-const largo = (w: string) => w.split(/[ \u00ad]/).some((x) => x.length > 9);
+const largo = (w: string) => { const n = Math.max(...w.split(/[ \u00ad]/).map((x) => x.length)); return n > 7 ? Math.min(n, 12) : undefined; };
 
 /** Para leerla en voz alta, sin los guiones escondidos. */
 const dicho = (w: string) => w.replace(/\u00ad/g, "");
@@ -94,7 +94,7 @@ export default function Redes({ e, juega, quieta, extra, guarda, ponPista, vuela
       {(!acabo || libres.some((i) => e.peces[i].c < 0)) && (
         <div className="mn-malla" ref={red} role="group" aria-label={t("Los peces")} data-no-traducir>
           {libres.filter((i) => !acabo || e.peces[i].c < 0).map((i, n) => (
-            <button key={i} type="button" disabled={quieta} aria-pressed={sel.includes(i)} aria-label={marcado(i) === undefined ? undefined : tf("{0}: va en «{1}»", dicho(e.peces[i].w), e.cestas[marcado(i)!].nombre)} data-cursor={cursor === n || undefined} data-tono={marcado(i)} data-largo={largo(e.peces[i].w) || undefined} onClick={() => toca(i)} style={{ "--i": n } as React.CSSProperties} data-testid={`pez-${i}`}><span>{e.peces[i].w}</span></button>
+            <button key={i} type="button" disabled={quieta} aria-pressed={sel.includes(i)} aria-label={marcado(i) === undefined ? undefined : tf("{0}: va en «{1}»", dicho(e.peces[i].w), e.cestas[marcado(i)!].nombre)} data-cursor={cursor === n || undefined} data-tono={marcado(i)} data-largo={largo(e.peces[i].w)} onClick={() => toca(i)} style={{ "--i": n } as React.CSSProperties} data-testid={`pez-${i}`}><span>{e.peces[i].w}</span></button>
           ))}
         </div>
       )}

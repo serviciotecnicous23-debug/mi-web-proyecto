@@ -16,14 +16,14 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "crypto";
 import { pool } from "./db";
 import { storage } from "./storage";
 import { estadoDeLaApp, pruebaAbierta } from "./app-movil";
-import { APP_URL, enviarCorreo, isEmailConfigured } from "./email";
+import { APP_URL, correosDeHoy, enviarCorreo, isEmailConfigured } from "./email";
 import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
 import { inicioCon } from "@shared/academia-inicio";
 import { materiaPorId, todasLasMaterias } from "@shared/academia";
 import { administraWeb } from "@shared/roles";
 import { esc, htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 import {
-  LIMITES_CORREO, MINUTOS_EN_COLA,
+  LIMITES_CORREO, MINUTOS_EN_COLA, PLANTILLAS_CORREO,
   armarCorreo, destinoFinal, destinoValido, etapaDe, llavesDesconocidas, maximoDe, motivoDelFallo, plantillaDe, repartir, resultadoDe, rutaSiguiente, yaLoRecibio,
   type CambiosCorreo, type CorreoEnviado, type CorreosVista, type DestinoId, type EstadoCorreo, type PersonaCorreo, type Plantilla, type PlantillaId, type QuedaFuera, type RespuestaEnvio,
 } from "@shared/correos";
@@ -62,6 +62,11 @@ const SEGUNDOS = (columna: string) => `EXTRACT(EPOCH FROM (${columna} AT TIME ZO
 
 // ---------------------------------------------------------------- las personas
 
+/** El buzón de una cuenta: dos cuentas con el mismo correo lo comparten. Sin correo, es solo suyo. */
+const BUZON = (u: string) => `COALESCE(NULLIF(lower(trim(${u}.email)), ''), ${u}.id::text)`;
+/** Las invitaciones que van una vez por buzón (claves nuestras, sin nada escrito por nadie). */
+const UNA_POR_BUZON = PLANTILLAS_CORREO.filter((t) => t.unoPorCorreo).map((t) => `'${t.id}'`).join(", ");
+
 /**
  * Las cuentas activas, cada una con la parte del camino en la que va. Sin `ids`, todas. De las lecciones solo se leen las
  * de las materias en curso: es lo que hace falta para saber cuál le toca.
@@ -75,7 +80,8 @@ export async function personasCon(ids?: readonly number[]): Promise<PersonaCorre
     pool.query(
       `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.country, u.avatar_url, u.role, u.email_verified, u.pendiente_revision,
               ${SEGUNDOS("u.created_at")} AS desde, a.matricula, a.estatus, EXTRACT(EPOCH FROM now() - a.ultima_at)::float8 / 86400 AS dias,
-              i.user_id IS NOT NULL AS ficha, b.user_id IS NOT NULL AS baja, COALESCE(t.n, 0) AS errores, COALESCE(l.n, 0) AS lecciones,
+              i.user_id IS NOT NULL AS ficha, b.user_id IS NOT NULL AS baja,
+              ${BUZON("u")} IN (SELECT ${BUZON("x")} FROM correos_baja y JOIN users x ON x.id = y.user_id) AS baja_del_buzon, COALESCE(t.n, 0) AS errores, COALESCE(l.n, 0) AS lecciones,
               pr.user_id IS NOT NULL AS prueba, pr.correo AS correo_prueba, pr.agregado_at IS NOT NULL AS agregada, us.user_id IS NOT NULL AS usa_app
          FROM users u
          LEFT JOIN academia_alumnos a ON a.user_id = u.id
@@ -96,10 +102,17 @@ export async function personasCon(ids?: readonly number[]): Promise<PersonaCorre
         WHERE ${de("l.user_id")}`,
       params,
     ),
+    // una invitación que llegó a otra cuenta del mismo buzón cuenta como recibida («Ya puedes instalar», si es para el mismo correo de Google)
     pool.query(
-      `SELECT user_id, plantilla, ${SEGUNDOS("MAX(created_at)")} AS cuando FROM correos_enviados
-        WHERE (estado = 'enviado' OR (estado = 'en-cola' AND created_at > now() - interval '${MINUTOS_EN_COLA} minutes')) AND ${de("user_id")}
-        GROUP BY user_id, plantilla`,
+      `SELECT u.id AS user_id, c.plantilla, ${SEGUNDOS("MAX(c.created_at)")} AS cuando
+         FROM correos_enviados c
+         JOIN users d ON d.id = c.user_id
+         JOIN users u ON ${BUZON("u")} = ${BUZON("d")}
+         LEFT JOIN app_probadores pd ON pd.user_id = d.id
+         LEFT JOIN app_probadores pu ON pu.user_id = u.id
+        WHERE (c.estado = 'enviado' OR (c.estado = 'en-cola' AND c.created_at > now() - interval '${MINUTOS_EN_COLA} minutes')) AND ${de("u.id")}
+          AND (u.id = d.id OR (c.plantilla IN (${UNA_POR_BUZON}) AND (c.plantilla <> 'app-instalar' OR pu.correo = pd.correo)))
+        GROUP BY u.id, c.plantilla`,
       params,
     ),
   ]);
@@ -140,6 +153,7 @@ export async function personasCon(ids?: readonly number[]): Promise<PersonaCorre
       dias,
       errores: Number(r.errores),
       recordatorios: !r.baja,
+      invitaciones: !r.baja_del_buzon,
       recibidos: Object.fromEntries((susCorreos.get(id) ?? []).map((x: any) => [x.plantilla, isoDe(x.cuando)])),
       app: { estado: estadoApp, abierta, prueba: r.agregada ? "agregada" : r.prueba ? "anotada" : "no", usa: !!r.usa_app, gmail: r.correo_prueba || String(r.email ?? "").trim().toLowerCase() || null },
     };
@@ -228,7 +242,7 @@ async function enviarA(personas: readonly PersonaCorreo[], { plantilla, cambios,
           headers: correo.baja ? { "List-Unsubscribe": `<${correo.baja}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
         },
         (error) => void anotarFin(id, error).then(() => listo({ persona, error })),
-        personas.length > 1,
+        personas.length > 1 && "grupo",
       );
     }));
   }
@@ -351,7 +365,7 @@ export function registerCorreosRoutes(app: Express) {
     try {
       const personas = await personasCon();
       res.setHeader("Cache-Control", "no-store");
-      const vista: CorreosVista = { configurado: isEmailConfigured, base: APP_URL, personas, materias: MATERIAS_ABIERTAS };
+      const vista: CorreosVista = { configurado: isEmailConfigured, salieronHoy: correosDeHoy(), base: APP_URL, personas, materias: MATERIAS_ABIERTAS };
       res.json(vista);
     } catch (err) {
       console.error("[correos] personas:", err);

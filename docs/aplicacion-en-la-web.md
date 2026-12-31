@@ -61,6 +61,12 @@ que todavía no la abre se le puede **enviar el enlace**, por correo o por Whats
 
 El paso de las doce personas avanza con las que **ya la abrieron**, no con las que están en la lista.
 
+«Quiénes la prueban» sale en dos partes: **Ya la abrieron**, con su nombre, cuántos días y cuándo fue la última vez, y
+**Todavía no la abren**. Entre las primeras también están las que abrieron la aplicación con su cuenta sin estar en esta
+lista (31-dic-2026): solo la puede instalar quien está en Google Play, así que las agregaron directo allá. Google cuenta a
+quien acepta la invitación, aunque no entre con su cuenta de la web: por eso su número puede ser mayor, y hay un botón para
+verlo.
+
 ## El panel (Administración → Sitio → Aplicación)
 
 En qué va y lo que pide Google, el interruptor «Ofrecerla en la web», quiénes la prueban, los correos para invitar, y el
@@ -78,7 +84,7 @@ aplicación** y en el sobre de cada persona.
 | Ya puedes instalar la aplicación | Con la prueba aprobada por Google, a quien ya agregaron y todavía no la abre |
 | Descarga la aplicación | Cuando esté publicada, a quien todavía no la ha abierto |
 
-Salen hasta 80 por envío: el servicio de correo da 100 al día y de ahí salen también las contraseñas de los demás. A un grupo
+Salen hasta 70 por envío: el servicio de correo da 100 al día y de ahí salen también las contraseñas de los demás. A un grupo
 no se le repite la misma invitación en dos semanas. Nada se envía solo.
 
 ## Lo que se guarda

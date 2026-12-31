@@ -57,6 +57,7 @@ import { estadoExamen, leerCurso, registerAcademiaExamenRoutes } from "./academi
 import { cierresDe, integralDisponible, registerAcademiaNivelRoutes } from "./academia-nivel";
 import { codigoDocumento, registerAcademiaDocumentosRoutes } from "./academia-documentos";
 import { sumarEstudioAuto } from "./academia-salon";
+import { claveDeRed } from "./frenos-de-red";
 
 export { ACADEMIA_SQL } from "./academia-comun";
 
@@ -568,7 +569,7 @@ export function registerAcademiaRoutes(app: Express) {
       if (userId && !publica && !inscrita && !puedeRevisar(acceso.role)) {
         return res.status(409).json({ message: MENSAJE_MATERIA, materia: false, materiaId: l.materia.id });
       }
-      if (frenar(`rp:${userId ?? req.ip}`, 250)) return res.status(429).json({ message: "Espera un momento." });
+      if (frenar(`rp:${userId ?? claveDeRed(req)}`, 250)) return res.status(429).json({ message: "Espera un momento." });
       const preguntas = BANCOS.get(l.materia.id)?.repaso[leccionId] ?? [];
       const lugar = preguntas.findIndex((p) => p.id === preguntaId);
       if (lugar < 0) return res.status(404).json({ message: "Esa pregunta no es de esta lección." });

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Check, ChevronDown, Lock, MoveHorizontal, X } from "lucide-react";
 import { ASIENTOS, cumple, type EstadoAsientos, type Mesa, type PistaDeMesa } from "@shared/mente/asientos";
 import { NARRADORES } from "@shared/mesa/caminos";
-import { t, tf } from "@/idioma/contexto";
+import { idiomaActual, t, tf } from "@/idioma/contexto";
 import { agarra, quieto, useDoble, useEscondidos, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
@@ -11,7 +11,8 @@ import "./mente-2.css";
 
 export const motor = ASIENTOS;
 const cara = (id: string) => `/arte-juegos/v1/retratos/cara/${id}.webp`;
-const nombre = (id: string) => t(NARRADORES[id]);
+/** La hermana de Moisés es «María» en la Reina-Valera; en las demás lenguas lleva su propio nombre, no el de la madre de Jesús. */
+const nombre = (id: string) => (id === "miriam" && idiomaActual().codigo !== "es" ? t("Miriam") : t(NARRADORES[id]));
 /** Las mismas palabras para las tres lenguas: {0} y {1} son los nombres. */
 export function dicePista(m: Mesa, p: PistaDeMesa): string {
   const a = nombre(m.gente[p.a]), b = p.b === undefined ? "" : nombre(m.gente[p.b]);

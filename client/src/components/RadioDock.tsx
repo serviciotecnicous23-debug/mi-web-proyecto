@@ -1,5 +1,7 @@
 import { enLaRadio } from "@/lib/incrustado";
 import { leerMensajeDeLaRadio, SALUDO_DE_LA_WEB } from "@/lib/radio-mensajes";
+import { ConQuien, Programa } from "@/components/radio-vivo";
+import { useRadioEnVivo } from "@/hooks/use-radio-en-vivo";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -105,6 +107,7 @@ function RadioDockWeb() {
   const station = useStationUrl(alive);
   const src = station.data ?? (station.isError ? DEFAULT_AZURACAST_STATION_URL : undefined);
   const onAir = useOnAir(src, alive && !onRadio);
+  const vivo = useRadioEnVivo(miniVisible);
 
   // v20 del tema: la radio saluda al cargar; la web contesta, y desde entonces sus botones
   // «Juegos» y «Ministerio» piden abrir esas páginas aquí (la radio sigue sonando debajo).
@@ -174,9 +177,9 @@ function RadioDockWeb() {
               <Radio className="h-4 w-4" />
             </span>
             <span className="radio-mini__text">
-              <span className="radio-mini__title">Radio Avivando el Fuego</span>
+              <span className="radio-mini__title">{vivo ? <><span className="sello-vivo">EN VIVO</span> <Programa vivo={vivo} /></> : "Radio Avivando el Fuego"}</span>
               <span className="radio-mini__song">
-                {paused ? "En pausa · Toca para volver a la radio" : onAir.data ? `En el aire: ${onAir.data}` : "Toca para volver a la radio"}
+                {paused ? "En pausa · Toca para volver a la radio" : vivo ? <ConQuien vivo={vivo} /> : onAir.data ? `En el aire: ${onAir.data}` : "Toca para volver a la radio"}
               </span>
             </span>
           </Link>

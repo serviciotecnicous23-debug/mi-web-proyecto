@@ -1,7 +1,8 @@
 name: Respaldo de la base
 
 # Copia diaria de la base de datos de la web, cifrada, en una carpeta privada de Cloudflare R2, y prueba de que se puede
-# restaurar (docs/vigilancia-y-respaldos.md). Hasta que se pongan los secretos RESPALDO_*, no hace nada.
+# restaurar (docs/vigilancia-y-respaldos.md). Hasta que se pongan los secretos RESPALDO_*, no copia nada y
+# lo avisa en la página de la acción.
 # - schedule y workflow_dispatch: el respaldo de verdad (en main, con los secretos).
 # - pull_request que cambie este flujo o su script: un simulacro con una base de prueba, sin secretos ni subidas.
 
@@ -93,7 +94,7 @@ jobs:
           SECRETO: ${{ secrets.RESPALDO_R2_SECRET_ACCESS_KEY }}
         run: |
           if [ -z "$URL" ]; then
-            echo "::notice::El respaldo todavía no está configurado (faltan los secretos RESPALDO_*). Ver docs/vigilancia-y-respaldos.md"
+            echo "::warning title=Hoy no se copió la base::El respaldo todavía no está configurado: faltan los secretos RESPALDO_*. Ver docs/vigilancia-y-respaldos.md"
             echo "listo=no" >> "$GITHUB_OUTPUT"
             exit 0
           fi

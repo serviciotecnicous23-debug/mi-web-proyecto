@@ -4,16 +4,16 @@
  * `datos/soy-<lengua>.json`: los personajes, todos con retrato, y sus pistas con la cita donde se leen.
  */
 import type { NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type Lengua } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, enLengua, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type LenguaPistas } from "./base";
 
 export type PistaDe = { t: string; ref: string };
 /** `s`: quién habla (las pistas dicen «casado» o «casada»); `g`: su tiempo. */
 export type Persona = { id: string; n: string; s: string; g: string; p: PistaDe[] };
-const TODAS: Partial<Record<Lengua, Persona[]>> = {};
-export function ponSoy(l: Lengua, crudo: unknown) {
+const TODAS: Partial<Record<LenguaPistas, Persona[]>> = {};
+export function ponSoy(l: LenguaPistas, crudo: unknown) {
   TODAS[l] ??= (crudo as [string, string, string, string, [string, string][]][]).map(([id, n, s, g, p]) => ({ id, n, s, g, p: p.map(([t, ref]) => ({ t, ref })) }));
 }
-export const personasDe = (l: string | undefined): Persona[] => ((l === "en" || l === "pt") && TODAS[l]) || TODAS.es || [];
+export const personasDe = (l: string | undefined): Persona[] => enLengua(TODAS, l) ?? [];
 
 /** Cuántos se descubren, entre cuántos nombres, y cuántas veces se puede fallar. */
 export const VELO: Record<NivelBot, { n: number; ops: number; fallas: number; segundos: number }> = {

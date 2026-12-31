@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { lugaresLibres } from "@shared/cursos-panel";
 import { DIAS_FUNCION, FUNCIONES, MAX_FUNCIONES, cambiarEnVivo, enOrden, enlaceLimpio, fuenteDe, horaFuncion, leerFunciones, videoDeYoutube, type EnVivo } from "@shared/en-vivo";
-import { leerRadio, reloj } from "@shared/radio-ahora";
+import { leerDirecto, leerRadio, reloj } from "@shared/radio-ahora";
 import { laMisma } from "./alianzas-panel";
 import { leerEnVivo } from "./en-vivo";
 import { REGLAS, reglaDe } from "./historial";
@@ -95,8 +95,26 @@ test("lo que dice AzuraCast se convierte en lo que suena, lo que sigue y lo que 
   assert.equal(leerRadio({ ...{ now_playing: de("Fe", "", { song: { title: "Fe", art: "http://inseguro/1.jpg" } }) } }).ahora?.foto, null);
   assert.equal(leerRadio({ is_online: false, now_playing: de("Fe", "") }).alAire, false);
   assert.equal(leerRadio({ is_online: true, now_playing: de("Fe", ""), live: { is_live: true, streamer_name: "Pastor Luis" } }).directo, "Pastor Luis");
+  assert.equal(leerRadio({ is_online: true, now_playing: de("Fe", ""), live: { is_live: true, streamer_name: "locutor@ejemplo.com" } }).directo, "Alguien", "un correo no se enseña");
   for (const nada of [null, undefined, {}, "texto"]) assert.deepEqual(leerRadio(nada), { alAire: false, escuchan: 0, directo: null, ahora: null, sigue: null, sonaron: [] });
   assert.deepEqual([0, 75, 3700, -4].map(reloj), ["0:00", "1:15", "1:01:40", "0:00"]);
+});
+
+test("de quien transmite salen el programa y su nombre, y nunca su correo", () => {
+  const suena = (title: string, artist: string, live: object = {}) => ({
+    station: { name: "Avivando el Fuego Radio", shortcode: "avivando_el_fuego" },
+    live: { is_live: true, streamer_name: "locutor@ejemplo.com", broadcast_start: 1798246800, ...live }, now_playing: { song: { title, artist } },
+  });
+  const uno = leerDirecto(suena("La letra mata, el  Espíritu vivifica", "Hermana Ruth"));
+  assert.deepEqual(uno, { programa: "La letra mata, el Espíritu vivifica", con: "Hermana Ruth", desde: "2026-12-26T01:00:00.000Z" });
+  // lo que la Cabina manda sola cuando no se escribe nada: el nombre de la radio y «En vivo»
+  assert.deepEqual(leerDirecto(suena("En vivo", "Avivando el Fuego Radio", { broadcast_start: null })), { programa: "", con: "", desde: null });
+  assert.equal(leerDirecto(suena("En vivo", "Avivando el Fuego Radio", { streamer_name: "Pastor Luis" }))!.con, "Pastor Luis");
+  assert.equal(leerDirecto(suena("a@b.c", "a@b.c"))!.programa, "");
+  assert.ok(leerDirecto(suena("x".repeat(500), "y".repeat(500)))!.programa.length <= 90);
+  // la dirección general de la radio contesta con la lista de sus emisoras
+  assert.equal(leerDirecto([{ station: { shortcode: "otra" }, live: { is_live: false } }, suena("Oración de la noche", "")])!.programa, "Oración de la noche");
+  for (const nadie of [suena("Fe", "Coro", { is_live: false }), null, undefined, {}, [], "texto"]) assert.equal(leerDirecto(nadie), null);
 });
 
 test("una iglesia que ya está en el directorio no se repite al aprobar su alianza", () => {

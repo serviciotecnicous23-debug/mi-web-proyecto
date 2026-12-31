@@ -1,6 +1,6 @@
 /** Lo que cada juego de palabras y mente le da a su página (pages/juegos-de-mente.tsx), y lo que la partida le da a su pantalla. */
 import type { ComponentType } from "react";
-import type { EstadoMente, InicioMente, JuegoDeMente, Lengua } from "@shared/mente/base";
+import type { EstadoMente, InicioMente, JuegoDeMente, LenguaPistas } from "@shared/mente/base";
 import type { NivelBot } from "@shared/mesa";
 
 export type PropsDeMente<E extends EstadoMente = any> = {
@@ -49,5 +49,5 @@ export type DefMente = {
   verso?: (e: any) => { t: string; ref: string } | undefined;
   /** Las citas de lo que salió, para leerlas en la Biblia. */
   leer?: (e: any) => ParaLeer[];
-  carga: (l: Lengua) => Promise<Cargado>;
+  carga: (l: LenguaPistas) => Promise<Cargado>;
 };

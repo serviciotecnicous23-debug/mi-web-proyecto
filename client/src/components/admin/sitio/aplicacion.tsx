@@ -2,7 +2,7 @@
 // que descargue la aplicación»): en qué va en Google Play, quién se anotó para probarla y a quién falta agregar, y las tres
 // maneras de invitar: por correo, por WhatsApp y con el código QR. Las reglas están en shared/app-movil.ts
 // (docs/aplicacion-en-la-web.md).
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { BadgeCheck, ChevronDown, Copy, Download, ExternalLink, Eye, EyeOff, Hourglass, Loader2, MailCheck, MailPlus, QrCode, Send, Smartphone, UserCheck, UserPlus, Users, X, type LucideIcon } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { Link } from "wouter";
@@ -20,7 +20,7 @@ import {
   correosPorAgregar, cuantosProbadores, mensajeParaCompartir,
   type AppDelPanel, type EstadoApp, type Probador,
 } from "@shared/app-movil";
-import { MAXIMO_POR_SUMAR, MOTIVO_SIN_APROBAR, MOTIVO_SIN_GMAIL, avanceDeLaPrueba, cuantosLaAbrieron, quienesEntran } from "@shared/app-panel";
+import { MAXIMO_POR_SUMAR, MOTIVO_SIN_APROBAR, MOTIVO_SIN_GMAIL, avanceDeLaPrueba, comoVaLaGente, cuantosLaAbrieron, quienesEntran } from "@shared/app-panel";
 import { GRUPOS_APP, MAXIMO_DE_INVITACIONES, type PersonaCorreo } from "@shared/correos";
 import { useAppDelPanel, useCambiosDeLaApp } from "./api-aplicacion";
 import "./sitio.css";
@@ -29,6 +29,8 @@ import "./sitio.css";
 const enGoogle = (parte: string) => `https://accounts.google.com/AccountChooser?continue=${encodeURIComponent(`https://play.google.com/console/developers/8674883736489161835/app/4972615910421159782/${parte}`)}`;
 const LISTA_EN_GOOGLE = enGoogle("tracks/4699262109243669309?tab=testers");
 const REVISION_EN_GOOGLE = enGoogle("publishing");
+/** Ahí dice cuántas personas aceptaron la invitación: cuentan desde que la aceptan, aunque no entren con su cuenta de la web. */
+const CUENTA_DE_GOOGLE = enGoogle("app-dashboard");
 
 type Confirmar = (c: Confirmacion) => void;
 
@@ -120,6 +122,12 @@ function EnQueVa({ d, escribir, confirmar }: { d: AppDelPanel; escribir: Escribi
               <b>{`${PERSONAS_QUE_PIDE_GOOGLE} personas que la instalen`}</b>
               <span className="pa-barra" role="img" aria-label={`${n} de ${PERSONAS_QUE_PIDE_GOOGLE}`}><span style={{ width: `${Math.min(100, (n / PERSONAS_QUE_PIDE_GOOGLE) * 100)}%` }} /></span>
               <small data-testid="app-avance">{avanceDeLaPrueba(cuantosProbadores(d.probadores), n)}</small>
+              {d.abierta && (
+                <>
+                  <small>Aquí salen las que ya entraron con su cuenta. Google cuenta desde que aceptan la invitación, así que su número puede ser distinto.</small>
+                  <div className="mt-1"><a href={CUENTA_DE_GOOGLE} target="_blank" rel="noopener noreferrer" className="ps-suave" data-testid="app-cuenta-google"><ExternalLink aria-hidden="true" /> Ver cuántas lleva Google</a></div>
+                </>
+              )}
             </div>
           </li>
           <li><i aria-hidden="true">3</i><div><b>{`${DIAS_QUE_PIDE_GOOGLE} días seguidos sin quitarla`}</b><small>Google los cuenta desde que ya son {PERSONAS_QUE_PIDE_GOOGLE}.</small></div></li>
@@ -150,17 +158,29 @@ function EnQueVa({ d, escribir, confirmar }: { d: AppDelPanel; escribir: Escribi
 // ---------------------------------------------------------------- quiénes la prueban
 
 const DE_A = 12;
-/** En qué va cada persona que se anotó. */
+/** En qué va cada persona de la prueba. */
 function comoVa(p: Probador, sePuede: boolean): { s: string; texto: string } {
+  if (p.abierta) return { s: "al-dia", texto: p.dias === 1 ? "La abrió 1 día" : `La abrió ${p.dias} días` };
   if (!p.agregada) return { s: "mirar", texto: "Por agregar" };
-  if (!p.abierta) return { s: "sin-empezar", texto: sePuede ? "Le falta instalarla" : "Espera a Google" };
-  return { s: "al-dia", texto: p.dias === 1 ? "La abrió 1 día" : `La abrió ${p.dias} días` };
+  return { s: "sin-empezar", texto: sePuede ? "Le falta instalarla" : "Espera a Google" };
+}
+
+/** Una parte de la gente de la prueba: quienes ya la abrieron, o quienes todavía no. */
+function ParteDeLaGente({ titulo, gente, prueba, fila }: { titulo: string; gente: Probador[]; prueba: string; fila: (p: Probador) => ReactNode }) {
+  const [cuantos, setCuantos] = useState(DE_A);
+  if (!gente.length) return null;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5" data-testid={prueba} data-n={gente.length}>
+      <h4 className="px-0.5 text-sm font-bold">{`${titulo} (${gente.length})`}</h4>
+      <ul className="ps-hueco sa-lista">{gente.slice(0, cuantos).map(fila)}</ul>
+      {gente.length > cuantos && <button type="button" className="ps-suave h-11! w-full" onClick={() => setCuantos((n) => n + 30)}>{`Ver más (quedan ${gente.length - cuantos})`}</button>}
+    </div>
+  );
 }
 
 function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir: EscribirCorreo; confirmar: Confirmar }) {
   const { toast } = useToast();
   const { quitar, agregados } = useCambiosDeLaApp();
-  const [cuantos, setCuantos] = useState(DE_A);
   const nuevas = d.probadores.filter((p) => !p.agregada);
   const [sumando, setSumando] = useState(false);
   const tarjeta = useRef<HTMLElement>(null);
@@ -177,6 +197,40 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
       else toast({ title: ids.length === 1 ? "Quedó en la lista" : "Quedaron en la lista", description: "Cuando Google apruebe la prueba, sale el correo para avisar." });
     },
   });
+  const { yaLaAbrieron, todaviaNo } = comoVaLaGente(d.probadores);
+  const fila = (p: Probador) => {
+    const { s, texto } = comoVa(p, !!d.abierta);
+    return (
+      <li key={p.id} data-testid="app-probador" data-directa={p.directa || undefined}>
+        <FotoPersona p={p} className="h-9 w-9" />
+        <div>
+          <b>{p.nombre}</b>
+          {p.correo && <small translate="no">{p.correo}</small>}
+          <span className="pa-chip" data-s={s}>{texto}</span>
+          {p.abierta && <small className="mt-1">{`La última vez, ${cuandoFue(p.abierta)}`}</small>}
+          {p.directa && <small>La agregaste directo en Google Play</small>}
+          {d.abierta && p.agregada && !p.abierta && <button type="button" className="ps-suave mt-2 h-11!" onClick={() => escribir([p.id], "app-instalar")} aria-label={`Enviarle el enlace a ${p.nombre}`} data-testid="app-enviar-enlace"><Send aria-hidden="true" /> Enviarle el enlace</button>}
+        </div>
+        {!p.directa && (
+          <button
+            type="button"
+            className="ps-redondo"
+            data-tono="gris"
+            disabled={quitar.isPending}
+            onClick={() => confirmar({
+              titulo: `¿Quitar a ${p.nombre} de la prueba?`,
+              detalle: p.agregada ? "Sale de esta lista. Para que ya no pueda instalarla, borra también su correo en Google Play." : "Sale de esta lista. Si quiere, puede anotarse otra vez.",
+              boton: "Sí, quitar",
+              accion: () => quitar.mutate(p.id, { onSuccess: () => toast({ title: "Ya no está en la lista" }), onError: (e) => toast({ title: "No se pudo", description: e.message, variant: "destructive" }) }),
+            })}
+            aria-label={`Quitar a ${p.nombre}`}
+            title="Quitar"
+            data-testid="app-quitar"
+          ><X aria-hidden="true" /></button>
+        )}
+      </li>
+    );
+  };
   return (
     <section ref={tarjeta} className="ps-tarjeta grid scroll-mt-20 grid-cols-[minmax(0,1fr)] content-start gap-3" aria-label="Quiénes la prueban" data-testid="app-probadores" data-n={d.probadores.length}>
       <TituloCuenta icono={Users} nota={`${cuantosProbadores(d.probadores)} en la lista`}>Quiénes la prueban</TituloCuenta>
@@ -189,39 +243,11 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
       {!d.probadores.length ? (
         <p className="text-sm leading-snug text-muted-foreground">Todavía no hay nadie en la lista. Súmalos con «Sumar personas», o que cada quien se anote en la página de la aplicación con el correo de Google de su teléfono Android: invítalos por correo o por WhatsApp.</p>
       ) : (
-        <ul className="ps-hueco sa-lista">
-          {d.probadores.slice(0, cuantos).map((p) => {
-            const { s, texto } = comoVa(p, !!d.abierta);
-            return (
-              <li key={p.id} data-testid="app-probador">
-                <FotoPersona p={p} className="h-9 w-9" />
-                <div>
-                  <b>{p.nombre}</b>
-                  <small translate="no">{p.correo}</small>
-                  <span className="pa-chip" data-s={s} title={p.abierta ? `La última vez, ${cuandoFue(p.abierta)}` : undefined}>{texto}</span>
-                  {d.abierta && p.agregada && !p.abierta && <button type="button" className="ps-suave mt-2 h-11!" onClick={() => escribir([p.id], "app-instalar")} aria-label={`Enviarle el enlace a ${p.nombre}`} data-testid="app-enviar-enlace"><Send aria-hidden="true" /> Enviarle el enlace</button>}
-                </div>
-                <button
-                  type="button"
-                  className="ps-redondo"
-                  data-tono="gris"
-                  disabled={quitar.isPending}
-                  onClick={() => confirmar({
-                    titulo: `¿Quitar a ${p.nombre} de la prueba?`,
-                    detalle: p.agregada ? "Sale de esta lista. Para que ya no pueda instalarla, borra también su correo en Google Play." : "Sale de esta lista. Si quiere, puede anotarse otra vez.",
-                    boton: "Sí, quitar",
-                    accion: () => quitar.mutate(p.id, { onSuccess: () => toast({ title: "Ya no está en la lista" }), onError: (e) => toast({ title: "No se pudo", description: e.message, variant: "destructive" }) }),
-                  })}
-                  aria-label={`Quitar a ${p.nombre}`}
-                  title="Quitar"
-                  data-testid="app-quitar"
-                ><X aria-hidden="true" /></button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <ParteDeLaGente titulo="Ya la abrieron" gente={yaLaAbrieron} prueba="app-ya-la-abrieron" fila={fila} />
+          <ParteDeLaGente titulo="Todavía no la abren" gente={todaviaNo} prueba="app-todavia-no" fila={fila} />
+        </>
       )}
-      {d.probadores.length > cuantos && <button type="button" className="ps-suave w-full" onClick={() => setCuantos((n) => n + 30)}>{`Ver más (quedan ${d.probadores.length - cuantos})`}</button>}
     </section>
   );
 }

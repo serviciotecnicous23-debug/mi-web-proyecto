@@ -15,8 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useCerrarConAtras } from "@/lib/navegacion";
 import { htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 import {
-  DATOS_TEXTO, DESTINOS, LIMITES_CORREO, NOMBRE_GRUPO_PLANTILLA, PLANTILLAS_CORREO,
-  armarCorreo, completar, correoQueLeToca, correosPara, destinoFinal, maximoDe, noSePuedeEscribir, plantillaDe, repartir, textoWhatsapp, yaLoRecibio,
+  DATOS_TEXTO, DESTINOS, HASTA, LIMITES_CORREO, NOMBRE_GRUPO_PLANTILLA, PLANTILLAS_CORREO,
+  armarCorreo, completar, correoQueLeToca, correosPara, destinoFinal, horaDelCupo, maximoDe, noSePuedeEscribir, plantillaDe, repartir, textoWhatsapp, yaLoRecibio,
   type CorreosVista, type DestinoId, type PersonaCorreo, type PlantillaId,
 } from "@shared/correos";
 import { paraWhatsapp } from "@/lib/whatsapp";
@@ -102,6 +102,7 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
   const { van, fuera } = useMemo(() => repartir(t.id, personas.filter((p) => !sin.has(p.id))), [t.id, personas, sin]);
   const tope = maximoDe(t.id);
   const lista = van.slice(0, tope);
+  const cabenHoy = Math.max(0, HASTA.grupo - (vista.salieronHoy ?? 0));
   const ejemplo = uno ?? van[0] ?? personas[0];
   const base = vista.base;
   const cambios = { asunto, texto, destino };
@@ -227,6 +228,7 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
                 <strong>{`Lo ${van.length === 1 ? "recibe" : "reciben"} ${personasEn(lista.length)}`}</strong>
                 {fuera.length + sin.size > 0 && <span className="text-muted-foreground">{fuera.length + sin.size === 1 ? ", 1 queda fuera" : `, ${fuera.length + sin.size} quedan fuera`}</span>}
                 {van.length > tope && <span className="block text-xs text-muted-foreground">{`Son ${van.length}: salen ${tope} en cada envío.`}</span>}
+                {lista.length > 1 && lista.length > cabenHoy && <span className="block text-xs text-ac-casi-t" data-testid="correo-caben">{`Hoy ${cabenHoy === 0 ? "ya no cabe ninguno" : cabenHoy === 1 ? "cabe 1 más" : `caben ${cabenHoy} más`}. El cupo vuelve a las ${horaDelCupo()}, hora de Texas: a los demás los vuelves a intentar en «Lo enviado».`}</span>}
               </span>
               <ChevronDown className="ps-flecha" aria-hidden="true" />
             </button>

@@ -84,7 +84,7 @@ con las proporciones y la pintura de Timoteo y Priscila. Se hace por partes:
 | parte | qué lleva | estado |
 |---|---|---|
 | A1 (v2) | él y ella con su propio cuerpo en las 10 pieles; los 4 peinados y la barba en los 10 colores; la cara pintada con sus gestos (parpadeo, guiño, risa, habla, sorpresa), las cejas del color del pelo y el iris de los 8 colores; las 7 manos; todos los torsos (camisa en 3 colores, chaleco en 5, uniforme del ministerio, uniforme de la radio, camisa de lino, chaleco de honor), el pantalón en 6 y el calzado en 4 | publicada |
-| A3 | lo de la cabeza y los hombros, las cosas de la mano y los prendedores pintados | sigue |
+| A3 | lo de la cabeza y los hombros, las cosas de la mano y los prendedores pintados | ya no hace falta: el personaje del alumno y su vestuario se rehicieron en 3D (#357 a #362) |
 
 **El taller** (`C:\Users\luis2\recursos-2d\personajes\alumno2\`, fuera del repositorio):
 

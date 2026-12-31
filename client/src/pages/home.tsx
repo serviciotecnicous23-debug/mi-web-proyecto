@@ -1,6 +1,7 @@
 import { Layout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
 import { AnuncioPortada } from "@/components/home/anuncio";
+import { RadioEnVivo } from "@/components/home/radio-en-vivo";
 import "@/components/home/inicio.css";
 import { MemberToday, type TodayAgendaItem } from "@/components/home/MemberToday";
 import { CierreVisita, PortadaVisita } from "@/components/home/PortadaVisita";
@@ -65,6 +66,7 @@ export default function Home() {
   if (user) {
     return (
       <Layout>
+        <RadioEnVivo />
         <AnuncioPortada />
         <MemberToday agenda={agenda} />
         {!enLaApp() && <PublicDonationSection />}
@@ -74,6 +76,7 @@ export default function Home() {
 
   return (
     <Layout>
+      <RadioEnVivo />
       <AnuncioPortada />
       <PortadaVisita agenda={agenda} />
       {!enLaApp() && <PublicDonationSection />}

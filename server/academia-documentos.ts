@@ -20,6 +20,7 @@ import {
 import { alumnoDe, enlaceVerificar, frenar, nombreAcademico } from "./academia-comun";
 import { verificacionDeCarne } from "./academia-matricula";
 import { archivoDelCertificado, certificadoPdf, enviarPdf } from "./academia-pdf";
+import { claveDeRed } from "./frenos-de-red";
 
 export { enlaceVerificar } from "./academia-comun";
 
@@ -146,10 +147,6 @@ async function porCodigo(codigo: string): Promise<FilaDocumento | null> {
   return (rows[0] as FilaDocumento) ?? null;
 }
 
-function ipDe(req: Request): string {
-  return String(req.ip || req.socket.remoteAddress || "?");
-}
-
 export function registerAcademiaDocumentosRoutes(app: Express) {
   // Mis documentos (emite los que falten de lo ya aprobado).
   app.get("/api/academia/certificados", async (req, res) => {
@@ -200,7 +197,7 @@ export function registerAcademiaDocumentosRoutes(app: Express) {
   // La verificación pública: cualquiera, sin cuenta (es lo que abre el QR). Sin notas.
   app.get("/api/academia/verificar/:codigo", async (req, res) => {
     try {
-      if (frenar(`av:${ipDe(req)}`, 300)) return res.status(429).json({ message: "Espera un momento." });
+      if (frenar(`av:${claveDeRed(req)}`, 300)) return res.status(429).json({ message: "Espera un momento." });
       const codigo = normalizarCodigo(String(req.params.codigo || ""));
       if (!PATRON_CODIGO.test(codigo)) return res.status(404).json({ message: "Ese código no tiene el formato de la academia (AAF-XXXX-XXXX)." });
       const f = await porCodigo(codigo);
