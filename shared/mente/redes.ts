@@ -4,14 +4,14 @@
  * `datos/redes-<lengua>.json`: los grupos. Dos que se pisan (alguien cabría en los dos) nunca salen juntos.
  */
 import type { NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type Lengua } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, enLengua, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type LenguaPistas } from "./base";
 
 export type Grupo = { id: string; clase: string; nombre: string; ref: string; de: string[]; choca: number[] };
-const TODOS: Partial<Record<Lengua, Grupo[]>> = {};
-export function ponRedes(l: Lengua, crudo: unknown) {
+const TODOS: Partial<Record<LenguaPistas, Grupo[]>> = {};
+export function ponRedes(l: LenguaPistas, crudo: unknown) {
   TODOS[l] ??= (crudo as [string, string, string, string, string[], number[]][]).map(([id, clase, nombre, ref, de, choca]) => ({ id, clase, nombre, ref, de, choca }));
 }
-export const gruposDe = (l: string | undefined): Grupo[] => ((l === "en" || l === "pt") && TODOS[l]) || TODOS.es || [];
+export const gruposDe = (l: string | undefined): Grupo[] => enLengua(TODOS, l) ?? [];
 
 export const OPORTUNIDADES: Record<NivelBot, number> = { facil: 5, normal: 5, dificil: 4 };
 export type Cesta = { id: string; nombre: string; ref: string; /** 0: nada; 1: dice qué lleva; 2: dos de sus peces; 3: los cuatro. */ ve: number; hecha: boolean; ayuda: boolean };

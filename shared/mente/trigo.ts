@@ -4,16 +4,16 @@
  * `datos/trigo-<lengua>.json`: las preguntas, con lo que va en cada cesta y la cita donde se lee.
  */
 import type { NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, porSuParte, registraMente, sinErrores, type EstadoMente, type Lengua } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, enLengua, porSuParte, registraMente, sinErrores, type EstadoMente, type LenguaPistas } from "./base";
 
 type Lado = [t: string, ref?: string][];
 /** `n`: desde qué nivel sale (1, 2 o 3). */
 export type Siembra = { id: string; n: number; t: string; de: [string, string]; c: [Lado, Lado] };
-const TODAS: Partial<Record<Lengua, Siembra[]>> = {};
-export function ponTrigo(l: Lengua, crudo: unknown) {
+const TODAS: Partial<Record<LenguaPistas, Siembra[]>> = {};
+export function ponTrigo(l: LenguaPistas, crudo: unknown) {
   TODAS[l] ??= (crudo as [string, number, string, [string, string], [Lado, Lado]][]).map(([id, n, t, de, c]) => ({ id, n, t, de, c }));
 }
-export const siembrasDe = (l: string | undefined): Siembra[] => ((l === "en" || l === "pt") && TODAS[l]) || TODAS.es || [];
+export const siembrasDe = (l: string | undefined): Siembra[] => enLengua(TODAS, l) ?? [];
 
 export const SIEGA: Record<NivelBot, { n: number; de: [number, number]; fallas: number }> = {
   facil: { n: 8, de: [1, 1], fallas: 5 },

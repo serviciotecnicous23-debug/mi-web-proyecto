@@ -19,6 +19,8 @@ let preguntas: number;
 const avisos: string[][] = [];
 const fila = (id: number) => probadores.find((p) => p.user_id === id);
 let cuentas: { id: number; nombre: string; email: string | null; pendiente: boolean; activa: boolean }[] = [];
+/** Quienes la abrieron con su cuenta sin estar en la lista de la web. */
+let directas: { id: number; nombre: string; correo: string | null; dias: number }[] = [];
 (pool as { query: unknown }).query = async (sql: string, params: any[] = []) => {
   const responder = (rows: unknown[]) => ({ rows, rowCount: rows.length });
   if (/^INSERT INTO site_content/.test(sql.trim())) {
@@ -60,6 +62,7 @@ let cuentas: { id: number; nombre: string; email: string | null; pendiente: bool
   }
   if (/SELECT correo, agregado_at FROM app_probadores/.test(sql)) return responder(fila(params[0]) ? [fila(params[0])!] : []);
   if (/FROM app_probadores p JOIN users/.test(sql)) return responder(probadores.map((p) => ({ id: p.user_id, nombre: `Persona ${p.user_id}`, avatar_url: null, correo: p.correo, dias: null, anotada: 1_790_000_000, agregada: p.agregado_at ? 1_790_000_100 : null, abierta: null })));
+  if (/FROM app_usos a JOIN users u ON u\.id = a\.user_id\s+WHERE NOT EXISTS/.test(sql)) return responder(directas.map((d) => ({ ...d, avatar_url: null, primera: 1_790_000_000, abierta: 1_790_090_000 })));
   if (/count\(\*\)::int AS n FROM app_usos/.test(sql)) return responder([{ n: 4 }]);
   throw new Error(`consulta sin prever: ${sql}`);
 };
@@ -103,6 +106,7 @@ const ponerla = async (como: EstadoApp) => {
 beforeEach(async () => {
   estado = null;
   probadores = [];
+  directas = [];
   preguntas = 0;
   avisos.length = 0;
   await ponerla("prueba");
@@ -247,6 +251,14 @@ test("el panel también lo nota, y no pregunta a Google cada vez que se abre", a
   await panel();
   assert.equal(preguntas, 0, "la respuesta de hace un momento sirve");
 
+  // quien la abrió sin estar en la lista también sale, con su nombre: la agregaron directo en Google Play
+  directas = [{ id: 40, nombre: "Eva", correo: "eva@gmail.com", dias: 2 }, { id: 41, nombre: "Sin correo", correo: null, dias: 1 }];
+  const conDirectas = (await panel()).probadores;
+  assert.deepEqual(conDirectas.map((p) => [p.id, p.nombre, p.correo, p.dias, p.directa, !!p.agregada, !!p.abierta]), [
+    [7, "Persona 7", "ana@gmail.com", 0, false, false, false], [40, "Eva", "eva@gmail.com", 2, true, true, true], [41, "Sin correo", "", 1, true, true, true],
+  ]);
+  assert.equal(conDirectas[1].abierta, new Date(1_790_090_000_000).toISOString());
+
   // al mirar otra vez, Google ya la muestra (aquí lo provoca la Administración con el interruptor)
   await ponerla("publicada");
   const despues = await panel();
@@ -275,4 +287,5 @@ test("nada corre de fondo ni se guarda quién visita sin cuenta", () => {
 test("quien tiene dos cuentas con el mismo correo está una vez en la lista: vale que la abriera con cualquiera", () => {
   const panel = readFileSync("server/app-movil.ts", "utf8").replace(/\r\n/g, "\n");
   assert.match(panel, /FROM app_usos a JOIN users c ON c\.id = a\.user_id\n\s+WHERE a\.user_id = p\.user_id OR lower\(trim\(c\.email\)\) = p\.correo/);
+  assert.match(panel, /WHERE NOT EXISTS \(SELECT 1 FROM app_probadores p WHERE p\.user_id = a\.user_id OR p\.correo = lower\(trim\(u\.email\)\)\)/, "y su otra cuenta no sale además como agregada directo en Google Play");
 });

@@ -170,7 +170,7 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
   // ---- el panel (Sitio → Aplicación)
   app.get("/api/admin/app", async (req, res) => {
     if (!administra(req)) return res.sendStatus(403);
-    const [estado, marcas, probadores, usan] = await Promise.all([
+    const [estado, marcas, probadores, directas, usan] = await Promise.all([
       estadoDeLaApp(),
       pool.query(
         `SELECT s.section_key AS llave, s.content, ${SEGUNDOS("s.updated_at")} AS seg, COALESCE(NULLIF(u.display_name, ''), u.username) AS quien
@@ -189,6 +189,14 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
            ) x ON true
           ORDER BY p.agregado_at IS NOT NULL, p.created_at`,
       ),
+      // y quien ya la abrió sin estar en esa lista: la agregaron directo en Google Play (31-dic-2026)
+      pool.query(
+        `SELECT u.id, COALESCE(NULLIF(u.display_name, ''), u.username) AS nombre, u.avatar_url, lower(trim(u.email)) AS correo, a.dias,
+                ${SEGUNDOS("a.primera_at")} AS primera, ${SEGUNDOS("a.ultima_at")} AS abierta
+           FROM app_usos a JOIN users u ON u.id = a.user_id
+          WHERE NOT EXISTS (SELECT 1 FROM app_probadores p WHERE p.user_id = a.user_id OR p.correo = lower(trim(u.email)))
+          ORDER BY a.ultima_at DESC LIMIT 100`,
+      ),
       pool.query(`SELECT count(*)::int AS n FROM app_usos`),
     ]);
     // lo que dice Google Play se recuerda unos minutos: abrir el panel no puede quedarse esperándolo cada vez
@@ -203,10 +211,16 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
       cambiado: quienYCuando(marca(CLAVE_APP)),
       abierta: abierta?.content === "si" ? quienYCuando(abierta) : null,
       enLaTienda,
-      probadores: probadores.rows.map((r: any): Probador => ({
-        id: Number(r.id), nombre: r.nombre, avatar: r.avatar_url, correo: r.correo,
-        anotada: isoDe(r.anotada), agregada: cuando(r.agregada), abierta: cuando(r.abierta), dias: Number(r.dias ?? 0),
-      })),
+      probadores: [
+        ...probadores.rows.map((r: any): Probador => ({
+          id: Number(r.id), nombre: r.nombre, avatar: r.avatar_url, correo: r.correo,
+          anotada: isoDe(r.anotada), agregada: cuando(r.agregada), abierta: cuando(r.abierta), dias: Number(r.dias ?? 0), directa: false,
+        })),
+        ...directas.rows.map((r: any): Probador => ({
+          id: Number(r.id), nombre: r.nombre, avatar: r.avatar_url, correo: r.correo ?? "",
+          anotada: isoDe(r.primera), agregada: isoDe(r.primera), abierta: isoDe(r.abierta), dias: Number(r.dias), directa: true,
+        })),
+      ],
       laUsan: usan.rows[0].n,
     };
     res.setHeader("Cache-Control", "no-store");

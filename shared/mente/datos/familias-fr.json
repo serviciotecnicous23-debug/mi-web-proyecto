@@ -1,0 +1,19 @@
+[
+["primera",1,"La première famille","Génesis 4:25",[[-1,[["Adam",""],["Ève",""]]],[0,[["Caïn",""]]],[0,[["Abel",""]]],[0,[["Seth",""]]]]],
+["noemi",1,"Naomi et ses belles-filles","Rut 1:4",[[-1,[["Élimélec",""],["Naomi","noemi"]]],[0,[["Machlon",""],["Ruth","rut"]]],[0,[["Kiljon",""],["Orpa",""]]]]],
+["samuel",1,"La maison de Samuel","1 Samuel 8:2",[[-1,[["Elkana",""],["Anne","ana"]]],[0,[["Samuel","samuel"]]],[1,[["Joël",""]]],[1,[["Abija",""]]]]],
+["timoteo",1,"Trois générations de foi","2 Timoteo 1:5",[[-1,[["Loïs",""]]],[0,[["Eunice",""]]],[1,[["Timothée",""]]]]],
+["jose",1,"Joseph en Égypte","Génesis 41:51",[[-1,[["Jacob","jacob"],["Rachel","raquel"]]],[0,[["Joseph","jose"],["Asnath",""]]],[1,[["Manassé",""]]],[1,[["Éphraïm",""]]],[0,[["Benjamin",""]]]]],
+["eli",2,"La maison d’Éli","1 Samuel 4:19",[[-1,[["Éli",""]]],[0,[["Hophni",""]]],[0,[["Phinées",""]]],[2,[["I-Kabod",""]]]]],
+["noe",2,"Noé et ses fils","Génesis 10:1",[[-1,[["Metuschélah",""]]],[0,[["Lémec",""]]],[1,[["Noé","noe"]]],[2,[["Sem",""]]],[3,[["Arpacschad",""]]],[2,[["Cham",""]]],[5,[["Canaan",""]]],[2,[["Japhet",""]]]]],
+["tare",2,"La maison de Térach","Génesis 11:27",[[-1,[["Térach",""]]],[0,[["Abraham","abraham"],["Sara","sara"]]],[1,[["Isaac","isaac"]]],[0,[["Nachor",""],["Milca",""]]],[3,[["Bethuel",""]]],[0,[["Haran",""]]],[5,[["Lot",""]]]]],
+["abraham",2,"Les fils d’Abraham","Génesis 25:9",[[-1,[["Abraham","abraham"]]],[0,[["Agar",""]],1],[1,[["Ismaël",""]]],[2,[["Kédar",""]]],[0,[["Sara","sara"]],1],[4,[["Isaac","isaac"]]],[5,[["Ésaü","esau"]]],[5,[["Jacob","jacob"]]]]],
+["isaac",2,"Rebecca et Laban","Génesis 24:29",[[-1,[["Bethuel",""]]],[0,[["Rebecca",""],["Isaac","isaac"]]],[1,[["Ésaü","esau"]]],[1,[["Jacob","jacob"]]],[0,[["Laban",""]]],[4,[["Léa",""]]],[4,[["Rachel","raquel"]]]]],
+["rahab",2,"De Rahab à David","Mateo 1:5",[[-1,[["Salmon",""],["Rahab","rahab"]]],[0,[["Boaz","booz"],["Ruth","rut"]]],[1,[["Obed",""]]],[2,[["Isaï","isai"]]],[3,[["David","david"]]]]],
+["moises",3,"Moïse et les siens","Éxodo 6:20",[[-1,[["Amram",""],["Jokébed",""]]],[0,[["Miriam",""]]],[0,[["Aaron","aaron"],["Élisabeth",""]]],[2,[["Nadab",""]]],[2,[["Abihu",""]]],[2,[["Éléazar","eleazar"]]],[2,[["Ithamar",""]]],[0,[["Moïse","moises"],["Séphora",""]]],[7,[["Guerschon",""]]],[7,[["Éliézer",""]]]]],
+["tribus",3,"Les douze fils de Jacob","Génesis 35:22",[[-1,[["Jacob","jacob"]]],[0,[["Léa",""]],1],[1,[["Ruben","ruben"]]],[1,[["Siméon",""]]],[1,[["Lévi",""]]],[1,[["Juda","juda"]]],[1,[["Issacar",""]]],[1,[["Zabulon",""]]],[0,[["Rachel","raquel"]],1],[8,[["Joseph","jose"]]],[8,[["Benjamin",""]]],[0,[["Bilha",""]],1],[11,[["Dan",""]]],[11,[["Nephthali",""]]],[0,[["Zilpa",""]],1],[14,[["Gad",""]]],[14,[["Aser",""]]]]],
+["saul",3,"La maison de Saül","1 Samuel 14:49",[[-1,[["Kis",""]]],[0,[["Saül","saul"],["Achinoam",""]]],[1,[["Jonathan","jonatan"]]],[2,[["Mephiboscheth",""]]],[1,[["Mérab",""]]],[1,[["Mical",""]]]]],
+["david",3,"La maison de David","2 Samuel 3:3",[[-1,[["David","david"]]],[0,[["Achinoam",""]],1],[1,[["Amnon",""]]],[0,[["Maaca",""]],1],[3,[["Absalom",""]]],[3,[["Tamar",""]]],[0,[["Haggith",""]],1],[6,[["Adonija",""]]],[0,[["Bath-Schéba",""]],1],[8,[["Salomon","salomon"]]],[9,[["Roboam",""]]]]],
+["reyes1",3,"De David à Josaphat","Mateo 1:7",[[-1,[["David","david"]]],[0,[["Salomon","salomon"]]],[1,[["Roboam",""]]],[2,[["Abija",""]]],[3,[["Asa",""]]],[4,[["Josaphat",""]]]]],
+["reyes2",3,"D’Ozias à Josias","Mateo 1:9",[[-1,[["Ozias",""]]],[0,[["Jotham",""]]],[1,[["Achaz",""]]],[2,[["Ézéchias","ezequias"]]],[3,[["Manassé",""]]],[4,[["Amon",""]]],[5,[["Josias",""]]]]]
+]

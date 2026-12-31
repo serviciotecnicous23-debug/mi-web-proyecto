@@ -34,6 +34,11 @@ export function isOnline(userId: number): boolean {
   return (streams.get(userId)?.size ?? 0) > 0;
 }
 
+/** Corta los chats abiertos de una cuenta (server/sesiones.ts). El teléfono vuelve a entrar solo si su sesión sigue valiendo. */
+export function cerrarChatDe(userId: number) {
+  for (const res of streams.get(userId) ?? []) res.end();
+}
+
 function emit(userId: number, event: string, data: unknown) {
   const set = streams.get(userId);
   if (!set?.size) return;

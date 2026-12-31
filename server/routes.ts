@@ -3,11 +3,11 @@ import { createServer, type Server } from "http";
 import { storage, type CourseChildKind } from "./storage";
 import { apartadosDe, avisoDeBloqueo, bloqueoEntre, registerBloqueosRoutes, sinApartados } from "./bloqueos";
 import { nombreParaAviso, solicitudesEnviadas, sugerenciasDeAmistad } from "./amigos";
-import { registerChatRoutes } from "./chat";
+import { cerrarChatDe, registerChatRoutes } from "./chat";
 import { registerGameRoutes } from "./games";
 import { registerJerusalenRoutes } from "./jerusalen";
 import { registerCiudadRoutes } from "./ciudad";
-import { registerRedRoutes, registrarRedCiudad } from "./ciudad-red";
+import { registerRedRoutes, registrarRedCiudad, sacarCuentaDeLaCiudad } from "./ciudad-red";
 import { registerEstudiosRoutes } from "./estudios";
 import { registerMisionesRoutes } from "./misiones";
 import { registerMercadoRoutes } from "./mercado";
@@ -56,7 +56,7 @@ import { armarSitemap } from "./sitemap";
 import { academiaAbierta } from "./academia-comun";
 import { ESPECIALIDADES as ESPECIALIDADES_ACADEMIA, todasLasMaterias } from "@shared/academia";
 import { cerrarSesionesDe, esCuentaEliminada } from "./sesiones";
-import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision } from "./cuenta-en-revision";
+import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, estaDesactivada, limiteEnRevision } from "./cuenta-en-revision";
 import { cambiosDelPerfil, mismoCorreo, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
 import { api } from "@shared/routes";
 import { REACTION_TYPES, insertRegionPostPollSchema } from "@shared/schema";
@@ -73,10 +73,9 @@ import { scrypt, randomBytes, randomInt, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import pgSession from "connect-pg-simple";
 import MemoryStore from "memorystore";
-import { rateLimit, ipKeyGenerator } from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { MENSAJE_ENLACE_RECIENTE, MENSAJE_TOPE_DE_ENLACES, MENSAJE_TOPE_DE_LA_CUENTA, crearFrenoDeEnlaces } from "./freno-enlaces";
 import { salirDeLaCuenta } from "./avisos-al-salir";
-import { isIP } from "net";
 import multer from "multer";
 import sharp from "sharp";
 import path from "path";
@@ -85,7 +84,9 @@ import type { AuthenticatedRequest } from "./types";
 import "./types"; // side-effect: augment Express.User
 import { uploadFile, isOwnFileUrl } from "./file-storage";
 import { registerMediaRoutes, registerFileServing, handleFileUpload } from "./media-routes";
-import { sendPasswordResetEmail, sendVerificationEmail, sendDirectMessageEmail, sendNewCourseEmail, sendEventReminderEmail, getEmailStatus, isEmailConfigured } from "./email";
+import { registerRadioEnVivo } from "./radio-en-vivo";
+import { claveDeRed, crearFrenoDeRegistros, frenoDeFallos, frenoDePedidos } from "./frenos-de-red";
+import { sendPasswordResetEmail, sendVerificationEmail, sendDirectMessageEmail, sendNewCourseEmail, sendEventReminderEmail, getEmailStatus, isEmailConfigured, quedaCupo } from "./email";
 import { aceptaRecordatorios, avisarPorCorreo, cambiarRecordatorios, proximoPaso, registerCorreosRoutes, type AvisoCorreo } from "./correos";
 import { registerAdminResumenRoutes } from "./admin-resumen";
 import { registerFinanzasRoutes } from "./finanzas";
@@ -129,8 +130,6 @@ import {
   DEFAULT_AZURACAST_STREAM_URL,
   DEFAULT_PUBLIC_RADIO_STREAM,
   LEGACY_PUBLIC_RADIO_STREAM,
-  RADIO_CATEGORIES,
-  RADIO_ROTATION_CLOCK,
   RADIO_TIMEZONE,
   RADIO_WEEKLY_SCHEDULE,
   getRadioNow,
@@ -573,30 +572,12 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // ========== RATE LIMITING ==========
-  // En Render el tráfico llega por Cloudflare y su balanceador, y req.ip es la IP
-  // del intermediario (cambia de una conexión a otra), no la del miembro: el límite
-  // ni frenaba a un abusador ni distinguía a la gente. Cloudflare pone la IP real en
-  // CF-Connecting-IP (y la sobrescribe si el cliente la manda); si no llega, se usa
-  // req.ip como antes.
-  const clientKey = (req: Request) => {
-    const cf = req.headers["cf-connecting-ip"];
-    return ipKeyGenerator(typeof cf === "string" && isIP(cf) ? cf : req.ip || "");
-  };
-
-  // Tantos intentos fallidos cada 15 minutos por red. Solo cuentan los fallos: entrar bien (p. ej. muchos miembros a la
-  // vez en un culto) no gasta el cupo; probar contraseñas sí.
-  const frenoDeFallos = (max: number) => rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max,
-    skipSuccessfulRequests: true,
-    keyGenerator: clientKey,
-    message: { message: "Demasiados intentos. Intenta de nuevo en 15 minutos." },
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
+  // (los de cada conexión de internet, en server/frenos-de-red.ts)
   const authLimiter = frenoDeFallos(20);
   // (27-dic) Registrarse tiene el suyo: en la misma wifi, quienes no recuerdan su contraseña no dejan afuera a los nuevos.
-  const registroLimiter = frenoDeFallos(20);
+  // (31-dic) Más ancho: pedir un usuario que ya está ocupado también cuenta como fallo, y en un culto pasa muchas veces.
+  const registroLimiter = frenoDeFallos(60);
+  const frenoDeRegistros = crearFrenoDeRegistros();
   // (26-dic) Y cambiar la contraseña también: así nadie prueba la contraseña actual a ciegas.
   const claveLimiter = frenoDeFallos(10);
   // (27-dic) Y pedir otra vez el correo para confirmar la cuenta: cada pedido es un correo de verdad. Uno por minuto y cinco
@@ -613,14 +594,14 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   const ipLimiter = rateLimit({
     windowMs: 1 * 60 * 1000,
     max: LIMITE_POR_IP,
-    keyGenerator: clientKey,
+    keyGenerator: claveDeRed,
     message: { message: "Demasiadas solicitudes desde esta red. Intenta de nuevo en un momento." },
     standardHeaders: true,
     legacyHeaders: false,
   });
   const claveDePersona = (req: Request) => {
     const id = (req.user as { id?: number } | undefined)?.id;
-    return typeof id === "number" && id > 0 ? `u:${id}` : clientKey(req);
+    return typeof id === "number" && id > 0 ? `u:${id}` : claveDeRed(req);
   };
   const apiLimiter = rateLimit({
     windowMs: 1 * 60 * 1000,
@@ -635,7 +616,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   const uploadLimiter = rateLimit({
     windowMs: 5 * 60 * 1000, // 5 minutes
     max: 15, // 15 uploads per 5 minutes
-    keyGenerator: clientKey,
+    keyGenerator: claveDeRed,
     message: { message: "Límite de subida alcanzado. Espera unos minutos." },
     standardHeaders: true,
     legacyHeaders: false,
@@ -646,6 +627,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   // Archivos subidos (/files/<id>/<nombre>): antes de la sesión, sin cookies.
   registerFileServing(app);
+  // Si alguien transmite en la radio: lo pregunta cada página, así que tampoco lee la sesión.
+  registerRadioEnVivo(app);
 
 
   // Trust proxy (needed for Codespaces, Render, and reverse proxy environments)
@@ -695,7 +678,13 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   }
   // Cierra las sesiones guardadas de una cuenta (todas, o todas menos la del aparato que hace el cambio): al borrar la
   // cuenta, al cambiar o restablecer la contraseña y cuando administración borra una cuenta (server/sesiones.ts).
-  const cerrarSesiones = (userId: number, salvo?: string | null) => cerrarSesionesDe(hasDatabase ? pool : null, userId, salvo);
+  // El chat y la ciudad que ya estaban abiertos se cortan también (el chat del aparato que se queda vuelve solo).
+  const cerrarSesiones = async (userId: number, salvo?: string | null) => {
+    const cerradas = await cerrarSesionesDe(hasDatabase ? pool : null, userId, salvo);
+    cerrarChatDe(userId);
+    if (!salvo) sacarCuentaDeLaCiudad(userId);
+    return cerradas;
+  };
 
   // Sin SESSION_SECRET en producción, un secreto conocido ("dev_secret") permitiría
   // falsificar sesiones. Se usa uno aleatorio por proceso: las sesiones se pierden al
@@ -746,18 +735,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   // Archivos (/files/...), subida general y vistas previas de enlaces (después de la
   // sesión: la subida necesita saber quién la hace).
-  registerMediaRoutes(app, { uploadLimiter: uploadLimiter as RequestHandler, keyGenerator: clientKey, isAdmin });
-
-  // Debug endpoint to check authentication status (must be AFTER session/passport middleware)
-  app.get("/api/auth-status", (req, res) => {
-    res.json({
-      authenticated: req.isAuthenticated?.() || false,
-      hasSession: !!req.session,
-      sessionID: req.sessionID?.slice(0, 8) + "...",
-      userId: req.user?.id ?? null,
-      username: req.user?.username ?? null,
-    });
-  });
+  registerMediaRoutes(app, { uploadLimiter: uploadLimiter as RequestHandler, keyGenerator: claveDeRed, isAdmin });
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
@@ -806,9 +784,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         if (hasDatabase) throw dbErr;
         user = await memoryStorage.getUser(id) as Express.User | null;
       }
-      // Una cuenta que ya no existe, o la fila anónima que deja «Eliminar mi cuenta», no tiene sesión: si quedara alguna
-      // (otro aparato, una sesión vieja), passport la cierra al devolver false.
-      if (!user || esCuentaEliminada(user)) return done(null, false);
+      // Una cuenta que ya no existe, la que la Administración desactivó o la fila anónima que deja «Eliminar mi cuenta» no
+      // tienen sesión: si quedara alguna (otro aparato, una sesión vieja), passport la cierra al devolver false.
+      if (!user || esCuentaEliminada(user) || estaDesactivada(user)) return done(null, false);
       // en revisión: miembro sin funciones extra, sea cual sea el rol que pidió (server/cuenta-en-revision.ts)
       done(null, cuentaEfectiva(user));
     } catch (err) {
@@ -895,6 +873,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       // (26-dic) la iglesia, el tipo de miembro y la foto no se eligen al registrarse (server/cuenta-datos.ts)
       const { churchId: _iglesia, memberType: _tipo, avatarUrl: _foto, ...input } = api.auth.register.input.parse(req.body);
       input.username = input.username.trim();
+      const red = claveDeRed(req);
+      if (!frenoDeRegistros.cabe(red)) return res.status(429).json({ message: "Demasiadas solicitudes desde esta red. Intenta de nuevo en un momento." });
       const libre = () => usuarioLibre(input.username, async (u) => !!(await storage.getUserByUsername(u).catch(() => null)), () => randomInt(10, 9999));
       // (26-dic) de 3 a 40 letras, sin espacios ni @ (el correo va aparte): se le propone uno que sirva
       const malUsuario = problemaDeUsuario(input.username);
@@ -906,11 +886,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       // (24-dic) se le propone uno libre: así no tiene que adivinar; (26-dic) `ocupado`: la página pregunta si esa cuenta es suya
       const ocupado = async () =>
         res.status(400).json({ message: "Este nombre de usuario ya está en uso", campo: "username", ocupado: true, sugerencia: await libre() });
-      const entrar = (cuenta: Express.User, estado: 200 | 201) =>
+      const entrar = (cuenta: Express.User, estado: 200 | 201, correoEnviado = true) =>
         req.logIn(cuenta, (err) => {
           if (err) return noSePudo("logIn", err);
           const { password: _, ...safeUser } = cuentaEfectiva(cuenta);
-          res.status(estado).json({ ...safeUser, pending: cuenta.pendienteRevision });
+          res.status(estado).json({ ...safeUser, pending: cuenta.pendienteRevision, correoEnviado });
         });
       let existing = null;
       try {
@@ -975,17 +955,22 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       }
 
       // Send verification email (non-blocking, won't crash server)
+      const conCorreo = frenoDeRegistros.anota(red);
       if (!isFirstUser && input.email) {
-        if (isEmailConfigured) {
-          sendVerificationEmail(input.email, verifyToken, input.displayName);
-        } else {
+        if (isEmailConfigured && conCorreo) {
+          // gasta el turno de «Enviar enlace» (server/freno-enlaces.ts): así no pide otro a los diez segundos
+          const turno = frenoDeVerificacion.tomar(user.id, input.email);
+          sendVerificationEmail(input.email, verifyToken, input.displayName, (error) => {
+            if (error && turno.puede) turno.devolver();
+          });
+        } else if (!isEmailConfigured) {
           console.warn("[register] falta RESEND_API_KEY: no sale el correo para confirmar la dirección");
         }
       } else if (!isFirstUser && !input.email) {
         console.warn(`[register] User ${input.username} registered without email — cannot send verification`);
       }
 
-      entrar(user, 201);
+      entrar(user, 201, isEmailConfigured && conCorreo && quedaCupo());
       // (26-dic) si llegó desde un anuncio o una red social, la Administración lo ve en Miembros como «cómo llegó»
       // (26-dic) y si llegó con el enlace para invitar de un miembro, como «Invitado» por medio de esa persona
       if (enLaBase && !isFirstUser)
@@ -1049,7 +1034,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // ========== FORGOT PASSWORD ==========
-  app.post("/api/forgot-password", authLimiter as RequestHandler, async (req, res) => {
+  app.post("/api/forgot-password", authLimiter, frenoDePedidos(15), async (req, res) => {
     try {
       const { email, usuario } = req.body;
       if (!email || typeof email !== "string") {
@@ -1162,7 +1147,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  app.post("/api/resend-verification", authLimiter as RequestHandler, async (req, res) => {
+  app.post("/api/resend-verification", authLimiter, frenoDePedidos(15), async (req, res) => {
     try {
       const { email } = req.body;
       if (!email) return res.status(400).json({ message: "Email requerido" });
@@ -1609,7 +1594,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // ========== CONTACT ==========
-  app.post(api.contact.send.path, async (req, res) => {
+  app.post(api.contact.send.path, frenoDePedidos(10), async (req, res) => {
     try {
       const input = api.contact.send.input.parse(req.body);
       await storage.createMessage(input);
@@ -1778,10 +1763,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       if (!event) return res.status(404).json({ message: "Evento no encontrado" });
       // Use the URL eventId, override the body eventId to ensure consistency
       const input = api.eventRsvps.upsert.input.parse({ ...req.body, eventId });
+      const yaIba = await storage.getEventRsvp(eventId, req.user!.id).then((r) => !!r && r.status !== "no_asistire", () => false);
       const rsvp = await storage.upsertEventRsvp(eventId, req.user!.id, input);
       
-      // Create reminder notification for the user (non-blocking)
-      if (input.status !== "no_asistire") {
+      // Create reminder notification for the user (non-blocking), solo la primera vez que dice que va
+      if (input.status !== "no_asistire" && !yaIba) {
         try {
           await storage.createNotification({
             userId: req.user!.id,
@@ -1910,12 +1896,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           const recipients = allUsers.filter(u => 
             u.email && u.isActive && u.emailNotifyNewCourse !== false && u.id !== req.user!.id
           );
-          // todos a la fila del correo, que los manda de a dos por segundo (server/email.ts)
-          for (const recipient of recipients) {
+          // todos a la fila del correo, que los manda de a dos por segundo (server/email.ts); quien tiene dos cuentas recibe uno
+          const porBuzon = new Map(recipients.map((r) => [r.email!.trim().toLowerCase(), r]));
+          for (const recipient of porBuzon.values()) {
             sendNewCourseEmail(recipient.email!, course.title, course.id, recipient.displayName);
-          }
-          if (recipients.length > 0) {
-            console.log(`[email] Queued new course notification for ${recipients.length} users (rate-limited 1/sec)`);
           }
         } catch (emailErr) {
           console.error("[email] New course notification error (non-blocking):", emailErr);
@@ -2949,8 +2933,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       },
       now: getRadioNow(new Date(), process.env.RADIO_TIMEZONE || RADIO_TIMEZONE),
       schedule: RADIO_WEEKLY_SCHEDULE,
-      categories: RADIO_CATEGORIES,
-      rotationClock: RADIO_ROTATION_CLOCK,
     };
 
     res.json(station);
@@ -4525,7 +4507,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json(requests);
   });
 
-  app.post("/api/alliance-requests", async (req, res) => {
+  app.post("/api/alliance-requests", frenoDePedidos(10), async (req, res) => {
     try {
       const { insertAllianceRequestSchema } = await import("@shared/schema");
       const data = insertAllianceRequestSchema.parse(req.body);

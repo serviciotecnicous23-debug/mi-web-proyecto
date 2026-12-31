@@ -6,16 +6,20 @@ import { Hourglass, MessageCircle, UserRoundPlus } from "lucide-react";
 import { Cargando } from "@/components/admin/campos";
 import { PanelAmigos } from "@/components/amigos/panel-amigos";
 import { Layout } from "@/components/layout";
+import { NoLlego, Pagina } from "@/components/pagina/pagina";
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
+import { puertaDe } from "@/lib/puerta";
 
 export default function AmigosPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, preguntarOtraVez } = useAuth();
   const [, navegar] = useLocation();
 
+  const puerta = puertaDe({ user, isLoading });
   useEffect(() => {
-    if (!isLoading && !user) navegar(loginUrl("/amigos"), { replace: true });
-  }, [isLoading, user, navegar]);
+    if (puerta === "entrar") navegar(loginUrl(), { replace: true });
+  }, [puerta, navegar]);
+  if (puerta === "no-llego") return <Pagina><NoLlego alIntentar={preguntarOtraVez} /></Pagina>;
 
   const miembro = !!user?.isActive;
   return (
@@ -31,7 +35,7 @@ export default function AmigosPage() {
               <Link href="/mensajes" className="ps-suave" data-testid="ir-a-mensajes"><MessageCircle aria-hidden="true" />Mensajes</Link>
             )}
           </div>
-          {isLoading || !user ? (
+          {puerta !== "pasa" ? (
             <Cargando que="tus amigos" />
           ) : (
             <>

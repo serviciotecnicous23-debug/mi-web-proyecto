@@ -7,8 +7,8 @@ import { NIVELES, leccionPorId, materiaPorId, todasLasMaterias } from "./academi
 import { inicioCon } from "./academia-inicio";
 import { esc, htmlDeCorreo, textoDeCorreo } from "./correo-html";
 import {
-  DESTINOS, DIAS_PAUSA, DIAS_RECIENTE, ERRORES_AVISAR, GRUPOS_APP, GRUPOS_CORREO, LIMITES_CORREO, MAXIMO_DE_INVITACIONES, MAXIMO_POR_ENVIO, NOMBRE_ETAPA, PLANTILLAS_CORREO, RUTA_INSCRIPCION,
-  armarCorreo, caminoDe, correoQueLeToca, correosPara, destinoFinal, destinoValido, enlaceDe, etapaDe, llavesDesconocidas, logroDe, maximoDe, motivoDelFallo, noLeSirve,
+  CORREOS_POR_DIA, DESTINOS, DIAS_PAUSA, DIAS_RECIENTE, ERRORES_AVISAR, GRUPOS_APP, GRUPOS_CORREO, HASTA, LIMITES_CORREO, MAXIMO_DE_INVITACIONES, MAXIMO_POR_ENVIO, NOMBRE_ETAPA, PLANTILLAS_CORREO, RUTA_INSCRIPCION,
+  armarCorreo, caminoDe, correoQueLeToca, correosPara, destinoFinal, destinoValido, enlaceDe, etapaDe, horaDelCupo, llavesDesconocidas, logroDe, maximoDe, motivoDelFallo, noLeSirve,
   noSePuedeEscribir, nombreCorto, personasDelGrupo, plantillaDe, porEnvio, repartir, resultadoDe, rutaDe, textoWhatsapp, yaLoRecibio,
   type CorreoEnviado, type DestinoId, type EtapaPersona, type PersonaCorreo, type PlantillaId,
 } from "./correos";
@@ -19,8 +19,8 @@ const hace = (dias: number) => new Date(Date.now() - dias * DIA).toISOString();
 const m1 = NIVELES[0].materias[0];
 
 const persona = (x: Partial<PersonaCorreo> = {}): PersonaCorreo => ({
-  id: 7, nombre: "María Fernanda López", usuario: "maria", correo: "maria@ejemplo.test", telefono: null, pais: null, avatar: null, verificada: true, aprobada: true,
-  administra: false, desde: hace(60), etapa: "sin-inscribirse", materia: null, leccion: null, lecciones: 0, aprobadas: 0, dias: null, errores: 0, recordatorios: true, recibidos: {},
+  id: 7, nombre: "María Fernanda López", usuario: "maria", correo: `maria-${x.id ?? 7}@ejemplo.test`, telefono: null, pais: null, avatar: null, verificada: true, aprobada: true,
+  administra: false, desde: hace(60), etapa: "sin-inscribirse", materia: null, leccion: null, lecciones: 0, aprobadas: 0, dias: null, errores: 0, recordatorios: true, invitaciones: true, recibidos: {},
   app: { estado: "apagada", abierta: null, prueba: "no", usa: false, gmail: null }, ...x,
 });
 const materia = { id: m1.id, titulo: m1.titulo, hechas: 0, lecciones: m1.lecciones.length };
@@ -137,10 +137,11 @@ test("los correos de la aplicación: a cada quien, solo el que es verdad para es
     assert.ok(existsSync(`client/public${t.imagen!.ruta}`), t.imagen!.ruta);
     // la prueba pide saber quién es (el correo va en su cuenta); descargarla, no
     assert.equal(c.boton?.enlace, t.id === "app-descargar" ? `${BASE}${RUTA_DESCARGAR}` : t.id === "app-instalar" ? `${BASE}/aplicacion?instalar=1` : `${BASE}/login?redirect=${encodeURIComponent(RUTA_APP)}`, t.id);
-    // de a menos por envío: el servicio gratis da 100 al día y de ahí salen también las contraseñas de los demás
     assert.equal(maximoDe(t.id), MAXIMO_DE_INVITACIONES);
   }
-  assert.ok(MAXIMO_DE_INVITACIONES < 100 && maximoDe("inscribete") === MAXIMO_POR_ENVIO);
+  // el servicio gratis da 100 al día y de ahí salen también las contraseñas de los demás
+  assert.ok(MAXIMO_POR_ENVIO <= HASTA.grupo && MAXIMO_DE_INVITACIONES <= HASTA.grupo && maximoDe("inscribete") === MAXIMO_POR_ENVIO);
+  assert.ok(HASTA.grupo < HASTA.aviso && HASTA.aviso < CORREOS_POR_DIA);
 
   // los grupos: cada persona está como mucho en uno, y el correo del grupo les sirve a todos
   const gente = ESTADOS_APP.flatMap((estado) => (["no", "anotada", "agregada"] as const).flatMap((prueba) => [true, false].map((usa) => con(estado, prueba, usa)))).map((p, i) => ({ ...p, id: i + 1 }));
@@ -156,8 +157,8 @@ test("los correos de la aplicación: a cada quien, solo el que es verdad para es
   // una invitación no se le repite a un grupo antes de dos semanas; el aviso de que ya puede instalarla llega siempre
   const invitada = (dias: number, id = 1) => con("prueba", "no", false, { id, recibidos: { "app-probar": hace(dias) } });
   assert.deepEqual(repartir("app-probar", [invitada(13, 1), invitada(15, 2)]).van.map((p) => p.id), [2]);
-  assert.equal(noSePuedeEscribir("app-instalar", con("prueba", "agregada", false, { recordatorios: false })), null);
-  assert.ok(noSePuedeEscribir("app-probar", con("prueba", "no", false, { recordatorios: false })));
+  assert.equal(noSePuedeEscribir("app-instalar", con("prueba", "agregada", false, { recordatorios: false, invitaciones: false })), null);
+  assert.ok(noSePuedeEscribir("app-probar", con("prueba", "no", false, { invitaciones: false })), "lo pidió con otra cuenta de su mismo correo");
 });
 
 test("un solo error y un solo logro se dicen en singular", () => {
@@ -192,7 +193,7 @@ test("el camino va de más a menos, y nadie se cuenta dos veces", () => {
 test("a quién se le envía: sin correo, sin querer recordatorios o recién escrito queda fuera, con su porqué", () => {
   const a = persona({ id: 1 });
   const sinCorreo = persona({ id: 2, correo: null });
-  const noQuiere = persona({ id: 3, recordatorios: false });
+  const noQuiere = persona({ id: 3, recordatorios: false, invitaciones: false });
   const yaInscrita = { ...POR_ETAPA.estudiando, id: 4 };
   const ayer = persona({ id: 5, recibidos: { inscribete: hace(1) } });
   const { van, fuera } = repartir("inscribete", [a, sinCorreo, noQuiere, yaInscrita, ayer]);
@@ -207,6 +208,29 @@ test("a quién se le envía: sin correo, sin querer recordatorios o recién escr
   for (const t of PLANTILLAS_CORREO) assert.equal(noSePuedeEscribir(t.id, noQuiere) === null, !t.recordatorio, t.id);
   assert.equal(yaLoRecibio("inscribete", ayer, 3), true);
   assert.equal(yaLoRecibio("inscribete", ayer, 0.5), false);
+});
+
+test("una invitación general llega una vez por correo; lo de cada alumno, a cada cuenta", () => {
+  const casa = (id: number, x: Partial<PersonaCorreo> = {}) => persona({ id, correo: "Casa@ejemplo.test", ...x });
+  const van = (plantilla: PlantillaId, gente: PersonaCorreo[]) => repartir(plantilla, gente).van.map((p) => p.id);
+  assert.deepEqual(PLANTILLAS_CORREO.filter((t) => t.unoPorCorreo).map((t) => t.id), ["inscribete", "app-probar", "app-instalar", "app-descargar"]);
+
+  const { van: una, fuera } = repartir("inscribete", [casa(1, { verificada: false, desde: hace(90) }), casa(2, { desde: hace(5) }), casa(3, { correo: " casa@EJEMPLO.test ", desde: hace(50) }), persona({ id: 4 })]);
+  assert.deepEqual(una.map((p) => p.id), [3, 4], "la confirmada antes que la más vieja, y de las confirmadas la más vieja");
+  assert.deepEqual(fuera.map((x) => [x.id, x.motivo]), [[1, "Comparte el correo con otra cuenta de la lista."], [2, "Comparte el correo con otra cuenta de la lista."]]);
+  // la que no lo necesita no le quita su lugar a la otra
+  assert.deepEqual(van("inscribete", [{ ...casa(1), etapa: "estudiando" }, casa(2)]), [2]);
+
+  const app = (estado: EstadoApp, gmail: string): Partial<PersonaCorreo> => ({ app: { estado, abierta: hace(3), prueba: estado === "prueba" ? "agregada" : "no", usa: false, gmail } });
+  assert.deepEqual(van("app-descargar", [casa(1, app("publicada", "a@gmail.com")), casa(2, { ...app("publicada", "b@gmail.com"), etapa: "estudiando", verificada: false })]), [2], "primero la inscrita");
+  assert.deepEqual(van("app-instalar", [casa(1, app("prueba", "a@gmail.com")), casa(2, app("prueba", "a@gmail.com"))]), [1]);
+  assert.deepEqual(van("app-instalar", [casa(1, app("prueba", "a@gmail.com")), casa(2, app("prueba", "b@gmail.com"))]), [1, 2], "cada una entra con su correo de Google");
+
+  // dos hermanos con el mismo correo: su avance, su confirmación y lo que se escribe a mano van a cada cuenta
+  const hermanos = (x: Partial<PersonaCorreo>) => [casa(1, x), casa(2, x)];
+  assert.deepEqual(van("sigue", hermanos({ etapa: "en-pausa", materia, leccion, dias: 15 })), [1, 2]);
+  assert.deepEqual(van("verificar", hermanos({ verificada: false })), [1, 2]);
+  assert.deepEqual(van("propio", hermanos({})), [1, 2]);
 });
 
 test("los enlaces personales nunca van por WhatsApp ni los puede llevar otro correo", () => {
@@ -276,6 +300,10 @@ test("lo enviado se junta por envío y dice si la persona dio el paso", () => {
 
 test("los fallos del servicio se explican en palabras sencillas", () => {
   assert.match(motivoDelFallo("daily_quota_exceeded: You have reached your daily email quota"), /correos de hoy/);
+  assert.match(motivoDelFallo("reserva del día"), /se guarda para contraseñas y cuentas nuevas\. El cupo vuelve cada día a las [67]:00 p\. m\., hora de Texas\.$/);
+  // el día del servicio es el de UTC: en Texas empieza una hora más tarde en verano
+  assert.equal(horaDelCupo(Date.UTC(2026, 11, 31, 15)), "6:00 p. m.");
+  assert.equal(horaDelCupo(Date.UTC(2027, 6, 1, 23, 59)), "7:00 p. m.");
   assert.match(motivoDelFallo("validation_error: The ejemplo.test domain is not verified."), /configuración/);
   assert.match(motivoDelFallo("validation_error: Invalid `to` field."), /esa dirección/);
   assert.match(motivoDelFallo("timeout: el servicio de correo no respondió"), /no respondió/);

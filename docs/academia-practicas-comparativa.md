@@ -116,7 +116,8 @@ En lo que más pesa para aprender estamos a la altura o por encima:
 
 ## 6. Lo que sigue, por fases
 
-- **A. Misiones del día.** Tres metas cortas por día, por ejemplo:
+- **A. Misiones del día.** (Retiradas: Luis quitó las metas y el repaso del día en #369. No volver a ponerlas.) Tres metas
+  cortas por día, por ejemplo:
   - termina una práctica;
   - acierta 5 seguidas;
   - saca 80 o más;

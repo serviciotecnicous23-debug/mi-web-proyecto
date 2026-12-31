@@ -11,11 +11,12 @@ import { enLaApp } from "@/lib/en-la-app";
 import { toast } from "@/hooks/use-toast";
 import { Hueco, NoLlego, Pagina, Portada, Vacio } from "@/components/pagina/pagina";
 import { loginUrl } from "@/lib/login-redirect";
+import { puertaDe } from "@/lib/puerta";
 import { CertificadoAjustado, descargarCertificado, imprimirCertificado } from "@/components/certificado/certificado";
 
 // ========== MAIN PAGE ==========
 export default function CertificadosPage() {
-  const { user } = useAuth();
+  const { user, isLoading, preguntarOtraVez } = useAuth();
   const [selectedCert, setSelectedCert] = useState<any | null>(null);
   const [verifyCode, setVerifyCode] = useState("");
   const [verifyResult, setVerifyResult] = useState<any>(null);
@@ -113,10 +114,13 @@ export default function CertificadosPage() {
   );
 
   // (también sin cuenta: quien recibe un certificado de otra persona puede comprobarlo)
-  if (!user) {
+  const puerta = puertaDe({ user, isLoading });
+  if (puerta !== "pasa") {
     return (
       <Pagina>
-        <Vacio icono={Award} principal titulo="Inicia sesión para ver tus certificados"><Link href={loginUrl("/certificados")} className="pg-boton">Entrar</Link></Vacio>
+        {puerta === "cargando" ? <Hueco cuantos={1} /> : puerta === "no-llego" ? <NoLlego alIntentar={preguntarOtraVez} /> : (
+          <Vacio icono={Award} principal titulo="Inicia sesión para ver tus certificados"><Link href={loginUrl()} className="pg-boton">Entrar</Link></Vacio>
+        )}
         {verificar}
       </Pagina>
     );

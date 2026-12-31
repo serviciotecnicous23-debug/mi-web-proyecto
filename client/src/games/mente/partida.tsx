@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Eye, Lightbulb, Loader2, Pause, Play, RotateCcw, Share2, X } from "lucide-react";
-import { TOPE, empieza, juega as haz, lenguaDeOpciones, partidaDeMente, type EstadoMente, type InicioMente } from "@shared/mente/base";
+import { TOPE, empieza, juega as haz, lenguaParaJugar, partidaDeMente, type EstadoMente, type InicioMente } from "@shared/mente/base";
 import { TODO, textosDeOpciones } from "@shared/mente/temas";
 import { CAMINOS } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
@@ -52,7 +52,7 @@ export function Partida(p: Props) {
   useEffect(() => {
     let viva = true;
     setCosa(null);
-    d.carga(lenguaDeOpciones(ronda.inicio)).then((x) => viva && setCosa(x), () => viva && setCosa("no"));
+    d.carga(lenguaParaJugar(d.id, ronda.inicio.opciones.l)).then((x) => viva && setCosa(x), () => viva && setCosa("no"));
     return () => {
       viva = false;
     };

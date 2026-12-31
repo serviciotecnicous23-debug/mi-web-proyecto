@@ -1,0 +1,13 @@
+/* La franja del directo de la radio, arriba de la portada. */
+.rv{display:flex;align-items:center;gap:8px 12px;border-radius:20px;background:linear-gradient(120deg,#fff0e6,#ffe0cc);padding:11px 12px 12px 14px;color:#2b1607;box-shadow:inset 0 0 0 1.5px #c4271a59,0 10px 22px -16px #7a2a0a80}
+.dark .rv{background:linear-gradient(120deg,#3f1d12,#241410);color:#f6ebdd;box-shadow:inset 0 0 0 1.5px #ff7a5c66,0 10px 22px -16px #000}
+.rv-dice{min-width:0;flex:1}
+.rv-dice>b,.rv-dice>small{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.rv-dice>b{margin-top:4px;font:750 15.5px/20px var(--font-sans)}
+.rv-dice>small{margin-top:1px;font:500 13.5px/18px var(--font-sans);opacity:.85}
+.rv-oir{display:inline-flex;height:42px;flex-shrink:0;align-items:center;gap:7px;border-radius:12px;background:#a5390a;padding:0 13px;font:700 14px/1 var(--font-sans);color:#fff}
+.rv:hover .rv-oir{background:#8f2f06}
+.rv-oir>svg{width:17px;height:17px}
+.rv:focus-visible{outline:3px solid #ef7d25;outline-offset:2px}
+@media (max-width:339.98px){.rv{flex-wrap:wrap}.rv-dice{flex-basis:100%}.rv-oir{width:100%;justify-content:center}}
+@media (min-width:768px){.rv{padding:13px 15px 14px 18px}.rv-dice>b{font-size:17px}}

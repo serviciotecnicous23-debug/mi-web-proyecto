@@ -3,13 +3,13 @@
  * `datos/libros-<lengua>.json`: los sesenta y seis, por orden, y de qué trata cada uno.
  */
 import type { NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type Lengua } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, enLengua, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type LenguaPistas } from "./base";
 
-const TODOS: Partial<Record<Lengua, { n: string; t: string }[]>> = {};
-export function ponLibros(l: Lengua, crudo: unknown) {
+const TODOS: Partial<Record<LenguaPistas, { n: string; t: string }[]>> = {};
+export function ponLibros(l: LenguaPistas, crudo: unknown) {
   TODOS[l] ??= (crudo as [string, string][]).map(([n, t]) => ({ n, t }));
 }
-export const librosDe = (l: string | undefined): { n: string; t: string }[] => ((l === "en" || l === "pt") && TODOS[l]) || TODOS.es || [];
+export const librosDe = (l: string | undefined): { n: string; t: string }[] => enLengua(TODOS, l) ?? [];
 /** Las partes de la Biblia: cada una con su color en el estante. */
 export const PARTES: { nombre: string; de: number; a: number }[] = [
   { nombre: "La ley", de: 0, a: 5 },

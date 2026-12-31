@@ -63,12 +63,12 @@ export default function Contacto() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Error al enviar mensaje");
+      if (!res.ok) throw new Error(res.status === 429 ? (await res.json()).message : "");
       return res.json();
     },
     onSuccess: () => form.reset({ name: "", email: "", subject: "", content: "" }),
-    onError: () => {
-      toast({ title: "Error", description: "No se pudo enviar el mensaje. Intenta de nuevo.", variant: "destructive" });
+    onError: (e) => {
+      toast({ title: "Error", description: e.message || "No se pudo enviar el mensaje. Intenta de nuevo.", variant: "destructive" });
     },
   });
 

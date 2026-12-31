@@ -4,6 +4,7 @@
  */
 import type { Express, Request } from "express";
 import { SIN_NADIE, lugaresLibres, type AprobadosDeUnaVez, type PanoramaCursos } from "@shared/cursos-panel";
+import { withAccents } from "@shared/labels";
 import { administraWeb } from "@shared/roles";
 import { SEGUNDOS, isoDe } from "./admin-resumen";
 import { pool } from "./db";
@@ -69,7 +70,7 @@ export function registerCursosPanelRoutes(app: Express) {
         { titulo: "Nombre", ancho: 28 }, { titulo: "Estado", ancho: 18 }, { titulo: "Nota", ancho: 10 }, { titulo: "Observaciones", ancho: 34 }, { titulo: "Correo", ancho: 30 },
         { titulo: "Teléfono", ancho: 18 }, { titulo: "País", ancho: 18 }, { titulo: "Pidió entrar", ancho: 14, tipo: "fecha" }, { titulo: "Terminó", ancho: 14, tipo: "fecha" }, { titulo: "Certificado", ancho: 24 },
       ],
-      filas: rows.map((r) => [r.nombre, ESTADO[r.status] ?? r.status, r.grade, r.observations, r.email, r.phone, r.country, fecha(r.pidio), fecha(r.termino), r.codigo]),
+      filas: rows.map((r) => [r.nombre, ESTADO[r.status] ?? r.status, r.grade, r.observations, r.email, r.phone, withAccents(r.country), fecha(r.pidio), fecha(r.termino), r.codigo]),
     }]);
     const archivo = `alumnos-${String(curso.title).normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").toLowerCase().slice(0, 50) || curso.id}.xlsx`;
     res.set({ "Content-Type": TIPO_EXCEL, "Content-Disposition": `attachment; filename="${archivo}"`, "Cache-Control": "no-store" }).send(libro);

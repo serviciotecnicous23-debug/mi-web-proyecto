@@ -5,7 +5,7 @@
  */
 import type { NivelBot } from "../mesa";
 import { kilometros, type Coordenada, type Encuadre, type RotuloVista } from "../academia-atlas";
-import { NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type Lengua } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, enLengua, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type LenguaPistas } from "./base";
 import { LUGARES_DONDE } from "./donde-lugares";
 
 export type IdMapa = "israel" | "exodo" | "oriente" | "egeo" | "roma";
@@ -19,11 +19,11 @@ export const MAPAS_DONDE: Record<IdMapa, { nombre: string; vista: Encuadre; just
 };
 /** Lo que se puede elegir: de qué mapas salen. */
 const DE_CUALES: Record<string, IdMapa[]> = { todo: ["israel", "exodo", "oriente", "egeo", "roma"], israel: ["israel"], antiguo: ["exodo", "oriente"], pablo: ["egeo", "roma"] };
-const TODOS: Partial<Record<Lengua, { m: IdMapa; t: string; l: string; ref: string }[]>> = {};
-export function ponDonde(l: Lengua, crudo: unknown) {
+const TODOS: Partial<Record<LenguaPistas, { m: IdMapa; t: string; l: string; ref: string }[]>> = {};
+export function ponDonde(l: LenguaPistas, crudo: unknown) {
   TODOS[l] ??= (crudo as [IdMapa, string, string, string][]).map(([m, t, l, ref]) => ({ m, t, l, ref }));
 }
-export const sucesosDe = (l: string | undefined) => ((l === "en" || l === "pt") && TODOS[l]) || TODOS.es || [];
+export const sucesosDe = (l: string | undefined) => enLengua(TODOS, l) ?? [];
 export const lugarDe = (id: string): { nombre: string; en: Coordenada } => ({ nombre: LUGARES_DONDE[id][0], en: [LUGARES_DONDE[id][1], LUGARES_DONDE[id][2]] });
 
 export const VIAJE: Record<NivelBot, { n: number; mapas: number; fallas: number; segundos: number }> = {

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Redirect, useRoute } from "wouter";
 import { ArrowLeft, BookOpen, CalendarCheck, Check, ChevronRight, Languages, Medal, Play, Swords, Trophy } from "lucide-react";
 import { idiomaActual, t, tf, useIdioma, usarCatalogo } from "@/idioma/contexto";
-import type { InicioMente } from "@shared/mente/base";
+import { lenguaParaJugar, type InicioMente } from "@shared/mente/base";
 import { CON_CUADRO, CON_TEMA, OPCIONES_MENTE, TEMAS, TODO, elDeHoy, textosDeOpciones } from "@shared/mente/temas";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import { CAMINOS } from "@shared/mesa/caminos";
@@ -34,9 +34,9 @@ const PESTANAS: { id: Ver; nombre: string; Icono: typeof Play }[] = [
   { id: "tabla", nombre: "Récords", Icono: Trophy },
 ];
 const consulta = () => new URLSearchParams(location.search);
-const lengua = () => (["en", "pt"].includes(idiomaActual().codigo) ? idiomaActual().codigo : "es");
-/** Los que se juegan con palabras, versículos o pistas de `shared/mente/datos`, que están en español, inglés y portugués. */
-const DE_PALABRAS = ["sopa", "crucigrama", "lamparas", "rollo", "pared", "panes", "piedras", "redes", "cordon", "soy", "donde", "trigo", "libros", "familias"];
+const lengua = (juego: string) => lenguaParaJugar(juego, idiomaActual().codigo);
+/** Los que se juegan con letras, palabras o versículos partidos de `shared/mente/datos`: están en español, inglés y portugués. */
+const DE_PALABRAS = ["sopa", "crucigrama", "lamparas", "rollo", "pared", "panes", "piedras"];
 
 /** Uno al azar de los que faltan; si ya están todos, cualquiera. */
 const unoNuevo = (todos: string[], hechos: string[]) => {
@@ -67,11 +67,11 @@ function Juego({ d }: { d: DefMente }) {
     if (cap) setVer("historia");
     const suyas: Record<string, string> = cap?.opciones ?? Object.fromEntries([...(conTema ? ["tema"] : []), ...ops.map((o) => o.id)].map((x) => [x, opcion(x)]));
     if (cuadros && !cap) suyas.cuadro = unoNuevo(cuadros(mio.nivel).map((x) => x.id), temasHechos(d.id));
-    empieza({ semilla: semilla(), nivel: cap?.nivel ?? mio.nivel, opciones: { l: lengua(), ...suyas } }, { capitulo });
+    empieza({ semilla: semilla(), nivel: cap?.nivel ?? mio.nivel, opciones: { l: lengua(d.id), ...suyas } }, { capitulo });
   };
   const acepta = () => (setReto(null), empieza(reto!.inicio, { reto: reto! }));
-  const guardadas = ronda ? [] : partidasGuardadas(d.id), deHoy = guardadas.find((g) => g.inicio.opciones.dia === dia && g.inicio.opciones.l === lengua());
-  const hecho = d.deHoy ? elDiaHecho(d.id, dia) : null, delDia = d.deHoy ? elDeHoy(d.id, dia, lengua()) : null;
+  const guardadas = ronda ? [] : partidasGuardadas(d.id), deHoy = guardadas.find((g) => g.inicio.opciones.dia === dia && g.inicio.opciones.l === lengua(d.id));
+  const hecho = d.deHoy ? elDiaHecho(d.id, dia) : null, delDia = d.deHoy ? elDeHoy(d.id, dia, lengua(d.id)) : null;
   const jugarHoy = () => {
     if (deHoy) return sigue(deHoy);
     const { dia: _, ...o } = delDia!.opciones;
@@ -157,7 +157,7 @@ function Juego({ d }: { d: DefMente }) {
         </div>
       </div>
       {temas && <EligeTema juego={d.id} elegido={opcion("tema")} cerrar={() => setTemas(false)} elegir={(x) => (cambia({ opciones: { ...mio.opciones, tema: x } }), setTemas(false))} />}
-      {cual && <EligeCuadro juego={d.id} nivel={mio.nivel} cerrar={() => setCual(false)} elegir={(cuadro) => (setCual(false), empieza({ semilla: semilla(), nivel: mio.nivel, opciones: { l: lengua(), cuadro } }))} />}
+      {cual && <EligeCuadro juego={d.id} nivel={mio.nivel} cerrar={() => setCual(false)} elegir={(cuadro) => (setCual(false), empieza({ semilla: semilla(), nivel: mio.nivel, opciones: { l: lengua(d.id), cuadro } }))} />}
       {abierto !== null && <VentanaDeCapitulo juego={d.id} k={abierto} cerrar={() => setAbierto(null)} jugar={jugar} />}
     </div>
   );

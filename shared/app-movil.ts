@@ -72,12 +72,12 @@ export type MiPrueba = { correo: string | null; agregada: boolean; abierta: bool
 /** Hacen falta las dos cosas: estar en la lista, y que Google haya aprobado la prueba. */
 export const yaPuedeInstalarla = (m: Pick<MiPrueba, "agregada" | "abierta"> | null | undefined): boolean => !!m && m.agregada && m.abierta;
 
-/** Una persona que se anotó para probarla, para el panel. */
+/** Una persona que la prueba, para el panel: la que está en la lista de la web y la que ya la abrió con su cuenta sin estar en ella. */
 export type Probador = {
   id: number;
   nombre: string;
   avatar: string | null;
-  /** El correo de Google de su teléfono: es el que se pone en la lista de Google Play. */
+  /** El correo de Google de su teléfono: es el que se pone en la lista de Google Play. De quien no está en la lista de la web, el de su cuenta. */
   correo: string;
   anotada: string;
   /** Cuándo la Administración la agregó en Google Play. */
@@ -85,6 +85,8 @@ export type Probador = {
   /** La última vez que abrió la aplicación y en cuántos días distintos lo hizo. */
   abierta: string | null;
   dias: number;
+  /** No está en la lista de la web y ya la abrió: la agregaron directo en Google Play (sin eso no se puede instalar). */
+  directa: boolean;
 };
 
 /** GET /api/admin/app. */
@@ -104,7 +106,7 @@ export type AppDelPanel = {
 /** Los correos que faltan por poner en la lista de Google Play, sin repetir y como los pide su cuadro (separados por comas). */
 export const correosPorAgregar = (p: readonly Pick<Probador, "correo" | "agregada">[]): string[] => [...new Set(p.filter((x) => !x.agregada).map((x) => x.correo))];
 /** Cuántas personas distintas cuentan para Google: dos cuentas de la web con el mismo correo son una sola. */
-export const cuantosProbadores = (p: readonly Pick<Probador, "correo">[]): number => new Set(p.map((x) => x.correo)).size;
+export const cuantosProbadores = (p: readonly (Pick<Probador, "correo"> & { id?: number })[]): number => new Set(p.map((x) => x.correo || x.id)).size;
 
 // ---------------------------------------------------------------- para compartirla
 

@@ -48,8 +48,8 @@ Cada paso tiene un solo aspecto en todas las listas (color, icono y nombre corto
 | Bienvenida | Acaba de crear su cuenta | La inscripción en la academia |
 | Cuenta aprobada: sigue con tu inscripción | Está aprobada y le falta inscribirse | La inscripción en la academia |
 | Cuenta aprobada | Solo le avisa que ya puede usar toda la web | El inicio |
-| Confirma tu correo | No ha confirmado que el correo es suyo | Su enlace personal (24 horas) |
-| ¿No puedes entrar? Crea otra contraseña | Olvidó su contraseña | Su enlace personal (1 hora) |
+| Confirma tu correo | No ha confirmado que el correo es suyo | Su enlace personal (7 días) |
+| ¿No puedes entrar? Crea otra contraseña | Olvidó su contraseña | Su enlace personal (24 horas) |
 | Inscríbete en la academia | Tiene cuenta y no se ha inscrito | La inscripción en la academia |
 | Elige tu primera materia | Se inscribió y no tiene materia | Su salón |
 | Empieza tu primera lección | Tiene materia y no ha completado ninguna lección | Lo que le toca |
@@ -74,8 +74,13 @@ completan con los datos de cada persona. La vista previa es el correo tal como l
   fuera aparecen con su motivo.
 - **Sin repetir:** en un envío a un grupo se salta a quien recibió ese mismo correo hace menos de 3 días. A una sola
   persona se le puede repetir.
-- **Hasta 200 personas por envío.** Las invitaciones a la aplicación, hasta 80 y sin repetirlas a un grupo en dos semanas
+- **Hasta 70 personas por envío.** Las invitaciones a la aplicación no se le repiten a un grupo en dos semanas
   (docs/aplicacion-en-la-web.md).
+- **Una vez por correo en las invitaciones generales** (`unoPorCorreo`: «Inscríbete» y las tres de la aplicación): si dos
+  cuentas tienen el mismo correo recibe una, primero la inscrita, luego la confirmada y luego la más vieja. También se mira
+  por correo si ya la recibió y si pidió no recibir recordatorios. «Ya puedes instalar» sí va a las dos cuando cada una
+  entra con otro correo de Google. Los correos con el avance de cada alumno y los de enlace personal van por cuenta: dos
+  hermanos pueden compartir correo.
 - **Los recordatorios se pueden apagar** desde el pie del correo (sin entrar a la cuenta), desde el botón «Cancelar
   suscripción» de Gmail o en **Perfil → Notificaciones**. Los correos de su propia cuenta (contraseña, confirmar, cuenta
   aprobada) le llegan siempre.
@@ -102,13 +107,19 @@ Nada corre de fondo ni a una hora fija. Un correo sale cuando alguien hace algo:
 - `server/email.ts` es la fila: dos correos por segundo, 10 segundos de espera por cada uno y sin reintentos solos. Los
   de una sola persona pasan antes que los de un grupo, para que nadie espere su contraseña detrás de doscientos
   recordatorios. Si el servicio dice que se acabó el cupo del día, el resto del grupo se marca enseguida como no enviado.
+- **El cupo del día.** El servicio dice en cada respuesta cuántos correos van (`x-resend-daily-quota`). Con ese dato, los de
+  un grupo paran al llegar a 70 y los avisos entre personas (mensaje directo y evento) al llegar a 90; la contraseña, la
+  confirmación de la cuenta y la respuesta de Contacto salen siempre (`HASTA`, en `shared/correos.ts`). El día se cuenta en
+  UTC: vuelve a empezar a las 6 de la tarde de Texas (7 en verano). El dato vive en la memoria: después de publicar la web
+  no se sabe hasta el primer correo. Si el servicio no lo manda, no se reserva nada.
 - El enlace para dejar de recibir recordatorios va firmado. Abrirlo solo pregunta (los antivirus abren los enlaces); lo
   apaga el botón.
 - Las pantallas están en `client/src/components/admin/correos/`. Los textos del panel son solo de la Administración y no
   se traducen; los correos van en español.
-- Pruebas: `shared/correos.test.ts` y `server/correos.test.ts`.
+- Pruebas: `shared/correos.test.ts`, `server/correos.test.ts`, `server/email.test.ts` y `server/email-reserva.test.ts`.
 
 ## Lo que necesita en Render
 
 `RESEND_API_KEY` (ya está), y si se quiere cambiar quién escribe, `EMAIL_FROM`. El plan gratis de Resend permite 100
-correos al día y 3.000 al mes; al pasarlos, el panel lo dice en cada correo y se vuelven a intentar al día siguiente.
+correos al día y 3.000 al mes. El panel dice cuántos han salido hoy; un envío grande sale en varios días, y los que no
+salieron se vuelven a intentar con un botón cuando vuelve el cupo.

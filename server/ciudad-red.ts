@@ -299,6 +299,11 @@ export function aplicarBloqueo(a: number, b: number, bloqueado: boolean) {
   }
 }
 
+/** Se cerraron las sesiones de una cuenta: su personaje sale de la ciudad, y ella de los juegos de afuera. */
+export function sacarCuentaDeLaCiudad(cuenta: number) {
+  for (const { personajeId } of enLineaDe([cuenta]).values()) sacarDeLaCiudad(personajeId, "Tu sesión se cerró. Entra otra vez para seguir jugando.");
+}
+
 /** La administración saca a un personaje de la ciudad: se cierra su conexión. */
 export function sacarDeLaCiudad(personajeId: number, motivo: string) {
   for (const a of afuera.values()) if (a.pj === personajeId) for (const ws of a.ws) ws.close(4003, "fuera");

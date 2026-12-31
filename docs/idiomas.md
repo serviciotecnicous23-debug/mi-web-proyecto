@@ -138,7 +138,9 @@ se elimina la cuenta en `client/src/lib/palabra-eliminar.ts`.
 | criollo haitiano | completo | completo | completo |
 
 Francés, italiano, alemán y criollo haitiano salieron el 28-dic-2026, y los juegos por dentro el 31-dic-2026. En esas
-cuatro, los juegos que se arman con palabras, versículos o pistas (`shared/mente/datos`, que está en español, inglés y
-portugués) se juegan en español, y su portada lo avisa. La Biblia que citan: francés, Louis Segond 1910; italiano, Riveduta 1927;
+cuatro, los siete juegos que se arman con letras (sopa, crucigrama, lámparas, rollo, pared, panes y piedras) se juegan en
+español, y su portada lo avisa: sus tableros dependen de cada palabra. Los siete de pistas (la red, el cordón, ¿quién
+soy?, ¿dónde fue?, el trigo, los libros y las familias) están en las siete lenguas: `CON_PISTAS_EN_TODAS` en
+`shared/mente/base.ts` y `shared/mente/datos/<juego>-<lengua>.json`. La Biblia que citan: francés, Louis Segond 1910; italiano, Riveduta 1927;
 alemán, Lutero 1912; criollo haitiano, Bib La 1985. No se traducen las lecciones, las prácticas, los exámenes, la Biblia
 ni lo que solo ve la Administración. Para cualquier otra lengua, el selector explica cómo usar el traductor del navegador.

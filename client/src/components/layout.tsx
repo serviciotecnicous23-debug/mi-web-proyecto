@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { buzonDe, CUALQUIER_DIRECCION, esTopeDeEnlaces, topeDeTodasLasDirecciones, useCorreoActivo, valeParaLaDireccion } from "@/lib/correo";
 import { enLaRadio, radioDeOtroSitio, RADIO_OFICIAL_CON_JUEGOS } from "@/lib/incrustado";
+import { useRadioEnVivo } from "@/hooks/use-radio-en-vivo";
 import { loginUrl } from "@/lib/login-redirect";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -343,7 +344,13 @@ function NotificationBell() {
 export function Navbar() {
   const { user, logout, isLoading: authLoading } = useAuth();
   const conLaAcademia = useAcademiaVisible();
-  const [location] = useLocation();
+  const [location, irA] = useLocation();
+  const vivo = useRadioEnVivo();
+  // Los paneles piden sesión: quien sale a propósito desde uno va a Inicio, no a la página de entrar.
+  const salir = () => {
+    if (/^\/(admin|maestro|reportes)\b/.test(location)) irA("/");
+    logout();
+  };
   // Sin sesión no hay avisos: el globo del ícono se borra.
   useEffect(() => {
     if (!user) setAppIconBadge(0);
@@ -402,12 +409,16 @@ export function Navbar() {
 
         {/* Right side: Search + Theme + Auth */}
         <div className="flex items-center gap-2">
-          <Button asChild size="sm" className="hidden lg:inline-flex fire-btn-primary">
-            <Link href="/radio" data-testid="link-radio-quick">
-              <Radio className="w-4 h-4" />
-              Radio
-            </Link>
-          </Button>
+          <span className="relative hidden lg:inline-flex">
+            <Button asChild size="sm" className="fire-btn-primary">
+              <Link href="/radio" data-testid="link-radio-quick">
+                <Radio className="w-4 h-4" />
+                <span>Radio</span>
+                {vivo && <span className="sr-only">En vivo ahora</span>}
+              </Link>
+            </Button>
+            {vivo && <span className="sello-vivo sello-vivo--esquina" aria-hidden="true">EN VIVO</span>}
+          </span>
           <GlobalSearch />
           {user && <NotificationBell />}
           <SelectorIdioma />
@@ -537,7 +548,7 @@ export function Navbar() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive cursor-pointer"
-                      onClick={() => logout()}
+                      onClick={salir}
                       data-testid="button-logout"
                     >
                       <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />

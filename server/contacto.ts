@@ -4,6 +4,7 @@
  */
 import type { Express, Request } from "express";
 import { ASUNTOS_PARA_QUIEN_ESCRIBE, TOPE_RESPUESTA, type RespuestaContacto } from "@shared/contacto";
+import { motivoDelFallo } from "@shared/correos";
 import { administraWeb } from "@shared/roles";
 import { SEGUNDOS, isoDe } from "./admin-resumen";
 import { pool } from "./db";
@@ -46,7 +47,7 @@ export function registerContactoRoutes(app: Express) {
     if (!m) return res.status(404).json({ message: "Ese mensaje ya no está." });
     // Se guarda solo si el correo salió: aquí se espera a saberlo.
     const error = await new Promise<string | null>((listo) => sendContactReplyEmail(m.email, { nombre: m.name, asunto: ASUNTOS_PARA_QUIEN_ESCRIBE[m.subject] ?? "Tu mensaje", texto, original: m.content }, listo));
-    if (error) return res.status(502).json({ message: /quota/.test(error) ? "Hoy ya salieron todos los correos que permite el servicio. Prueba mañana o contéstale desde tu correo." : "El correo no salió. Prueba otra vez o contéstale desde tu correo." });
+    if (error) return res.status(502).json({ message: /quota/.test(error) ? `${motivoDelFallo(error)} También puedes contestarle desde tu correo.` : "El correo no salió. Prueba otra vez o contéstale desde tu correo." });
     await pool.query(`INSERT INTO contacto_respuestas (message_id, autor_id, texto) VALUES ($1, $2, $3)`, [id, req.user!.id, texto]);
     await pool.query(`UPDATE messages SET is_read = true WHERE id = $1`, [id]);
     res.json({ ok: true });

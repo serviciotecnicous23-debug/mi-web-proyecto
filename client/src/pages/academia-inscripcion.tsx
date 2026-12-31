@@ -292,7 +292,7 @@ export default function AcademiaInscripcion() {
                 </div>
                 {actual === "datos" && (
                   <div className="fi-debajo">
-                    {recien && user?.email && (
+                    {recien && user?.email && (user as { correoEnviado?: boolean }).correoEnviado !== false && (
                       <p data-testid="inscripcion-correo"><MailCheck aria-hidden /> <span>Te enviamos un correo para verificar tu dirección. Míralo cuando puedas (también en spam): no te detiene.</span></p>
                     )}
                     <Privacidad />

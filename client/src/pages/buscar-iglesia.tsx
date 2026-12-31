@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { loginUrl } from "@/lib/login-redirect";
 import { contiene } from "@shared/buscar-texto";
+import { withAccents } from "@shared/labels";
 
 export default function BuscarIglesiaPage() {
   const { user } = useAuth();
@@ -84,7 +85,7 @@ export default function BuscarIglesiaPage() {
                   {church.pastor && <p className="pg-texto"><span>Pastor:</span> <span translate="no">{church.pastor}</span></p>}
                 </div>
               </div>
-              {(church.city || church.country) && <p className="pg-texto mt-2 flex items-center gap-2"><MapPin className="h-5 w-5 shrink-0" aria-hidden /> <span>{[church.city, church.country].filter(Boolean).join(", ")}</span></p>}
+              {(church.city || church.country) && <p className="pg-texto mt-2 flex items-center gap-2"><MapPin className="h-5 w-5 shrink-0" aria-hidden /> <span>{[church.city, withAccents(church.country)].filter(Boolean).join(", ")}</span></p>}
               {church.description && <p className="mt-2 line-clamp-3" data-no-traducir>{church.description}</p>}
               {(church.website || church.facebook) && (
                 <div className="mt-1 flex flex-wrap gap-x-5">
