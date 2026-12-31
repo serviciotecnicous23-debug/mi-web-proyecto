@@ -265,7 +265,7 @@ export function MientrasNoEstabas({ personajeId }: { personajeId?: number | null
 
       <p className="mt-2 text-sky-100/85">
         Hoy: {hoy.hebreo.texto} · <Ico e={hoy.estacion.icono ?? ""} /> {hoy.estacion.nombre}
-        {prox ? <> · <Ico e={prox.evento.icono} /> {prox.evento.nombre} {prox.enDias === 1 ? "mañana" : `en ${prox.enDias} días`}</> : null}.
+        {prox ? <> · <Ico e={prox.evento.icono} /> {prox.evento.nombre} {prox.enDias === 1 ? "mañana mismo" : `en ${prox.enDias} días`}</> : null}.
       </p>
       <p className="mt-1 font-semibold text-amber-200">Entra a la ciudad: tu huerto, tus encargos y tu racha te esperan.</p>
     </section>

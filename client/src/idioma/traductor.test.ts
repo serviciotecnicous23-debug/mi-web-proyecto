@@ -154,6 +154,32 @@ test("un nombre de pila solo no se traduce", () => {
   assert.equal(t.traducir("Hola, Paz"), "Hi, Paz");
 });
 
+test("en alemán, un sustantivo en medio de una frase no pierde su mayúscula", () => {
+  const t = con({ "Terminaron: {0}.": "Fertig: {0}.", "Casa de piedra": "Haus aus Stein", "Candelero de oro": "Goldener Leuchter" });
+  t.lengua = "de";
+  assert.equal(t.traducir("Terminaron: casa de piedra."), "Fertig: Haus aus Stein.");
+  assert.equal(t.traducir("Terminaron: candelero de oro."), "Fertig: goldener Leuchter.");
+});
+
+test("en los juegos, una respuesta que también es un nombre de pila sí se traduce («luz», «Belén»)", () => {
+  const t = new Traductor(), g = globalThis as { location?: unknown }, antes = Object.getOwnPropertyDescriptor(globalThis, "location");
+  t.cargar({ Paz: "Peace" });
+  t.cargar({ luz: "light", "Belén": "Bethlehem", "Hola, {0}": "Hi, {0}" }, true);
+  const en = (pathname: string) => Object.defineProperty(g, "location", { value: { pathname }, configurable: true, writable: true });
+  try {
+    en("/juegos/quien-es-sabio");
+    assert.equal(t.traducir("luz"), "light");
+    assert.equal(t.traducir("Belén"), "Bethlehem");
+    assert.equal(t.traducir("Paz"), "Paz"); // (no está en los catálogos de los juegos)
+    assert.equal(t.traducir("Hola, Belén"), "Hi, Belén");
+    en("/comunidad");
+    assert.equal(t.traducir("Belén"), "Belén");
+  } finally {
+    if (antes) Object.defineProperty(globalThis, "location", antes);
+    else delete g.location;
+  }
+});
+
 test("dentro de una actividad (zona de contenido) solo se traducen los textos fijos largos", () => {
   const t = con({
     el: "the",

@@ -101,14 +101,15 @@ const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM
 const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,|= \$\d+\)?$/.test(n);
 /** Un pedazo de un programa de la tarjeta de video (GLSL) o el nombre de una figura de three. */
 const esSombreador = (n: string) => /\b(uniform|varying|attribute)\s+(highp\s+|mediump\s+|lowp\s+)?\w+\s+\w+|\b(vec[234]|float)\s+\w+\s*=|^vec[234][ (]|^[A-Z][a-z]+Geometry$/.test(n);
-/** Notas para quien programa: nunca salen en la pantalla. */
-const NOTAS: Record<string, readonly string[]> = { "server/cuenta-en-revision.ts": ["porque"] };
+/** Notas para quien programa, y lo que el código ya trae en cada lengua (la paz y la fe de los nueve frutos). */
+const NOTAS: Record<string, readonly string[]> = { "server/cuenta-en-revision.ts": ["porque"], "client/src/games/mente/Frutos.tsx": ["paz", "fe"] };
 
 /** ¿Parece un texto para personas (y no una clave, una clase, una ruta o código)? */
 /** Una letra con que se dibuja un texto («700 13px {0}», «"Inter", system-ui, sans-serif») o una medida («1.15em»). */
 const esLetra = (s: string) => /^(?:italic )?(?:\d{3}|bold|\{\d+\}) [\d.{}]+px\b|\bserif$|^-?[\d.]+em$/.test(s);
 
 export function pareceTexto(n: string, tipo = "cadena"): boolean {
+  if (tipo === "respuesta") return /\p{L}/u.test(n); // una respuesta de los bancos («sal», «Bet-el»): siempre se ve
   if (n.length < 2 || !tieneLetras(n)) return false;
   // El texto del JSX siempre se ve en la pantalla («Apoya el <span>ministerio</span>»): solo se descartan los signos.
   if (tipo === "jsx") return !/^[\d\s.,:;%+\-–—/()x×]+$/i.test(n);
@@ -160,6 +161,15 @@ const fijos = new Set<string>();
 function anotar(e: Entrada, texto: string, donde: string) {
   if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
   if (DE_ACTIVIDADES.test(donde) && !/^\p{Ll}+$/u.test(texto)) fijos.add(texto);
+}
+
+/** La correcta de una pregunta, o una de una lista de falsas: `correcta: "sal"`, `falsas: ["luz", …]` y la fila [id, pregunta, correcta, [falsas], …]. */
+function esRespuesta(n: TS.StringLiteral): boolean {
+  const p = n.parent;
+  if (ts.isPropertyAssignment(p)) return p.name.getText().replace(/["']/g, "") === "correcta";
+  if (!ts.isArrayLiteralExpression(p)) return false;
+  if (p.elements.some((e) => ts.isArrayLiteralExpression(e))) return p.elements.indexOf(n) === 2;
+  return p.elements.length <= 3;
 }
 
 const HTML = /<\/?[a-z][\w-]*(\s[^>]*)?>/i;
@@ -333,6 +343,11 @@ for (const abs of archivos(path.join(REPO, "client/src")).concat(archivos(path.j
         else agregar(cat, p, linea(n), "cadena");
       }
       ts.forEachChild(n, (c) => (ts.isStringLiteral(c) ? undefined : visitar(c)));
+      return;
+    }
+    // Las respuestas de los bancos de preguntas: también las de una sola palabra en minúscula. (El primero de una fila es su id.)
+    if (cat === "juego-banco" && ts.isStringLiteral(n) && esRespuesta(n)) {
+      agregar(cat, n.text, linea(n), "respuesta");
       return;
     }
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) {

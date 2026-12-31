@@ -30,6 +30,17 @@ test("toda lengua con catálogo tiene el del sitio (sin él no sale en la lista 
   for (const l of lenguas) assert.ok(archivos.includes(`${l}.sitio.json`), `${l}: falta ${l}.sitio.json`);
 });
 
+test("toda lengua tiene los juegos y sus bancos de preguntas, con todo lo que está en inglés", () => {
+  const claves = (n: string) => new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(DIR, n), "utf8"))));
+  for (const p of ["juego", "juego-banco"]) {
+    const en = claves(`en.${p}.json`);
+    for (const n of archivos.filter((a) => a.endsWith(".sitio.json"))) {
+      const l = n.split(".")[0], suyas = claves(`${l}.${p}.json`);
+      assert.deepEqual([...en].filter((k) => !suyas.has(k)).slice(0, 10), [], `${l}.${p}: le falta lo que está en inglés`);
+    }
+  }
+});
+
 test("cada traducción conserva los huecos y no trae vacíos ni saltos de línea", () => {
   const malas: string[] = [];
   for (const n of archivos) {

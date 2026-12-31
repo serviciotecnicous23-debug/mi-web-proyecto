@@ -157,7 +157,9 @@ export function GeneralaUI({ vista: v, nombres, bots, jugar, recibidaEn }: Props
                   ? "Toca los dados que quieres guardar, y vuelve a tirar o anota en tu planilla."
                   : "Ya tiraste tres veces: anota en tu planilla."
               : v.fase === "jugando"
-                ? `${nombreCorto(quien)} ${v.tiros === 0 ? "va a tirar…" : `va en el tiro ${v.tiros} de 3`}`
+                ? v.tiros === 0
+                  ? `${nombreCorto(quien)} va a tirar…`
+                  : `${nombreCorto(quien)} va en el tiro ${v.tiros} de 3`
                 : ""}
           </p>
           {miTurno && v.tiros < GENERALA.tiros && (

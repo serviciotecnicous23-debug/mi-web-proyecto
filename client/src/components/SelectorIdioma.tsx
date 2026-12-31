@@ -142,7 +142,7 @@ export function SelectorIdioma({ className = "" }: { className?: string }) {
             {!lista.length && <li className="col-span-full py-6 text-center text-sm text-muted-foreground">No hay un idioma con ese nombre.</li>}
           </ul>
           <div className="space-y-1.5 text-xs text-muted-foreground">
-            <p>Las lecciones, las prácticas y la Biblia siguen en español por ahora; en algunos idiomas, también los juegos. Lo demás cambia al momento.</p>
+            <p>Las lecciones, las prácticas y la Biblia siguen en español por ahora. Lo demás cambia al momento.</p>
             <p>¿No está el tuyo? El navegador también traduce: en Chrome, con los tres puntos y «Traducir»; en el iPhone, con el botón de la barra de la dirección.</p>
           </div>
         </DialogContent>

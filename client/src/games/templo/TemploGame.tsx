@@ -3368,7 +3368,7 @@ function FiestasTab() {
           hoy · año {hoy.anio} · día {s.day} de servicio
         </div>
         <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30">
-          <p className="text-base font-black">{prox ? <><Ico e={prox.fiesta.icono} /> {prox.enDias === 1 ? "mañana" : `en ${prox.enDias} días`}</> : "—"}</p>
+          <p className="text-base font-black">{prox ? <><Ico e={prox.fiesta.icono} /> {prox.enDias === 1 ? "mañana mismo" : `en ${prox.enDias} días`}</> : "—"}</p>
           {prox ? `próxima: ${prox.fiesta.nombre}` : "próxima fiesta"}
         </div>
       </div>

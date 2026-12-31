@@ -8981,7 +8981,6 @@
 "{0} AND x.puntaje < 100 AND x.revisada_at IS NULL":"{0} AND x.puntaje < 100 AND x.revisada_at IS NULL",
 "nota baja":"nota baixa",
 "Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"Tirou menos de 40, embora tenha escrito o suficiente: talvez o corretor não a tenha entendido.",
-"Las lecciones, las prácticas y la Biblia siguen en español por ahora; en algunos idiomas, también los juegos. Lo demás cambia al momento.":"As lições, as práticas e a Bíblia continuam em espanhol por enquanto; em alguns idiomas, os jogos também. O resto muda na hora.",
 "¿No está el tuyo? El navegador también traduce: en Chrome, con los tres puntos y «Traducir»; en el iPhone, con el botón de la barra de la dirección.":"Não encontrou o seu? O navegador também traduz: no Chrome, com os três pontos e “Traduzir”; no iPhone, com o botão da barra de endereço.",
 "¡Hola,":"Olá,",
 "¿Qué entendiste?":"O que você entendeu?",
@@ -9172,4 +9171,7 @@
 "si la usas con tu cuenta, guardamos cuándo la abriste por última vez y cuántos días la has usado, para no invitarte otra vez a descargarla. Si te anotas para probarla, o si la Administración te suma con el Gmail de tu cuenta, guardamos ese correo de Google y lo ponemos en la lista de prueba de Google Play, que es lo que te deja instalarla. Puedes salirte cuando quieras.":"se você o usa com a sua conta, guardamos quando o abriu pela última vez e em quantos dias o usou, para não convidar você de novo a baixá-lo. Se você se inscreve para experimentá-lo, ou se a Administração adiciona você com o Gmail da sua conta, guardamos esse e-mail do Google e o colocamos na lista de teste do Google Play, que é o que permite instalá-lo. Você pode sair quando quiser.",
 "Google Play: reparte la aplicación para Android y recibe tu correo de Google si estás en la lista de prueba.":"Google Play: distribui o aplicativo para Android e recebe o seu e-mail do Google se você estiver na lista de teste.",
 "Con qué correo estás en la prueba y cuántos días la abriste.":"Com que e-mail você está no teste e em quantos dias o abriu.",
-"30 de diciembre de 2026":"30 de dezembro de 2026"}
+"30 de diciembre de 2026":"30 de dezembro de 2026",
+"Las lecciones, las prácticas y la Biblia siguen en español por ahora. Lo demás cambia al momento.":"As lições, as práticas e a Bíblia continuam em espanhol por enquanto. O resto muda na hora.",
+"Las palabras y las pistas de este juego están en español.":"As palavras e as pistas deste jogo estão em espanhol.",
+"ahora":"agora"}
