@@ -3,6 +3,8 @@
  *
  * - Las salas viven en memoria (como la presencia de la ciudad): duran lo que dura un rato de juego, y lo que queda para
  *   siempre (las partidas, los premios, el tope de gozo del día y las prendas) se escribe en la base al terminar.
+ * - Después de cada cambio se guarda una copia de la sala (salas-guardadas.ts): al publicar, el servidor nuevo la trae
+ *   cuando alguien pregunta por ella y la partida sigue donde iba. Por eso toda ruta llama a `traer` antes de `miSala`.
  * - Todo lo decide el servidor, con las horas del reloj del servidor en milisegundos: `avanzar` pone la sala al día cada
  *   vez que alguien pregunta o hace algo, y mientras se juega un temporizador de la sala la pone al día en cada cambio de
  *   fase (así nadie tiene que preguntar cada segundo: con la wifi de una iglesia, todos comparten el cupo de peticiones).
@@ -20,8 +22,9 @@ import { diaClave, enFila, nombreDe, personajeDe, type PersonajeFila } from "./j
 import { sumarGozo } from "./gozo";
 import { sumarALaCopa } from "./barrio-juntos";
 import { preguntasDeTribus, rondasDeEsgrima, rondasDeQuien } from "./juegos-preguntas";
-import { avisarA, conectadoDe, enLineaDe, juegaAfuera, observarBloqueos, observarPosiciones, observarPuntos, presenciaDe, ubicacionDe } from "./ciudad-red";
+import { avisarA, conectadoDe, enLineaDe, juegaAfuera, mandarAlOtroServidor, observarBloqueos, observarPosiciones, observarPuntos, presenciaDe, ubicacionDe } from "./ciudad-red";
 import { relacionesDe } from "./sabio";
+import { desempaca, empaca, guardaSala, olvidaSala, salasAjenas, traeSala } from "./salas-guardadas";
 import { dondeEsta } from "./barrio";
 import { ganarEnLinea, registerMesaVitrinaRoutes } from "./mesa-vitrina";
 import { anotarAvance, registerJuegoAvanceRoutes } from "./juego-avance";
@@ -263,7 +266,13 @@ type Sala = {
   sacados: Set<number>;
   temporizador: ReturnType<typeof setTimeout> | null;
   emision: ReturnType<typeof setTimeout> | null;
+  copia: Copia;
+  /** Cuándo llegó de otro servidor (al publicar una versión nueva). */
+  traida?: number;
 };
+/** Cómo va la copia de la sala en la base: si todavía no está, si se está guardando, si hay algo más que guardar y la fila de lo que se escribe. */
+type Copia = { nueva: boolean; va: boolean; falta: boolean; fila: Promise<unknown> };
+const copiaNueva = (nueva: boolean): Copia => ({ nueva, va: false, falta: false, fila: Promise.resolve() });
 
 const salas = new Map<string, Sala>();
 const salaDe = new Map<number, string>();
@@ -311,7 +320,9 @@ function conectados(s: Sala): Set<number> {
   const pres = new Set(presenciaDe(s.miembros.filter((m) => !m.bot).map((m) => m.u)).keys());
   // (y quienes juegan desde la página de los juegos de mesa, sin entrar a la ciudad)
   for (const m of s.miembros) if (!m.bot && juegaAfuera(m.u)) pres.add(m.u);
-  for (const m of s.miembros) if (m.bot) pres.add(m.u);
+  // (recién traída de otro servidor: su gente está cambiando de conexión y vuelve en un momento)
+  const llegando = Date.now() - (s.traida ?? 0) < 10_000;
+  for (const m of s.miembros) if (m.bot || llegando) pres.add(m.u);
   return pres;
 }
 
@@ -739,7 +750,7 @@ function avanzar(s: Sala, ahora: number): boolean {
   const pres = conectados(s);
   for (const m of [...s.miembros]) {
     if (!pres.has(m.u) && ahora - m.visto > AUSENTE_SALA_MS) {
-      quitarMiembro(s, m.u, "Saliste de la sala porque no estabas en la ciudad.");
+      quitarMiembro(s, m.u, "Saliste de la sala porque se cortó tu conexión.");
       cambio = true;
     }
   }
@@ -1265,7 +1276,10 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
   // los compañeros de la computadora siempre están a punto
   for (const m of s.miembros) m.listo = !!m.bot;
   s.actividad = ahora;
-  void anotarPremios(s, p.juego, ms, cumplido)
+  // primero queda escrito que terminó: si la sala ya es de otro servidor la termina él, y los premios se dan una sola vez
+  void escribir(s)
+    .catch((err) => (alFallarLaCopia(err), true))
+    .then((mia) => (mia ? anotarPremios(s, p.juego, ms, cumplido) : undefined))
     .catch((err) => console.error("[juegos] premios:", err))
     .finally(() => {
       if (s.resultado) s.resultado.anotando = false;
@@ -1393,7 +1407,8 @@ function puedeEmpezar(s: Sala, pres: Set<number>): { ok: boolean; motivo: string
   if (s.miembros.length < lim.min) return { ok: false, motivo: s.juego === "vivo" ? "Hace falta alguien más: invita a una persona." : `Hacen falta al menos ${lim.min} jugadores. Invita a alguien o agrega compañeros de la computadora.` };
   if (s.miembros.length > lim.max) return { ok: false, motivo: `En «${lim.nombre}» juegan hasta ${lim.max}: ${s.miembros.length - lim.max === 1 ? "sobra uno" : `sobran ${s.miembros.length - lim.max}`}.` };
   const fuera = humanos(s).filter((m) => !pres.has(m.u));
-  if (fuera.length) return { ok: false, motivo: `${fuera.map((m) => m.nombre).join(", ")} no ${fuera.length === 1 ? "está" : "están"} en la ciudad.` };
+  if (fuera.length === 1) return { ok: false, motivo: `${fuera[0].nombre} no está en línea ahora.` };
+  if (fuera.length) return { ok: false, motivo: `${fuera.map((m) => m.nombre).join(", ")} no están en línea ahora.` };
   const faltan = humanos(s).filter((m) => m.u !== s.anfitrion && !m.listo);
   if (faltan.length) return { ok: false, motivo: `Esperando a que estén a punto: ${faltan.map((m) => m.nombre).join(", ")}.` };
   if (s.juego === "tribus" && s.miembros.length < s.tribus) return { ok: false, motivo: `Para ${s.tribus} tribus hacen falta ${s.tribus} personas: elige menos tribus.` };
@@ -1644,11 +1659,12 @@ function enviarATodos(s: Sala) {
 
 function emitir(s: Sala, ya = false) {
   s.ver++;
+  guardar(s);
   if (s.emision && !ya) return;
   if (s.emision) clearTimeout(s.emision);
   s.emision = setTimeout(() => {
     s.emision = null;
-    enviarATodos(s);
+    cuidando(s, () => enviarATodos(s));
   }, ya ? 0 : 120);
   s.emision.unref?.();
 }
@@ -1663,10 +1679,23 @@ function programar(s: Sala, ahora: number) {
     s.temporizador = null;
     if (salas.get(s.codigo) !== s) return;
     // en cada momento esperado cambia lo que se ve (sale la pregunta, otra pista, se cierra la ronda…): se avisa siempre
-    avanzar(s, Date.now());
-    emitir(s, true);
+    cuidando(s, () => {
+      avanzar(s, Date.now());
+      emitir(s, true);
+    });
   }, Math.max(40, ms + 25));
   s.temporizador.unref?.();
+}
+
+/** Lo que la sala hace por sí sola. Si falla se cierra ella, no el servidor (puede ser una partida que empezó con la versión anterior y ésta no la entiende). */
+function cuidando(s: Sala, fn: () => void) {
+  try {
+    fn();
+  } catch (err) {
+    console.error(`[juegos] una sala (${s.mesa ?? s.juego}) falló y se cerró:`, err);
+    for (const m of humanos(s)) avisarA(m.u, { t: "sala", v: null, motivo: "La sala se cerró" });
+    borrarSala(s);
+  }
 }
 
 // ================================================================ entrar y salir
@@ -1727,11 +1756,158 @@ function cederAsiento(s: Sala, p: Extract<Partida, { juego: "mesa" }>, u: number
 }
 
 function borrarSala(s: Sala) {
+  olvidar(s);
+  enOrden(s, () => olvidaSala(s.codigo)).catch(alFallarLaCopia);
+}
+
+/** La sala deja de estar en la memoria de este servidor. */
+function olvidar(s: Sala) {
   if (s.temporizador) clearTimeout(s.temporizador);
   if (s.emision) clearTimeout(s.emision);
   s.temporizador = s.emision = null;
   for (const m of s.miembros) if (salaDe.get(m.u) === s.codigo) salaDe.delete(m.u);
   if (salas.get(s.codigo) === s) salas.delete(s.codigo);
+}
+
+// ================================================================ la copia en la base: que una publicación no corte la partida
+let quejaAt = 0;
+function alFallarLaCopia(err: unknown) {
+  // sin la base se sigue jugando en memoria, como siempre
+  if (Date.now() - quejaAt < 60_000) return;
+  quejaAt = Date.now();
+  console.error("[juegos] la copia de una sala:", err);
+}
+
+/** Todo lo de la sala menos los relojes y el azar, que se hacen otra vez al traerla. */
+function copiaDe(s: Sala): string {
+  const { temporizador: _t, emision: _e, copia: _c, partida: p, ...lo } = s;
+  return empaca({ ...lo, partida: p?.juego === "mesa" ? { ...p, azar: null } : p?.juego === "vivo" ? { ...p, aviso: null } : p });
+}
+
+/** Lo que se escribe de una sala va en fila: así nunca queda guardado algo más viejo que lo último, ni vuelve a aparecer una sala cerrada. */
+function enOrden<T>(s: Sala, haz: () => Promise<T>): Promise<T> {
+  const esto = s.copia.fila.then(haz);
+  s.copia.fila = esto.catch(() => {});
+  return esto;
+}
+
+/** Escribe la sala como está cuando le llega el turno. Devuelve `false` si ya era de otro servidor (y la suelta). */
+function escribir(s: Sala): Promise<boolean> {
+  const c = s.copia;
+  return enOrden(s, async () => {
+    if (await guardaSala(s.codigo, humanos(s).map((m) => m.u), copiaDe(s), c.nueva)) {
+      c.nueva = false;
+      return true;
+    }
+    if ((await salasAjenas([s.codigo])).length) {
+      soltar(s);
+      return false;
+    }
+    // su copia se borró (con la cuenta de alguien que estaba en la sala): se hace otra
+    c.nueva = c.falta = true;
+    return true;
+  });
+}
+
+/** Guarda la sala después de un cambio, enseguida: de a una copia por vez, y lo que cambie mientras tanto va en la siguiente. */
+function guardar(s: Sala) {
+  const c = s.copia;
+  c.falta = true;
+  if (c.va) return;
+  c.va = true;
+  vigilar();
+  void (async () => {
+    // (cuando termina lo que la está cambiando ahora)
+    await new Promise((r) => setImmediate(r));
+    while (c.falta && salas.get(s.codigo) === s) {
+      c.falta = false;
+      await escribir(s).catch((err) => {
+        alFallarLaCopia(err);
+        c.falta = true;
+        return new Promise((r) => setTimeout(r, 5000).unref());
+      });
+    }
+    c.va = false;
+  })();
+}
+
+/** La sala ya es de otro servidor (se publicó una versión nueva): aquí se olvida sin avisar, y su gente se conecta con el otro. */
+function soltar(s: Sala) {
+  if (salas.get(s.codigo) !== s) return;
+  olvidar(s);
+  mandarAlOtroServidor(humanos(s).map((m) => m.u));
+}
+
+/** Mientras haya salas, cada pocos segundos se mira si alguna ya es de otro servidor. */
+let ronda: ReturnType<typeof setInterval> | null = null;
+function vigilar() {
+  if (ronda) return;
+  ronda = setInterval(() => {
+    if (!salas.size) {
+      clearInterval(ronda!);
+      ronda = null;
+      return;
+    }
+    salasAjenas([...salas.keys()])
+      .then((l) => l.forEach((c) => salas.has(c) && soltar(salas.get(c)!)))
+      .catch(alFallarLaCopia);
+  }, 3000);
+  ronda.unref?.();
+}
+
+const trayendo = new Set<Promise<void>>();
+/**
+ * Si su sala (o la de ese código) estaba en otro servidor, la trae, y desde ahora se juega aquí. Si la base falla, falla la
+ * petición: el teléfono vuelve a preguntar, en vez de creer que la sala se cerró.
+ */
+async function traer(por: { cuenta: number } | { codigo: string }): Promise<void> {
+  const esta = () => ("cuenta" in por ? salaDe.has(por.cuenta) : salas.has(por.codigo));
+  if (esta()) return;
+  const mia = traeSala(por).then((x) => {
+    if (!x) return;
+    // (si vuelve a este servidor, lo que recordaba de ella ya es viejo)
+    const vieja = salas.get(x.codigo);
+    if (vieja) olvidar(vieja);
+    revivir(x.codigo, x.datos);
+  });
+  trayendo.add(mia);
+  try {
+    await mia;
+  } finally {
+    trayendo.delete(mia);
+  }
+  // otro de la sala la pidió a la vez y ya viene con él
+  if (!esta() && trayendo.size) await Promise.allSettled([...trayendo]);
+}
+
+function revivir(codigo: string, datos: string) {
+  const ahora = Date.now();
+  try {
+    const s = desempaca<Sala>(datos);
+    s.temporizador = s.emision = null;
+    s.copia = copiaNueva(false);
+    s.traida = ahora;
+    // más nueva que cualquiera que los teléfonos hayan visto
+    s.ver += 1000;
+    const p = s.partida;
+    if (p?.juego === "mesa") {
+      p.azar = azarConSemilla(Math.floor(Math.random() * 2 ** 31));
+      // a quien le tocaba, su reloj le empieza otra vez: el cambio de servidor no le quita tiempo
+      for (const [a, d] of p.desde) if (!p.asientos[a]?.bot) p.desde.set(a, Math.max(ahora, d));
+    }
+    if (s.resultado) s.resultado.anotando = false;
+    for (const m of s.miembros) m.visto = ahora;
+    // si esta versión no la entiende, mejor abrir otra que una sala rota
+    for (const m of humanos(s)) vistaPara(s, m.u, ahora);
+    salas.set(codigo, s);
+    for (const m of humanos(s)) if (!salaDe.has(m.u)) salaDe.set(m.u, codigo);
+    vigilar();
+    for (const m of humanos(s)) if (salaDe.get(m.u) !== codigo) quitarMiembro(s, m.u, null);
+    if (salas.get(codigo) === s) programar(s, ahora);
+  } catch (err) {
+    console.error("[juegos] no se pudo seguir una sala de la versión anterior:", err);
+    void olvidaSala(codigo).catch(alFallarLaCopia);
+  }
 }
 
 /** Cierra las salas quietas o vacías (se llama con cada petición: no hay nada corriendo de fondo). */
@@ -1828,12 +2004,14 @@ export function registerJuegosGrupoRoutes(app: Express) {
       return null;
     }
     m.visto = ahora;
-    if (avanzar(s, ahora)) emitir(s);
+    cuidando(s, () => void (avanzar(s, ahora) && emitir(s)));
     if (!salas.has(s.codigo) || !s.miembros.some((x) => x.u === u)) return null;
     return s;
   }
   const vista = (s: Sala | null, u: number) => (s ? vistaPara(s, u, Date.now()) : null);
   const enLaCiudad = (u: number) => presenciaDe([u]).has(u) || juegaAfuera(u);
+  /** Este servidor no tiene su conexión en vivo (se cortó, o sigue con el servidor de antes): con `conecta`, el teléfono la abre otra vez y lo vuelve a pedir solo. */
+  const SIN_RED = { message: "Se cortó tu conexión con los juegos. Inténtalo otra vez en unos segundos.", conecta: true };
   /** La carrera y el muro se juegan caminando por la ciudad: desde afuera no se puede. */
   const seCamina = (juego: string | null | undefined) => juego === "carrera" || juego === "muro";
   const miembroNuevo = (pr: Persona, ahora: number): Miembro => ({
@@ -1845,6 +2023,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
     responder(res, async () => {
       const pr = await persona(req, res);
       if (!pr) return;
+      await traer({ cuenta: pr.ch.user_id });
       const ahora = Date.now();
       const s = miSala(pr.ch.user_id, ahora);
       const r = await relacionesDe(pr.titular, pr.ch.user_id);
@@ -1876,7 +2055,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
         prendas: Array.isArray(g[0]?.premios) ? (g[0].premios as string[]) : [],
       };
       res.setHeader("Cache-Control", "no-store");
-      res.json(out);
+      res.json({ ...out, enRed: enLaCiudad(pr.ch.user_id) });
     }),
   );
 
@@ -1885,9 +2064,10 @@ export function registerJuegosGrupoRoutes(app: Express) {
     responder(res, async () => {
       const u = cuentaActiva(req, res);
       if (u === null) return;
+      await traer({ cuenta: u });
       const s = miSala(u, Date.now());
       res.setHeader("Cache-Control", "no-store");
-      res.json({ sala: vista(s, u) });
+      res.json({ sala: vista(s, u), enRed: enLaCiudad(u) });
     }),
   );
 
@@ -1897,13 +2077,14 @@ export function registerJuegosGrupoRoutes(app: Express) {
       const pr = await persona(req, res);
       if (!pr) return;
       const u = pr.ch.user_id;
+      await traer({ cuenta: u });
       const ahora = Date.now();
       const juego = esJuego(req.body?.juego) ? req.body.juego : "esgrima";
       if (juego === "vivo" && !esVivo(req.body?.mesa)) return res.status(400).json({ message: "Ese juego no existe." });
       const mesa = juego === "mesa" ? (esMesa(req.body?.mesa) ? req.body.mesa : ORDEN_MESAS[0]) : juego === "vivo" ? req.body.mesa : null;
       const ya = miSala(u, ahora);
       if (ya) return res.status(409).json({ message: "Ya estás en una sala: sal de ella para crear otra.", sala: vista(ya, u) });
-      if (!enLaCiudad(u)) return res.status(409).json({ message: "Para jugar en el patio, entra a la ciudad de Jerusalén." });
+      if (!enLaCiudad(u)) return res.status(409).json(SIN_RED);
       if (salas.size >= MAX_SALAS) return res.status(503).json({ message: "El patio está lleno ahora. Prueba en un rato." });
       const mias = (creadasDe.get(u) ?? []).filter((t) => ahora - t < 60 * 60_000);
       if (mias.length >= 12) return res.status(429).json({ message: "Creaste muchas salas seguidas. Espera un rato." });
@@ -1930,10 +2111,12 @@ export function registerJuegosGrupoRoutes(app: Express) {
         sacados: new Set(),
         temporizador: null,
         emision: null,
+        copia: copiaNueva(true),
       };
       salas.set(s.codigo, s);
       salaDe.set(u, s.codigo);
-      res.json({ sala: vista(s, u) });
+      guardar(s);
+      res.json({ sala: vista(s, u), enRed: true });
     }),
   );
 
@@ -1943,9 +2126,11 @@ export function registerJuegosGrupoRoutes(app: Express) {
       const pr = await persona(req, res);
       if (!pr) return;
       const u = pr.ch.user_id;
-      const ahora = Date.now();
       const codigo = limpiarCodigo(req.body?.codigo);
       if (!codigo) return res.status(400).json({ message: "El código tiene 6 letras." });
+      await traer({ cuenta: u });
+      await traer({ codigo });
+      const ahora = Date.now();
       const ya = miSala(u, ahora);
       if (ya?.codigo === codigo) return res.json({ sala: vista(ya, u) });
       if (ya) return res.status(409).json({ message: "Ya estás en otra sala: sal de ella primero.", sala: vista(ya, u) });
@@ -1959,7 +2144,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
       const cupo = limites(s).max;
       if (s.miembros.length >= cupo && !s.miembros.some((m) => m.bot))
         return res.status(409).json({ message: `Esa sala ya está llena (${cupo} ${s.juego === "mesa" ? "asientos" : "personas"}).` });
-      if (!enLaCiudad(u)) return res.status(409).json({ message: "Para jugar en el patio, entra a la ciudad de Jerusalén." });
+      if (!enLaCiudad(u)) return res.status(409).json(SIN_RED);
       if (seCamina(s.juego) && !presenciaDe([u]).has(u))
         return res.status(409).json({ message: "Ese juego se juega caminando por la ciudad: entra a Jerusalén en línea." });
       // se volvió a mirar después de esperar a la base: puede haber cambiado
@@ -1990,6 +2175,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
           u = pr ? pr.ch.user_id : null;
         } else u = cuentaActiva(req, res);
         if (u === null) return;
+        await traer({ cuenta: u });
         const ahora = Date.now();
         const s = miSala(u, ahora);
         if (!s) return res.status(404).json({ message: "Ya no estás en una sala.", sala: null });
@@ -1998,7 +2184,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
         if (out) return res.status(out.error).json({ message: out.message, sala: vista(salas.get(s.codigo) ?? null, u) });
         s.actividad = ahora;
         const sigue = salas.get(s.codigo) === s && s.miembros.some((x) => x.u === u);
-        res.json({ sala: sigue ? vista(s, u) : null });
+        res.json({ sala: sigue ? vista(s, u) : null, enRed: enLaCiudad(u) });
       }),
     );
   }
@@ -2306,6 +2492,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
     responder(res, async () => {
       const pr = await persona(req, res);
       if (!pr) return;
+      await traer({ cuenta: pr.ch.user_id });
       res.setHeader("Cache-Control", "no-store");
       res.json({ invitables: (await invitables(pr)).map(({ u: _u, ...x }) => x) });
     }),
@@ -2316,6 +2503,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
       const pr = await persona(req, res);
       if (!pr) return;
       const u = pr.ch.user_id;
+      await traer({ cuenta: u });
       const ahora = Date.now();
       const s = miSala(u, ahora);
       if (!s) return res.status(404).json({ message: "Primero crea una sala o únete a una." });
@@ -2352,6 +2540,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
       if (enProduccion()) return res.sendStatus(404);
       const u = cuentaActiva(req, res);
       if (u === null) return;
+      await traer({ cuenta: u });
       const s = miSala(u, Date.now());
       const p = s?.partida;
       if (!s || !p) return res.status(404).json({ message: "No hay partida." });

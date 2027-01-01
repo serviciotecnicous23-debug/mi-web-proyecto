@@ -1,11 +1,12 @@
 /**
  * La conexión de los juegos que se juegan desde afuera (los de mesa y «¿Quién es sabio?»): la misma red de la ciudad
- * (server/ciudad-red.ts), pero sin entrar en ella. Con `?mesa=1` solo llega lo de mi sala, las llamadas, los duelos y las invitaciones. Si se corta, vuelve sola, esperando cada vez más.
+ * (server/ciudad-red.ts), pero sin entrar en ella. Con `?mesa=1` solo llega lo de mi sala, las llamadas, los duelos y las invitaciones. Si se corta, vuelve sola, esperando cada vez más;
+ * y si el servidor no la tiene (se publicó una versión nueva, o el teléfono durmió), juegos-red.ts pide otra con `otraVez`.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { RED_RUTA, type RedEntra } from "@shared/ciudad";
+import { OTRO_SERVIDOR, RED_RUTA, type RedEntra } from "@shared/ciudad";
 import type { PatioEstado, SalaAbierta } from "@shared/juegos-grupo";
-import { juegosRed, pedirJuegos } from "@/games/templo/juegos-red";
+import { juegosRed, pedirJuegos, ponerConexion } from "@/games/templo/juegos-red";
 import { sabioRed } from "@/games/templo/sabio-red";
 import { vozRed } from "@/games/voz/voz-red";
 import { useAuth } from "@/hooks/use-auth";
@@ -58,6 +59,8 @@ let ws: WebSocket | null = null;
 let estado: EstadoRed = "conectando";
 let espera = 1000;
 let luego: ReturnType<typeof setTimeout> | undefined;
+let abierta: number | null = null;
+const esperan: (() => void)[] = [];
 const oyentes = new Set<() => void>();
 const verEstado = () => estado;
 const alCambiar = (f: () => void) => (oyentes.add(f), () => void oyentes.delete(f));
@@ -73,8 +76,11 @@ function abrir() {
   const w = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${RED_RUTA}?mesa=1`);
   ws = w;
   w.onopen = () => {
+    if (ws !== w) return;
     espera = 1000;
+    abierta = Date.now();
     poner("conectado");
+    for (const f of esperan.splice(0)) f();
     void juegosRed.cargar();
   };
   w.onmessage = (ev) => {
@@ -93,6 +99,9 @@ function abrir() {
   w.onclose = (ev) => {
     if (ws !== w) return;
     ws = null;
+    abierta = null;
+    // mi sala pasó al servidor de la versión nueva: se entra con él ya mismo, sin decir que se cortó
+    if (usos && ev.code === OTRO_SERVIDOR) return void (luego = setTimeout(abrir, 100 + Math.random() * 300));
     poner("sin-red");
     // si la cerró el servidor (hay muchas pantallas abiertas o lo sacaron), no se insiste: al volver a mirar esta página
     if (!usos || ev.code >= 4000) return;
@@ -101,8 +110,35 @@ function abrir() {
   };
 }
 
+const laMia = {
+  desde: () => abierta,
+  otraVez() {
+    if (!usos) return Promise.resolve();
+    // (si ya se está abriendo una, se espera a esa)
+    if (ws?.readyState !== WebSocket.CONNECTING) {
+      const vieja = ws;
+      ws = null;
+      abierta = null;
+      vieja?.close();
+      espera = 1000;
+      abrir();
+    }
+    return new Promise<void>((listo) => {
+      esperan.push(listo);
+      setTimeout(listo, 4000);
+    });
+  },
+};
+let soltarla: (() => void) | null = null;
+
+let ocultaAt = 0;
 function alVolver() {
-  if (document.hidden || ws) return;
+  if (document.hidden) return void (ocultaAt = Date.now());
+  if (ws) {
+    // volvió de otra aplicación (de mandar el código, por ejemplo): se mira si la conexión sigue viva y cómo va la sala
+    if (Date.now() - ocultaAt > 8000) void juegosRed.cargar();
+    return;
+  }
   espera = 1000;
   abrir();
 }
@@ -122,6 +158,7 @@ export function useConexionMesa(activa: boolean): EstadoRed {
   useEffect(() => {
     if (!activa) return;
     usos++;
+    soltarla = ponerConexion(laMia);
     abrir();
     document.addEventListener("visibilitychange", alVolver);
     return () => {
@@ -130,8 +167,10 @@ export function useConexionMesa(activa: boolean): EstadoRed {
         if (usos) return;
         clearTimeout(luego);
         document.removeEventListener("visibilitychange", alVolver);
+        soltarla?.();
         const w = ws;
         ws = null;
+        abierta = null;
         poner("conectando");
         w?.close();
       }, 1500);

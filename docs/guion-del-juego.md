@@ -1267,8 +1267,8 @@ cantera y el tramo del muro. Niños que juegan (Zacarías 8:5). Se llega con «I
 - Solo cuentas aprobadas, con su personaje y en la ciudad. Nunca se juntan quienes se bloquearon: no se ven sus salas,
   no se invitan, no se puede entrar (404, como si no existiera), y si alguien bloquea a otro de su sala, el bloqueado
   sale de ella.
-- Las salas viven en memoria; se cierran solas a los 20 minutos sin movimiento. Quien no está en la ciudad ni pregunta
-  por la sala en 90 s, sale.
+- Las salas viven en memoria, con una copia en la base para que una publicación no corte la partida (`docs/juegos-vivos.md`);
+  se cierran solas a los 20 minutos sin movimiento. Quien no está conectado ni pregunta por la sala en 90 s, sale.
 
 **Los juegos** (lo decide el servidor, con los tiempos en milisegundos; nunca manda la respuesta antes de tiempo):
 

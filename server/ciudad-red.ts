@@ -17,7 +17,7 @@ import { esAdmin, escalonPorMerito, nombreDe, personajeDe, temporadaDe } from ".
 import { casasDelBarrio } from "./ciudad";
 import { JERUSALEN_JUEGO, type EscalonId } from "@shared/jerusalen";
 import {
-  ACTIVIDADES, ACTIVIDADES_CIUDAD, FRASE_CADA_MS, FRASES_POR_MINUTO, GESTO_CADA_MS, GESTOS_POR_MINUTO, gestoDe, LIMITES_CIUDAD, LIMITES_TEMPLO, RED_RUTA, RED_TICK_MS, VECINOS_VISIBLES, canalDe, fraseRapida,
+  ACTIVIDADES, ACTIVIDADES_CIUDAD, FRASE_CADA_MS, FRASES_POR_MINUTO, GESTO_CADA_MS, GESTOS_POR_MINUTO, gestoDe, LIMITES_CIUDAD, LIMITES_TEMPLO, OTRO_SERVIDOR, RED_RUTA, RED_TICK_MS, VECINOS_VISIBLES, canalDe, fraseRapida,
   type RedEntra, type VecinoInfo,
 } from "@shared/ciudad";
 
@@ -477,6 +477,13 @@ function conectarAfuera(ws: WebSocket, cuenta: number, info: VecinoInfo) {
   };
   ws.on("close", salir);
   ws.on("error", salir);
+}
+
+/** La sala de estas cuentas pasó a otro servidor (se publicó una versión nueva): se cierra su conexión con éste y su teléfono vuelve solo, con el otro. */
+export function mandarAlOtroServidor(cuentas: number[]) {
+  const de = new Set(cuentas);
+  for (const u of de) for (const ws of afuera.get(u)?.ws ?? []) ws.close(OTRO_SERVIDOR);
+  for (const c of conexiones.values()) if (de.has(c.info.u)) c.ws.close(OTRO_SERVIDOR);
 }
 
 /** Manda algo a una persona conectada (por su cuenta). Devuelve si estaba en la ciudad, en el templo o en las mesas de afuera. */

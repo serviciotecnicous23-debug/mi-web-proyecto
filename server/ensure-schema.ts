@@ -68,6 +68,8 @@ import { ALBUM_SQL } from "./album";
 import { GOZO_DIA_SQL } from "./gozo";
 import { CAMINO_SQL } from "./camino-dia";
 import { JUEGOS_GRUPO_SQL } from "./juegos-grupo";
+import { SALAS_GUARDADAS_SQL } from "./salas-guardadas";
+import { COLUMNAS_SQL } from "./sabio-columnas";
 import { MESA_VITRINA_SQL } from "./mesa-vitrina";
 import { JUEGO_AVANCE_SQL } from "./juego-avance";
 import { abrirCuentasSinDesactivar } from "./sesiones";
@@ -1400,6 +1402,8 @@ export async function ensureDatabaseSchema(): Promise<void> {
     try {
       // el patio de los juegos (shared/juegos-grupo.ts): las partidas en grupo, sus premios y el tope del día
       await pool.query(JUEGOS_GRUPO_SQL);
+      await pool.query(SALAS_GUARDADAS_SQL);
+      await pool.query(COLUMNAS_SQL);
       await pool.query(MESA_VITRINA_SQL);
       await pool.query(JUEGO_AVANCE_SQL);
     } catch (err: any) {
