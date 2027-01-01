@@ -1,5 +1,5 @@
 /**
- * Las doce tribus de «Las doce tribus» (pedido de Luis, 1-ene-2027): su emblema, su color, su palabra de Génesis 49, su lado del
+ * Las doce tribus de «Las doce tribus» (pedido de Luis, 1-ene-2027): su color, su palabra de Génesis 49, su lado del
  * campamento (Números 2) y su ayuda. Las reglas de las ayudas están aquí y las usan igual el motor de un aparato
  * (shared/preguntas-local.ts) y las salas en línea (server/juegos-grupo.ts).
  *
@@ -20,8 +20,8 @@ export const PUNTOS_TRIBUS = { turno: 100, robo: 50, doble: 200, cambiada: 75, e
 export type Tribu = {
   id: string;
   nombre: string;
+  /** Si no llega a bajar su emblema pintado (arte-juegos/v1/tribus). */
   icono: string;
-  emblema: string;
   color: string;
   /** Su palabra en Génesis 49. */
   ref: string;
@@ -33,22 +33,22 @@ export type Tribu = {
   ayudaRef: string;
   ayudaPalabra: string;
 };
-const t = (id: string, nombre: string, icono: string, emblema: string, color: string, lado: Tribu["lado"], ref: string, palabra: string, ayuda: ClaseAyuda, ayudaRef: string, ayudaPalabra: string): Tribu => ({ id, nombre, icono, emblema, color, ref, palabra, lado, ayuda, ayudaRef, ayudaPalabra });
+const t = (id: string, nombre: string, icono: string, color: string, lado: Tribu["lado"], ref: string, palabra: string, ayuda: ClaseAyuda, ayudaRef: string, ayudaPalabra: string): Tribu => ({ id, nombre, icono, color, ref, palabra, lado, ayuda, ayudaRef, ayudaPalabra });
 
 /** En el orden de Génesis 49. */
 export const DOCE_TRIBUS: readonly Tribu[] = [
-  t("ruben", "Rubén", "🌊", "las aguas", "#1f7f8c", "sur", "Génesis 49:3", "Rubén, tú eres mi primogénito, mi fortaleza, y el principio de mi vigor…", "doble", "Deuteronomio 33:6", "Viva Rubén, y no muera; Y no sean pocos sus varones."),
-  t("simeon", "Simeón", "🏘️", "las ciudades", "#7a5aa6", "sur", "Génesis 49:5", "Simeón y Leví son hermanos…", "entero", "1 Crónicas 12:25", "De los hijos de Simeón, siete mil cien hombres, valientes y esforzados para la guerra."),
-  t("levi", "Leví", "📜", "el libro de la ley", "#68717d", "centro", "Génesis 49:7", "Yo los apartaré en Jacob, Y los esparciré en Israel.", "quitar", "Deuteronomio 33:10", "Ellos enseñarán tus juicios a Jacob, Y tu ley a Israel…"),
-  t("juda", "Judá", "🦁", "el león", "#b8432f", "oriente", "Génesis 49:9", "Cachorro de león, Judá; De la presa subiste, hijo mío.", "doble", "Génesis 49:9", "Se encorvó, se echó como león, Así como león viejo: ¿quién lo despertará?"),
-  t("zabulon", "Zabulón", "⛵", "la nave", "#c99024", "oriente", "Génesis 49:13", "Zabulón en puertos de mar habitará; Será para puerto de naves…", "cambiar", "Deuteronomio 33:18", "Alégrate, Zabulón, cuando salieres…"),
-  t("isacar", "Isacar", "☀️", "el sol", "#d2691e", "oriente", "Génesis 49:15", "Y vio que el descanso era bueno, y que la tierra era deleitosa…", "quitar", "1 Crónicas 12:32", "…entendidos en los tiempos, y que sabían lo que Israel debía hacer…"),
-  t("dan", "Dan", "🐾", "el cachorro que salta", "#6b4a32", "norte", "Génesis 49:16", "Dan juzgará a su pueblo, Como una de las tribus de Israel.", "cambiar", "Deuteronomio 33:22", "Dan es cachorro de león Que salta desde Basán."),
-  t("gad", "Gad", "🛡️", "el escudo", "#8c2f5a", "sur", "Génesis 49:19", "Gad, ejército lo acometerá; Mas él acometerá al fin.", "entero", "1 Crónicas 12:8", "…eran ligeros como las gacelas sobre las montañas."),
-  t("aser", "Aser", "🍞", "el pan", "#7c8f2c", "norte", "Génesis 49:20", "El pan de Aser será substancioso, Y él dará deleites al rey.", "cambiar", "Deuteronomio 33:25", "Y como tus días serán tus fuerzas."),
-  t("neftali", "Neftalí", "🦌", "la cierva", "#3f8f4f", "norte", "Génesis 49:21", "Neftalí, cierva suelta, Que pronunciará dichos hermosos.", "quitar", "Génesis 49:21", "Que pronunciará dichos hermosos."),
-  t("jose", "José", "🌿", "la rama", "#b04a8f", "occidente", "Génesis 49:22", "Rama fructífera es José, Rama fructífera junto a una fuente…", "doble", "Génesis 49:22", "Cuyos vástagos se extienden sobre el muro."),
-  t("benjamin", "Benjamín", "🐺", "el lobo", "#3b6fb6", "occidente", "Génesis 49:27", "Benjamín es lobo arrebatador…", "entero", "Génesis 49:27", "A la mañana comerá la presa, Y a la tarde repartirá los despojos."),
+  t("ruben", "Rubén", "🌊", "#1f7f8c", "sur", "Génesis 49:3", "Rubén, tú eres mi primogénito, mi fortaleza, y el principio de mi vigor…", "doble", "Deuteronomio 33:6", "Viva Rubén, y no muera; Y no sean pocos sus varones."),
+  t("simeon", "Simeón", "🏘️", "#7a5aa6", "sur", "Génesis 49:5", "Simeón y Leví son hermanos…", "entero", "1 Crónicas 12:25", "De los hijos de Simeón, siete mil cien hombres, valientes y esforzados para la guerra."),
+  t("levi", "Leví", "📜", "#68717d", "centro", "Génesis 49:7", "Yo los apartaré en Jacob, Y los esparciré en Israel.", "quitar", "Deuteronomio 33:10", "Ellos enseñarán tus juicios a Jacob, Y tu ley a Israel…"),
+  t("juda", "Judá", "🦁", "#b8432f", "oriente", "Génesis 49:9", "Cachorro de león, Judá; De la presa subiste, hijo mío.", "doble", "Génesis 49:9", "Se encorvó, se echó como león, Así como león viejo: ¿quién lo despertará?"),
+  t("zabulon", "Zabulón", "⛵", "#c99024", "oriente", "Génesis 49:13", "Zabulón en puertos de mar habitará; Será para puerto de naves…", "cambiar", "Deuteronomio 33:18", "Alégrate, Zabulón, cuando salieres…"),
+  t("isacar", "Isacar", "☀️", "#d2691e", "oriente", "Génesis 49:15", "Y vio que el descanso era bueno, y que la tierra era deleitosa…", "quitar", "1 Crónicas 12:32", "…entendidos en los tiempos, y que sabían lo que Israel debía hacer…"),
+  t("dan", "Dan", "🐾", "#6b4a32", "norte", "Génesis 49:16", "Dan juzgará a su pueblo, Como una de las tribus de Israel.", "cambiar", "Deuteronomio 33:22", "Dan es cachorro de león Que salta desde Basán."),
+  t("gad", "Gad", "🛡️", "#8c2f5a", "sur", "Génesis 49:19", "Gad, ejército lo acometerá; Mas él acometerá al fin.", "entero", "1 Crónicas 12:8", "…eran ligeros como las gacelas sobre las montañas."),
+  t("aser", "Aser", "🍞", "#7c8f2c", "norte", "Génesis 49:20", "El pan de Aser será substancioso, Y él dará deleites al rey.", "cambiar", "Deuteronomio 33:25", "Y como tus días serán tus fuerzas."),
+  t("neftali", "Neftalí", "🦌", "#3f8f4f", "norte", "Génesis 49:21", "Neftalí, cierva suelta, Que pronunciará dichos hermosos.", "quitar", "Génesis 49:21", "Que pronunciará dichos hermosos."),
+  t("jose", "José", "🌿", "#b04a8f", "occidente", "Génesis 49:22", "Rama fructífera es José, Rama fructífera junto a una fuente…", "doble", "Génesis 49:22", "Cuyos vástagos se extienden sobre el muro."),
+  t("benjamin", "Benjamín", "🐺", "#3b6fb6", "occidente", "Génesis 49:27", "Benjamín es lobo arrebatador…", "entero", "Génesis 49:27", "A la mañana comerá la presa, Y a la tarde repartirá los despojos."),
 ];
 const POR_ID = new Map(DOCE_TRIBUS.map((x) => [x.id, x]));
 export const tribuDe = (id: string | undefined): Tribu | undefined => POR_ID.get(id ?? "");

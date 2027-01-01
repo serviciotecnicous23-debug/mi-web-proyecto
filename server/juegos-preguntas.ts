@@ -22,7 +22,7 @@ import {
 import { preguntasDe as delConcurso } from "./concurso";
 import { claveDeRed } from "./frenos-de-red";
 import { BANCO } from "./jerusalen-banco";
-import { ESGRIMA_BANCO, QUIEN_BANCO } from "./juegos-grupo-banco";
+import { ESGRIMA_BANCO, ESGRIMA_CLASICOS, QUIEN_BANCO, type VersoEsgrima } from "./juegos-grupo-banco";
 import { semanaClave } from "./misiones";
 import { BANCO_SABIO } from "./sabio-banco";
 
@@ -83,13 +83,23 @@ export function preguntasDeTribus(azar: Azar, n: number, repuesto: number, { niv
   return { rondas: baraja(azar, rondas), repuesto: reserva };
 }
 
+const CONOCIDOS = new Set(ESGRIMA_CLASICOS);
+/** De cada diez versículos, cuántos son de los más conocidos. */
+const DE_CONOCIDOS: Record<NivelBot, number> = { facil: 0.8, normal: 0.5, dificil: 0.25 };
+function versosDeEsgrima(azar: Azar, n: number, nivel: NivelBot, parte: string, vistas: readonly string[] = []): VersoEsgrima[] {
+  const todos = baraja(azar, ESGRIMA_BANCO.filter((v) => enLaParte(v.ref, parte))), nuevos = todos.filter((v) => !vistas.includes(v.ref));
+  const conocidos = nuevos.filter((v) => CONOCIDOS.has(v)), cuantos = Math.round(n * DE_CONOCIDOS[nivel]);
+  const orden = [...conocidos.slice(0, cuantos), ...nuevos.filter((v) => !CONOCIDOS.has(v)), ...conocidos.slice(cuantos), ...todos.filter((v) => vistas.includes(v.ref))];
+  return baraja(azar, orden.slice(0, n));
+}
+
 /**
- * Las rondas de «Esgrima bíblica»: una cita y cuatro versículos, o un versículo y cuatro citas. Mientras más difícil, más
- * opciones son del mismo libro. `biblia`: con la Biblia en la mano solo salen citas, y no hay opciones.
+ * Las rondas de «Esgrima bíblica»: una cita y cuatro versículos, o un versículo y cuatro citas. Mientras más difícil, menos
+ * son de los más conocidos y más opciones son del mismo libro. `biblia`: con la Biblia en la mano solo salen citas, sin opciones.
  */
 export function rondasDeEsgrima(azar: Azar, n: number, { nivel = "normal", parte = "todo", vistas, biblia = false }: Como & { biblia?: boolean } = {}): RondaEsgrima[] {
   const delMismo = { facil: 0, normal: 1, dificil: 3 }[nivel];
-  return sinVer(baraja(azar, ESGRIMA_BANCO.filter((v) => enLaParte(v.ref, parte))), (v) => v.ref, vistas).slice(0, n).map((v, k): RondaEsgrima => {
+  return versosDeEsgrima(azar, n, nivel, parte, vistas).map((v, k): RondaEsgrima => {
     const modo = biblia || k % 2 === 0 ? "cita" : "verso", comun = { id: v.ref, modo, verso: { text: v.texto, ref: v.ref } } as const;
     if (biblia) return { ...comun, muestra: v.ref, opciones: [], correcta: v.ref };
     const otros = baraja(azar, ESGRIMA_BANCO.filter((o) => o !== v)), suyo = nombreDelLibro(v.ref);

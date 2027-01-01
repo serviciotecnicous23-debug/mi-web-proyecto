@@ -11,7 +11,7 @@ import { t, tf, usarCatalogo } from "@/idioma/contexto";
 import { JUEGOS } from "@shared/juegos-grupo";
 import { NIVELES_BOT, nombreDeBot, type NivelBot } from "@shared/mesa";
 import { CAMINOS } from "@shared/mesa/caminos";
-import { contraLaComputadora, cuantasDe, opcionesPreguntas, partesDe, RELOJES, type OpcionesPreguntas, type RelojLocal, type Silla } from "@shared/preguntas-local";
+import { CUANTAS, contraLaComputadora, opcionesPreguntas, partesDe, RELOJES, type OpcionesPreguntas, type RelojLocal, type Silla } from "@shared/preguntas-local";
 import { DOCE_TRIBUS, tribuDe } from "@shared/tribus";
 import { Historia, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
 import { CATALOGO } from "@/games/catalogo";
@@ -126,7 +126,7 @@ function Juego({ id }: { id: Id }) {
             )}
             {conBots && <Fichas titulo="Dificultad" valores={(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => ({ id: n, nombre: NIVELES_BOT[n].nombre }))} elegido={nivel} elegir={setNivel} />}
             {!conBots && <Fichas titulo={modo === "biblia" ? "Las citas" : "Las preguntas"} valores={[{ id: "facil", nombre: "Fáciles" }, { id: "normal", nombre: "Normales" }, { id: "dificil", nombre: "Difíciles" }]} elegido={nivel} elegir={setNivel} />}
-            <Fichas titulo={modo === "biblia" ? "Cuántas citas" : "Cuántas preguntas"} valores={cuantasDe(id, op.parte).map((n) => ({ id: String(n), nombre: String(esTribus ? Math.ceil(n / sillas) * sillas : n) }))} elegido={String(op.preguntas)} elegir={(v) => setOp({ ...op, preguntas: Number(v) })} />
+            <Fichas titulo={modo === "biblia" ? "Cuántas citas" : "Cuántas preguntas"} valores={CUANTAS[id].map((n) => ({ id: String(n), nombre: String(esTribus ? Math.ceil(n / sillas) * sillas : n) }))} elegido={String(op.preguntas)} elegir={(v) => setOp({ ...op, preguntas: Number(v) })} />
             <Fichas titulo="De la Biblia" valores={partesDe(id)} elegido={op.parte} elegir={(parte) => setOp(opcionesPreguntas(id, { ...op, parte }))} />
             <Fichas titulo="El reloj" valores={(Object.keys(RELOJES) as RelojLocal[]).map((r) => ({ id: r, nombre: modo === "biblia" && r !== "sin" ? (r === "normal" ? "Un minuto y medio" : "Tres minutos") : RELOJES[r] }))} elegido={op.reloj} elegir={(reloj) => setOp({ ...op, reloj })} />
             <div className="jm-pega"><button type="button" className="jg-jugar jm-ya" disabled={nadie} onClick={empezar} data-testid="mesa-jugar"><Play aria-hidden="true" /> Jugar</button></div>

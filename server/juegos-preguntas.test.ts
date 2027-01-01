@@ -10,7 +10,7 @@ import { PARTES_BIBLIA, contraLaComputadora, empezarLocal, hechosLocal, jugarLoc
 import { tribuDe } from "@shared/tribus";
 import { preguntasDe as delConcurso } from "./concurso";
 import { BANCO } from "./jerusalen-banco";
-import { ESGRIMA_BANCO } from "./juegos-grupo-banco";
+import { ESGRIMA_BANCO, ESGRIMA_CLASICOS } from "./juegos-grupo-banco";
 import { BANCO_SABIO } from "./sabio-banco";
 import { semanaClave } from "./misiones";
 import { SABIO_HASTA, registerJuegosPreguntasRoutes, repartir } from "./juegos-preguntas";
@@ -68,7 +68,7 @@ test("esgrima: de la parte que se pide, con los versículos enteros, y con la Bi
   const entero = new Map(ESGRIMA_BANCO.map((v) => [v.ref, v.texto]));
   for (const { id: parte } of partesDe("esgrima")) {
     const { rondas } = repartir("esgrima", pide("esgrima", 11, { parte, preguntas: 20, nivel: "dificil" })) as Extract<ReturnType<typeof repartir>, { juego: "esgrima" }>;
-    assert.ok(rondas.length >= 12, `${PARTES_BIBLIA[parte].nombre}: ${rondas.length}`);
+    assert.equal(rondas.length, 20, PARTES_BIBLIA[parte].nombre);
     for (const q of rondas) {
       assert.equal(entero.get(q.verso.ref), q.verso.text);
       assert.equal(new Set(q.opciones).size, 4);
@@ -78,6 +78,15 @@ test("esgrima: de la parte que se pide, con los versículos enteros, y con la Bi
   }
   const b = repartir("esgrima", pide("esgrima", 11, { biblia: true }));
   assert.ok(b.juego === "esgrima" && b.rondas.every((q) => q.modo === "cita" && !q.opciones.length));
+});
+
+test("esgrima: en fácil salen más de los conocidos, ninguno está dos veces, y los de siempre guardan su lugar", () => {
+  assert.equal(new Set(ESGRIMA_BANCO.map((v) => v.ref)).size, ESGRIMA_BANCO.length);
+  assert.equal(new Set(ESGRIMA_BANCO.map((v) => v.texto)).size, ESGRIMA_BANCO.length);
+  assert.deepEqual(ESGRIMA_BANCO.slice(0, ESGRIMA_CLASICOS.length), ESGRIMA_CLASICOS);
+  const conocidos = new Set(ESGRIMA_CLASICOS.map((v) => v.ref));
+  const cuantos = (["facil", "normal", "dificil"] as const).map((nivel) => repartir("esgrima", pide("esgrima", 5, { nivel, preguntas: 20 })).rondas.filter((q) => conocidos.has(q.id)).length);
+  assert.deepEqual(cuantos, [16, 10, 5]);
 });
 
 // ------------------------------------------------------------ la historia

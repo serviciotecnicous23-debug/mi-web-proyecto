@@ -71,10 +71,14 @@ cada cien. Así, con el mismo saber, casi todas quedan a tres puntos o menos de 
 ## Qué preguntas salen
 En un aparato la respuesta viaja con la pregunta. Por eso nunca salen las del concurso de la semana, ni las de «¿Quién es sabio?» más
 allá de su nivel 4, ni las del templo que también están en esos niveles. Fácil: ocho de cada diez son de los niveles 1 a 4; normal, la
-mitad; difícil, todas del templo. El teléfono manda las últimas 60 que vio (`vistas`) para que no salgan pronto.
+mitad; difícil, todas del templo. El teléfono manda las últimas 120 que vio (`vistas`) para que no salgan pronto.
 
-De Esgrima hay 104 versículos. Las partes con pocos (los comienzos y los profetas) tienen su tope en `PARTES_BIBLIA` (`hasta`): ahí no se
-ofrecen veinte.
+De Esgrima hay 340 versículos, y ninguna parte tiene menos de cincuenta. Los 104 primeros (`ESGRIMA_CLASICOS`) son los más conocidos: en
+fácil salen de ahí ocho de cada diez; en normal, la mitad; en difícil, la cuarta parte. Los demás ya los citaban otros juegos y la
+academia, literales y en las siete lenguas. Los nuevos van al final: una sala guarda el lugar de cada versículo en la lista.
+
+Las Biblias en francés, alemán, italiano y criollo cuentan distinto algunos versículos (en muchos salmos, el título es el primero): esas
+citas llevan en el catálogo `juego-banco` el número de la Biblia impresa de su lengua, para hallarlas con la Biblia en la mano.
 
 ## Lo que suma
 Solo contra la computadora: el teléfono manda la semilla y las jugadas, y el servidor repite la partida entera. En línea anota la sala.

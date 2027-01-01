@@ -5,7 +5,7 @@ import { azarDeJugada } from "./mesa/repetir";
 import "./mente/todos";
 import { personasDe } from "./mente/soy";
 import {
-  BIBLIA_MS, CUANTAS, PARTES_BIBLIA, TOCO_MS, VER_MS, andar, avanzarLocal, contraLaComputadora, cuantasDe, cuantasPreguntas, empezarLocal, enTurnoLocal, esperaBots, hechosLocal, horaDe, jugarLocal, opcionesPreguntas, paraMandar, parar,
+  BIBLIA_MS, CUANTAS, PARTES_BIBLIA, TOCO_MS, VER_MS, andar, avanzarLocal, contraLaComputadora, cuantasPreguntas, empezarLocal, enTurnoLocal, esperaBots, hechosLocal, horaDe, jugarLocal, opcionesPreguntas, paraMandar, parar,
   partesDe, pistasLocal, puedeAyudar, puedeLocal, quedaLocal, rejuegaDePreguntas, repartoQuien, responderLocal, resultadoLocal, retratoLocal, rutaReparto, tribuEn, vistaLocal,
   type JugadaLocal, type OpcionesPreguntas, type PartidaLocal, type Reparto, type Silla,
 } from "./preguntas-local";
@@ -273,8 +273,7 @@ test("lo que se elige: lo que no vale queda como viene, y con tres tribus todas 
   assert.deepEqual(opcionesPreguntas("tribus", { preguntas: "20", reloj: "calma", parte: "poesia", biblia: "1" }), { preguntas: 20, reloj: "calma", parte: "todo", biblia: false });
   assert.deepEqual(opcionesPreguntas("esgrima", { preguntas: 13, parte: "poesia", biblia: "1" }), { preguntas: 12, reloj: "normal", parte: "poesia", biblia: true });
   assert.deepEqual(CUANTAS.tribus.map((n) => cuantasPreguntas("tribus", n, 3)), [9, 12, 21]);
-  // de los comienzos y los profetas hay doce versículos y uno más: pedir veinte sería prometer de más
-  assert.deepEqual([cuantasDe("esgrima", "profetas"), cuantasDe("tribus", "profetas"), opcionesPreguntas("esgrima", { preguntas: 20, parte: "profetas" }).preguntas], [[8, 12], [8, 12, 20], 12]);
+  assert.deepEqual([20, 7].map((n) => opcionesPreguntas("esgrima", { preguntas: n, parte: "profetas" }).preguntas), [20, 12]);
   for (const j of ["tribus", "esgrima"] as const) assert.ok(partesDe(j).length >= 7 && partesDe(j).every((x) => x.nombre === PARTES_BIBLIA[x.id].nombre));
   assert.equal(rutaReparto("esgrima", { ...con(), semilla: 5, nivel: "facil", sillas: 2, vistas: ["Juan 3:16", "a"] }), "/api/juegos-preguntas/esgrima?semilla=5&nivel=facil&sillas=2&preguntas=8&parte=todo&vistas=Juan+3%3A16%7Ca");
 });

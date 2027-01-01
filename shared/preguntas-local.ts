@@ -29,30 +29,27 @@ export type RelojLocal = "normal" | "calma" | "sin";
 /** Con calma, todo dura el doble (también lo que tarda la computadora); sin reloj, nada se acaba solo. */
 const RITMO: Record<RelojLocal, number> = { normal: 1, calma: 2, sin: 2 };
 export const CUANTAS: Record<JuegoPreguntas, readonly [number, number, number]> = { tribus: [8, 12, 20], esgrima: [8, 12, 20], quien: [6, 10, 15] };
-/** De qué parte de la Biblia: los libros, por su número. En «Esgrima», solo partes con doce versículos o más. */
-export const PARTES_BIBLIA: Record<string, { nombre: string; de: number; a: number; juegos: readonly JuegoPreguntas[]; /** Cuántas alcanzan en «Esgrima» (sin esto, las que se pidan). */ hasta?: number }> = {
+/** De qué parte de la Biblia: los libros, por su número. En «Esgrima», solo partes con cincuenta versículos o más. */
+export const PARTES_BIBLIA: Record<string, { nombre: string; de: number; a: number; juegos: readonly JuegoPreguntas[] }> = {
   todo: { nombre: "Toda la Biblia", de: 1, a: 66, juegos: ["tribus", "esgrima"] },
   antiguo: { nombre: "Antiguo Testamento", de: 1, a: 39, juegos: ["tribus", "esgrima"] },
   nuevo: { nombre: "Nuevo Testamento", de: 40, a: 66, juegos: ["tribus", "esgrima"] },
   ley: { nombre: "La ley", de: 1, a: 5, juegos: ["tribus"] },
   historia: { nombre: "Historia", de: 6, a: 17, juegos: ["tribus"] },
-  comienzos: { nombre: "La ley e historia", de: 1, a: 17, juegos: ["esgrima"], hasta: 12 },
+  comienzos: { nombre: "La ley e historia", de: 1, a: 17, juegos: ["esgrima"] },
   poesia: { nombre: "Poesía y sabiduría", de: 18, a: 22, juegos: ["esgrima"] },
-  profetas: { nombre: "Los profetas", de: 23, a: 39, juegos: ["tribus", "esgrima"], hasta: 12 },
+  profetas: { nombre: "Los profetas", de: 23, a: 39, juegos: ["tribus", "esgrima"] },
   evangelios: { nombre: "Evangelios y Hechos", de: 40, a: 44, juegos: ["tribus", "esgrima"] },
   cartas: { nombre: "Cartas y Apocalipsis", de: 45, a: 66, juegos: ["tribus", "esgrima"] },
 };
 export const partesDe = (juego: JuegoPreguntas) => Object.entries(PARTES_BIBLIA).flatMap(([id, x]) => (x.juegos.includes(juego) ? [{ id, nombre: x.nombre }] : []));
-
-/** Las cantidades que se pueden elegir de esa parte. */
-export const cuantasDe = (juego: JuegoPreguntas, parte: string) => CUANTAS[juego].filter((n) => juego !== "esgrima" || n <= (PARTES_BIBLIA[parte]?.hasta ?? n));
 
 export type OpcionesPreguntas = { preguntas: number; reloj: RelojLocal; parte: string; /** «Esgrima» con la Biblia en la mano: la pantalla dirige y los demás dicen si lo leyó bien. */ biblia: boolean };
 /** Lo elegido, limpio: lo que no vale queda como viene de fábrica. */
 export function opcionesPreguntas(juego: JuegoPreguntas, x: Record<string, unknown> = {}): OpcionesPreguntas {
   const pide = String(x.parte), parte = Object.hasOwn(PARTES_BIBLIA, pide) && PARTES_BIBLIA[pide].juegos.includes(juego) ? pide : "todo", n = Number(x.preguntas);
   return {
-    preguntas: cuantasDe(juego, parte).includes(n) ? n : CUANTAS[juego][juego === "quien" ? 0 : 1],
+    preguntas: CUANTAS[juego].includes(n) ? n : CUANTAS[juego][juego === "quien" ? 0 : 1],
     reloj: x.reloj === "calma" || x.reloj === "sin" ? x.reloj : "normal",
     parte,
     biblia: juego === "esgrima" && (x.biblia === true || x.biblia === "1"),
@@ -81,7 +78,7 @@ export type Reparto = Rondas & { semilla: number; semana?: string; vistas?: stri
 
 export type PideReparto = { semilla: number; nivel: NivelBot; sillas: number; vistas?: readonly string[] } & OpcionesPreguntas;
 /** Cuántas de las últimas se mandan para que no salgan pronto. */
-export const VISTAS_MAX = 60;
+export const VISTAS_MAX = 120;
 /** De dónde se pide el reparto. */
 export const rutaReparto = (juego: JuegoPreguntas, o: PideReparto) =>
   `/api/juegos-preguntas/${juego}?${new URLSearchParams({ semilla: String(o.semilla), nivel: o.nivel, sillas: String(o.sillas), preguntas: String(o.preguntas), parte: o.parte, ...(o.biblia && { biblia: "1" }), ...(o.vistas?.length && { vistas: o.vistas.slice(0, VISTAS_MAX).join("|") }) })}`;
