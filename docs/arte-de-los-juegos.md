@@ -112,7 +112,8 @@ son 27 dibujos propios en `client/src/games/mente/senales.ts`.
 - `games/templo/estudio/estudio.ts`: qué escena se ve en cada momento del concurso y cuánto dura; `EstudioPintado.tsx` la dibuja.
 - `games/templo/sabio.css` y `sabio-comun.tsx`: la pantalla del concurso (la misma dentro de la ciudad y en `/juegos/quien-es-sabio`).
 - `games/templo/llega.tsx`: la tarjeta pintada de lo que llega (una llamada, un reto, una invitación).
-- `games/atrapa-el-fuego.ts`: las piezas pintadas en el lienzo, con las figuras de siempre como respaldo.
+- `games/accion/fuego3d.ts` y `fuego-luces.ts`: las cinco noches de «Atrapa el fuego» (`accion/fu-*`), pintadas ya encendidas: el juego las
+  apaga y las devuelve luz por luz.
 - `pages/juegos.tsx` y `pages/juegos.css`: la sala de juegos, con todos del mismo tamaño (`games/catalogo.ts`).
 - `games/camino/`: la historia, las misiones, las medallas y la tabla de cada juego de mesa (`docs/camino-de-los-juegos.md`).
 - `games/templo/ui.tsx`: `Card` (la ventana: `arte`, `foco`, `baja`), `Pestanas`, `VerseBox`, `Portadita` y `pintura(nombre)`.

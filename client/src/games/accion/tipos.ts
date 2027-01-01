@@ -13,10 +13,12 @@ export type DefAccion = {
   /** Cómo se llama lo que se juega fuera de la historia. */
   suelta: string;
   opciones: Record<string, string>;
-  /** Lo que se escoge antes de jugar fuera de la historia (el himno, cuántos juegan). Va en `opciones[elige.opcion]`. */
-  elige?: { gente?: true; opcion: string; nombre: string; titulo: string; lista: { id: string; nombre: string; nota: string }[] };
+  /** Lo que se escoge antes de jugar fuera de la historia (el himno, el lugar, cuántos juegan). Va en `opciones[elige.opcion]`. */
+  elige?: { gente?: true; lugar?: true; opcion: string; nombre: string; titulo: string; lista: { id: string; nombre: string; nota: string }[] };
   niveles: Record<NivelBot, string>;
   como: string[];
   musica: string;
+  /** El juego del que viene, si se rehízo: el récord que alguien dejó ahí se sigue viendo (Antes.tsx). */
+  antes?: string;
   carga: () => Promise<{ default: ComponentType<PropsDePantalla> }>;
 };

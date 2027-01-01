@@ -262,7 +262,8 @@ function ComunidadJuegos({ data, aplaudir }: { data: Comunidad; aplaudir: (id: n
     <section className="jg-comunidad" data-testid="juegos-comunidad">
       <h2>Comunidad de juegos</h2>
       <div className="jg-tablas">
-        {data.juegos.map((j) => (
+        {/* la tabla del «Atrapa el fuego» de antes se sigue viendo si alguien dejó ahí su récord */}
+        {data.juegos.filter((j) => j.slug === GRANDE || j.jugadores > 0).map((j) => (
           <div key={j.slug} className="jg-tabla">
             <img src={`${ARTE}${j.slug === GRANDE ? "rank0" : juego(j.slug)?.arte ?? "narrador"}.webp`} alt="" width={64} height={64} loading="lazy" />
             <div>

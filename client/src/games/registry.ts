@@ -44,9 +44,10 @@ export const GAMES_LIST: GameDef[] = [
     colors: ["#e2b33c", "#5b2a6e"],
     badge: "Nuevo",
   },
+  // el de antes: su dirección ya abre el nuevo (/juegos/accion/fuego), pero aquí siguen su nombre y su pintura para la tabla que dejó
   {
     slug: "atrapa-el-fuego",
-    title: "Atrapa el fuego",
+    title: "Atrapa el fuego (el de antes)",
     tagline: "Mantén tu lámpara encendida",
     description:
       "Mueve la lámpara para recoger las llamas que caen del cielo. Las doradas valen más, el aceite te devuelve una vida y el humo te la quita. ¿Hasta qué nivel llegas?",

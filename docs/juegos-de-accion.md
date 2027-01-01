@@ -11,6 +11,7 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 | `marrojo` · En seco (guiar al pueblo por el mar) | `shared/arcade/marrojo.ts` | `client/src/games/accion/Marrojo.tsx` y `marrojo3d.ts` |
 | `escol` · El racimo de Escol (juntar frutas iguales) | `shared/arcade/escol.ts` | `client/src/games/accion/Escol.tsx` y `escol2d.ts` |
 | `salterio` · El salterio (himnos con cuatro cuerdas) | `shared/arcade/salterio.ts` e `himnos.ts` | `client/src/games/accion/Salterio.tsx`, `salterio2d.ts` y `arpa.ts` |
+| `fuego` · Atrapa el fuego (recoger lo que cae y encender la noche) | `shared/arcade/fuego.ts` | `client/src/games/accion/Fuego.tsx`, `fuego3d.ts` y `fuego-luces.ts` |
 
 ## Cómo está hecho
 
@@ -38,6 +39,12 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
   acostado, desde su lado derecho: **ninguna planta puede tapar el césped en ninguna de las dos vistas** (`tapa`, en `siembraSuelta`).
   Los puntos, las misiones y el récord son del primero en tirar; los amigos solo llevan su tarjeta. Los turnos sin prisa pasan de la media
   hora, y por eso el motor lleva su propio `tope`.
+- **Atrapa el fuego** (31 de diciembre de 2026; rehace el primer juego de la web, y su dirección vieja lleva a este): la noche es una pintura
+  encendida (`accion/fu-<lugar>-alto` y `-ancho`) que un dibujo de la tarjeta de video apaga y va devolviendo alrededor de cada lámpara que se
+  prende. `fuego-luces.ts` dice dónde está cada luz en las dos pinturas: si se cambia una pintura, se miden otra vez. Las llamas, el agua, las
+  chispas y el humo van todos en una sola malla (`Estampas`), y por eso la escena entera son menos de diez dibujos por cuadro. Lo que cae viene
+  en figuras (`FIGURAS`, en `fuego.ts`), nunca suelto al azar, y siempre se puede alcanzar. El récord del juego viejo iba en otra escala: no se
+  mezcla, pero se sigue viendo en la página (`antes` en la ficha y `Antes.tsx`).
 - **Los que no son 3D** (`Lienzo2D.tsx`) reciben los dedos ya medidos y pintan en un lienzo plano: Escol y el salterio.
 - **Los himnos** (`himnos.ts`) son de dominio público y se escriben con números: el grado de la escala, `,` octava abajo, `'` octava arriba,
   `-` un tiempo más, `_` medio tiempo, `.` tiempo y medio, `/` fin de frase y `0` silencio; los acordes van aparte. La prueba revisa que cuadren.
@@ -64,6 +71,8 @@ capítulo de la historia; `?jugar=` abre una partida suelta.
 
 En el minigolf, `__ac.m.golpe = 1 + rumbo * 64 + fuerza` tira la bola (rumbo en medios grados, 0 hacia arriba; fuerza de 1 a 63). Para ver otra
 parada: `const { m, b } = __ac; b.e.k = 4; m.monta(b.e.hoyos[4])`.
+
+En Atrapa el fuego, `?jugar=` y un lugar escogido en la ventana abren ese lugar; `__ac.b.e.fervor = 100` llena la llama para avivarla.
 
 ## Cuidados
 

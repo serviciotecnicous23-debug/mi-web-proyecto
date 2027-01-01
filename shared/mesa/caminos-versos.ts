@@ -260,4 +260,7 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "Éxodo 15:27": "Y llegaron a Elim, donde había doce fuentes de aguas, y setenta palmeras; y acamparon allí junto a las aguas.",
   "Éxodo 16:18": "…y lo medían por gomer, y no sobró al que había recogido mucho, ni faltó al que había recogido poco; cada uno recogió conforme a lo que había de comer.",
   "Éxodo 24:13": "Y se levantó Moisés con Josué su servidor, y Moisés subió al monte de Dios.",
+  "2 Crónicas 7:1": "Cuando Salomón acabó de orar, descendió fuego de los cielos, y consumió el holocausto y las víctimas; y la gloria de Jehová llenó la casa.",
+  "1 Reyes 18:38": "Entonces cayó fuego de Jehová, y consumió el holocausto, la leña, las piedras y el polvo, y aun lamió el agua que estaba en la zanja.",
+  "Hechos 2:3": "…y se les aparecieron lenguas repartidas, como de fuego, asentándose sobre cada uno de ellos.",
 };
