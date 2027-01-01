@@ -255,4 +255,11 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "Éxodo 15:27": "Y llegaron a Elim, donde había doce fuentes de aguas, y setenta palmeras; y acamparon allí junto a las aguas.",
   "Éxodo 16:18": "…y lo medían por gomer, y no sobró al que había recogido mucho, ni faltó al que había recogido poco; cada uno recogió conforme a lo que había de comer.",
   "Éxodo 24:13": "Y se levantó Moisés con Josué su servidor, y Moisés subió al monte de Dios.",
+  "Génesis 45:27": "Y ellos le contaron todas las palabras de José, que él les había hablado; y viendo Jacob los carros que José enviaba para llevarlo, su espíritu revivió.",
+  "2 Samuel 18:23": "Mas él respondió: Sea como fuere, yo correré. Entonces le dijo: Corre. Corrió, pues, Ahimaas por el camino de la llanura, y pasó delante del etíope.",
+  "1 Reyes 10:26": "Y juntó Salomón carros y gente de a caballo; y tenía mil cuatrocientos carros, y doce mil jinetes, los cuales puso en las ciudades de los carros, y con el rey en Jerusalén.",
+  "1 Reyes 18:46": "Y la mano de Jehová estuvo sobre Elías, el cual ciñó sus lomos, y corrió delante de Acab hasta llegar a Jezreel.",
+  "Ester 8:14": "Los correos, pues, montados en caballos veloces, salieron a toda prisa por la orden del rey; y el edicto fue dado en Susa capital del reino.",
+  "Hechos 8:29": "Y el Espíritu dijo a Felipe: Acércate y júntate a ese carro.",
+  "1 Corintios 9:24": "¿No sabéis que los que corren en el estadio, todos a la verdad corren, pero uno solo se lleva el premio? Corred de tal manera que lo obtengáis.",
 };

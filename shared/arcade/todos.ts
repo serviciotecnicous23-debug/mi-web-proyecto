@@ -5,4 +5,5 @@ import "./escol";
 import "./salterio";
 import "./marrojo";
 import "./canaan";
+import "./carros";
 export { ACCION } from "./base";
