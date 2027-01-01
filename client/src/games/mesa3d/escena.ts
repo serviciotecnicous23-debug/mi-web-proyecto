@@ -124,12 +124,17 @@ export class Escena {
     this.raf = requestAnimationFrame(this.cuadro);
   }
   private cuadro = (t: number) => {
-    this.raf = 0;
     if (this.muerta) return;
     const dt = Math.min(50, Math.max(0, t - this.antes));
     this.antes = t;
-    this.avanza(dt);
-    if (this.vivas.size || this.sucio || this.alPaso) this.raf = requestAnimationFrame(this.cuadro);
+    let sigue = false;
+    try {
+      // `raf` sigue puesto mientras se avanza: lo que se pida adentro no abre un segundo reloj (se acumulaban y trababan la mesa)
+      this.avanza(dt);
+      sigue = !this.muerta && (this.vivas.size > 0 || this.sucio || !!this.alPaso);
+    } finally {
+      this.raf = sigue ? requestAnimationFrame(this.cuadro) : 0;
+    }
   };
   /** Un paso de `dt` milisegundos (las pruebas lo llaman a mano, con la página escondida). */
   avanza(dt: number) {
