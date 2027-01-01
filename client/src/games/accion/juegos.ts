@@ -171,7 +171,7 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     suelta: "Una carrera de cinco vueltas",
     opciones: { pista: "meguido" },
     elige: {
-      lugar: true, opcion: "pista", nombre: "Pista", titulo: "¿Dónde quieres correr?",
+      lugar: true, opcion: "pista", nombre: "La pista", titulo: "¿Dónde quieres correr?",
       lista: [
         { id: "meguido", nombre: "La llanura de Meguido", nota: "Un ocho con su puente, junto a las caballerizas" },
         { id: "jezreel", nombre: "El valle de Jezreel", nota: "Muchas curvas, entre trigales y viñas" },

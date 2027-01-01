@@ -26,15 +26,18 @@ export function useVuelan(): [Ref<HTMLDivElement>, (texto: string, x: number, y:
     // nunca debajo del marcador (acostado, el marcador va a un lado)
     const m = c.parentElement?.querySelector("[data-orilla=arriba]");
     if (m && getComputedStyle(m).position !== "absolute") y = Math.max(y, m.getBoundingClientRect().bottom - c.getBoundingClientRect().top + 50);
-    for (const o of c.children as Iterable<HTMLElement>) {
-      if (o.textContent === texto) return;
-      if (texto.length > 6 && o.textContent!.length > 6 && Math.abs(parseFloat(o.style.top) - y) < 24) y += 26;
-    }
-    const s = document.createElement("span");
+    const otros = [...c.children] as HTMLElement[], s = document.createElement("span");
+    if (otros.some((o) => o.textContent === texto)) return;
     s.className = clase;
     s.textContent = texto;
-    s.style.top = `${y}px`;
     c.append(s);
+    // los puntos sueltos («+50») sí pueden ir juntos; un letrero sale debajo del que todavía va subiendo
+    const letrero = (o: HTMLElement) => o.textContent!.length > 6 || o.className === "grande", cero = c.getBoundingClientRect().top, alto = s.offsetHeight;
+    for (const o of letrero(s) ? otros.filter(letrero) : []) {
+      const r = o.getBoundingClientRect();
+      if (r.bottom - cero > y - alto && r.top - cero < y + alto * 0.3) y = r.bottom - cero + alto * 0.7;
+    }
+    s.style.top = `${y}px`;
     // (al salir crecen un poco: que tampoco entonces se corten)
     const orilla = s.offsetWidth * 0.56 + 8;
     s.style.left = `${Math.max(orilla, Math.min(c.clientWidth - orilla, x))}px`;

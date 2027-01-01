@@ -305,7 +305,7 @@ export default function Carros({ inicio, pausa, pausar, salir, alTerminar }: Pro
           </Cabeza>
           <div className="ac-fila ca-fila">
             <div className="ca-izq">
-              {carrera && <p className="ca-puesto" aria-label={tf("Vas en el puesto {0} de {1}", v.puesto, b.e.carros.length)} data-testid="carros-puesto"><b translate="no" key={v.puesto}>{v.puesto}.º</b><small>{tf("de {0}", b.e.carros.length)}</small></p>}
+              {carrera && <p className="ca-puesto" aria-label={tf("Vas en el puesto {0} de {1}", v.puesto, b.e.carros.length)} data-testid="carros-puesto"><b translate="no" key={v.puesto}>{tf("{0}.º", v.puesto)}</b><small>{tf("de {0}", b.e.carros.length)}</small></p>}
               {reto?.sacos && <p className="ca-tarea" data-poco={v.sacos < 7 || undefined}><Package aria-hidden="true" /><b translate="no">{v.sacos}</b> sacos</p>}
               {reto?.cartas && <p className="ca-tarea"><Mail aria-hidden="true" /><b translate="no">{v.cartas}/{reto.cartas}</b> cartas</p>}
               {reto?.otro?.que === "corre" && <p className="ca-tarea"><Footprints aria-hidden="true" />{v.va > 0 ? tf("Va a {0} pasos", v.va) : tf("Le llevas {0} pasos", -v.va)}</p>}
