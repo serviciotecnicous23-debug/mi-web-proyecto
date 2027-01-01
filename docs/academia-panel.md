@@ -292,7 +292,7 @@ Luis pidió saber «quién entró, desde qué hora y cuánto tiempo duró» y «
 
 Cómo se mide (`shared/ratos.ts`, `client/src/lib/cronometro.ts`, `client/src/components/contar-visita.tsx`, `server/visitas.ts`):
 
-- Cuenta el tiempo con la página **a la vista y en uso**. Si nadie la toca, deja de contar a los 5 minutos; si suena algo (un video, la voz de una lección, la Biblia leída en voz alta) o hay una sala de video abierta (`data-sala-abierta`), a las 3 horas; y con la barra de la radio, que no dice si está en pausa, a la hora. Con el teléfono bloqueado no cuenta, aunque la radio siga sonando. Tampoco lo que dura una reunión abierta desde la aplicación del teléfono: ahí la sala se abre fuera de la web.
+- Cuenta el tiempo con la página **a la vista y en uso**. Si nadie la toca, deja de contar a los 5 minutos; si suena algo (un video, la voz de una lección, la Biblia leída en voz alta), a las 3 horas; y con la barra de la radio, que no dice si está en pausa, a la hora. Con el teléfono bloqueado no cuenta, aunque la radio siga sonando. Tampoco lo que dura una reunión en la sala de video: desde el 1-ene-2027 se abre en su propia pestaña, porque Jitsi ya no deja usarla dentro de otra página.
 - La página avisa cada minuto, al esconderse, al volver, al cerrarse y al salir de la cuenta (`lib/antes-de-salir.ts`); si se va la señal, lo que falta espera y sale con el aviso siguiente mientras la página siga abierta. Cada aviso lleva su número: si llega dos veces, cuenta una.
 - Media hora sin nada empieza otra visita, y a medianoche de Texas también.
 - No se guardan direcciones ni lo que la persona escribe: solo la parte de la web, las horas y la clase de aparato. De quien entra sin su cuenta no se sabe quién es, y así se dice en la pantalla.

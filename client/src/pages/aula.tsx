@@ -250,7 +250,6 @@ export default function AulaVirtual({ params }: { params: { id: string } }) {
         courseTitle={course.title}
         canManage={canManage}
         userName={user?.displayName || user?.username || "Estudiante"}
-        userEmail={user?.email || ""}
       />
 
       <Tabs defaultValue="sessions" className="au-cuerpo">

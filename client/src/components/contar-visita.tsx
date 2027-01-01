@@ -41,14 +41,13 @@ const mirarVideo = (e: MessageEvent) => {
 };
 
 /**
- * Con la persona quieta, ¿hay algo corriendo? Un video o un audio de la página, la voz del aparato leyendo la Biblia y una sala
- * de video abierta se saben seguro. Lo que va en un marco de otro sitio (la radio, un video de otra red, un documento) no dice
- * si está en pausa: se cuenta por menos tiempo.
+ * Con la persona quieta, ¿hay algo corriendo? Un video o un audio de la página y la voz del aparato leyendo la Biblia se saben
+ * seguro. Lo que va en un marco de otro sitio (la radio, un video de otra red, un documento) no dice si está en pausa: se cuenta
+ * por menos tiempo.
  */
 const sigue: Mundo["sigue"] = (parte) => {
   const suena = [...document.querySelectorAll<HTMLMediaElement>("audio,video")].some((m) => !m.paused && !m.ended && !m.muted);
-  const enSala = !!document.querySelector("[data-sala-abierta]");
-  if (suena || enSala || window.speechSynthesis?.speaking || Date.now() - video.visto < 1.5 * PASO_MS) return { parte, tope: SONANDO_MS };
+  if (suena || window.speechSynthesis?.speaking || Date.now() - video.visto < 1.5 * PASO_MS) return { parte, tope: SONANDO_MS };
   if (parte === "en-vivo" || document.activeElement instanceof HTMLIFrameElement || document.querySelector(".media-dock iframe")) return { parte, tope: QUIZAS_MS };
   return document.querySelector(".radio-dock iframe") ? { parte: "radio", tope: QUIZAS_MS } : null;
 };
