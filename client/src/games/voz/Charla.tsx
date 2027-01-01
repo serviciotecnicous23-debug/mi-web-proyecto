@@ -42,7 +42,12 @@ function Caritas({ decir, espera }: { decir: (id: string) => void; espera: boole
 }
 
 /** El asiento de cada uno en la sala: con él va el color de su aro, el mismo en todas partes. */
-const silla = (sala: SalaVista, pj: number | undefined) => Math.max(0, sala.miembros.findIndex((m) => m.pj === pj));
+/** El número que da el color del aro. Sentados a una mesa es el del asiento, como en su placa. */
+const silla = (sala: SalaVista, pj: number | undefined) => {
+  const i = sala.miembros.findIndex((m) => m.pj === pj), m = sala.miembros[i], p = sala.partida;
+  const a = m && p?.juego === "mesa" ? p.mesa.asientos.find((x) => (m.yo ? x.yo : x.nombre === m.nombre)) : undefined;
+  return a ? a.n : Math.max(0, i);
+};
 
 // ---------------------------------------------------------------- la voz
 const COMO: Record<PersonaVoz["estado"] | "mudo" | "oye" | "habla", string> = { uniendo: "Conectando…", sin: "Su red no deja pasar la voz", listo: "Puede hablar", habla: "Hablando", mudo: "Micrófono cerrado", oye: "Solo oye" };
