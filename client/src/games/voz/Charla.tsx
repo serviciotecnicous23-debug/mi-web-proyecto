@@ -66,9 +66,6 @@ export function VozDeLaSala({ sala }: { sala: SalaVista }) {
         <button type="button" onClick={() => vozRed.sale()} data-testid="voz-salir"><PhoneOff aria-hidden="true" /> Salir</button>
       </div>
       {(v.aviso || v.sordo) && <p className="ch-aviso" role="alert">{v.aviso ?? "A tu micrófono no le llega sonido. Revisa que no esté apagado o elige otro."}</p>}
-      {v.micros.length > 1 && v.modo !== "oye" && (
-        <label className="ch-cual"><span>Micrófono</span><select translate="no" value={v.micro} onChange={(ev) => void vozRed.micro(ev.target.value)}>{v.micros.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>
-      )}
       {v.gente.length ? (
         <ul className="ch-gente">
           {v.gente.map((p) => (
@@ -80,6 +77,9 @@ export function VozDeLaSala({ sala }: { sala: SalaVista }) {
           ))}
         </ul>
       ) : <p className="ch-nota">Ya estás en la voz. Cuando entre alguien más, se oirán.</p>}
+      {v.micros.length > 1 && v.modo !== "oye" && (
+        <details className="ch-cual" open={v.sordo || undefined}><summary>Cambiar de micrófono</summary><select translate="no" aria-label="Micrófono" value={v.micro} onChange={(ev) => void vozRed.micro(ev.target.value)}>{v.micros.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></details>
+      )}
     </section>
   );
 }
@@ -168,7 +168,13 @@ function Globo({ f, i, sala }: { f: FraseVista; i: number; sala: SalaVista }) {
     // sin un puesto a la vista, va arriba, uno debajo de otro
     if (!r?.width || r.bottom < 8 || r.top > innerHeight - 8) return void Object.assign(el.style, { left: "12px", top: `calc(var(--app-safe-top) + ${68 + i * 62}px)` });
     const medio = r.left + r.width / 2, x = Math.max(10, Math.min(innerWidth - w - 10, medio - w / 2)), abajo = r.top + r.height / 2 < innerHeight / 2;
-    Object.assign(el.style, { left: `${x}px`, top: `${abajo ? r.bottom + 11 : Math.max(8, r.top - h - 11)}px` });
+    let y = abajo ? r.bottom + 11 : Math.max(8, r.top - h - 11);
+    // dos que hablan a la vez desde puestos vecinos: el segundo se corre para no tapar al primero
+    for (const o of el.parentElement!.children) {
+      const b = o.getBoundingClientRect();
+      if (o !== el && x < b.right + 4 && b.left - 4 < x + w && y < b.bottom + 4 && b.top - 4 < y + h) y = abajo ? b.bottom + 8 : b.top - h - 8;
+    }
+    Object.assign(el.style, { left: `${x}px`, top: `${y}px` });
     el.dataset.punta = abajo ? "arriba" : "abajo";
     el.style.setProperty("--punta", `${Math.max(20, Math.min(w - 20, medio - x))}px`);
     // eslint-disable-next-line react-hooks/exhaustive-deps

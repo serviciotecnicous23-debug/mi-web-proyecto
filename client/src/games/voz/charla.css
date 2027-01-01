@@ -9,11 +9,13 @@
 .jm-mesa>header>.ch-arriba{margin-left:0}
 .jm-mesa>header>.ch-arriba:not(.ch-arriba~.ch-arriba){margin-left:auto}
 .jm-mesa>header>.ch-arriba~button:last-child{margin-left:0}
+/* en el teléfono no cabe también el nombre del juego: se sabe cuál es */
+@media(max-width:560px){.jm-mesa>header:has(.ch-arriba) h1{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}}
 [data-habla]{animation:ch-aro .7s ease-in-out infinite alternate}
 @keyframes ch-aro{from{box-shadow:0 0 0 2px #58d68d}to{box-shadow:0 0 0 5px #58d68dbf,0 0 26px #58d68d80}}
 
 .ch-tapa{position:fixed;inset:0;z-index:90;background:#160a1e66;animation:cj-aclara .2s}
-.ch-hoja{padding:20px 0 0}
+.ch-hoja{max-height:min(620px,78dvh);padding:20px 0 0}
 .ch-hoja h2{padding:0 72px 0 20px;font-size:20px;line-height:1.3;font-weight:800}
 .ch-hoja .cj-cerrar{background:var(--hueso);color:var(--tinta)}
 .ch-rollo{display:grid;gap:14px;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px calc(20px + var(--app-safe-bottom))}
@@ -23,12 +25,12 @@
 .ch-entra svg,.ch-gente button svg{width:20px;height:20px;flex:none}
 .ch-entra .ch-hablar{flex:1;background:#1f7a4a;color:#fff}
 .ch-entra .ch-hablar[aria-pressed=false]{background:#8a3a2c}
-.ch-voz button:disabled,.ch-espera button:disabled,.ch-hoja button:disabled,.ch-final button:disabled{opacity:.55}
+.ch-voz button:disabled,.ch-espera button:disabled,.ch-hoja button:disabled,.ch-final button:disabled{opacity:.72}
 .ch-nota{font-size:13.5px;line-height:1.4;color:var(--suave)}
 .ch-aviso{padding:10px 15px;border-radius:16px;background:#ffe3b0;color:#4a2604;font-size:14.5px;line-height:1.4}
 .ch-dentro{display:flex;align-items:center;gap:10px;font-size:14.5px}
 .ch-dentro span{display:flex}.ch-dentro img+img{margin-left:-9px}
-.ch-cual{display:grid;gap:5px;font-size:13.5px;font-weight:700}
+.ch-cual summary{display:inline-flex;align-items:center;min-height:40px;font-size:13.5px;font-weight:700;color:var(--suave);cursor:pointer}
 .ch-cual select{width:100%;min-height:46px;padding:0 14px;border:0;border-radius:14px;background:var(--hueso);color:var(--tinta);font-size:16px}
 .ch-gente{display:grid;gap:7px;padding:0;list-style:none}
 .ch-gente li{display:flex;align-items:center;gap:11px;padding:7px 8px 7px 9px;border-radius:999px;background:color-mix(in srgb,var(--hueso) 55%,transparent)}
