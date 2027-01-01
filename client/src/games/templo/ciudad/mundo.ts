@@ -59,7 +59,7 @@ import { PERSONAJES_CIUDAD, personajeCiudad, type PersonajeCiudad } from "@share
 import { fraseDeGente, type ContextoFrases, type GenteQueHabla } from "./frases";
 import { buildCiudad, construirAreaDetalle, construirAreaSilueta, construirEnramadas, construirMuroCaido, liberar, soltarCasas, verFrutos, type CasaDibujo, type CiudadVisual } from "./escenario";
 import type { MuroEstado } from "@shared/muro";
-import { EscenaHistoria, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
+import { EscenaHistoria, type EscenaDeHistoria } from "./capitulos3d";
 import { EscenaPascua } from "./pascua3d";
 import { EscenaQuince } from "./quince3d";
 import { ArcaJoas } from "./arca3d";
@@ -2913,7 +2913,7 @@ export class CiudadWorld {
   /** Muestra en la ciudad el lugar de un capítulo de la historia de la temporada (lo dice la escena de esa historia). */
   verCapitulo(n: number) {
     for (const h of this.historias) {
-      const t: (TomaDeCine & { lejos?: number }) | null = h.tomaDeCapitulo(n);
+      const t = h.tomaDeCapitulo(n);
       if (t) return this.verEscena(t.x, t.z, t.mx, t.mz, t.segundos, t.alto, t.lejos);
     }
     this.verEscena(57, -1, 44, -3);

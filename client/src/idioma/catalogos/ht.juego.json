@@ -11168,7 +11168,6 @@
 "Si Jehová se agradare de nosotros, él nos llevará a esta tierra, y nos la entregará; tierra que fluye leche y miel.":"Si Seyè a vle fè sa pou nou, l'ap fè nou antre nan peyi a, l'ap ban nou li. Se yon peyi ki rich anpil, yon peyi kote lèt ak siwo myèl koule tankou dlo.",
 "Si jugaste en dos teléfonos por separado, el juego te pregunta con cuál seguir.":"Si ou te jwe sou de telefòn apa, jwèt la mande w ak kilès pou kontinye.",
 "Si la ciudad cumple la meta, quienes aportaron al menos":"Si lavil la rive nan objektif la, moun ki te bay omwen",
-"Si la ciudad cumple la meta, quienes aportaron al menos {0} reciben {1} y {2} {3}, que no se vende.":"Si lavil la rive nan objektif la, moun ki te bay omwen {0} ap resevwa {1} ak {2} {3}, ki pa vann.",
 "Si la ciudad llena el arca:":"Si lavil la plen bwat la:",
 "Si la ciudad llena el arca: {0}":"Si lavil la plen bwat la: {0}",
 "Si la letra está, se escribe todas las veces que salga. Si no está, se apaga una lámpara.":"Si lèt la ladan, li ekri chak fwa li parèt. Si li pa ladan, yon lanp etenn.",
@@ -13798,4 +13797,11 @@
 "{0} ¡Tu barrio terminó {1}! {2}":"{0} Katye ou fini {1}! {2}",
 "{0} ¡Diste gracias en la fiesta! +{1} de gozo":"{0} Ou di mèsi nan fèt la! +{1} lajwa",
 "{0} ¡Diste gracias en la fiesta! +{1} de gozo y la «{2}» en tu armario":"{0} Ou di mèsi nan fèt la! +{1} lajwa ak “{2}” nan amwa ou",
-"31 de diciembre de 2026":"31 desanm 2026"}
+"31 de diciembre de 2026":"31 desanm 2026",
+"Si la ciudad cumple la meta, quienes aportaron al menos {0} reciben {1} y esta prenda, que no se vende: {2}.":"Si lavil la rive nan objektif la, moun ki te bay omwen {0} ap resevwa {1} ak rad sa a, ki pa vann: {2}.",
+"Del {0} al {1} · quedan {2} días":"Soti {0} rive {1} · rete {2} jou",
+"Del {0} al {1} · último día":"Soti {0} rive {1} · dènye jou",
+"Del {0} al {1}":"Soti {0} rive {1}",
+"y esta prenda, que no se vende:":"ak rad sa a, ki pa vann:",
+"Mapa: tu objetivo es {0}":"Kat: objektif ou se {0}",
+"Mérito {0}":"Merit {0}"}

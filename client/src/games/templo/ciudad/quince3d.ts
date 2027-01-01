@@ -27,7 +27,7 @@ import { mallaDeLuz } from "../three/llamas";
 import { sombrasDeContacto, titila, type Fuego } from "../three/luces";
 import { candil, cesta, poner, racimoDeUvas, saco, vasija, type Carga } from "./piezas";
 import * as P from "./plano";
-import { construirFiesta, genteDeFiesta, mulberry32, vary, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
+import { construirFiesta, genteDeFiesta, mulberry32, seguirInvitacion, vary, vestirInvitacion, yaDioGracias, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
 import { QUINCE_ANIOS, arcoDeTemporada, type CapitulosVista } from "@shared/capitulos";
 import { rotular } from "../iconos";
 
@@ -66,7 +66,7 @@ export function estadoDeQuince(v: CapitulosVista | null): EstadoQuince {
     lamparas: avance(c(3)),
     consuelo: avance(c(4)),
     fiesta: hoy === 4 ? (v.fiesta.momento === "vivo" ? "vivo" : v.fiesta.momento === "fiesta" ? "fiesta" : "semana") : "no",
-    gracias: v.fiesta.yo.fui && (v.fiesta.momento !== "vivo" || v.fiesta.yo.enVivo),
+    gracias: yaDioGracias(v),
   };
 }
 const esFiesta = (e: EstadoQuince) => e.fiesta === "fiesta" || e.fiesta === "vivo";
@@ -530,7 +530,7 @@ export class EscenaQuince implements EscenaDeHistoria {
   }
 
   /** `lejos`: a cuántos metros se queda la cámara (mundo.ts); de cerca, para que en el teléfono se vean las caras. */
-  tomaDeCapitulo(n: number): (TomaDeCine & { lejos?: number }) | null {
+  tomaDeCapitulo(n: number): TomaDeCine | null {
     if (!this.estado.activa) return null;
     // pasada su semana, el montón que quedó a la puerta, al pie de la escalinata
     if (n === 1 && this.estado.hoy > 1) return { x: 42, z: -4.4, mx: 37, mz: -2, alto: 0.3, lejos: 7.2 };
@@ -733,9 +733,7 @@ export class EscenaQuince implements EscenaDeHistoria {
     }
     if (e.gracias) return;
     const el = pon(e.fiesta === "vivo" ? "🕊 ¡La gran alabanza! Toca para dar gracias" : "🕊 La fiesta del consuelo: toca para dar gracias", this.sigue, 28);
-    // del tamaño del dedo y, en el teléfono, sin meterse debajo de los botones
-    el.style.cssText += "pointer-events:auto;cursor:pointer;background:rgba(200,90,20,.94);white-space:normal;max-width:190px;padding:7px 14px;border-radius:16px;font-size:13px;font-weight:700;line-height:1.25;text-align:center";
-    el.addEventListener("click", () => this.alTocarFiesta());
+    vestirInvitacion(el, () => this.alTocarFiesta());
   }
 
   ocluyentes(): THREE.Object3D[] {
@@ -818,12 +816,8 @@ export class EscenaQuince implements EscenaDeHistoria {
       // van de un lado a otro: se mide dónde están para dibujarlas solo si se ven
       m.computeBoundingSphere();
     }
-    if (esFiesta(e)) {
-      // de lejos, la invitación está sobre el púlpito; en la plaza va con el jugador (en el teléfono, el púlpito no se alcanza a ver)
-      const { x, z, r } = QUINCE_ANIOS.fiesta.lugar;
-      if (Math.hypot(jx - x, jz - z) < r) this.sigue.set(jx, piso(jx, jz) + 1.55, jz);
-      else this.sigue.set(P.PULPITO[0], Y + 4.2, P.PULPITO[1]);
-    } else if (e.hoy === 4) {
+    if (esFiesta(e)) seguirInvitacion(this.sigue, QUINCE_ANIOS.fiesta.lugar, jx, jz);
+    else if (e.hoy === 4) {
       // sobre el segundo: el letrero queda en medio de los cuatro
       const r = this.gente.filter((p) => p.camino)[1]?.rig;
       if (r) this.sigue.set(r.x, r.y + 1.9, r.z);

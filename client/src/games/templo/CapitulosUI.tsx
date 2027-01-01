@@ -206,7 +206,7 @@ export function CapitulosView() {
                 <div className="tpl-carta tpl-oro p-3" data-testid="capitulo-premio">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">El premio</p>
                   <p>
-                    Si la ciudad cumple la meta, quienes aportaron al menos {APORTE_MINIMO_CAPITULO} reciben <b>+{cap.premio.gozo} de gozo</b> y {esManto(cap.premio.prenda) ? "el" : "la"} <Prenda id={cap.premio.prenda} />, que no se vende.
+                    Si la ciudad cumple la meta, quienes aportaron al menos {APORTE_MINIMO_CAPITULO} reciben <b>+{cap.premio.gozo} de gozo</b> y esta prenda, que no se vende: <Prenda id={cap.premio.prenda} />.
                   </p>
                   <p className="mt-1 text-xs font-bold">
                     {cv.premiado ? (

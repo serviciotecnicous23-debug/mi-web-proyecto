@@ -8035,7 +8035,6 @@
 "Si Jehová no edificare la casa, En vano trabajan los que la edifican; Si Jehová no guardare la ciudad, En vano vela la guardia.":"Except the LORD build the house, they labour in vain that build it: except the LORD keep the city, the watchman waketh but in vain.",
 "Si jugaste en dos teléfonos por separado, el juego te pregunta con cuál seguir.":"If you played on two phones separately, the game asks which one to continue with.",
 "Si la ciudad cumple la meta, quienes aportaron al menos":"If the city reaches the goal, those who contributed at least",
-"Si la ciudad cumple la meta, quienes aportaron al menos {0} reciben {1} y {2} {3}, que no se vende.":"If the city reaches the goal, those who contributed at least {0} receive {1} and {2} {3}, which is not for sale.",
 "Si la ciudad llena el arca:":"If the city fills the chest:",
 "Si la ciudad llena el arca: {0}":"If the city fills the chest: {0}",
 "Si la tribu falla o se acaba el tiempo, las demás tribus pueden robarla: la primera que acierta se la lleva.":"If the tribe misses or time runs out, the other tribes can steal it: the first to get it right takes it.",
@@ -13725,4 +13724,11 @@
 "{0} ¡Tu barrio terminó {1}! {2}":"{0} Your neighborhood finished {1}! {2}",
 "{0} ¡Diste gracias en la fiesta! +{1} de gozo":"{0} You gave thanks at the feast! +{1} joy",
 "{0} ¡Diste gracias en la fiesta! +{1} de gozo y la «{2}» en tu armario":"{0} You gave thanks at the feast! +{1} joy and the “{2}” in your wardrobe",
-"31 de diciembre de 2026":"December 31, 2026"}
+"31 de diciembre de 2026":"December 31, 2026",
+"Si la ciudad cumple la meta, quienes aportaron al menos {0} reciben {1} y esta prenda, que no se vende: {2}.":"If the city reaches the goal, those who contributed at least {0} receive {1} and this garment, which is not for sale: {2}.",
+"Del {0} al {1} · quedan {2} días":"From {0} to {1} · {2} days left",
+"Del {0} al {1} · último día":"From {0} to {1} · last day",
+"Del {0} al {1}":"From {0} to {1}",
+"y esta prenda, que no se vende:":"and this garment, which is not for sale:",
+"Mapa: tu objetivo es {0}":"Map: your goal is {0}",
+"Mérito {0}":"Merit {0}"}
