@@ -1,0 +1,109 @@
+/* «Los carros de Salomón»: el puesto, el mapa chico, lo que pide cada capítulo y el botón de «¡Arre!» (lo demás, en accion.css). */
+.ac .m3[data-juego=carros]{background-color:#cdb58c}
+.ac .m3[data-juego=carros]::after{background:linear-gradient(#0006,transparent 15%,transparent 88%,#0005)}
+.ca-arriba{gap:7px}
+.ca-pildora{display:flex;align-items:center;gap:11px;height:42px;padding:0 17px;border-radius:99px;background:#1b1613c7;font-size:14.5px;font-weight:700;white-space:nowrap}
+.ca-pildora b{min-width:3.3em;font-size:21px;font-weight:800;text-align:right;color:#ffe3a8;font-variant-numeric:tabular-nums}
+.ca-pildora[data-poco]{background:#6a1d10e6}
+.ca-fila{align-items:flex-start;justify-content:space-between}
+.ca-izq,.ca-der{display:grid;gap:6px}
+.ca-der{justify-items:end}
+/* el puesto cae de golpe cuando cambia */
+.ca-puesto{display:flex;align-items:baseline;gap:5px;margin:0;padding-left:4px;text-shadow:0 2px 5px #000b,0 0 18px #0006}
+.ca-puesto b{font-size:50px;font-weight:900;line-height:.95;letter-spacing:-.02em;transform-origin:30% 70%;animation:ca-cae .36s cubic-bezier(.2,1.7,.4,1)}
+.ca-puesto small{font-size:15px;font-weight:700}
+@keyframes ca-cae{from{transform:scale(1.7);opacity:.2}}
+.ca-tarea{display:flex;align-items:center;gap:7px;width:fit-content;margin:0;padding:6px 13px 6px 11px;border-radius:99px;background:#1b1613c7;font-size:14.5px;font-weight:700;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ca-tarea svg{flex:none;width:18px;height:18px;color:#ffc873}
+.ca-tarea b{font-size:17px;font-weight:800;color:#ffe3a8}
+.ca-tarea[data-poco]{background:#7a2412e6}
+.ca-junto{position:relative;overflow:hidden}
+.ca-junto::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#4f8f4a,#35692f) 0/var(--va) 100% no-repeat,#1b1613;transition:background-size .5s}
+.ca-junto{z-index:0;background:none}
+.ca-junto[data-si]{box-shadow:0 0 0 2.5px #9df0a4,0 0 18px #7be08a}
+.ca-mapa{width:112px;height:60px;overflow:visible;filter:drop-shadow(0 2px 3px #0007)}
+.ca-mapa path{fill:none;stroke-linejoin:round}
+.ca-orilla{stroke:#1b1613d9;stroke-width:6.6}
+.ca-pista{stroke:#f6e5c0;stroke-width:3.6}
+.ca-meta{stroke:#3a2416;stroke-width:1.5}
+.ca-mapa circle{stroke:#1b1613;stroke-width:.7}
+.ca-mapa .ca-yo{stroke:#fff;stroke-width:1.3}
+.ca-antes{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 10px;border-radius:99px;background:#1b1613c7;font-size:13.5px;font-weight:700;color:#cfe4ff;touch-action:manipulation}
+.ca-antes svg{width:16px;height:16px}
+.ca-antes b{min-width:2.5em;text-align:right;font-size:15.5px;font-weight:800;color:#ffc9a8;font-variant-numeric:tabular-nums}
+.ca-antes b[data-va]{color:#a9f0b0}
+.ca-antes[aria-pressed=false]{color:#e6d5bbb0}
+/* el botón de «¡Arre!»: el aro es el aliento de los caballos */
+.ca-arre{position:absolute;right:max(16px,var(--app-safe-right));bottom:calc(max(18px,var(--app-safe-bottom)) + 14px);z-index:4;display:grid;place-items:center;align-content:center;width:104px;height:104px;border-radius:50%;background:radial-gradient(closest-side,#2a1a10e6 84%,transparent 85.5%),conic-gradient(#ffc045 var(--q),#ffffff3d 0);box-shadow:0 6px 18px -4px #0009;touch-action:none;transition:transform .12s,box-shadow .2s}
+.ca-arre[data-zurdo]{right:auto;left:max(16px,var(--app-safe-left))}
+.ca-arre img{pointer-events:none;width:62px;height:62px;margin:-8px 0 -12px;object-fit:contain;opacity:.62;filter:saturate(.5);transition:opacity .2s,filter .2s}
+.ca-arre span{position:relative;font-size:16px;font-weight:900;line-height:1.1;text-shadow:0 1px 3px #000,0 0 6px #000;color:#e6d5bb}
+.ca-arre[data-abrigo]{background:radial-gradient(closest-side,#2a1a10e6 84%,transparent 85.5%),conic-gradient(#8fe0ff var(--q),#ffffff3d 0)}
+.ca-arre[data-lista]{background:radial-gradient(closest-side,#8a2c0c 84%,transparent 85.5%),conic-gradient(#ffe08a 100%,#0000 0);box-shadow:0 0 30px #ffb02ecc,0 6px 18px -4px #0009;animation:ca-late .8s ease-in-out infinite}
+.ca-arre:is([data-lista],[data-arde]) img{opacity:1;filter:none}
+.ca-arre:is([data-lista],[data-arde]) span{color:#fff3cf}
+.ca-arre[data-arde]{background:radial-gradient(closest-side,#a83a0c 84%,transparent 85.5%),conic-gradient(#ff7a2a 100%,#0000 0);box-shadow:0 0 36px #ff7a2acc}
+.ca-arre:active{transform:scale(.92);animation:none}
+/* ya se llegó: que se vea la fiesta */
+.ca-arre[data-fuera]{opacity:0;pointer-events:none;transition:opacity .4s}
+@keyframes ca-late{50%{transform:scale(1.07)}}
+/* dónde se corre y qué hay que hacer, mientras se cuenta 3, 2, 1 */
+.ca-salida{position:absolute;inset:25% 14px auto;z-index:3;padding:16px 10px 18px;text-align:center;background:radial-gradient(closest-side,#1b0f05b8,#1b0f0580 55%,transparent);pointer-events:none;animation:ac-sale .5s both}
+.ca-salida h2{margin:0;font-size:min(32px,8.2vw);font-weight:700;line-height:1.12;color:#ffe7b4;text-shadow:0 2px 12px #000;text-wrap:balance}
+.ca-salida p{margin:7px 0 0;font-size:16.5px;font-weight:700;text-shadow:0 1px 6px #000;text-wrap:balance}
+/* sobre la arena clara, las letras que vuelan llevan borde */
+.m3[data-juego=carros] .ac-vuelan span:not(.alerta){text-shadow:0 0 2px #2a1204,0 0 3px #2a1204,0 0 5px #2a1204,0 3px 9px #000b}
+.ac .ca-cartel{inset:27% 12px auto;font-size:min(42px,10.4vw)}
+.ac .ca-tres{inset:40% 0 auto;font-family:inherit;font-style:normal;font-size:118px;font-weight:900;color:#fff;animation:ca-tres .98s both}
+@keyframes ca-tres{0%{opacity:0;transform:scale(2)}22%{opacity:1;transform:none}72%{opacity:1;transform:scale(.96)}to{opacity:0;transform:scale(.6)}}
+/* la primera lección: se dice arriba, sin tapar la curva que viene, y un dedo lo enseña abajo, donde va el de verdad */
+.ca-leccion{position:absolute;inset:0;z-index:4;pointer-events:none}
+.ca-leccion p{position:absolute;inset:max(19%,176px) 20px auto;width:fit-content;max-width:318px;margin:0 auto;padding:11px 20px;border-radius:22px;background:linear-gradient(#ffdf97,#f0a52e);color:#33190a;font-size:18px;font-weight:900;line-height:1.25;text-align:center;text-wrap:balance;box-shadow:0 8px 24px -6px #000a;animation:ac-sale .3s both}
+.ca-leccion svg{position:absolute;left:calc(50% - 66px);bottom:max(30px,var(--app-safe-bottom));width:66px;height:66px;fill:#fff;color:#33190a;stroke-width:1.3;filter:drop-shadow(0 5px 8px #0009);animation:ca-dedo 1.3s ease-in-out infinite}
+/* mientras se cuenta, arriba va el nombre del lugar: la lección, encima del dedo */
+.ca-leccion[data-sale] p{inset:auto 20px 178px}
+.ca-leccion[data-zurdo] svg{left:50%}
+.ca-leccion[data-paso=desliza] svg{animation-name:ca-lado}
+.ca-leccion:is([data-paso=suelta],[data-paso=solos]) svg{animation-name:ca-alza}
+@keyframes ca-dedo{0%,20%{transform:translateY(-20px)}50%,to{transform:scale(.88)}}
+@keyframes ca-alza{0%,25%{transform:scale(.88)}70%,to{transform:translateY(-46px);opacity:.5}}
+@keyframes ca-lado{0%,12%{transform:translateX(-44px) scale(.9)}60%,to{transform:translateX(48px) scale(.9)}}
+@media(max-width:350px){
+.ca-pildora{gap:8px;padding:0 13px;font-size:13px}
+.ca-pildora b{font-size:18px}
+.ca-puesto b{font-size:42px}
+.ca-mapa{width:96px;height:52px}
+.ca-arre{width:92px;height:92px}
+.ca-tarea{font-size:13px;padding-inline:10px 11px}
+}
+/* acostado: todo en una sola fila arriba, y la pista libre */
+@media(min-width:900px) and (orientation:landscape),(max-height:560px) and (orientation:landscape){
+.ac .ca-arriba{position:static;display:flex;align-items:flex-start;gap:12px;width:100%;max-width:none}
+.ca-arriba .ac-cabeza,.ca-arriba .ca-fila{display:contents}
+.ca-izq{order:1}
+.ca-pildora{order:2;margin-inline:auto}
+.ca-der{order:3}
+.ca-arriba .ac-cabeza>button:last-child{order:4}
+.ca-salida{inset:15% 24% auto}
+.ac .ca-cartel{inset:24% 20% auto;font-size:clamp(30px,8.4vh,60px)}
+.ac .ca-tres{inset:42% 0 auto;font-size:clamp(84px,26vh,190px)}
+.ca-leccion p{inset:24% 20px auto;max-width:440px}
+.ca-leccion svg{left:22%;bottom:34px}
+.ca-arre{bottom:max(18px,var(--app-safe-bottom))}
+}
+@media(min-width:900px) and (min-height:600px){
+.ca-puesto b{font-size:72px}
+.ca-puesto small{font-size:20px}
+.ca-mapa{width:190px;height:100px}
+.ca-pildora{height:50px;font-size:17px}
+.ca-pildora b{font-size:27px}
+.ca-tarea{font-size:17px}
+.ca-arre{right:28px;bottom:28px;width:120px;height:120px}
+.ca-arre img{width:74px;height:74px}
+}
+@media(max-height:560px) and (orientation:landscape){
+.ca-puesto b{font-size:40px}
+.ca-arre{width:92px;height:92px}
+.ca-arre img{width:52px;height:52px}
+}
+@media(prefers-reduced-motion:reduce){.ca-puesto b,.ca-arre,.ca-salida,.ca-cartel,.ca-tres,.ca-leccion p,.ca-leccion svg{animation:none!important;transition:none!important}}

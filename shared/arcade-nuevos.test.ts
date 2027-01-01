@@ -6,7 +6,7 @@ import type { Hechos } from "./mesa/avance";
 import { CUADROS, Grabadora, partidaDe, rejuegaDeAccion, type Estado, type Inicio } from "./arcade/base";
 import { BOLA, CANAAN, GOLPES, HOYOS, RETOS, camino, dentro, golpeDe, mojado, terreno, type EstadoCanaan } from "./arcade/canaan";
 import { CAMINOS_DE_ACCION } from "./arcade/caminos-accion";
-import { ANCHO, CARROS, HUELLA, LARGO, PISTAS, RETOS as CARRERAS, circuito, dif, lugar, orden, type EstadoCarros } from "./arcade/carros";
+import { ANCHO, CARROS, DURA, HUELLA, LARGO, PISTAS, RETOS as CARRERAS, circuito, dif, lugar, orden, type EstadoCarros } from "./arcade/carros";
 import { ESCOL, LADOS, PARRAS, VID, juntas, quedan, type EstadoEscol } from "./arcade/escol";
 import { FUEGO, LUGARES, NOCHE, type EstadoFuego } from "./arcade/fuego";
 import { HIMNOS, leeNotas } from "./arcade/himnos";
@@ -350,6 +350,25 @@ test("Los carros de Salomón: soltar a tiempo gana, no soltar nunca pierde, y qu
   // en difícil hasta el bueno pierde a veces
   const d = IDAS.flatMap((p) => corren("bueno", "dificil", p, 5)).map((e) => e.puesto);
   assert.ok(d.includes(1) && d.some((p) => p > 1));
+});
+
+test("Los carros de Salomón: poner el dedo con el «¡Corran!» lanza, y en fácil soltar antes de la curva conviene", () => {
+  /** A cuánto va medio segundo después de salir quien pone el dedo en el cuadro `n` y ya no lo quita. */
+  const sale = (n: number) => {
+    const e = CARROS.empezar({ semilla: 3, nivel: "normal", opciones: { pista: "corinto" } });
+    while (e.n < DURA.cuenta + 30) CARROS.cuadro(e, e.n + 1 >= n ? 3 : 2);
+    return e.carros[0].v;
+  };
+  const puesto = sale(1);
+  assert.ok(sale(DURA.cuenta - 8) > puesto + 2 && sale(DURA.cuenta + 8) > puesto + 2, "a tiempo");
+  assert.equal(sale(DURA.cuenta - 40), puesto, "quien se adelanta sale como siempre");
+  const da = (suelta: boolean) => {
+    const e = CARROS.empezar({ semilla: 3, nivel: "facil", opciones: { pista: "corinto" } });
+    while (e.fin === null) CARROS.cuadro(e, suelta && e.aviso ? 2 : 3);
+    return e;
+  };
+  const [no, si] = [da(false), da(true)];
+  assert.ok(si.ms < no.ms - 1000 && si.cuenta.finas >= 12 && !no.cuenta.finas && !no.cuenta.patinazos && !si.cuenta.patinazos, `${no.ms} y ${si.ms}`);
 });
 
 test("Los carros de Salomón: el mismo piloto saca casi los mismos puntos en cada pista", () => {

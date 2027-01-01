@@ -2,7 +2,7 @@
  * Los juegos de acción (/juegos/accion/…, pedido de Luis, 26-dic-2026): cada uno con su portada, su historia, sus misiones y sus
  * récords. La partida llena la pantalla y corre en el teléfono; al terminar, el servidor la repite para contarla.
  */
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type ComponentType, type LazyExoticComponent } from "react";
 import { createPortal } from "react-dom";
 import { Link, Redirect, useRoute } from "wouter";
 import { ArrowLeft, BookOpen, ChevronRight, Loader2, MapPin, Medal, Music2, Play, RotateCcw, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
@@ -185,6 +185,7 @@ function Partida({ d, ronda, otra, capitulo, salir }: { d: DefAccion; ronda: Ron
             <b className="ac-puntos ac-total" translate="no" aria-label={String(fin.puntos)}><Sube de={0} n={fin.puntos} ms={1200} como={cifras} /></b>
             {fin.puntos > record && record > 0 && <p className="ac-record">{tf("¡Nuevo récord! El de antes era {0}", record.toLocaleString("es-419"))}</p>}
             <div className="ac-fin">{fin.filas.map((f) => <div key={f.t}><small>{t(f.t)}</small><b translate="no">{f.v}</b></div>)}</div>
+            {fin.tabla && <ol className="ac-tabla" aria-label="Cómo llegaron">{fin.tabla.map((x, i) => <li key={x.nombre} data-yo={x.yo || undefined} style={{ "--c": x.color } as CSSProperties}><b translate="no">{i + 1}.º</b><span>{t(x.nombre)}</span><small translate="no">{x.v}</small></li>)}</ol>}
             <LoGanado juego={d.id} partida={fin.partida} capitulo={ronda.capitulo} />
             {cap && <blockquote data-no-traducir>{t(VERSOS_CAMINO[cap.ref])}<cite>{t(cap.ref)}</cite></blockquote>}
             <div className="jm-fin-pie">

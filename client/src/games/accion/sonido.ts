@@ -114,6 +114,12 @@ export const suena = {
   fuego: () => (barre(0, 1.3, 180, 1500, 0.4, 0.7), nota(98, 0, 1, "sine", 0.24, 147), [523, 659, 784].forEach((f, i) => nota(f, 0.12 + i * 0.09, 0.5, "triangle", 0.12))),
   pandero: () => [0, 0.14, 0.21, 0.28, 0.42].forEach((d, i) => (golpe(d, 0.05, 6800, 0.13), golpe(d, 0.09, i % 2 ? 420 : 300, 0.22))),
   viento: () => (barre(0, 1.5, 320, 1500, 0.26, 1.6), barre(0.3, 1.6, 700, 2300, 0.12, 2.4)),
+  /** La gente que celebra en la orilla. */
+  gente: (f = 1) => [0, 0.22, 0.55].forEach((d, i) => (barre(d, 1.7, 520 + i * 170, 1050 + i * 220, 0.46 * f, 0.9), barre(d + 0.05, 1.3, 1500 + i * 260, 2300, 0.16 * f, 1.2))),
+  /** Las riendas que chasquean y los caballos que se sueltan (a pie, solo el aire). */
+  arre: (pie = false) => (pie || [0, 0.07].forEach((d, i) => golpe(d, 0.04, 2700 - i * 700, 0.4)), barre(0.02, 0.8, 360, 1500, 0.5, 1.1), nota(196, 0.02, 0.36, "triangle", 0.2, 392)),
+  /** Las ruedas que se van de lado en la tierra. */
+  patinazo: (f = 1) => (barre(0, 0.95, 1500, 420, 0.5 * f, 0.8), barre(0.04, 0.7, 260, 110, 0.7 * f, 0.7)),
   /** Los carros: ruedas y cascos que vienen de lejos. */
   carros: () => (barre(0, 1.3, 90, 160, 0.5, 0.8), Array.from({ length: 9 }, (_, i) => golpe(i * 0.13 + (i % 3) * 0.02, 0.06, 190, 0.2 + i * 0.02))),
   triunfo: () => [392, 523, 659, 784, 1047].forEach((f, i) => (nota(f, i * 0.12, i === 4 ? 0.9 : 0.24, "triangle", 0.2), nota(f / 2, i * 0.12, 0.26, "sawtooth", 0.035))),
@@ -145,6 +151,63 @@ export function rumor(vol = 0.1): () => void {
     g.gain.setTargetAtTime(0.0001, c.currentTime, 0.12);
     s.stop(c.currentTime + 0.6);
     o.stop(c.currentTime + 0.6);
+  };
+}
+
+/**
+ * Los cascos y las ruedas de una carrera. Cada casco cae con su pata (`fase`, en zancadas), y las ruedas ronronean más agudo mientras
+ * más rápido van; cuando están por patinar (`roza`, de 0 a 1) raspan la tierra: es la señal de soltar. A pie, solo los pasos.
+ */
+export function marcha(): { va: (fase: number, v: number, pie: boolean, mojado: boolean, roza: number) => void; para: () => void } {
+  const c = audio(), m = salida();
+  if (!c || !m) return { va: () => {}, para: () => {} };
+  // tres cascos distintos, hechos una vez: luego solo se repiten
+  const cascos = [0, 1, 2].map((k) => {
+    const n = Math.floor(c.sampleRate * 0.11), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    let a = 0;
+    for (let i = 0; i < n; i++) {
+      const s = i / c.sampleRate;
+      a += (Math.random() * 2 - 1 - a) * 0.34;
+      d[i] = a * Math.exp(-s * 62) * 1.3 + Math.sin(6.2832 * (132 + k * 17) * s * (1 - s * 2.4)) * Math.exp(-s * 46) * 0.75;
+    }
+    return b;
+  });
+  const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  // las ruedas: ruido con el golpeteo de los rayos
+  for (let i = 0, a = 0; i < n; i++) d[i] = (a += (Math.random() * 2 - 1 - a) * 0.2) * (0.62 + 0.38 * Math.sin((i / n) * 6.2832 * 22)) * 1.7;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b;
+  s.loop = true;
+  f.type = "bandpass";
+  f.Q.value = 0.7;
+  g.gain.value = 0;
+  s.connect(f).connect(g).connect(m);
+  s.start();
+  // en qué parte de la zancada cae cada casco, y qué tan fuerte: el galope va de a cuatro, y el otro caballo apenas detrás
+  const CAE = [[0, 1], [0.1, 0.8], [0.28, 0.95], [0.4, 0.7], [0.14, 0.6], [0.44, 0.55]], PASOS = [[0, 1], [0.5, 0.9]];
+  let antes = -1;
+  return {
+    va(fase, v, pie, mojado, roza) {
+      const t = c.currentTime;
+      g.gain.setTargetAtTime(pie ? 0 : Math.min(0.1, v * 0.011) + roza * 0.14, t, 0.08);
+      f.frequency.setTargetAtTime(110 + v * 42 + roza * 900, t, 0.1);
+      s.playbackRate.setTargetAtTime(0.35 + v * 0.1, t, 0.1);
+      if (antes >= 0 && fase > antes && fase - antes < 0.5 && v > 0.4)
+        for (const [en, vol] of pie ? PASOS : CAE) {
+          if (Math.floor(fase - en) === Math.floor(antes - en)) continue;
+          const q = c.createBufferSource(), h = c.createGain();
+          q.buffer = cascos[Math.floor(Math.random() * 3)];
+          q.playbackRate.value = (pie ? 1.5 : 1) * (mojado ? 0.8 : 1) * (0.86 + Math.random() * 0.3);
+          h.gain.value = vol * (pie ? 0.12 : 0.09 + Math.min(0.08, v * 0.01));
+          q.connect(h).connect(m);
+          q.start();
+        }
+      antes = fase;
+    },
+    para() {
+      g.gain.setTargetAtTime(0, c.currentTime, 0.05);
+      s.stop(c.currentTime + 0.4);
+    },
   };
 }
 

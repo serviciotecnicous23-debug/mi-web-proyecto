@@ -19,8 +19,8 @@ export const VERSION = 1;
 export const HUELLA = 1.2, ANCHO = 4.3;
 /** Lo que mide de largo un carro con sus caballos, y alguien a pie. Los dos caben en una huella (0.9 de ancho). */
 export const LARGO = { carro: 2.1, pie: 0.8 };
-/** Cuadros que dura cada cosa. */
-export const DURA = { cuenta: 180, patinazo: 84, arre: 120, moja: 40, llegada: 150 };
+/** Cuadros que dura cada cosa (`salida`: lo que uno se puede adelantar o atrasar al «¡Corran!»). */
+export const DURA = { cuenta: 180, salida: 16, patinazo: 84, arre: 120, moja: 40, llegada: 150 };
 /** Cada cuántas unidades va una marca de la raya del suelo, y cuántas son. */
 export const RAYA = { paso: 0.4, son: 40 };
 const ACEL = 6, FRENO = 8, LADO = 3.6, DT = 1 / CUADROS, TARDE = CUADROS * 60 * 4, DS = 0.25;
@@ -173,8 +173,8 @@ export function segura(c: Circuito, f: Perfil, s: number, d: number): number {
 // ---------------------------------------------------------------- los niveles y los capítulos
 type Nivel = { v: number; agarre: number; /** Los caballos frenan solos. */ solos: boolean; raya: boolean; por: number; /** Lo bien que maneja cada rival (1: tan cerca del límite como se puede), en cuántas curvas se pasa de largo y cuánto lo ajusta la distancia. */ rivales: [number, number, number]; yerra: number; liga: number };
 export const NIVELES: Record<NivelBot, Nivel> = {
-  facil: { v: 7.2, agarre: 6.6, solos: true, raya: true, por: 1, rivales: [0.83, 0.77, 0.67], yerra: 0.03, liga: 0.1 },
-  normal: { v: 8.2, agarre: 6.2, solos: false, raya: true, por: 1.25, rivales: [0.87, 0.81, 0.7], yerra: 0.035, liga: 0.08 },
+  facil: { v: 7.2, agarre: 6.6, solos: true, raya: true, por: 1, rivales: [0.91, 0.83, 0.7], yerra: 0.03, liga: 0.18 },
+  normal: { v: 8.2, agarre: 6.2, solos: false, raya: true, por: 1.25, rivales: [0.92, 0.84, 0.72], yerra: 0.035, liga: 0.18 },
   dificil: { v: 9.2, agarre: 6, solos: false, raya: false, por: 1.5, rivales: [0.945, 0.925, 0.88], yerra: 0.015, liga: 0 },
 };
 export type Reto = {
@@ -265,6 +265,8 @@ export type EstadoCarros = Estado & {
   aviso: number;
   raya: Uint8Array | null;
   cadena: number;
+  /** Las riendas iban puestas en el cuadro de antes; se pusieron justo con el «¡Corran!»; y el último cuadro en que soltó viendo venir la curva. */
+  puestas: boolean; lanza: boolean; solto: number;
   sacos: number; cartas: number; junto: number;
   /** Por dónde viene la lluvia (como `s`), o null. */
   lluvia: number | null;
@@ -304,6 +306,8 @@ function busca(e: EstadoCarros, lejos: number, cosas = e.cosas): number {
 }
 
 // ---------------------------------------------------------------- cómo corre un carro
+/** En fácil: ¿soltó él mismo antes de esta curva, sin esperar a que los caballos frenaran solos? */
+const solto = (e: EstadoCarros) => e.n - e.solto < e.carros[0].nc + 60;
 /** ¿Cabe en `d`? No se entra donde ya va otro. */
 const cabe = (e: EstadoCarros, i: number, d: number) => {
   const c = e.carros[i];
@@ -340,9 +344,12 @@ function mueve(e: EstadoCarros, i: number, corre: boolean, huella: number, arre:
     c.patina--;
     c.v += (tope * 0.18 - c.v) * 0.09;
   } else {
-    if (!i && nivel.solos && corre) {
-      // en fácil los caballos frenan solos antes de la curva
-      const s = segura(p, perfil(p, e.agarre, nivel.v), c.s + c.v * 0.08, c.d) * 0.9;
+    // en fácil los caballos toman solos la curva; si uno suelta al verla venir, la toman más aprisa
+    const solos = !i && nivel.solos && e.fase === "corre", viene = solos && e.raya!.subarray(0, 12).some(Boolean);
+    if (viene && !corre) e.solto = e.n;
+    corre ||= viene || (solos && c.cv >= 0);
+    if (solos && corre) {
+      const s = segura(p, perfil(p, e.agarre, nivel.v), c.s + c.v * 0.08, c.d) * (solto(e) ? 0.98 : 0.9) * (c.moja ? 0.8 : 1);
       if (c.v > s) corre = c.v < s + 0.25;
       if (c.v < s || !corre) c.v += (corre ? Math.min(tira(c.v, lim) * (c.arre ? 2 : 1) * DT, s - c.v) : -FRENO * DT);
     } else c.v += (corre ? tira(c.v, lim) * (c.arre ? 2 : 1) : -FRENO) * DT;
@@ -384,10 +391,12 @@ function choca(e: EstadoCarros) {
 }
 
 // ---------------------------------------------------------------- los rivales
+/** El más fuerte de los tres corre contra ti: no se despega, y si vienes detrás te cierra el paso. */
+const retador = (e: EstadoCarros, i: number) => i === 1 && !e.reto?.otro;
 /** A qué huella le conviene ir: por dónde se tarda menos hasta pasar la curva que viene, sin quedarse detrás de nadie. */
 function escoge(e: EstadoCarros, i: number, f: Perfil): number {
   const c = e.carros[i], p = e.c, n = p.q.length, a = Math.floor(enVuelta(p, c.s) / p.ds) % n, b = (a + 96) % n;
-  const t = f.t.map((u) => u[b] - u[a] + (b > a ? 0 : u[n])), t0 = Math.min(...t);
+  const t = f.t.map((u) => u[b] - u[a] + (b > a ? 0 : u[n])), t0 = Math.min(...t), yo = e.carros[0], cierra = retador(e, i) && dif(p, yo.s, c.s) > 2 && dif(p, yo.s, c.s) < 6;
   let mejor = c.huella, m = 1e9;
   for (let h = 0; h < 3; h++) {
     const d = (h - 1) * HUELLA;
@@ -399,6 +408,7 @@ function escoge(e: EstadoCarros, i: number, f: Perfil): number {
       else if (g > 0 && g < 10) x += (1 - g / 10) * (0.2 + entre((c.v - o.v + 0.6) / 2, 0, 1.4));
       else if (g < 0 && g > -4 && o.v > c.v && Math.abs(c.d - d) > 0.6) x += 0.5;
     });
+    if (cierra && h === yo.huella) x -= 0.3;
     for (const q of e.cosas) {
       const g = dif(p, c.s, q.s);
       if (!q.ya && q.huella === h && g > 0 && g < 12) x += q.t === "charco" ? 0.6 : (q.t === "cebada" || q.t === "agua") && c.aliento < 0.9 ? -0.14 : 0;
@@ -419,8 +429,8 @@ function guia(e: EstadoCarros, i: number) {
   const g = yo.s - c.s;
   // Acab va detrás de Elías: nunca lo alcanza
   if (que === "sigue") return mueve(e, i, g > 4.5 && c.v < segura(e.c, f, c.s + c.v * 0.1, c.d) * 0.95, 1, false);
-  // si vas muy atrás aflojan un poco, y si te escapas aprietan (en difícil, no)
-  const liga = 1 + entre(g / 35, -1, 1) * e.nivel.liga, recta = segura(e.c, f, c.s + 9, c.d) > e.nivel.v && segura(e.c, f, c.s + 2, c.d) > e.nivel.v;
+  // si vas atrás aflojan, y si te escapas aprieta el retador: siempre hay con quién medirse (en difícil, no)
+  const liga = 1 + entre(g / (g < 0 ? 6 : retador(e, i) ? 10 : 50), -1, 1) * e.nivel.liga, recta = segura(e.c, f, c.s + 9, c.d) > e.nivel.v && segura(e.c, f, c.s + 2, c.d) > e.nivel.v;
   if (que === "corre" && !e.reto?.otro) c.fuerza = 1 - (1 - c.pulso * liga) * 0.45;
   mueve(e, i, c.v < segura(e.c, f, c.s + c.v * 0.05, c.d) * c.pulso * c.fino * liga, c.huella, recta && (e.f + i * 31) % 90 === 0);
 }
@@ -446,7 +456,7 @@ function anda(e: EstadoCarros, i: number) {
   if (cv !== c.cv) {
     if (c.cv >= 0 && c.s > 0 && c.nc > 10) {
       if (!c.mal) {
-        const fina = c.filo / c.nc > 0.87 && !(e.nivel.solos && !i);
+        const fina = e.nivel.solos && !i ? solto(e) : c.filo / c.nc > 0.87;
         c.aliento = Math.min(1, c.aliento + ((fina ? 1.5 : 1) * 1) / p.curvas.length);
         if (!i) {
           e.cadena++;
@@ -571,7 +581,7 @@ export const CARROS = registra<EstadoCarros>({
     }
     const e: EstadoCarros = {
       fin: null, puntos: 0, n: 0, sucesos: [], c, nivel, reto, aire: reto?.aire ?? AIRES[de], fase: "cuenta", f: 0, ms: 0, vueltas: reto?.vueltas ?? 5, carros, puesto: 1, cosas: [], agarre: nivel.agarre, aviso: 0,
-      raya: nivel.raya ? new Uint8Array(RAYA.son) : null, cadena: 0, sacos: reto?.sacos ?? 0, cartas: 0, junto: 0, lluvia: reto?.lluvia ? -34 : null, delante: carros.map((c) => c.s < carros[0].s), pasado: carros.map(() => 0), cuenta: {}, azar,
+      raya: nivel.raya ? new Uint8Array(RAYA.son) : null, cadena: 0, puestas: false, lanza: false, solto: -999, sacos: reto?.sacos ?? 0, cartas: 0, junto: 0, lluvia: reto?.lluvia ? -34 : null, delante: carros.map((c) => c.s < carros[0].s), pasado: carros.map(() => 0), cuenta: {}, azar,
     };
     e.puesto = orden(e).indexOf(0) + 1;
     const h = () => Math.floor(azar() * 3), aliento = reto && (reto.sacos || reto.lluvia || reto.junto) ? 0 : 3;
@@ -586,7 +596,10 @@ export const CARROS = registra<EstadoCarros>({
     if (!(m >= 0 && m < 12 && m === Math.floor(m))) m = 2;
     e.n++;
     e.f++;
-    const l = e.carros, yo = l[0], p = e.c;
+    const l = e.carros, yo = l[0], p = e.c, corre = m % 2 === 1;
+    // quien pone el dedo justo con el «¡Corran!» sale lanzado; al que ya lo tenía puesto no le pasa nada
+    if (corre && !e.puestas && !yo.aliento && Math.abs(e.n - DURA.cuenta) <= DURA.salida) e.lanza = true;
+    e.puestas = corre;
     if (e.fase === "cuenta") {
       if (e.f % 60 === 1) canta(e, "cuenta", 0, 3 - (e.f - 1) / 60);
       if (e.f < DURA.cuenta) return;
@@ -594,12 +607,18 @@ export const CARROS = registra<EstadoCarros>({
       e.f = 0;
       return canta(e, "sale", 0);
     }
+    if (e.lanza) {
+      e.lanza = false;
+      Object.assign(yo, { v: e.nivel.v * yo.fuerza * 0.6, aliento: 0.34 });
+      canta(e, "salida", 0);
+      suma(e, "salidas");
+    }
     for (const c of l) (c.sa = c.s), (c.da = c.d);
-    if (e.fase === "llega") {
-      // ya pasó la meta: sigue suave por su huella
-      mueve(e, 0, yo.v < e.nivel.v * 0.5, yo.huella, false);
-    } else mueve(e, 0, m % 2 === 1, Math.floor(m / 2) % 3, m >= 6);
-    for (let i = 1; i < l.length; i++) guia(e, i);
+    // quien ya llegó sigue al trote por su huella
+    const trota = (i: number) => mueve(e, i, l[i].v < e.nivel.v * 0.2, l[i].huella, false);
+    if (e.fase === "llega") trota(0);
+    else mueve(e, 0, corre, Math.floor(m / 2) % 3, m >= 6);
+    for (let i = 1; i < l.length; i++) l[i].llego === null ? guia(e, i) : trota(i);
     choca(e);
     sitios(e);
     const largo = p.largo, meta = metaDe(e), t = e.n - DURA.cuenta, { reto } = e;

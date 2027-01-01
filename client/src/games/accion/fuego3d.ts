@@ -4,22 +4,22 @@
  * devolviendo alrededor de cada lámpara que se enciende. Todo lo que arde, chispea o moja sale de una sola malla de estampas.
  */
 import {
-  AddEquation, Color, CustomBlending, DataTexture, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LatheGeometry, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, OneFactor,
+  AddEquation, Color, CustomBlending, DataTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LatheGeometry, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, OneFactor,
   OneMinusSrcAlphaFactor, PlaneGeometry, PointLight, RedFormat, SRGBColorSpace, ShaderMaterial, Texture, Vector2, Vector3, Vector4,
 } from "three";
 import { DURA, NOCHE, type EstadoFuego } from "@shared/arcade/fuego";
 import type { Suceso } from "@shared/arcade/base";
 import type { Aire, Escena } from "@/games/mesa3d/escena";
 import type { Mesa3D } from "@/games/mesa3d/Lienzo";
-import { armarHuesos, enPuno } from "../templo/three/esqueleto";
-import { materialGente, pedirGente, tenir, uniformesFigura, type Modelo } from "../templo/three/gente";
-import { computePose, newRig, type Pose } from "../templo/three/pose";
+import { pedirGente, type Modelo } from "../templo/three/gente";
+import type { Pose } from "../templo/three/pose";
 import type { Bucle } from "./bucle";
 import { LUGARES_3D, MIDE, type Orilla, type Punto } from "./fuego-luces";
+import { Persona } from "./persona";
 
 export const AIRE_FUEGO: Aire = { pared: "#27304d", piso: "#2b1d12", ventana: "#ffb65e", cielo: "#3b5284", sol: "#a9c3ff", fuerza: 0.6, hojas: false };
 type RGB = [number, number, number];
-const P = new Vector3(), M = new Matrix4(), MANO = new Float32Array(16), PI = Math.PI;
+const P = new Vector3(), M = new Matrix4(), PI = Math.PI;
 const azar = (a: number, b: number) => a + Math.random() * (b - a);
 const entre = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const suave = (a: number, b: number, v: number) => { const k = entre((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -284,64 +284,6 @@ void main() {
   }
 }
 
-// ---------------------------------------------------------------- la gente
-/** Una persona con su esqueleto: quien lleva la lámpara, o un vecino que sale a ver. */
-class Persona {
-  readonly rig = newRig(0, 0, 1);
-  private u = uniformesFigura();
-  private malla: Mesh | null = null;
-  private m: Modelo | null = null;
-  /** Dónde queda la mano derecha, desde los pies. */
-  readonly mano = new Vector3();
-  constructor(private mundo: Group, private orden: number) {}
-  get lista() {
-    return !!this.m;
-  }
-  viste(m: Modelo, deLejos = false) {
-    if (this.m === m) return;
-    if (this.malla) {
-      this.mundo.remove(this.malla);
-      (this.malla.material as ShaderMaterial).dispose();
-    }
-    this.m = m;
-    for (const x of ["tunica", "manto", "cabeza", "piel", "pelo", "cinto", "pies"] as const) tenir(m, this.u, x, null);
-    this.malla = new Mesh(deLejos ? m.lejos : m.todo, materialGente(m, "figura", this.u as unknown as Record<string, { value: unknown }>));
-    this.malla.frustumCulled = false;
-    this.malla.renderOrder = this.orden;
-    this.mundo.add(this.malla);
-  }
-  ver(si: boolean) {
-    if (this.malla) this.malla.visible = si;
-  }
-  /** Su postura de ahora. Con `lampara`, el brazo derecho va en alto y mira hacia arriba. */
-  posa(lampara: boolean) {
-    const r = this.rig, p = computePose(r);
-    if (!this.m || !this.malla) return;
-    p.dobla = this.m.dobla ?? 0.238;
-    if (lampara) {
-      const s = Math.sin(r.phase * 2) * 0.05 * r.moving;
-      p.armR = -2.72 + s;
-      p.outR = 0.1;
-      p.codoR = 0.42 - s;
-      p.dentroR = 0.2;
-      p.punoR = 0.95;
-      p.cabX -= 0.34 * (1 - 0.5 * r.moving);
-    }
-    armarHuesos(p, this.u.uHuesos.value);
-    this.u.uTela.value.set(p.telaX, p.telaZ, p.telaGiro, 0);
-    if (lampara) {
-      enPuno(this.u.uHuesos.value, 1, p.armR, p.outR, MANO);
-      const c = Math.cos(r.yaw), s = Math.sin(r.yaw);
-      this.mano.set(c * MANO[12] + s * MANO[14], MANO[13], c * MANO[14] - s * MANO[12]).multiplyScalar(r.scale);
-    }
-    this.malla.position.set(r.x, r.y, r.z);
-    this.malla.rotation.y = r.yaw;
-    this.malla.scale.setScalar(r.scale);
-  }
-  suelta() {
-    if (this.malla) (this.malla.material as ShaderMaterial).dispose();
-  }
-}
 type Vecino = { p: Persona; x: number; y: number; s: number; lado: number; /** De 0 (fuera) a 1 (en su sitio). */ va: number; quiere: number; llama: number };
 /** Cuánto alumbra lo grande de cada lugar, hasta dónde, y desde cuándo. */
 const ALUMBRA: [number, number, number][] = [[0.3, 0.3, 0.1], [0.7, 0.34, 0.5], [0.5, 0.26, 0.2], [1.3, 0.34, 0.42], [0.2, 0.34, 0.4]];

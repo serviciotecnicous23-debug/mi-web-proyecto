@@ -293,7 +293,8 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       podio: { t: "Llega entre los dos primeros {0} veces", uno: "Llega entre los dos primeros" },
       adelantos: { t: "Pasa a {0} carros", uno: "Pasa a un carro" },
       limpias: { t: "Toma {0} curvas sin patinar" },
-      finas: { t: "Toma {0} curvas casi al límite, sin patinar" },
+      finas: { t: "Suelta justo a tiempo en {0} curvas" },
+      salidas: { t: "Sal lanzado con el «¡Corran!» {0} veces", uno: "Sal lanzado con el «¡Corran!»" },
       cadena: { t: "Toma {0} curvas seguidas sin patinar", tipo: "mayor" },
       abrigo: { t: "Corre {0} segundos detrás de otro carro" },
       arres: { t: "Usa «¡Arre!» {0} veces", uno: "Usa «¡Arre!»" },
@@ -310,11 +311,11 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       // el mejor tiempo de las cinco vueltas en cada circuito, en milésimas
       ...Object.fromEntries(["tMeguido", "tMeguidoReves", "tJezreel", "tJezreelReves", "tCorinto", "tCorintoReves"].map((x) => [x, { t: "Da las cinco vueltas en {0} milésimas o menos", tipo: "menor" as const }])),
     },
-    misiones: [["partidas", 2], ["adelantos", 6], ["limpias", 40], ["podio", 2], ["cadena", 12], ["abrigo", 15], ["finas", 15], ["marca", 5000], ["arres", 6], ["cebada", 12], ["adelantos", 10], ["limpias", 80]],
+    misiones: [["partidas", 2], ["adelantos", 6], ["limpias", 40], ["podio", 2], ["cadena", 12], ["abrigo", 15], ["finas", 15], ["salidas", 3], ["marca", 5000], ["arres", 6], ["cebada", 12], ["adelantos", 10], ["limpias", 80]],
     logros: [
       { id: "limpias", nombre: "Riendas firmes", metas: [60, 1500, 8000] },
       { id: "adelantos", nombre: "Paso adelante", metas: [10, 250, 1200] },
-      { id: "cadena", nombre: "Ni un patinazo", metas: [10, 25, 40] },
+      { id: "cadena", nombre: "Curva tras curva", metas: [10, 25, 40] },
       { id: "podio", nombre: "Entre los primeros", metas: [1, 40, 200] },
       { id: "arres", nombre: "¡Arre!", metas: [5, 150, 700] },
       { id: "marca", nombre: "La corona que no se marchita", metas: [4000, 7000, 9500] },

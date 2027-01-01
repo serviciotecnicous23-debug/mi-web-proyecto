@@ -67,6 +67,7 @@ const FIJAS: Pagina[] = [
   { loc: "/juegos/accion/salterio", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/juegos/accion/canaan", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/juegos/accion/fuego", prioridad: "0.6", frecuencia: "monthly" },
+  { loc: "/juegos/accion/carros", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/privacidad", prioridad: "0.3", frecuencia: "yearly" },
   { loc: "/terminos", prioridad: "0.3", frecuencia: "yearly" },
   { loc: "/eliminar-cuenta", prioridad: "0.3", frecuencia: "yearly" },

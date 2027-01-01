@@ -35,7 +35,8 @@ export function useVuelan(): [Ref<HTMLDivElement>, (texto: string, x: number, y:
     s.textContent = texto;
     s.style.top = `${y}px`;
     c.append(s);
-    const orilla = s.offsetWidth / 2 + 10;
+    // (al salir crecen un poco: que tampoco entonces se corten)
+    const orilla = s.offsetWidth * 0.56 + 8;
     s.style.left = `${Math.max(orilla, Math.min(c.clientWidth - orilla, x))}px`;
     const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
     s.animate([{ transform: "translate(-50%,-30%) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-70%) scale(1.12)", opacity: 1, offset: 0.2 }, { transform: `translate(-50%,${quieto ? "-70%" : "-190%"}) scale(1)`, opacity: 0 }], { duration: clase === "grande" ? 1500 : 850, easing: "ease-out" }).onfinish = () => s.remove();

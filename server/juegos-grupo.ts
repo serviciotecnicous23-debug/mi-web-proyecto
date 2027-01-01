@@ -1221,7 +1221,8 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
       });
       const primeros = filas.filter((f) => f.gano);
       titulo = !primeros.length ? "Nadie sumó puntos esta vez." : primeros.length > 1 ? "¡Empate!" : `¡Ganó ${primeros[0].nombre}!`;
-      vivo = l.map((x) => ({ pj: x.m.pj, ms: x.ms, fin: x.e?.fin ?? null, entrego: !!x.e }));
+      // (en los de acción se dice el tiempo que cuenta el juego, no el de la sala)
+      vivo = l.map((x) => ({ pj: x.m.pj, ms: accion ? (x.e?.h.segundos ?? 0) * 1000 : x.ms, fin: x.e?.fin ?? null, entrego: !!x.e }));
       break;
     }
     case "muro": {
