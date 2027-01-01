@@ -81,8 +81,8 @@ import { AvisoVersionNueva, NovedadesAviso } from "./novedades";
 import { Medalla } from "./medalla";
 import "./templo.css";
 import { TempleAudio } from "./audio";
-import { lugarDeJuego, lugarDeVentana, type Golpe } from "./banda-sonora";
-import { arcoDeTemporada, enLaTemporada, enTexas } from "@shared/capitulos";
+import { lugarDeJuego, lugarDeVentana, type Golpe, type LugarMusica } from "./banda-sonora";
+import { arcoDeTemporada, capituloDelDia, enLaTemporada, enTexas } from "@shared/capitulos";
 import type { CiudadWorld } from "./ciudad/mundo";
 import type { CasaWorld } from "./casa/mundo-casa";
 import type { HuertoWorld, RespuestaHuerto } from "./casa/huerto3d";
@@ -144,12 +144,14 @@ function writeNum(key: string, v: number) {
   }
 }
 
+/** La música de la ventana de cada historia de la temporada (una nueva suena a casa hasta que se le ponga la suya). */
+const MUSICA_HISTORIA: Record<string, LugarMusica> = { senaquerib: "amenaza", "pascua-ezequias": "pascua", "quince-anios": "casa" };
+
 /** La música de la ventana abierta (el aula, «¿Quién es sabio?»…): un examen en el aula suena a examen. */
 function musicaDeVentana(m: Modal | null) {
   if (m?.kind === "aula" && (m.pedido?.que === "examen" || m.pedido?.que === "rango")) return "examen" as const;
   if (m?.kind === "juegos") return "patio" as const;
-  // la historia de la temporada: la amenaza de Senaquerib o la gran Pascua de Ezequías
-  if (m?.kind === "capitulos") return arcoDeTemporada(enLaTemporada(enTexas().dia).temporada)?.id === "pascua-ezequias" ? ("pascua" as const) : ("amenaza" as const);
+  if (m?.kind === "capitulos") return MUSICA_HISTORIA[arcoDeTemporada(enLaTemporada(enTexas().dia).temporada)?.id ?? ""] ?? "casa";
   return lugarDeVentana(m?.kind);
 }
 
@@ -537,7 +539,10 @@ export default function TemploGame({ game }: { game: GameDef }) {
       gameStore.toast("No se pudo entrar. Revisa tu conexión.", "warn");
       return;
     }
-    const def = ed.EDIFICIOS[id];
+    const edificio = ed.EDIFICIOS[id];
+    // la semana de «El rey enfermo» el rey guarda cama: su trono está vacío
+    const sinRey = id === "palacio" && capituloDelDia(enTexas().dia)?.capitulo.id === "enfermo";
+    const def = sinRey ? { ...edificio, personas: edificio.personas.filter((p) => p.modelo !== "rey") } : edificio;
     const camino = e.yo.camino;
     // la gran restauración: cómo van las salas nuevas de este edificio para esta persona
     const [restoMod, restoVista] = await Promise.all([

@@ -406,7 +406,7 @@ export function quizById(id: string): Quiz | undefined {
 }
 
 // ---------------------------------------------------------------- diálogos
-export type Speaker = "azarias" | "ezequias" | "narrador" | "conanias" | "isaias" | "eliaquim" | "eleazar" | "etan" | "husai";
+export type Speaker = "azarias" | "ezequias" | "narrador" | "conanias" | "isaias" | "eliaquim" | "eleazar" | "etan" | "husai" | "miqueas";
 export type Line = { quien: Speaker; texto: string; ref?: string };
 
 export const SPEAKERS: Record<Speaker, string> = {
@@ -419,6 +419,7 @@ export const SPEAKERS: Record<Speaker, string> = {
   eleazar: "Eleazar, anciano de los sacerdotes",
   etan: "Etán ezraíta, el sabio de la casa de la sabiduría",
   husai: "Husai, el amigo del rey",
+  miqueas: "Miqueas de Moreset, profeta",
 };
 
 export const DIALOGUES: Record<string, Line[]> = {

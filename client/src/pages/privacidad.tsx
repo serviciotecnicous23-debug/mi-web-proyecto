@@ -48,6 +48,10 @@ const SECCIONES: LegalSection[] = [
           saber qué le sirve a cada persona y a quién le hace falta una mano.
         </p>
         <p>
+          <b className="text-foreground">Los fallos de la web:</b> si algo se rompe, anotamos qué falló, en qué página y en qué
+          clase de teléfono o computadora, para arreglarlo. No guardamos a quién le pasó, y se borra a los 90 días.
+        </p>
+        <p>
           <b className="text-foreground">Cómo nos conociste:</b> si llegaste desde una red social o un anuncio, tu
           navegador lo recuerda durante 60 días y, si creas tu cuenta, guardamos de cuál fue (por ejemplo, «un anuncio de
           Instagram»). La administración también puede anotar si te invitó alguien. Solo lo ve la administración del
@@ -135,7 +139,6 @@ const SECCIONES: LegalSection[] = [
           <li>Render: aloja la web y la base de datos.</li>
           <li>Resend: envía los correos (verificación y avisos).</li>
           <li>Stripe: procesa las ofrendas con tarjeta.</li>
-          <li>Sentry: nos avisa de errores técnicos para corregirlos.</li>
           <li>El servicio de notificaciones de tu navegador, si las activas.</li>
           <li>Firebase, de Google: entrega los avisos en la aplicación para Android, si los activas.</li>
           <li>Google Play: reparte la aplicación para Android y recibe tu correo de Google si estás en la lista de prueba.</li>
@@ -247,7 +250,7 @@ export default function Privacidad() {
   return (
     <LegalPage
       title="Política de privacidad"
-      updated="31 de diciembre de 2026"
+      updated="1 de enero de 2027"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
     />

@@ -24,7 +24,7 @@ import { fuegosDe, mallaDeLuz } from "../three/llamas";
 import { titila, type Fuego } from "../three/luces";
 import { bloque, brocal, cesta, fogata, piedraSuelta, poner, vasija } from "./piezas";
 import * as P from "./plano";
-import { construirFiesta, genteDeFiesta, mulberry32, vary, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
+import { construirFiesta, genteDeFiesta, mulberry32, seguirInvitacion, vary, vestirInvitacion, yaDioGracias, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
 import { PASCUA_EZEQUIAS, arcoDeTemporada, type CapitulosVista } from "@shared/capitulos";
 import { rotular } from "../iconos";
 
@@ -42,9 +42,11 @@ export type EstadoPascua = {
   cartas: number;
   pascua: number;
   fiesta: "no" | "semana" | "fiesta" | "vivo";
+  /** Ya dio gracias en la fiesta. */
+  gracias: boolean;
 };
 
-const NADA: EstadoPascua = { activa: false, hoy: 0, limpieza: 0, cantico: 0, cartas: 0, pascua: 0, fiesta: "no" };
+const NADA: EstadoPascua = { activa: false, hoy: 0, limpieza: 0, cantico: 0, cartas: 0, pascua: 0, fiesta: "no", gracias: false };
 
 const avance = (c: { meta: number | null; puntos: number; cumplido: boolean } | undefined) =>
   !c ? 0 : c.cumplido ? 1 : c.meta ? Math.max(0, Math.min(1, c.puntos / c.meta)) : 0;
@@ -61,6 +63,7 @@ export function estadoDePascua(v: CapitulosVista | null): EstadoPascua {
     cartas: avance(c(3)),
     pascua: avance(c(4)),
     fiesta: hoy === 4 ? (v.fiesta.momento === "vivo" ? "vivo" : v.fiesta.momento === "fiesta" ? "fiesta" : "semana") : "no",
+    gracias: yaDioGracias(v),
   };
 }
 
@@ -331,6 +334,8 @@ export class EscenaPascua implements EscenaDeHistoria {
   private claves = { montones: "", cedron: "", altares: "", instrumentos: "", tiendas: "", fiesta: "", gente: "", correo: "" };
   private gente: Persona[] = [];
   private etiquetas: Etiqueta[] = [];
+  /** Dónde va la invitación a dar gracias. */
+  private readonly invitacion = new THREE.Vector3();
   private etiquetaCantores: Etiqueta | null = null;
   private etiquetaCorreo: Etiqueta | null = null;
   private canto: Burbuja = { el: null, hasta: 0, siguiente: 0, i: 0 };
@@ -546,12 +551,9 @@ export class EscenaPascua implements EscenaDeHistoria {
     if (e.hoy === 2) this.etiquetaCantores = pon("Los levitas con los instrumentos de David (2 Crónicas 29:25)", new THREE.Vector3(40.6, P.alturaCiudad(40.6, 0) + 2.6, 0), 18);
     if (e.hoy === 3) this.etiquetaCorreo = pon("El correo del rey (2 Crónicas 30:6)", new THREE.Vector3(CORREO[0], Y + 2.5, CORREO[1]), 20);
     if (tiendas > 0) pon(`Tiendas de peregrinos de todo Israel: ${tiendas}`, new THREE.Vector3(128, alturaSuelo(128, -6) + 4.5, -6), 80);
-    if (e.fiesta === "fiesta" || e.fiesta === "vivo") {
-      const t = pon(e.fiesta === "vivo" ? "🎉 ¡La gran alabanza! Toca para dar gracias" : "🎉 El gran regocijo: toca para dar gracias", new THREE.Vector3(P.PULPITO[0], Y + 4.2, P.PULPITO[1]), 28);
-      t.el.style.pointerEvents = "auto";
-      t.el.style.cursor = "pointer";
-      t.el.style.background = "rgba(200,90,20,.92)";
-      t.el.addEventListener("click", () => this.alTocarFiesta());
+    if ((e.fiesta === "fiesta" || e.fiesta === "vivo") && !e.gracias) {
+      const t = pon(e.fiesta === "vivo" ? "🎉 ¡La gran alabanza! Toca para dar gracias" : "🎉 El gran regocijo: toca para dar gracias", this.invitacion, 28);
+      vestirInvitacion(t.el, () => this.alTocarFiesta());
     }
   }
 
@@ -637,6 +639,7 @@ export class EscenaPascua implements EscenaDeHistoria {
       const cerca = Math.hypot(jx - CORREO[0], jz - CORREO[1]) < 20;
       this.burbuja(this.pregon, cerca, now, PREGONES, "El correo del rey pregona", new THREE.Vector3(CORREO[0], Y + 2.4, CORREO[1]));
     }
+    seguirInvitacion(this.invitacion, PASCUA_EZEQUIAS.fiesta.lugar, jx, jz);
     for (const t of this.etiquetas) {
       if ((t === this.etiquetaCantores && this.canto.el) || (t === this.etiquetaCorreo && this.pregon.el)) {
         t.el.style.display = "none";

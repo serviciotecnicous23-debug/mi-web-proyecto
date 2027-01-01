@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import "./salon.css";
 
-const dia = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short" }).replace(".", "");
+/** El mes va debajo del día: en una sola línea, ocho intentos no cabían en el teléfono («27 de set», en portugués). */
+const mes = (iso: string) => new Date(iso).toLocaleDateString("es", { month: "short" }).replace(".", "");
 
 /** `datos`, del más viejo al más nuevo; `marca`, un ícono junto a la nota; `meta`, la nota de la línea (si se pide una). */
 export function ColumnasNotas({ datos, meta }: { datos: { nota: number; fecha: string; marca?: ReactNode }[]; meta?: number }) {
@@ -14,11 +15,11 @@ export function ColumnasNotas({ datos, meta }: { datos: { nota: number; fecha: s
       {datos.map((x, i) => (
         <li key={i} data-mejor={i === cual || undefined}>
           <span>{x.marca}{x.nota}</span>
-          <i style={{ height: `calc((100% - 36px) * ${Math.max(3, x.nota) / 100})` }} aria-hidden />
-          <small>{dia(x.fecha)}</small>
+          <i style={{ height: `calc((100% - 48px) * ${Math.max(3, x.nota) / 100})` }} aria-hidden />
+          <small>{new Date(x.fecha).getDate()}<br />{mes(x.fecha)}</small>
         </li>
       ))}
-      {meta != null && <li className="sa-columnas-meta" style={{ bottom: `calc(18px + (100% - 58px) * ${meta / 100})` }} aria-hidden><span>{meta}</span></li>}
+      {meta != null && <li className="sa-columnas-meta" style={{ bottom: `calc(30px + (100% - 70px) * ${meta / 100})` }} aria-hidden><span>{meta}</span></li>}
     </ol>
   );
 }

@@ -19,15 +19,15 @@ import { MATERIALES, numeroDeCapa, suerteDe, tonoDe } from "../three/pinturas";
 import { blockWall, buildCielo, buildTemploParaCiudad, jar, oliveTree, palmTree, pisoConTono, type Course } from "../three/structures";
 import type { SkyUniforms } from "../three/structures";
 import {
-  AREA_RECT, CAMARA, CASA_MEDIDA, ESCALINATA, BANCOS_ESCUELA, ESCUELA, ESTANTE_ESCUELA, LIMITES, MONTE_ORACION, MURO_ORIENTE, ORACION_PUNTO, PALACIO,
-  PALACIO_PORTICO, PARCELAS, PUERTA, PULPITO, SABIDURIA, SABIDURIA_COLUMNAS, SUELO, rellenoDeCasas,
+  AREA_RECT, CAMARA, CASA_MEDIDA, ESCALINATA, BANCOS_ESCUELA, ESCUELA, ESTANTE_ESCUELA, GRADAS_ACAZ, LIMITES, MONTE_ORACION, MURO_ORIENTE, ORACION_PUNTO,
+  PALACIO, PALACIO_PORTICO, PARCELAS, PUERTA, PULPITO, RELOJ_ACAZ, SABIDURIA, SABIDURIA_COLUMNAS, SUELO, gradaDeAcaz, rellenoDeCasas,
 } from "./plano";
 import { Lienzo, azarDe, carasDeCaja, enCara, manchasDeMuro, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
 import { adornosDeBarrio, losasDeLaCalle, obrasDelBarrio3D, parcelaLibre, suelosDeArea } from "./barrio3d";
 import { casaDeLejos } from "./casa-lejos";
 import { casaVecina } from "./casa-vecina";
 import { armarCasa, huertitoDeCasa, marco, ovejasDeCasa, puertaAbierta, terradoDeCasa, ventanaMat } from "./casas3d";
-import { albardilla, bloque, candil, cesta, columna, maceta, poner, porton, ventanaDeCasa } from "./piezas";
+import { albardilla, bloque, candil, cesta, columna, maceta, piedraSuelta, poner, porton, ventanaDeCasa } from "./piezas";
 import { buildPlaza } from "./plaza3d";
 
 export { construirAdornoSuelto } from "./casas3d";
@@ -640,6 +640,55 @@ function fondoDeEdificio(m: GeoBuilder, cx: number, cz: number, w: number, d: nu
   });
 }
 
+// ---------------------------------------------------------------- el reloj de Acaz (2 Reyes 20:11; Isaías 38:8)
+/** Las gradas suben entre dos zancas hasta el pilar, que les da su sombra. Lo hizo Acaz: está en la ciudad en todas las historias. */
+function buildRelojDeAcaz(root: THREE.Group) {
+  const m = new GeoBuilder(), l = new Lienzo(), az = azarDe(2011);
+  const [x0, z0, x1, z1] = RELOJ_ACAZ, { n, hondo, alto, zocalo, zanca } = GRADAS_ACAZ;
+  const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, mete = 0.025;
+  // el estrado del pilar: dónde empieza, su medio y su altura
+  const ze = z0 + n * hondo, zp = (ze + z1) / 2, arriba = gradaDeAcaz(n - 1).y + alto;
+  // los costados y el respaldo, de sillares que siguen las gradas
+  const sobreGradas = (oriente: boolean): Hueco[] =>
+    Array.from({ length: n }, (_, k) => ({ u0: oriente ? D - hondo * (k + 1) : hondo * k, u1: oriente ? D - hondo * k : hondo * (k + 1), v0: gradaDeAcaz(k).y, v1: 9 }));
+  carasDeCaja(cx, Y, cz, W, D).forEach((c, i) => {
+    if (i === 2) return;
+    sillares(l, c, {
+      hiladas: [[0, 0.25], [0.25, 0.55], [0.55, 0.85], [0.85, 1.15], [1.15, 1.45], [1.45, arriba]], color: new THREE.Color(K.piedra), azar: az, huecos: i ? sobreGradas(i === 1) : [],
+      largos: [0.62, 1.05], hondo: mete, bisel: 0.022, junta: 0.016, tonoHilada: (k) => (k ? 1 : 0.86), tonoPunto: manchasDeMuro({ largo: c.largo, v0: 0, v1: arriba, azar: az, fuerza: 0.7 }),
+    });
+    if (i > 1) return;
+    // la franja labrada bajo la cornisa del estrado, medida para que salgan las palmeras y no la moldura de su pintura
+    const f: Cara = { ...c, o: [c.o[0], Y + arriba - 0.74, c.o[2]] }, u1 = (i ? z1 - ze : W) - 0.07;
+    l.pintar("friso", f, 0, 0, true);
+    l.quad(enCara(f, 0.07, 0.42, 0.012), enCara(f, u1, 0.42, 0.012), enCara(f, u1, 0.66, 0.012), enCara(f, 0.07, 0.66, 0.012), new THREE.Color("#cdbb98"));
+  });
+  m.raw(l.geometria());
+  for (let k = 0; k < n; k++) {
+    const { y, z } = gradaDeAcaz(k), pie = k ? 0 : zocalo;
+    if (k) m.box(W - 2 * mete, y - 0.01, hondo, C.junta, { x: cx, y: Y + (y - 0.01) / 2, z });
+    // la grada, de dos piedras con el filo gastado: una clara y otra más oscura, para poder contarlas
+    albardilla(m, x0 + zanca, z - 0.02, x1 - zanca, z - 0.02, Y + y - alto - pie, hondo + 0.04, alto + pie, k % 2 ? "#d9c9a8" : "#c6b18a", { largo: 0.9, redondo: 0.022, desparejo: 0.25 });
+    // y una piedra en cada zanca
+    for (const x of [x0 + zanca / 2, x1 - zanca / 2]) {
+      const h = k ? alto : alto + y;
+      bloque(m, zanca + 0.05, h, hondo - 0.008, piedraSuelta(K.piedraClara, az(), az(), 0.6), { x, y: Y + y + alto - h / 2, z }, 0.028);
+    }
+  }
+  // el estrado, con su cornisa
+  m.box(W - 2 * mete, arriba, z1 - ze - mete, C.junta, { x: cx, y: Y + arriba / 2, z: zp - mete / 2 + 0.004 });
+  albardilla(m, x0 + zanca, ze + 0.06, x1 - zanca, ze + 0.06, Y + arriba - alto, 0.12, alto, "#cdbb98", { largo: 0.9, redondo: 0.02, desparejo: 0.25 });
+  for (const s of [-1, 1]) albardilla(m, x0 - 0.05, zp + s * 0.37, x1 + 0.05, zp + s * 0.37, Y + arriba, 0.73, 0.12, "#d6c4a3", { largo: 0.9, redondo: 0.03, desparejo: 0.25 });
+  // el pilar sobre su basa, con el remate de bronce
+  const yp = Y + arriba + 0.12;
+  bloque(m, 0.86, 0.12, 0.86, "#cdbb98", { x: cx, y: yp + 0.06, z: zp });
+  bloque(m, 0.66, 0.16, 0.66, "#d6c4a3", { x: cx, y: yp + 0.2, z: zp });
+  columna(m, { x: cx, y: yp + 0.28, z: zp }, 0.17, 1.8, "#d2bf9b", K.piedraClara, { delAdorno: "sillar" });
+  m.con("metal").lathe([[0.15, 0], [0.16, 0.03], [0.07, 0.07], [0.1, 0.14], [0.115, 0.2], [0.08, 0.28], [0, 0.4]], "#9a6a38", { x: cx, y: yp + 2.08, z: zp }, 12).con(null);
+  meshes(root, m, null, true);
+  root.add(sombrasDeContacto([{ x: cx, z: cz, w: W, d: D, y: Y + 0.03 }], 0.6)!);
+}
+
 // ---------------------------------------------------------------- la escuela de los profetas (2 Reyes 6:1-2)
 function buildEscuela(root: THREE.Group, luz: GeoBuilder) {
   const m = new GeoBuilder();
@@ -1135,13 +1184,16 @@ export function buildCiudad(): CiudadVisual {
   camara.name = "camara";
   const sabiduria = new THREE.Group();
   sabiduria.name = "sabiduria";
-  root.add(palacio, escuela, camara, sabiduria);
+  const reloj = new THREE.Group();
+  reloj.name = "reloj";
+  root.add(palacio, escuela, camara, sabiduria, reloj);
   // lo que alumbra de noche por las puertas y las ventanas de los edificios
   const luz = new GeoBuilder();
   buildPalacio(palacio, fuegos, luz);
   buildEscuela(escuela, luz);
   buildCamara(camara, fuegos, luz);
   buildSabiduria(sabiduria, fuegos, luz);
+  buildRelojDeAcaz(reloj);
   buildRelleno(root);
   const ventanasSiervos = buildCalleSiervos(root, luz);
   if (ventanasSiervos) {
@@ -1169,7 +1221,7 @@ export function buildCiudad(): CiudadVisual {
     ventanasSiervos,
     enramadas,
     fuegos,
-    ocluyentes: [palacio, escuela, camara, sabiduria, puerta],
+    ocluyentes: [palacio, escuela, camara, sabiduria, reloj, puerta],
     humo: new THREE.Vector3(3.0, 1.8, 0),
     letreros: {
       templo: new THREE.Vector3(ESCALINATA.x0 + 0.6, 1.6, 0),

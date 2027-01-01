@@ -257,8 +257,9 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
   const open = (m: Modal) => gameStore.push(m);
   const lados = { paddingLeft: "calc(0.5rem + var(--tpl-sl, 0px))", paddingRight: "calc(0.5rem + var(--tpl-sr, 0px))" };
   const sombra = "[text-shadow:0_1px_2px_rgba(0,0,0,.85)]";
+  // mientras la cámara de cine enseña un lugar, solo quedan los avisos: en el teléfono los cuadros tapaban lo que se muestra
   return (
-    <div className="tpl-hud pointer-events-none absolute inset-0 z-10 text-white" data-testid="ciudad-hud">
+    <div className={`tpl-hud pointer-events-none absolute inset-0 z-10 text-white ${city?.enCine ? "invisible" : ""}`} data-testid="ciudad-hud">
       <div className="absolute inset-x-0 top-0 flex flex-col gap-1.5 bg-gradient-to-b from-black/55 via-black/25 to-transparent pb-4" style={{ ...lados, paddingTop: "calc(0.5rem + var(--tpl-st, 0px))" }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 max-w-full items-center gap-1 sm:flex-wrap sm:gap-1.5">
@@ -473,7 +474,7 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`max-w-[92%] rounded-xl px-3 py-1.5 text-center text-[13px] font-semibold shadow-lg sm:max-w-lg ${t.tone === "gold" ? "bg-gradient-to-r from-amber-300 to-amber-400 text-amber-950" : t.tone === "warn" ? "bg-red-50 text-red-900" : "bg-white/95 text-stone-800"}`}
+            className={`visible max-w-[92%] rounded-xl px-3 py-1.5 text-center text-[13px] font-semibold shadow-lg sm:max-w-lg ${t.tone === "gold" ? "bg-gradient-to-r from-amber-300 to-amber-400 text-amber-950" : t.tone === "warn" ? "bg-red-50 text-red-900" : "bg-white/95 text-stone-800"}`}
           >
             <ConIcono texto={t.text} />
           </div>
