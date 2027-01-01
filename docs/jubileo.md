@@ -12,7 +12,8 @@ Está en Juegos → Clásicos, en `/juegos/mesa/jubileo`. De 2 a 6 personas: con
 - Se hacen tratos entre jugadores, con contraoferta, y se empeñan tierras cuando falta dinero (sin interés, Nehemías 5).
 - **Lo que lo hace distinto:** cada paso por la puerta de las Ovejas enciende una lámpara. Con siete suena la bocina del jubileo
   (Levítico 25): las tierras empeñadas vuelven a su dueño, salen los presos y por una ronda nadie cobra.
-- Se elige cuánto dura (uno, dos o tres jubileos, o hasta que quede uno) y si al empezar se reparten tierras.
+- Se elige cuándo termina (en el segundo, el tercero o el quinto jubileo, o cuando quede uno solo), si al empezar se reparten tres
+  tierras a cada uno y si lo que alguien no compra se subasta.
 
 ## Dónde está cada cosa
 - `shared/mesa/jubileo-tablero.ts`: las casillas, los precios, las rentas, las tarjetas y sus versículos.

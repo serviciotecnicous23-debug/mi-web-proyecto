@@ -14,6 +14,40 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-31-jubileo",
+    fecha: "31 de diciembre de 2026",
+    titulo: "Nuevo juego de mesa: «Jubileo»",
+    puntos: [
+      "🏘 Da la vuelta a Jerusalén comprando casas, puertas y caminos. Con las tres de un color levantas casas y hasta un palacio, y quien caiga ahí te paga.",
+      "🤝 Haz tratos, gana subastas, empeña una tierra si te falta dinero y sal de la cárcel con dobles.",
+      "🎺 Cada vuelta enciende una lámpara. Con siete suena la bocina del jubileo: las tierras empeñadas vuelven a su dueño y por una ronda nadie cobra.",
+      "👥 De dos a seis: contra la computadora, en el mismo teléfono o en línea. Está en Juegos, en Clásicos.",
+    ],
+  },
+  {
+    id: "2026-12-31-con-otros",
+    fecha: "31 de diciembre de 2026",
+    titulo: "Juega con otros, y hablen mientras juegan",
+    puntos: [
+      "🏁 «Jugar con otros»: en 28 juegos, hasta ocho personas reciben el mismo tablero al mismo tiempo, cada una en su teléfono. Ves por dónde va cada quien y al final sale el podio.",
+      "🎙 En las salas en línea pueden hablar con la voz. Es gratis, va directa de un teléfono a otro y no se graba.",
+      "👏 También hay caritas y frases cortas, que salen en un globo junto a tu cara.",
+      "✨ Los botones se hunden, sueltan chispas y suenan, y lo que sale bien se celebra.",
+    ],
+  },
+  {
+    id: "2026-12-31-atrapa-el-fuego",
+    fecha: "31 de diciembre de 2026",
+    titulo: "«Atrapa el fuego», hecho de nuevo",
+    puntos: [
+      "🔥 Es de noche y del cielo cae fuego en arcos, hélices y escaleras. Corre con tu lámpara en alto y recógelo. Está en Juegos, en Arcade.",
+      "🪔 Con lo que juntas se encienden las lámparas de los vecinos, hasta que todo el lugar queda lleno de luz.",
+      "🏛 Cinco lugares: las calles de Jerusalén, el campamento en el desierto, el templo de Salomón, el monte Carmelo y el aposento alto.",
+      "🌧 El agua y las ráfagas se llevan tu luz. Con la llama llena, aviva el fuego: todo viene hacia ti y nada te apaga.",
+      "🏆 Cinco capítulos contados por Caleb, Salomón, Elías, Nehemías y Pedro, con sus misiones, sus medallas y su tabla de récords.",
+    ],
+  },
+  {
     id: "2026-12-28-minigolf",
     fecha: "28 de diciembre de 2026",
     titulo: "Nuevo juego arcade: «Rumbo a la tierra prometida»",
