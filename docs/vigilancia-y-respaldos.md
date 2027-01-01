@@ -1,4 +1,4 @@
-# Vigilancia, respaldos, mapa del sitio y la RV1909 (21-nov-2026)
+# Vigilancia, fallos, respaldos, mapa del sitio y la RV1909 (21-nov-2026)
 
 Esto es lo que se hizo sin abrir cuentas nuevas, a partir del informe de servicios gratis del 20-nov. Lo que falta
 depende de cuentas que abre Luis.
@@ -16,15 +16,35 @@ El código está en `server/salud.ts` y sus pruebas en `server/salud.test.ts`.
 
 `/api/hello` sigue igual: es la que usa Render para saber si el servidor arrancó, y no debe depender de la base.
 
-### Los vigilantes que conviene crear (UptimeRobot, plan gratis)
+### Quién vigila (desde el 1-ene-2027)
 
-| Qué vigila | Tipo | Dirección | Palabra |
-|---|---|---|---|
-| La web y la base | Palabra clave | `https://ministerioavivandoelfuego.com/api/salud` | `"ok":true` |
-| La radio | Palabra clave | `https://radio.ministerioavivandoelfuego.com/api/nowplaying/avivando_el_fuego` | `"is_online":true` |
+La tarea `.github/workflows/vigilancia.yml`, cada cuarto de hora y sin cuentas nuevas, mira que contesten:
 
-En las dos, el vigilante avisa cuando la palabra **no** aparece. La página de la radio la da AzuraCast. El 21-nov
-respondía `"is_online":true`.
+| Qué | Dirección | Lo que tiene que decir |
+|---|---|---|
+| La web y la base | `https://ministerioavivandoelfuego.com/api/salud` | `"ok":true` |
+| La radio | `https://radio.ministerioavivandoelfuego.com/api/nowplaying/avivando_el_fuego` | `"is_online":true` |
+
+Si una no contesta en tres intentos seguidos, abre un aviso en *Issues* y GitHub le escribe al correo de la cuenta. Cuando
+vuelve, lo cierra. Para probar que el correo llega: *Actions → Vigilancia → Run workflow*. GitHub corre estas tareas cuando
+tiene lugar, así que a veces pasan más de quince minutos entre una y otra. Si algún día se quiere algo más puntual, sirve
+UptimeRobot (plan gratis, con una cuenta de Luis) mirando las mismas dos direcciones y palabras.
+
+### Los fallos que nadie cuenta (desde el 1-ene-2027)
+
+Cuando algo se rompe en la página de alguien, o el servidor no puede responder, queda anotado en **Administración → Sitio →
+Fallos**: qué fue, en qué página, cuántas veces y en qué clase de equipo. Antes de arreglar algo, mirar ahí primero.
+
+- **No se guarda a quién le pasó**: ni la cuenta, ni la conexión, ni lo que escribió. La página avisa sin la cuenta, y los
+  números, los códigos y los correos se tapan (`shared/fallos.ts`). Lo dice `/privacidad`.
+- **Lo avisan solos**: la página que se cae (`ErrorBoundary`), la actividad de una práctica que no se pudo mostrar
+  (`BarreraPieza`), lo que falla sin que nadie lo atrape (`client/src/lib/fallos.ts`), la web que no llega a abrir (el
+  arranque de `client/index.html`) y toda respuesta 500 (`vigilarRespuestas` en `server/fallos.ts`, que toma el error de lo
+  que la ruta escribe con `console.error`). Una ruta nueva no tiene que hacer nada.
+- **No son fallos**: la señal que se va, lo que la persona cancela, las extensiones del navegador y los 503.
+- Los iguales se juntan en una línea. Si uno arreglado vuelve a pasar más de un día después, se abre otra vez. Se borran a
+  los 90 días.
+- Reemplaza a Sentry, que nunca se encendió: sus dos variables de `render.yaml` ya no hacen nada.
 
 ## 2. La copia diaria de la base (encendida el 31-dic-2026)
 

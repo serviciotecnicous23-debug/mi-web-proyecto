@@ -3,8 +3,10 @@
 // tiene género.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CONSEJOS, CONSEJOS_FORMA, DICHOS, consejosDe, dichosDe, duracionGlobo, elegirDicho, estadoDe, fondoDe, type Reaccion, type TipoReaccion } from "./companero";
+import { CONSEJOS, CONSEJOS_FORMA, DICHOS, consejosDe, dichosDe, duracionGlobo, elegirDicho, estadoDe, fondoDe, frenoAlTocar, type Freno, type Reaccion, type TipoReaccion } from "./companero";
 import { DEF } from "../academia/personaje2d/estados";
+import { GUION, datosDe } from "../academia/actor/elenco";
+import { VidaActor } from "../academia/actor/motor";
 import { GESTOS_3D } from "@shared/academia-personaje";
 import { FORMATOS, PIEZAS } from "@shared/practicas";
 
@@ -82,6 +84,41 @@ test("no repite la frase que acaba de decir", () => {
     }
   }
   assert.equal(elegirDicho(["solo una"], "solo una", () => 0.5), "solo una");
+});
+
+test("al tocar fichas y letras se asoma con freno: enseguida, después cada vez espera más, y con otra actividad empieza de nuevo", () => {
+  let f: Freno = { clave: null, veces: 0, hasta: 0 };
+  const cuando: number[] = [];
+  // (un minuto tocando cuatro veces por segundo en la misma actividad)
+  for (let t = 0; t <= 60_000; t += 250) {
+    const sigue = frenoAlTocar(f, 3, t);
+    if (!sigue) continue;
+    f = sigue;
+    cuando.push(t / 1000);
+  }
+  assert.deepEqual(cuando, [0, 3, 9, 21, 41]);
+  assert.equal(frenoAlTocar(f, 3, 60_000), null);
+  assert.ok(frenoAlTocar(f, 4, 60_000));
+});
+
+test("asomarse es corto y callado, vuelve solo y no corta otro gesto", () => {
+  assert.ok(DEF.asoma.dura! <= 1.5 && !DEF.asoma.signo && !DEF.asoma.confeti);
+  assert.ok(GUION.asoma.dura! <= 1.5 && !GUION.asoma.signo && !GUION.asoma.habla);
+  for (const id of ["llama", "leon", "bernabe"] as const) {
+    const v = new VidaActor(datosDe(id)!, "atento", 7, () => true);
+    const pasar = (s: number) => {
+      for (let t = 0; t < s; t += 1 / 30) v.avanzar(1 / 30);
+    };
+    v.poner("celebra");
+    pasar(0.3);
+    v.poner("asoma");
+    assert.equal(v.estado, "celebra");
+    pasar(5);
+    v.poner("asoma");
+    assert.equal(v.estado, "asoma");
+    pasar(1.5);
+    assert.equal(v.estado, "atento");
+  }
 });
 
 test("lo que dice vale para todos: frases cortas, enteras y sin adjetivos con género", () => {

@@ -1,5 +1,5 @@
 // El elenco ilustrado de la academia (docs/academia-personajes-ilustrados.md, sección 3): quién es cada uno, qué
-// papel tiene y cómo se convierten los 23 estados del motor en sus poses dibujadas y su movimiento.
+// papel tiene y cómo se convierten los 24 estados del motor en sus poses dibujadas y su movimiento.
 import type { Estado } from "@/components/academia/personaje2d/estados";
 import { DATOS } from "./datos";
 import type { DatosActor, DatosPose, Pose } from "./tipos";
@@ -91,7 +91,8 @@ export type Movimiento =
   | "reverencia"
   | "alaba"
   | "asiente"
-  | "baila";
+  | "baila"
+  | "asoma";
 
 export type Signo = "exclama" | "piensa" | "chispas" | "notas" | "idea" | "confeti";
 
@@ -130,6 +131,7 @@ export const GUION: Record<Estado, Guion> = {
   alaba: { poses: ["celebra", "feliz", "reposo"], mov: "alaba", dura: 3.2, signo: "notas" },
   asiente: { poses: ["atento", "feliz", "reposo"], mov: "asiente", dura: 1.3 },
   baila: { poses: ["feliz", "celebra", "reposo"], mov: "baila", dura: 2.8, signo: "notas" },
+  asoma: { poses: ["atento", "reposo", "feliz"], mov: "asoma", dura: 1.1 },
 };
 
 /** La primera pose del guion que este personaje tiene dibujada. */

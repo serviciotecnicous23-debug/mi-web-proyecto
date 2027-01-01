@@ -191,6 +191,32 @@ export function elegirDicho(lista: readonly string[], ultimo: string | null, aza
 /** Cuánto se queda el globo: lo que se tarda en leerlo, con un mínimo. */
 export const duracionGlobo = (texto: string) => 2300 + texto.length * 45;
 
+/** Cuándo se asomó y cuándo se puede volver a asomar, en la actividad `clave`. */
+export type Freno = { clave: unknown; veces: number; hasta: number };
+
+/**
+ * (31-dic) El freno de asomarse al tocar una ficha, una letra o una palabra, para no marear: la primera vez, enseguida; después
+ * espera cada vez más (3, 6, 12 y 20 segundos). Con otra actividad empieza de nuevo. Da null si todavía no toca.
+ */
+export function frenoAlTocar(f: Freno, clave: unknown, ahora: number): Freno | null {
+  if (f.clave !== clave) return { clave, veces: 1, hasta: ahora + 3000 };
+  if (ahora < f.hasta) return null;
+  return { clave, veces: f.veces + 1, hasta: ahora + Math.min(20_000, 3000 * 2 ** f.veces) };
+}
+
+/** Cuenta las veces que se asoma, y la función que se llama en cada toque (no sabe si lo que se tocó está bien o mal). */
+export function useAsomarse(clave: unknown = "") {
+  const [veces, setVeces] = useState(0);
+  const freno = useRef<Freno>({ clave: null, veces: 0, hasta: 0 });
+  const alTocar = () => {
+    const f = frenoAlTocar(freno.current, clave, Date.now());
+    if (!f) return;
+    freno.current = f;
+    setVeces((x) => x + 1);
+  };
+  return [veces, alTocar] as const;
+}
+
 const CLAVE_TOCAME = "practicas:companero-tocame";
 
 /** Le avisa que se le puede tocar en sus primeras 3 prácticas (en este equipo). */

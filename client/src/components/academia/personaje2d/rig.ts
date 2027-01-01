@@ -241,6 +241,8 @@ export class Vida {
 
   /** Pone un estado ahora (un gesto vuelve solo al de siempre cuando termina). */
   poner(e: Estado) {
+    // (asomarse no corta otro gesto: si está celebrando, termina)
+    if (e === "asoma" && this.estado !== this.base) return;
     // (un gesto nuevo arranca con un pequeño impulso: se nota que reacciona)
     if (e !== this.estado && e !== this.base && !this.quieto) {
       this.vel.alto = (this.vel.alto ?? 0) - 0.9;

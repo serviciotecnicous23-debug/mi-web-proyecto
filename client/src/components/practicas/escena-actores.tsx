@@ -5,7 +5,8 @@
 // - al empezar saludan; con cada actividad nueva la anfitriona la presenta y el compañero mira atento;
 // - al acertar el compañero se alegra (y en las rachas celebra o baila) y la anfitriona asiente o celebra con él;
 // - al fallar la anfitriona corrige con cariño y el compañero anima; si alguien se queda mucho rato, piensan con él;
-// - al tocar a cualquiera de los dos da un consejo de esa forma de actividad, sin decir nunca qué contestar.
+// - al tocar a cualquiera de los dos da un consejo de esa forma de actividad, sin decir nunca qué contestar;
+// - (31-dic) al tocar una ficha, una letra o una palabra, el compañero se asoma a mirar, callado y sin saber si está bien.
 // Lo que dicen sale en un globo que apunta a quien habla (y le mueve la boca). Solo acompaña: no da ni quita nada.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -82,6 +83,7 @@ export function EscenaPractica({
   anfitrion = "llama",
   companero,
   reaccion,
+  asomo = 0,
   pieza = null,
   formato = null,
   tocable = true,
@@ -97,6 +99,8 @@ export function EscenaPractica({
   /** El compañero que eligió el alumno (null: practica solo con la anfitriona). */
   companero: IdActor | null;
   reaccion: Reaccion | null;
+  /** (31-dic) Cambia cada vez que toca asomarse (`useAsomarse`, en ./companero). */
+  asomo?: number;
   /** La actividad de ahora (para el consejo al tocarlos). */
   pieza?: Pieza | null;
   formato?: Formato | null;
@@ -185,6 +189,13 @@ export function EscenaPractica({
     if (reaccion.tipo === "bien" || reaccion.tipo === "medio" || reaccion.tipo === "mal") m.respuesta = reaccion.tipo;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reaccion?.n]);
+
+  // se asoma el compañero (o la anfitriona, si practica sin él): solo el gesto, el globo sigue como estaba
+  useEffect(() => {
+    if (!asomo || quieto || !caja.current?.offsetParent) return;
+    (conCompanero ? setGestoC : setGestoA)({ estado: "asoma", n: 2000 + asomo });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asomo]);
 
   // el globo se va solo
   useEffect(() => {

@@ -4,6 +4,7 @@
 // - Arriba saluda; mientras suena la lección en voz alta, lee con el alumno (con su libro), y en pausa mira atento.
 // - Al tocarlo da un consejo para leer y estudiar (nunca respuestas del repaso).
 // - Al terminar la lección lo celebra, justo antes de «Lo que sigue».
+// - (31-dic) Junto al alfabeto griego o hebreo, quien enseña se asoma a mirar la letra o la palabra que se toca.
 // Solo acompaña: no da ni quita nada. Se quita igual que en las prácticas («Practicar sin mi compañero»).
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -165,6 +166,13 @@ export function GuiaLeccion({ activo, lectura, materia }: { activo: boolean; lec
   return (
     <EscenaGuia anfitrion={anfitrion} companero={companero} estadoA={estado} estadoC={estado} gestoA={gesto} gestoC={gestoC} habla={habla} alTocar={tocar} dicho={dicho} testId="guia-leccion" />
   );
+}
+
+/** Junto al alfabeto (la escena de arriba ya no se ve desde ahí): mira lo que se toca, callado. `asomo` cambia cada vez que toca. */
+export function GuiaAlfabeto({ materia, asomo }: { materia: Materia; asomo: number }) {
+  const { anfitrion } = useElenco(materia);
+  const quieto = !!useReducedMotion();
+  return <Actor id={anfitrion} alto={80} encuadre="medio" className="shrink-0" reaccion={asomo && !quieto ? { estado: "asoma", n: asomo } : null} etiqueta={ELENCO[anfitrion].nombre} />;
 }
 
 /** Al terminar la lección: lo celebran (cuando se ve en la pantalla) antes de «Lo que sigue». */

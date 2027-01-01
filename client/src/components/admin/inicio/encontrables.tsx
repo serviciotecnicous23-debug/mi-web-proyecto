@@ -26,6 +26,7 @@ const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: strin
   ["content", "Textos de la web", "El anuncio, los textos y el grupo de WhatsApp", "anuncio portada historia versiculo pie de pagina cambiar texto grupo whatsapp enlace club"],
   ["app", "La aplicación", "Cómo va en Google Play, quién la prueba y cómo invitar", "aplicacion app android google play tienda descargar instalar celular telefono probadores probar invitar codigo qr"],
   ["historial", "Historial", "Lo que hace la Administración, quién y cuándo", "auditoria registro cambios quien hizo actividad administradores"],
+  ["fallos", "Fallos de la web", "Lo que se rompió, para arreglarlo", "errores problemas fallas soporte no abre se cayo no carga blanco roto"],
   ["radio-library", "La radio", "Lo que suena, quién escucha y la programación", "canciones musica cuñas jingles oyentes azuracast programacion"],
   ["live", "En vivo", "La transmisión de la web", "transmision youtube facebook video directo"],
   ["/admin/academia", "Administración de la Academia", "Alumnos, notas, revisiones y contenido", "alumnos niveles materias mentores apertura"],

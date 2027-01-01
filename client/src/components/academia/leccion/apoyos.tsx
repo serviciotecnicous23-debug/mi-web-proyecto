@@ -3,7 +3,7 @@
 // aparte, cuando la lección trae un mapa; si no carga, la lección sigue y se puede intentar otra vez.
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import { Map as IconoMapa } from "lucide-react";
-import type { ApoyoVista } from "@shared/academia-base";
+import type { ApoyoVista, LeccionVista } from "@shared/academia-base";
 import type { MapaVista } from "@shared/academia-atlas";
 import { Alfabeto } from "@/components/academia/leccion/alfabeto";
 import { BloqueLeccion } from "@/components/academia/leccion/bloques";
@@ -42,14 +42,14 @@ function MapaDeLeccion({ mapa }: { mapa: MapaVista }) {
   );
 }
 
-/** Los apoyos que van después del bloque `tras` (−1: antes del primero). */
-export function Apoyos({ apoyos, tras }: { apoyos: ApoyoVista[] | undefined; tras: number }) {
+/** Los apoyos que van después del bloque `tras` (−1: antes del primero). `guia`: ver Alfabeto. */
+export function Apoyos({ apoyos, tras, guia }: { apoyos: ApoyoVista[] | undefined; tras: number; guia?: LeccionVista["materia"] }) {
   return (
     <>
       {apoyos?.map((a, i) => {
         if (a.tras !== tras) return null;
         if ("mapa" in a) return <MapaDeLeccion key={i} mapa={a.mapa} />;
-        if ("alfabeto" in a) return <Alfabeto key={i} a={a.alfabeto} />;
+        if ("alfabeto" in a) return <Alfabeto key={i} a={a.alfabeto} guia={guia} />;
         if ("fichas" in a) return <Fichas key={i} a={a} />;
         return <BloqueLeccion key={i} b={a.bloque} />;
       })}

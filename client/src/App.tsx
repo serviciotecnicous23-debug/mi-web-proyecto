@@ -4,7 +4,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Component, lazy, Suspense, useEffect, type ComponentType, type ErrorInfo, type ReactNode } from "react";
-import * as Sentry from "@sentry/react";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { IdiomaProvider, pedirCatalogo } from "@/idioma/contexto";
 import { AvisoIdioma } from "@/components/AvisoIdioma";
@@ -13,6 +12,7 @@ import { RadioDock } from "@/components/RadioDock";
 import { AppStatus } from "@/components/AppStatus";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { useDock } from "@/components/media/player-store";
+import { avisarFallo } from "@/lib/fallos";
 import { normalizarRuta, tituloDeRuta } from "@shared/titulos";
 
 // La ventanita flotante (video que sigue mientras se navega) se descarga solo cuando hace falta.
@@ -301,7 +301,7 @@ class ErrorBoundary extends Component<PropsErrorBoundary, { error: Error | null 
 
   componentDidCatch(error: unknown, errorInfo: ErrorInfo) {
     console.error("Error en la aplicación:", error, errorInfo);
-    Sentry.captureException(error, { extra: { componentStack: errorInfo.componentStack } });
+    avisarFallo("pantalla", error);
   }
 
   componentDidUpdate(antes: PropsErrorBoundary, estadoAntes: { error: Error | null }) {
