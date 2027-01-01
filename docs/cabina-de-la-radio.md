@@ -19,7 +19,7 @@ Solo entran quienes administran la web. Se quedan en español (`SOLO_ADMIN` en `
 | Los guiones | `server/cabina-guiones.ts` |
 | El canal en vivo de las dos páginas (`/api/radio/cabina/en-vivo`) | `server/cabina-en-vivo.ts` |
 | Las páginas y sus piezas | `client/src/pages/cabina-*.tsx`, `client/src/components/cabina/` |
-| Los sonidos de la Cabina | `client/public/radio-sonidos/` (con permiso para otros orígenes y un año en la memoria del navegador: si cambia un archivo, cambia la carpeta) |
+| Los sonidos de la Cabina | `client/public/radio-sonidos/v1/`: 60 archivos hechos para esta radio, sin grabaciones de otros (el origen de cada uno está en `sonidos/LICENCIAS.md` del repositorio de la página de la radio). Tienen permiso para otros orígenes y un año en la memoria del navegador: si cambia un archivo, va en otra carpeta (`v2`) |
 
 Las tablas (`radio_conversaciones`, `radio_mensajes`, `radio_ajustes`, `radio_guiones`) las crea el arranque (`server/ensure-schema.ts`).
 
