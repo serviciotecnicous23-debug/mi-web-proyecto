@@ -181,7 +181,9 @@
 .jq-sabe button{position:relative;display:flex;align-items:center;gap:9px;min-height:72px;padding:8px 10px;border-radius:22px;background:linear-gradient(color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 84%,#1a0c05));color:#fff;text-align:left;box-shadow:inset 0 2px 0 #ffffff40,0 5px 0 color-mix(in srgb,var(--c) 62%,#140802),0 16px 22px -14px #0008;transition:translate .1s,box-shadow .1s,opacity .3s,filter .3s}
 .jq-sabe button:not(:disabled):active{translate:0 4px;box-shadow:inset 0 2px 0 #ffffff40,0 1px 0 color-mix(in srgb,var(--c) 62%,#140802)}
 .jq-sabe span:not(.jq-emblema){display:grid;line-height:1.16}
-.jq-sabe b{font-size:17px;font-weight:900;white-space:nowrap}
+.jq-sabe b{font-size:17px;font-weight:900;text-wrap:balance}
+/* en otras lenguas «¡Lo sé!» son dos palabras largas: en un teléfono angosto, dos renglones */
+@media(max-width:360px){.jq-sabe b{font-size:15.5px;line-height:1.05}}
 .jq-sabe small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:14px;line-height:1.1;font-weight:700}
 .jq-sabe em{position:absolute;right:-4px;top:-7px;min-width:28px;padding:3px 8px;border-radius:99px;background:#fff6e2;color:#33190a;font-size:14px;font-style:normal;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 4px 9px -3px #0009}
 .jq-sabe .jq-emblema{--w:40px;border-radius:50%;background:#fff6e2}

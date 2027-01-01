@@ -22,6 +22,7 @@
 .cj-pestanas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-bottom:16px;padding:5px;border-radius:23px;background:var(--hueso)}
 .cj-pestanas button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:56px;border-radius:18px;font:700 13px/1.1 var(--font-sans);letter-spacing:normal;text-transform:none;color:var(--suave)}
 .cj-pestanas svg{width:21px;height:21px}
+@media(max-width:345px){.cj-pestanas button{font-size:12px;letter-spacing:-.02em}}
 .cj-pestanas button[aria-selected=true]{background:var(--papel);box-shadow:0 6px 14px -9px #2b1606b3;color:var(--tinta)}
 .cj-pestanas button[aria-selected=true] svg{color:#c76a0a}
 .dark .cj-pestanas button[aria-selected=true]{background:#3a3b4b}
