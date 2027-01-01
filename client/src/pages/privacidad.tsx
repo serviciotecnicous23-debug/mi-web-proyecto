@@ -60,6 +60,10 @@ const SECCIONES: LegalSection[] = [
           en la lista de prueba de Google Play, que es lo que te deja instalarla. Puedes salirte cuando quieras.
         </p>
         <p>
+          <b className="text-foreground">Los avisos de la aplicación:</b> si los activas, guardamos el código que Google
+          le da a tu teléfono, para poder mandártelos. Se borra al apagarlos, al salir de tu cuenta o al eliminarla.
+        </p>
+        <p>
           <b className="text-foreground">Ofrendas y diezmos:</b> los pagos con tarjeta los procesa Stripe; nosotros no
           vemos ni guardamos los datos de tu tarjeta. Guardamos el monto y la fecha para la contabilidad.
         </p>
@@ -133,6 +137,7 @@ const SECCIONES: LegalSection[] = [
           <li>Stripe: procesa las ofrendas con tarjeta.</li>
           <li>Sentry: nos avisa de errores técnicos para corregirlos.</li>
           <li>El servicio de notificaciones de tu navegador, si las activas.</li>
+          <li>Firebase, de Google: entrega los avisos en la aplicación para Android, si los activas.</li>
           <li>Google Play: reparte la aplicación para Android y recibe tu correo de Google si estás en la lista de prueba.</li>
           <li>
             YouTube, Facebook o TikTok, solo si ves una transmisión incrustada: esas plataformas reciben datos según sus
@@ -211,8 +216,8 @@ const SECCIONES: LegalSection[] = [
           dice esta política vale también ahí. No tiene anuncios ni rastreadores.
         </p>
         <p>
-          Solo te pide permiso para usar el micrófono, y nada más cuando grabas una nota de voz. Las fotos y los archivos
-          los eliges tú: no ve los demás.
+          Te pide permiso para usar el micrófono solo cuando grabas una nota de voz, y para mandarte avisos solo cuando los
+          activas. Las fotos y los archivos los eliges tú: no ve los demás.
         </p>
       </>
     ),
@@ -239,7 +244,7 @@ export default function Privacidad() {
   return (
     <LegalPage
       title="Política de privacidad"
-      updated="30 de diciembre de 2026"
+      updated="31 de diciembre de 2026"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
     />

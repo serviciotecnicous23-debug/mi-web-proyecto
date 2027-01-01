@@ -180,6 +180,10 @@ SUA CONTA É SUA
 Alguma dúvida? Escreva para nós: https://ministerioavivandoelfuego.com/contacto
 ```
 
+**Novedades de la versión 1.1.0** (los avisos): `Ya puedes recibir avisos en tu teléfono: mensajes, academia, eventos y juegos. Actívalos en Mi perfil → Avisos.` ·
+`You can now get notifications on your phone: messages, academy, events and games. Turn them on in My profile → Notifications.` ·
+`Agora você pode receber notificações no celular: mensagens, academia, eventos e jogos. Ative em Meu perfil → Notificações.`
+
 **Novedades de la versión 1.0.0**: `La primera versión: la academia bíblica, la Biblia, la radio en vivo y la comunidad, en tu teléfono.` ·
 `The first version: the Bible academy, the Bible, live radio and the community, on your phone.` ·
 `A primeira versão: a academia bíblica, a Bíblia, a rádio ao vivo e a comunidade, no seu celular.`
@@ -254,7 +258,9 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 | Fotos | No | Funciones de la app, administrar la cuenta |
 | Videos, notas de voz, archivos y lo que se publica en la comunidad | No | Funciones de la app |
 
-No recoge ubicación, contactos, calendario, pagos, salud, historial de navegación ni identificadores del dispositivo.
+| Identificadores del dispositivo: el código que Firebase le da al teléfono (desde la 1.1.0) | No: solo al activar los avisos | Funciones de la app |
+
+No recoge ubicación, contactos, calendario, pagos, salud ni historial de navegación.
 
 ## 6. El acceso para quien revisa
 
@@ -296,6 +302,12 @@ No payment is needed and no part of the app is locked behind a purchase.
   con `jarsigner`, desde WSL. Con la firma de apps de Google Play, la llave definitiva la guarda Google: si la de subida se
   pierde, se pide otra.
 - Cada versión nueva sube `versionCode` y `versionName` en `android/app/build.gradle`.
+- Los **avisos** (desde la 1.1.0) salen por Firebase, proyecto «Avivando-el-fuego». `google-services.json` lo pone GitHub al
+  compilar (secreto `GOOGLE_SERVICES_JSON`) y la clave con que el servidor los manda está en Render (`FCM_CUENTA`). Cómo
+  funcionan: `server/push-app.ts` y `client/src/lib/app-avisos.ts`. Para probar uno de verdad en un teléfono simulado:
+  `gh workflow run app-movil.yml --ref <rama> -f trabajo=aviso -f 'equipos=[{"api":36,"parte":1}]'`; el teléfono dice su código
+  en el commit («aviso de prueba») y espera siete minutos a que se le mande un aviso con el título «Aviso de prueba» y la
+  página `/radio`.
 
 ### Qué llega solo y qué pide una versión nueva
 

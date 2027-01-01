@@ -59,7 +59,7 @@ const config: CapacitorConfig = {
   backgroundColor: "#0b0507",
   // La web sabe que está dentro de la app (client/src/lib/en-la-app.ts): ahí no salen las ofrendas ni «Instalar la app»,
   // y pide al teléfono compartir, guardar e imprimir (client/src/lib/app-puente.tsx).
-  appendUserAgent: "AvivandoApp/1.0",
+  appendUserAgent: "AvivandoApp/1.1",
   server: {
     url: SITIO,
     cleartext: false,
@@ -71,12 +71,16 @@ const config: CapacitorConfig = {
     minWebViewVersion: 111,
   },
   ios: {
+    // Los avisos (Firebase) son de Android: en el iPhone harán falta la cuenta de Apple y su propio permiso.
+    includePlugins: ["capacitor-carro"],
     contentInset: "never",
     backgroundColor: "#0b0507",
   },
   plugins: {
     // La web ocupa toda la pantalla y deja su sitio a la hora y a los botones del teléfono (viewport-fit=cover).
     SystemBars: { initialViewportFitValueHint: "cover" },
+    // Con la app abierta, un aviso lo muestra la página (client/src/lib/app-avisos.ts) y no el teléfono: así no sale dos veces.
+    PushNotifications: { presentationOptions: [] },
     Carro: {
       titulo: "Avivando el Fuego",
       catalogo: CATALOGO_DE_FABRICA,

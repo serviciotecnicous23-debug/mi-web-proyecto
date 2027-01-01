@@ -6,13 +6,15 @@ import type { AddressInfo } from "node:net";
 import test, { after, before, beforeEach, mock } from "node:test";
 import express from "express";
 import { ENLACE_TIENDA, PAQUETE_APP, yaPuedeInstalarla, type AppDelPanel, type EstadoApp, type MiPrueba } from "@shared/app-movil";
-import { CLAVE_APP, CLAVE_PRUEBA_ABIERTA, registerAppMovilRoutes } from "./app-movil";
+import { CLAVE_APP, CLAVE_DOCE, CLAVE_PRUEBA_ABIERTA, avisarSiSeCumplieron, registerAppMovilRoutes } from "./app-movil";
 import { pool } from "./db";
 import { renderPageHtml } from "./seo";
 
 // ---- la base de mentira: el estado y quienes se anotaron
 let estado: { content: string; quien: string | null } | null;
 let abierta: { content: string; quien: string | null } | null = null;
+let doce: { content: string; quien: string | null } | null = null;
+let cumplidos = false; // ya van los catorce días desde que se marcó
 let probadores: { user_id: number; correo: string; agregado_at: Date | null }[];
 let enGoogle: number; // lo que responde la página de Google Play
 let preguntas: number;
@@ -26,6 +28,7 @@ let directas: { id: number; nombre: string; correo: string | null; dias: number 
   if (/^INSERT INTO site_content/.test(sql.trim())) {
     const puesto = { content: params[1], quien: params[2] == null ? null : "Luis" };
     if (params[0] === CLAVE_PRUEBA_ABIERTA) abierta = puesto;
+    else if (params[0] === CLAVE_DOCE) doce = puesto;
     else {
       assert.equal(params[0], CLAVE_APP);
       estado = puesto;
@@ -34,7 +37,13 @@ let directas: { id: number; nombre: string; correo: string | null; dias: number 
   }
   if (/^SELECT content, /.test(sql)) return responder(abierta ? [{ ...abierta, seg: 1_790_000_100 }] : []);
   if (/SELECT content FROM site_content/.test(sql)) return responder(estado ? [estado] : []);
-  if (/FROM site_content s LEFT JOIN/.test(sql)) return responder([...(estado ? [{ llave: CLAVE_APP, seg: 1_790_000_000, ...estado }] : []), ...(abierta ? [{ llave: CLAVE_PRUEBA_ABIERTA, seg: 1_790_000_100, ...abierta }] : [])]);
+  if (/FROM site_content s LEFT JOIN/.test(sql)) return responder([...(estado ? [{ llave: CLAVE_APP, seg: 1_790_000_000, ...estado }] : []), ...(abierta ? [{ llave: CLAVE_PRUEBA_ABIERTA, seg: 1_790_000_100, ...abierta }] : []), ...(doce ? [{ llave: CLAVE_DOCE, seg: 1_790_000_200, ...doce }] : [])]);
+  if (/^UPDATE site_content SET content = 'avisado'/.test(sql)) {
+    assert.deepEqual(params, [CLAVE_DOCE, 14]);
+    if (!cumplidos || doce?.content !== "si") return responder([]);
+    doce.content = "avisado";
+    return responder([doce]);
+  }
   if (/^INSERT INTO app_probadores \(user_id, correo\) VALUES/.test(sql.trim())) {
     const [user_id, correo] = params;
     const antes = fila(user_id);
@@ -111,6 +120,8 @@ beforeEach(async () => {
   avisos.length = 0;
   await ponerla("prueba");
   await pedir("/api/admin/app/abierta", "admin", "PUT", { si: false });
+  doce = null;
+  cumplidos = false;
 });
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0.0.0 Mobile";
@@ -176,6 +187,22 @@ test("aunque esté en la lista, nadie la puede instalar hasta que Google apruebe
   assert.equal(await marca(), null, "se marcó por error: se puede deshacer");
 });
 
+test("Google contó a las doce: se marca, se puede deshacer, y al cumplirse los catorce días se avisa una sola vez", async () => {
+  const marca = async () => ((await (await pedir("/api/admin/app", "admin")).json()) as AppDelPanel).doce;
+  assert.equal(await marca(), null);
+  assert.deepEqual(await (await pedir("/api/admin/app/doce", "admin", "PUT", { si: true })).json(), { doce: true });
+  assert.deepEqual(await marca(), { quien: "Luis", cuando: new Date(1_790_000_200_000).toISOString() });
+  await avisarSiSeCumplieron();
+  assert.equal(avisos.length, 0, "todavía no van catorce días");
+  cumplidos = true;
+  await avisarSiSeCumplieron();
+  await avisarSiSeCumplieron();
+  assert.deepEqual(avisos.map((a) => [a[0], a[1], a[3]]), [["app_prueba", "Ya van 14 días de prueba", "/admin?tab=app"]]);
+  assert.equal((await marca())?.quien, "Luis", "avisado, pero sigue marcado");
+  await pedir("/api/admin/app/doce", "admin", "PUT", { si: false });
+  assert.equal(await marca(), null, "se marcó por error: se puede deshacer");
+});
+
 test("quien se sale: la Administración lo sabe solo si ya estaba en la lista de Google Play", async () => {
   await pedir("/api/app/mia", "miembro", "PUT", { correo: "ana@gmail.com" });
   await pedir("/api/app/mia", "miembro", "DELETE");
@@ -188,10 +215,10 @@ test("quien se sale: la Administración lo sabe solo si ya estaba en la lista de
 });
 
 test("el panel de la aplicación es solo de la Administración", async () => {
-  const rutas: [string, string, unknown?][] = [["GET", "/api/admin/app"], ["PUT", "/api/admin/app", { ofrecer: false }], ["PUT", "/api/admin/app/abierta", { si: true }], ["POST", "/api/admin/app/agregados", { ids: [7] }], ["DELETE", "/api/admin/app/probadores/7"], ["POST", "/api/admin/app/sumar", { ids: [8] }]];
+  const rutas: [string, string, unknown?][] = [["GET", "/api/admin/app"], ["PUT", "/api/admin/app", { ofrecer: false }], ["PUT", "/api/admin/app/abierta", { si: true }], ["PUT", "/api/admin/app/doce", { si: true }], ["POST", "/api/admin/app/agregados", { ids: [7] }], ["DELETE", "/api/admin/app/probadores/7"], ["POST", "/api/admin/app/sumar", { ids: [8] }]];
   probadores = [{ user_id: 7, correo: "ana@gmail.com", agregado_at: null }];
   for (const [metodo, ruta, cuerpo] of rutas) for (const cuenta of ["", "miembro", "otra", "por-aprobar"]) assert.equal((await pedir(ruta, cuenta, metodo, cuerpo)).status, 403, `${metodo} ${ruta} · ${cuenta || "sin cuenta"}`);
-  assert.deepEqual([probadores[0].agregado_at, estado?.content, abierta?.content], [null, "prueba", "no"], "no cambió nada");
+  assert.deepEqual([probadores[0].agregado_at, estado?.content, abierta?.content, doce], [null, "prueba", "no", null], "no cambió nada");
 
   assert.deepEqual(await (await pedir("/api/admin/app/agregados", "admin", "POST", { ids: [7, "7", 99, -1, "x"] })).json(), { ids: [7] }, "solo a quienes les faltaba");
   assert.deepEqual(await (await pedir("/api/admin/app/agregados", "admin", "POST", { ids: [7] })).json(), { ids: [] }, "dos toques no son dos avisos");

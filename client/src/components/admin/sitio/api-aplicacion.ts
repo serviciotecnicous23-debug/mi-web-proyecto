@@ -20,6 +20,8 @@ export function useCambiosDeLaApp() {
     }),
     /** Google aprobó la prueba (o todavía no). */
     abrirPrueba: useMutation<{ abierta: boolean }, Error, boolean>({ mutationFn: async (si) => (await pedir("PUT", `${APP}/abierta`, { si })).json(), onSuccess: refrescar }),
+    /** Google ya contó a las doce (o todavía no). */
+    marcarDoce: useMutation<{ doce: boolean }, Error, boolean>({ mutationFn: async (si) => (await pedir("PUT", `${APP}/doce`, { si })).json(), onSuccess: refrescar }),
     /** Sumar a la prueba a quienes tienen cuenta, con su Gmail. */
     sumar: useMutation<{ ids: number[]; fuera: NoSumada[] }, Error, number[]>({ mutationFn: async (ids) => (await pedir("POST", `${APP}/sumar`, { ids })).json(), onSuccess: refrescar }),
     agregados: useMutation<{ ids: number[] }, Error, number[]>({ mutationFn: async (ids) => (await pedir("POST", `${APP}/agregados`, { ids })).json(), onSuccess: refrescar }),

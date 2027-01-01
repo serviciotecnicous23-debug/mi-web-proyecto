@@ -26,74 +26,27 @@ El código está en `server/salud.ts` y sus pruebas en `server/salud.test.ts`.
 En las dos, el vigilante avisa cuando la palabra **no** aparece. La página de la radio la da AzuraCast. El 21-nov
 respondía `"is_online":true`.
 
-## 2. El respaldo diario: `.github/workflows/respaldo-base.yml`
+## 2. La copia diaria de la base (encendida el 31-dic-2026)
 
-Es una tarea diaria de GitHub que corre a las 9:17 UTC (madrugada en Texas). Hace esto:
+Vive aparte, en el repositorio **privado** `avivando-respaldos` de la misma cuenta de GitHub, para que ni las copias ni sus
+registros queden a la vista en este, que es público. Allí están la tarea (`copiar.yml`), las órdenes (`copia.sh`) y la guía
+para recuperar una copia (`LEEME.md`).
 
-1. **Copia la base** con `pg_dump` de PostgreSQL 18, la misma versión de la base de Render. El módulo
-   `server/backup.ts` (`BACKUP_ENABLED`) **no debe encenderse**: corre en el servidor de Render, que trae un
-   `pg_dump` más viejo, y no puede copiar una base PostgreSQL 18.
-2. **La cifra** con la clave `RESPALDO_CLAVE` (gpg, AES256). Sin esa clave, la copia no se puede abrir.
-3. **Prueba que se puede restaurar.** La carga en una base PostgreSQL 18 vacía dentro de la misma tarea y revisa que
-   estén todas las tablas y que haya cuentas.
-4. **La guarda en R2**, en una carpeta privada (bucket):
-   - cada día en `diario/AAAA-MM-DD.dump.gpg`;
-   - el día 1 de cada mes, también en `mensual/AAAA-MM.dump.gpg`.
-5. **Avisa a Healthchecks.io** al empezar, al terminar bien y si falla.
+- **Cada día a las 9:17 UTC** (3:17 a. m. en Texas en invierno) copia la base con el `pg_dump` de PostgreSQL 18, la cifra, la
+  recupera en una base vacía, cuenta que estén todas las tablas y filas, y la guarda.
+- **Cuánto duran:** las diarias, 36 días; la de cada mes, un año. Es lo que prometen `/eliminar-cuenta` y `/privacidad` (13
+  meses como mucho).
+- **Se abren con un código** que solo tiene Luis. No está en ningún repositorio.
+- **Si un día falla**, GitHub le escribe al correo de la cuenta.
+- **Para probar un cambio** en la tarea: *Actions → Copia de la base → Run workflow* con «ensayo». Usa una base de mentira.
+- **Si cambia la contraseña de la base**, cambia su dirección: hay que poner la nueva en el secreto `BASE_URL` de ese
+  repositorio.
+- La base de Render tiene que aceptar conexiones de afuera para que GitHub pueda copiarla.
 
-**Hasta que se pongan los secretos, no hace nada**: solo deja un aviso. Las órdenes están en `script/respaldo-base.sh`.
+El módulo `server/backup.ts` (`BACKUP_ENABLED`) **no debe encenderse**: corre en el servidor de Render, que trae un `pg_dump`
+más viejo y no puede copiar una base PostgreSQL 18.
 
-Cada solicitud de cambio que toque el flujo o su script corre un **simulacro**. Arma una base de prueba con tildes y
-eñes, la copia, la cifra, comprueba que no abre con otra clave, la restaura y compara tabla por tabla. No usa secretos
-ni sube nada.
-
-### Lo que hace Luis (una sola vez)
-
-1. **En Cloudflare R2**, crear una carpeta privada para las copias, separada de la de los audios. Por ejemplo,
-   `avivando-respaldos`, sin acceso público.
-2. Crear un **token de API de R2** con permiso «Object Read & Write» **solo para esa carpeta**. Anotar el «Access Key
-   ID», el «Secret Access Key» y la dirección S3, `https://<ID de la cuenta>.r2.cloudflarestorage.com`.
-3. En la carpeta, poner dos **reglas de ciclo de vida** que borren las copias viejas:
-   - `diario/` a los 35 días;
-   - `mensual/` a los 395 días (13 meses: lo prometen `/eliminar-cuenta` y `/privacidad`).
-
-   La tarea diaria también borra las vencidas (paso «Borrar las copias vencidas»), por si faltara una regla.
-4. **En Render**, abrir la base y copiar la **External Database URL**. Si en «Access Control» la base solo acepta
-   ciertas direcciones IP, GitHub no podrá entrar, porque sus máquinas cambian de IP.
-5. Inventar una **clave larga** para cifrar y guardarla en un gestor de contraseñas. **Si se pierde, ninguna copia se
-   podrá abrir.**
-6. (Opcional) En **Healthchecks.io**, crear un chequeo diario con 2 horas de gracia y conectar Telegram. Así avisa si
-   un día no llega la copia, o si GitHub apaga la tarea: lo hace en repositorios públicos tras 60 días sin cambios.
-7. **En GitHub**, entrar en *Settings → Secrets and variables → Actions → New repository secret* y crear estos
-   secretos:
-
-| Secreto | Qué va |
-|---|---|
-| `RESPALDO_DATABASE_URL` | La External Database URL de Render |
-| `RESPALDO_CLAVE` | La clave larga del paso 5 |
-| `RESPALDO_R2_ENDPOINT` | `https://<ID de la cuenta>.r2.cloudflarestorage.com` |
-| `RESPALDO_R2_BUCKET` | El nombre de la carpeta privada |
-| `RESPALDO_R2_ACCESS_KEY_ID` | El Access Key ID del token |
-| `RESPALDO_R2_SECRET_ACCESS_KEY` | El Secret Access Key del token |
-| `RESPALDO_HEALTHCHECKS_URL` | (Opcional) La dirección de ping del chequeo |
-
-Las llaves van **solo** en los secretos de GitHub, nunca en un archivo: el repositorio es público.
-
-Después, para probarlo a mano: *Actions → Respaldo de la base → Run workflow*.
-
-### Cómo restaurar una copia
-
-En una computadora con Docker y gpg:
-
-```bash
-# 1. bajar la copia desde el panel de R2 (por ejemplo diario/2026-12-01.dump.gpg)
-# 2. cargarla en una base vacía (la clave se pide por la variable, no queda en el historial con «read -s»)
-read -s RESPALDO_CLAVE; export RESPALDO_CLAVE
-bash script/respaldo-base.sh restaurar 2026-12-01.dump.gpg "postgresql://usuario:clave@servidor:5432/base_nueva"
-```
-
-Conviene ensayarla una vez al año en una base nueva de Render. **Nunca sobre la base en uso.** La tarea diaria ya prueba
-cada copia en una base temporal.
+Render guarda además, por su cuenta, los últimos 3 días (en la base → *Recovery*): para algo de hoy o de ayer es lo más rápido.
 
 ## 3. El mapa del sitio y las respuestas 404
 

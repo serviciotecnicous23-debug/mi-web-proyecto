@@ -107,7 +107,8 @@ import { avisarInscripcion, avisarQuePiden, estaLleno } from "./inscripciones";
 import { registerContactoRoutes } from "./contacto";
 import { avisarEventoPublicado, cuandoEs, diaDe, horaDe, registerEventosPanelRoutes } from "./eventos-panel";
 import { registerTextosRoutes } from "./textos-web";
-import { sendPushToMany, getVapidPublicKey, isPushConfigured, type PushPayload } from "./push";
+import { sendPushToMany, getVapidPublicKey, isPushConfigured, webConfigurada, type PushPayload } from "./push";
+import { appConfigurada } from "./push-app";
 import { registerAgentRoutes } from "./agent/routes";
 import { getBibleChapter, BibleRequestError } from "./bible";
 import { registerClubRoutes, notifyClubComment, readingClubPostAuthor } from "./club";
@@ -120,6 +121,7 @@ import { registerCarroRoutes } from "./carro";
 import { registerCuadernoRoutes } from "./cuaderno";
 import { academiaEnPlanilla } from "./academia-asignaciones";
 import { DEFAULT_AZURACAST_BASE_URL, AZURACAST_STATION_SHORTCODE } from "@shared/radio";
+import { esDeLaApp } from "@shared/avisos-app";
 import {
   DEFAULT_AZURACAST_HLS_URL,
   DEFAULT_AZURACAST_LIGHT_STREAM_URL,
@@ -1283,14 +1285,21 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   // ========== PUSH NOTIFICATIONS ==========
   app.get("/api/push/vapid-key", (_req, res) => {
-    res.json({ key: getVapidPublicKey(), configured: isPushConfigured });
+    res.json({ key: getVapidPublicKey(), configured: webConfigurada, app: appConfigurada });
   });
 
   app.post("/api/push/subscribe", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { endpoint, keys } = req.body;
-      if (!endpoint || !keys?.p256dh || !keys?.auth) {
+      const { endpoint, keys } = req.body ?? {};
+      // un teléfono con la aplicación de Android: su dirección es la de Firebase, sin claves (server/push-app.ts)
+      if (esDeLaApp(endpoint)) {
+        if (!appConfigurada) return res.status(503).json({ message: "Los avisos de la aplicación todavía no están encendidos" });
+        await storage.createPushSubscription(req.user!.id, endpoint, "app", "app");
+        return res.json({ message: "Suscripción guardada" });
+      }
+      const dato = (x: unknown, largo: number) => typeof x === "string" && x.length > 0 && x.length <= largo;
+      if (!dato(endpoint, 4096) || !/^https:\/\//.test(endpoint) || !dato(keys?.p256dh, 200) || !dato(keys?.auth, 100)) {
         return res.status(400).json({ message: "Subscription data inválida" });
       }
       await storage.createPushSubscription(req.user!.id, endpoint, keys.p256dh, keys.auth);
