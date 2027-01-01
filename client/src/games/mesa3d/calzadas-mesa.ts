@@ -11,7 +11,7 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, GreaterDepth, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SRGBColorSpace, Vector3, type Material,
 } from "three";
 import { azarConSemilla } from "@shared/mesa";
-import { FILA, FUENTE, mapaPara, type Mapa } from "@shared/mesa/calzadas-mapa";
+import { FILA, FUENTE, PUEBLO, mapaPara, type Mapa } from "@shared/mesa/calzadas-mapa";
 import type { Mesa } from "@shared/mesa/calzadas";
 import { agua } from "../accion/campo3d";
 import { mezcla, sale, suave, type Escena, type Orillas } from "./escena";
@@ -20,7 +20,7 @@ import { MesaTablero } from "./tablero3d";
 import { FAMILIAS } from "./calzadas-dibujos";
 import { bandeja, casaDeDios, ciudad, utiles } from "./calzadas-ciudad";
 import {
-  ESTANQUE, GRUESO3, HUNDE, LADOS3, NUDO, PUNTA, SOLAR, aldea, aldeaToldo, aro, calzada, canto, casa, casaToldo, cerro, cerroEn, charco, encina, enSolar, espigas, flor, gavilla, hexagono, lejosDeRama, lejosDelNudo, losaCubierta, losaDe, mata, mogote, pino, sello, sillar, suelo, tambor, velo, type P2,
+  ESTANQUE, GRUESO3, HUNDE, LADOS3, NUDO, PUNTA, SOLAR, aldea, aldeaToldo, aro, calzada, canto, casa, casaToldo, cerro, cerroEn, charco, cinta, encina, enSolar, espigas, flor, gavilla, hexagono, lejosDeRama, lejosDelNudo, losaCubierta, losaDe, mata, mogote, pendon, piedrita, pino, puebloAlzado, puebloCaido, sello, sillar, suelo, tablilla, tambor, velo, type P2,
 } from "./calzadas-piezas";
 import { A, Tintas, labrada } from "./calzadas-tintas";
 import { Vida } from "./calzadas-vida";
@@ -33,6 +33,10 @@ const BAJA = 46, ALTA = 57;
 const CHICA = 50;
 /** Dónde va el sello de la familia en su losa: en la punta de adelante. */
 const SELLO: P2 = [0, 0.43];
+/** Cuál de las losas es la de Jerusalén: la que sigue a los seis terrenos. */
+const LA_CIUDAD = 6;
+/** Lo que mide cada piedra de las que dicen cuánto falta para unir un pueblo, y dónde va su tablilla. */
+const PASO = 0.1, TABLILLA = 0.365;
 /** Cuánto se agrandan la casa y la aldea para que se vean bien en el teléfono. */
 const TAMANO = [1.32, 1.08];
 type Que = "cerro" | "mogote" | "pino" | "encina" | "canto" | "sillar" | "tambor" | "trigo" | "gavilla" | "mata" | "flor";
@@ -41,7 +45,7 @@ type Cosa = { h: number; x: number; y: number; z: number; giro: number; ladea: n
 type Tanda = { im: InstancedMesh; cosas: Cosa[] };
 type Aro = { h: number; c: Color };
 const M4 = new Matrix4(), N4 = new Matrix4(), V = new Vector3(), E = new Vector3(), Q = new Quaternion(), Q2 = new Quaternion(), C = new Color(), YE = new Vector3(0, 1, 0), ZETA = new Vector3(0, 0, 1), EQUIS = new Vector3(1, 0, 0);
-const NADA = new Matrix4().makeScale(0, 0, 0), BLANCO = new Color(1, 1, 1), ORO = new Color("#ffbd2c"), GRIS = new Color("#a89880"), NOCHE = new Color("#2a1c10");
+const NADA = new Matrix4().makeScale(0, 0, 0), BLANCO = new Color(1, 1, 1), ORO = new Color("#ffbd2c"), GRIS = new Color("#a89880"), NOCHE = new Color("#2a1c10"), HUECO = new Color("#8a775f");
 /** Sale del suelo pasándose un poco y se acomoda. */
 const brota = (k: number) => (k >= 1 ? 1 : 1 + 2.1 * (k - 1) ** 3 + 1.1 * (k - 1) ** 2);
 /** Cuántos puntos se dibujan por cada punto de la página, de un aparato que va sobrado a uno que va justo. */
@@ -68,6 +72,13 @@ export class MesaCalzadas extends MesaTablero {
   private cualSello: InstancedBufferAttribute;
   private hojaSellos: CanvasTexture;
   private charcos: InstancedMesh;
+  /** El pueblo de cada región: caído, otra vez en pie y con su pendón; y cuánto falta para unirlo. */
+  private pueblos: [caido: InstancedMesh, alzado: InstancedMesh, pendon: InstancedMesh];
+  private tablas: InstancedMesh;
+  private piedras: InstancedMesh;
+  /** El camino hasta el pueblo que se eligió, en rayitas, y la luz que lo recorre cuando queda unido. */
+  private senda: Mesh;
+  private luz: Mesh[];
   private vias: Mesh;
   private porLosa = new Map<number, { clave: string; g: BufferGeometry; nueva: boolean }>();
   private templo: Mesh;
@@ -85,10 +96,11 @@ export class MesaCalzadas extends MesaTablero {
   private fantasma = { via: new Mesh(new BufferGeometry(), this.vidrio), casas: [[casa(), casaToldo()], [aldea(), aldeaToldo()]].map(([c, t]) => { const g = new Group(); g.add(new Mesh(c, this.vidrio), new Mesh(t, this.vidrioTela)); return g; }), h: -1 };
   /** La medalla de quien acaba de trabajar, que cae sobre la losa. */
   private cae: { h: number; a: number; y: number; s: number } | null = null;
-  // la pose de cada losa: cuánto sube, cuánto se ha volteado (de 0, cubierta, a 1) y cuánto de su casa se ha levantado
+  // la pose de cada losa: cuánto sube, cuánto se ha volteado (de 0, cubierta, a 1) y cuánto de su casa, o de su pueblo, se ha levantado
   private altura: Float32Array;
   private vuelta: Float32Array;
   private hogar: Float32Array;
+  private alza: Float32Array;
   private sucia = true;
 
   constructor(e: Escena, personas: number) {
@@ -96,7 +108,7 @@ export class MesaCalzadas extends MesaTablero {
     const M = (this.M = mapaPara(personas)), { t } = this, zc = (Math.max(...M.y) * FILA) / 2, xc = Math.max(...M.x) / 2;
     this.x = M.x.map((v) => v - xc);
     this.z = M.y.map((v) => v * FILA - zc);
-    [this.altura, this.vuelta, this.hogar] = [0, 0, 0].map(() => new Float32Array(M.n));
+    [this.altura, this.vuelta, this.hogar, this.alza] = [0, 0, 0, 0].map(() => new Float32Array(M.n));
     this.mapa.scale.setScalar(A);
     this.fijo.add(this.mapa);
     // de lejos y con poco ángulo: las losas de arriba quedan casi tan grandes como las de abajo
@@ -119,7 +131,7 @@ export class MesaCalzadas extends MesaTablero {
       this.mapa.add(im);
       return im;
     };
-    this.losas = [0, 1, 2, 3, 4, 5].map((k) => tanda(losaDe(k), k === 5 ? 1 : M.n));
+    this.losas = [0, 1, 2, 3, 4, PUEBLO, LA_CIUDAD].map((k) => tanda(losaDe(k), k === LA_CIUDAD ? 1 : M.n));
     const { cuerpo, cara } = losaCubierta(), [pinta, relieve] = labrada();
     t.guarda(pinta), t.guarda(relieve);
     this.tapas = [tanda(cuerpo, M.n, { color: true }), tanda(cara, M.n, { m: t.material(new MeshStandardMaterial({ map: pinta, bumpMap: relieve, bumpScale: 2.2, roughness: 0.92 })), sombra: false, color: true })];
@@ -129,6 +141,8 @@ export class MesaCalzadas extends MesaTablero {
     this.aros = tanda(aro(), M.n, { m: t.material(new MeshStandardMaterial({ vertexColors: true, roughness: 0.42 })), sombra: false, color: true });
     for (const [q, g, n, sombra] of [["cerro", cerro(), 16, true], ["mogote", mogote(), 12, true], ["pino", pino(), 400, true], ["encina", encina(), 60, true], ["canto", canto(), 200, true], ["sillar", sillar(), 760, true], ["tambor", tambor(), 90, true], ["trigo", espigas(), 1500, false], ["gavilla", gavilla(), 40, true], ["mata", mata(), 320, false], ["flor", flor(), 120, false]] as const) this.tandas[q] = { im: tanda(g, n, { sombra, color: true }), cosas: [] };
     this.casas = [[tanda(casa(), M.n), tanda(casaToldo(), M.n, { m: this.tela, color: true })], [tanda(aldea(), M.n), tanda(aldeaToldo(), M.n, { m: this.tela, color: true })]];
+    this.pueblos = [tanda(puebloCaido(), 5), tanda(puebloAlzado(), 5), tanda(pendon(), 5, { m: this.tela, color: true })];
+    this.tablas = tanda(tablilla(), 5), this.piedras = tanda(piedrita(), 50, { sombra: false, color: true });
     this.charcos = tanda(charco(), 8, { m: t.guarda(agua({ claro: "#7fd6e6", hondo: "#1f7fa8", crece: 1.6, fuerza: 0.3, red: 0.5, va: [0.05, 0.03] })), sombra: false });
 
     // el sello de cada familia: un disco de barro con su símbolo, al frente de la casa
@@ -170,6 +184,10 @@ export class MesaCalzadas extends MesaTablero {
       b.instanceColor = a.instanceColor;
       return [a, b];
     });
+    // la senda y la luz se ven por encima de todo: es un camino entero, aunque lo tape una casa
+    const raya = (color: string, opacity: number) => { const m = pon(new BufferGeometry(), t.guarda(new MeshBasicMaterial({ color, opacity, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: DoubleSide })), false); (m.visible = m.receiveShadow = m.frustumCulled = false), (m.renderOrder = 5), (m.position.y = 0.04); return m; };
+    this.senda = raya("#fff0a8", 0.92);
+    this.luz = [raya("#ffa51f", 0.5), raya("#fff8d2", 1)];
     for (const g of [this.fantasma.via, ...this.fantasma.casas]) (g.visible = g.matrixAutoUpdate = false), (g.renderOrder = 3), this.mapa.add(g);
 
     this.vida = new Vida(e, this.mapa, t, M, this.x, this.z, { hacia: (h) => (this.f ? this.hacia(this.f, h) : []), vecino: (h, i) => this.ladosDe(h)[i] });
@@ -261,6 +279,11 @@ export class MesaCalzadas extends MesaTablero {
       for (const [x, z] of [[-0.24, -0.02], [-0.2, 0.01], [0.235, -0.03], [0.2, 0.005], [-0.26, -0.18], [0.255, -0.2]]) pon("mata", x, z, 1.25 + az() * 0.5, { color: "#6fae4c", libre: 0 });
       varias(20, 0.055, (x, z) => void (fuera(x, z) && pon("mata", x, z, 0.7 + az() * 0.4, { color: "#9ccb62", libre: 0.07 })));
       varias(15, 0.055, (x, z) => void (fuera(x, z) && pon("flor", x, z, 0.9 + az() * 0.4, { color: az() > 0.5 ? "#ffffff" : "#ffc2d6", libre: 0.07, tono: 0.04 })));
+    } else if (k === PUEBLO) {
+      // el pueblo va aparte (`pueblos`); aquí, las losas de su calle y lo que creció
+      for (const [x, z, w] of [[-0.05, 0.03, 0.1], [0.07, 0.05, 0.09], [-0.2, 0.17, 0.08], [0.2, 0.18, 0.09], [-0.31, 0.05, 0.07], [0.33, 0.06, 0.08]]) px.push([x, z]), pon("sillar", x, z, [w, 0.014, w * 0.75], { color: "#f0d3ad", giro: az() * 0.7, libre: 0.07, tono: 0.08 });
+      varias(7, 0.08, (x, z) => pon("canto", x, z, 0.35 + az() * 0.35, { color: "#e0b184", libre: 0.08 }));
+      varias(8, 0.06, (x, z) => pon("mata", x, z, 0.7 + az() * 0.5, { color: "#a9a45a", libre: 0.07 }));
     } else {
       px.push(SOLAR), pon("mogote", ...SOLAR, [0.95 + az() * 0.2, 0.85 + az() * 0.4, 1], { tono: 0.06 });
       for (const [x, z, t] of [[-0.37, 0.02, 1.2], [0.37, 0.14, 1], [-0.15, 0.01, 0.8]]) px.push([x, z]), pon("canto", x, z, [t, t * 1.15, t], { color: "#e2b27a", libre: 0.07 });
@@ -315,6 +338,12 @@ export class MesaCalzadas extends MesaTablero {
       this.hogar[h] = anda ? 0 : 1;
       if (anda) this.e.anima(560, (k) => ((this.hogar[h] = k), (this.sucia = true)), undefined, 90);
     });
+    // el pueblo que se une se levanta cuando le llega la luz del camino (`une`)
+    for (const h of M.pueblos) {
+      if (f.via[h] >= 0 && a && a.via[h] >= 0) continue;
+      this.alza[h] = f.via[h] >= 0 && !anda ? 1 : 0;
+      if (f.via[h] >= 0 && anda) this.e.anima(900, (k) => ((this.alza[h] = k), (this.sucia = true)), undefined, 1000);
+    }
     this.ponVias(f, a, anda);
     if (etapa !== this.etapa || !a) this.ponTemplo(etapa, anda && etapa > this.etapa);
     this.vida.pon(f, etapa);
@@ -414,7 +443,7 @@ export class MesaCalzadas extends MesaTablero {
 
   // ---------------------------------------------------------------- las marcas
   marca(m: Marcas) {
-    const clave = [m.activos, m.fuerte, m.enObra, m.lugar, m.nada, m.sombra, m.yo, m.hondo, m.pasa?.n].join("|"), antes = this.m3;
+    const clave = [m.activos, m.fuerte, m.enObra, m.lugar, m.nada, m.sombra, m.yo, m.hondo, m.pasa?.n, m.camino, m.pueblos.map((p) => [p.a, p.pasos])].join("|"), antes = this.m3;
     this.m3 = m;
     if (clave === this.clave) return;
     this.clave = clave;
@@ -439,10 +468,30 @@ export class MesaCalzadas extends MesaTablero {
         this.sucia = true;
       });
     }
+    const va = m.camino ?? (m.pasa?.t === "pueblo" && this.e.quieto ? m.pasa.l : null);
+    this.senda.visible = !!va;
+    if (va) this.senda.geometry.dispose(), (this.senda.geometry = this.porDonde(va, 0.02, !!m.camino));
     this.ponFantasma(m);
     this.acomoda(220);
     this.sucia = true;
     this.e.pide();
+  }
+  /** La cinta que va de Jerusalén al último lugar de `l`. */
+  private porDonde(l: number[], ancho: number, trozos = false): BufferGeometry {
+    return cinta([this.M.centro, ...l], (h) => [this.x[h], this.z[h]], (a, b) => this.ladosDe(a).indexOf(b), ancho, trozos);
+  }
+  /** Un pueblo quedó unido: la luz recorre el camino, se queda un momento y se va; detrás sale la gente. */
+  private une(l: number[]) {
+    if (this.e.quieto) return;
+    const gs = this.luz.map((m, i) => (m.geometry.dispose(), (m.geometry = this.porDonde(l, i ? 0.026 : 0.075)))), n = gs[0].getAttribute("position").count / 6, de = [0.5, 1];
+    this.vida.peregrina(l);
+    // si con la prisa se une otro antes de que esta se vaya, la luz ya es del otro
+    this.e.anima(1900, (k) => this.luz.forEach((m, i) => {
+      if (m.geometry !== gs[i]) return;
+      m.visible = true;
+      gs[i].setDrawRange(0, Math.ceil(n * Math.min(1, k / 0.37)) * 6);
+      (m.material as MeshBasicMaterial).opacity = de[i] * Math.min(1, (1 - k) / 0.4);
+    }), () => this.luz.forEach((m, i) => m.geometry === gs[i] && (m.visible = false)));
   }
   private ponFantasma({ sombra, lugar, yo }: Marcas) {
     const { via, casas } = this.fantasma;
@@ -461,6 +510,7 @@ export class MesaCalzadas extends MesaTablero {
     if (ev.t === "cosecha") this.vida.cosecha(ev.llueve, true);
     if (ev.t === "fiesta") this.vida.cosecha(ev.entera, false);
     if (ev.t === "etapa" && !this.e.quieto) this.vaAlTemplo();
+    if (ev.t === "pueblo") return this.une(ev.l);
     if (!("h" in ev) || mia || this.e.quieto) return;
     const c = (this.cae = { h: ev.h, a: ev.a, y: 1, s: 0 });
     this.e.anima(1000, (k) => {
@@ -482,12 +532,12 @@ export class MesaCalzadas extends MesaTablero {
     this.sucia = false;
     const f = this.f;
     if (!f) return;
-    const { M, fantasma } = this, cuenta = [0, 0, 0, 0, 0, 0], poses: Matrix4[] = [], abierta: boolean[] = [], ve = this.alturas.parado * RAD, casas = [0, 0], alto = GRUESO3 - HUNDE;
+    const { M, fantasma } = this, cuenta = this.losas.map(() => 0), poses: Matrix4[] = [], abierta: boolean[] = [], ve = this.alturas.parado * RAD, casas = [0, 0], alto = GRUESO3 - HUNDE;
     let aros = 0, charcos = 0, sellos = 0;
     const ponSello = (a: number, m: Matrix4) => (this.sellos.setMatrixAt(sellos, m), (this.cualSello.array[sellos++] = a));
     M.x.forEach((_, h) => {
       // primero se ve la tapa que se inclina y, cuando queda de canto, la losa de tierra que termina de voltearse
-      const k = h === M.centro ? 5 : f.terreno[h], v = k === 5 ? 1 : this.vuelta[h], gira = v * Math.PI, sube = this.altura[h] - (1 - v) * HUNDE + Math.sin(gira) * 0.5, si = (abierta[h] = k >= 0 && gira > ve);
+      const k = h === M.centro ? LA_CIUDAD : f.terreno[h], v = k === LA_CIUDAD ? 1 : this.vuelta[h], gira = v * Math.PI, sube = this.altura[h] - (1 - v) * HUNDE + Math.sin(gira) * 0.5, si = (abierta[h] = k >= 0 && gira > ve);
       const pose = (poses[h] = new Matrix4().makeTranslation(this.x[h], sube, this.z[h]));
       if (v > 0 && v < 1) pose.multiply(M4.makeTranslation(0, -(si ? GRUESO3 : alto) / 2, 0)).multiply(M4.makeRotationX(si ? Math.PI - gira : -gira)).multiply(M4.makeTranslation(0, (si ? GRUESO3 : alto) / 2, 0));
       for (const im of this.tapas) im.setMatrixAt(h, si ? NADA : pose);
@@ -513,6 +563,26 @@ export class MesaCalzadas extends MesaTablero {
       this.casas[n].forEach((im, i) => (im.setMatrixAt(casas[n], M4), i && im.setColorAt(casas[n], C)));
       casas[n]++;
     });
+    // los pueblos: mientras su losa se voltea, se encogen y vuelven a salir
+    const van = [0, 0, 0];
+    let piedras = 0;
+    M.pueblos.forEach((h) => {
+      const v = this.vuelta[h], q = this.alza[h], s = Math.abs(Math.cos(v * Math.PI)), en = M4.makeTranslation(this.x[h], this.altura[h] - (1 - v) * HUNDE, this.z[h]).clone(), sitio = V.set(0, v * 0.012, mezcla(-0.02, SOLAR[1] + 0.02, v)).clone();
+      const pon = (i: number, x: number, y: number) => y > 0.01 && this.pueblos[i].setMatrixAt(van[i]++, M4.compose(sitio, Q.identity(), E.set(x, y, x)).premultiply(en));
+      pon(0, mezcla(1.24, 1.16, v) * s, q < 0.4 ? s * 1.25 * (1 - q / 0.4) : 0);
+      if (q <= 0.3) return;
+      const sale = brota((q - 0.3) / 0.7) * 1.18;
+      this.pueblos[2].setColorAt(van[2], C.set(FAMILIAS[f.via[h]].color).multiplyScalar(1.1));
+      pon(1, 1.16, sale), pon(2, 1.16, sale);
+    });
+    // y cuánto falta para unir cada uno
+    let tablas = 0;
+    for (const p of this.m3?.pueblos ?? []) {
+      if (p.a >= 0 || f.via[p.h] >= 0) continue;
+      const v = this.vuelta[p.h], n = p.pasos.length, en = M4.makeTranslation(this.x[p.h], this.altura[p.h] - (1 - v) * HUNDE + 0.004, this.z[p.h] + TABLILLA).clone(), s = Math.abs(Math.cos(v * Math.PI));
+      this.tablas.setMatrixAt(tablas++, M4.compose(V.set(0, 0, 0), Q.identity(), E.set((n * PASO + 0.03) * s, s, s)).premultiply(en));
+      p.pasos.forEach((a, i) => (this.piedras.setMatrixAt(piedras, M4.compose(V.set((i - (n - 1) / 2) * PASO * s, a < 0 ? 0.004 : 0.018, 0), Q.identity(), E.setScalar(s)).premultiply(en)), this.piedras.setColorAt(piedras++, a < 0 ? HUECO : C.set(FAMILIAS[a].color).multiplyScalar(1.15))));
+    }
     if (this.cae) ponSello(this.cae.a, M4.compose(E.set(0, 0.06 + this.cae.y, -0.02), Q.setFromAxisAngle(EQUIS, 0.45), new Vector3().setScalar(this.cae.s * 1.9)).premultiply(poses[this.cae.h]));
     const listo = (im: InstancedMesh, n: number) => {
       im.count = n;
@@ -526,6 +596,8 @@ export class MesaCalzadas extends MesaTablero {
     }
     this.losas.forEach((im, k) => listo(im, cuenta[k]));
     this.tapas.forEach((im) => listo(im, M.n));
+    this.pueblos.forEach((im, i) => listo(im, van[i]));
+    listo(this.tablas, tablas), listo(this.piedras, piedras);
     listo(this.aros, aros), listo(this.charcos, charcos), listo(this.sellos, sellos);
     this.cualSello.needsUpdate = true;
     this.casas.forEach((l, n) => l.forEach((im) => listo(im, casas[n])));
@@ -674,6 +746,7 @@ export class MesaCalzadas extends MesaTablero {
     this.e.alPaso = null;
     this.e.scene.onBeforeRender = () => {};
     this.porLosa.forEach(({ g }) => g.dispose());
+    for (const m of [this.senda, ...this.luz]) m.geometry.dispose();
     this.t.suelta();
     super.suelta();
   }

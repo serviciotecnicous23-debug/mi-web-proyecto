@@ -1,11 +1,12 @@
 // Juega solo miles de partidas de «Restaurador de calzadas» con las reglas de verdad, para ver si están parejas (docs/calzadas.md):
 //   npx tsx scripts/juegos/mide-calzadas.ts <tabla> [partidas] [nivel] [cosechas: 5 o 3]
-// Las tablas: puestos (¿gana más quien empieza?), niveles, maneras (¿hay una que siempre gana?), encargos e historia (los cinco
-// capítulos). Cada una termina en cerca de un minuto.
+// Las tablas: puestos (¿gana más quien empieza?), niveles, maneras (¿hay una que siempre gana?), pueblos (cuántos se unen con
+// Jerusalén, cuándo y quién), encargos e historia (los cinco capítulos). Cada una termina en cerca de un minuto.
 import { azarConSemilla, esNivelBot, opcionesElegidas, type NivelBot } from "../../shared/mesa";
 import { cumple } from "../../shared/mesa/avance";
 import { CALZADAS, CUENTA, ENCARGOS, puntosDe, type EstadoCalzadas } from "../../shared/mesa/calzadas";
 import { NIVELES, cuentas, piensa, type Nivel } from "../../shared/mesa/calzadas-bot";
+import { mapaPara, REGIONES } from "../../shared/mesa/calzadas-mapa";
 import { CAMINOS } from "../../shared/mesa/caminos";
 import { rejuega } from "../../shared/mesa/hechos";
 import { azarDeJugada } from "../../shared/mesa/repetir";
@@ -72,17 +73,37 @@ const TABLAS: Record<string, () => void> = {
   maneras() {
     const de = (...k: string[]) => (v: number) => (j: string) => (k.includes(j[0]) ? v : 0);
     const M: Record<string, NonNullable<Nivel["gusto"]>> = {
-      "como los demás": () => 0, "explora de más": de("x")(3), "calzadas de más": de("c")(3), "casas de más": de("k")(3), "aldeas de más": de("a")(3), "ayuda de más": de("o")(3),
+      "como los demás": () => 0, "explora de más": de("x")(3), "calzadas de más": de("c")(3), "calzadas a lo loco": (j) => (j[0] === "c" ? 40 + 20 * Math.random() : 0), "casas de más": de("k")(3), "aldeas de más": de("a")(3), "ayuda de más": de("o")(3),
       "solo la primera ayuda": (j, e) => (j[0] === "o" && e.ayudo[e.orden[e.van]] ? -99 : 0), "nunca ayuda": de("o")(-99), "sin calzadas": de("c")(-99), "sin aldeas": de("a")(-99), "sin explorar": de("x")(-99),
     };
     const N = PARTIDAS(400);
-    for (const n of [2, 4]) {
+    for (const n of [2, 3, 4]) {
       const r = Object.entries(M).map(([k, gusto]) => {
         let g = 0;
         for (let s = 1; s <= N; s++) g += parte(juega(Array.from({ length: n }, (_, a) => (a === s % n ? { ...NIVELES[nivel], gusto } : NIVELES[nivel])), s * 15485863), s % n);
         return `${k} ${pct(g, N)}`;
       });
       console.log(`${n} personas, ${nivel} (lo parejo, ${pct(1, n)}): ${r.join(" · ")}`);
+    }
+  },
+  pueblos() {
+    for (const n of [2, 3, 4]) {
+      const N = PARTIDAS(1200), M = mapaPara(n), cuantos = [0, 0, 0, 0, 0, 0], gente = Array(n + 1).fill(0), cuando = Array(Number(cosechas)).fill(0), cual = REGIONES.map(() => 0);
+      let largo = 0, dan = 0, solos = 0, ajenos = 0;
+      for (let s = 1; s <= N; s++) {
+        const unen: number[] = [];
+        juega(Array(n).fill(NIVELES[nivel]), s * 7919, (x, f) => {
+          for (const y of f.eventos) if (y.n > x.ev && y.t === "pueblo") {
+            unen.push(y.a), cual[y.r]++, cuando[x.cosecha - 1]++, (largo += y.l.length);
+            const duenos = y.l.slice(0, -1).map((h) => f.via[h]);
+            dan += new Set([y.a, ...duenos]).size, (solos += +duenos.every((q) => q === y.a)), (ajenos += +!duenos.includes(y.a));
+          }
+        });
+        cuantos[unen.length]++, gente[new Set(unen).size]++;
+      }
+      const u = cuando.reduce((a, b) => a + b, 0);
+      console.log(`${n} personas (${nivel}, ${cosechas} cosechas, ${N} partidas): se unen ${num(u / N)} por partida (${cuantos.map((v, k) => `${k}: ${pct(v, N)}`).join("  ")}) | los unen ${gente.map((v, k) => `${k}: ${pct(v, N)}`).slice(1).join("  ")} personas distintas`);
+      console.log(`   el camino tiene ${num(largo / u)} calzadas, de ${num(dan / u)} personas; todo de quien lo une ${pct(solos, u)}, nada suyo antes ${pct(ajenos, u)} | en la cosecha ${cuando.map((v, k) => `${k + 1}: ${num(v / N)}`).join("  ")} | ${REGIONES.map((r, i) => `${r.nombre} ${pct(cual[i], N)}`).join(" · ")} (en ${M.pueblos.join(", ")})`);
     }
   },
   encargos() {

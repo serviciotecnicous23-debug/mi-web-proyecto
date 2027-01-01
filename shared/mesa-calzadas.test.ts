@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { azarConSemilla, jugadaValida, type Azar, type NivelBot } from "./mesa";
-import { CALZADAS as C, CUENTA, ENCARGOS, MS_C, REGLAS, cupo, etapaDe, fiestaDe, ganadoresDe, jugadasDe, llega, loQueFalta, pago, previa, puntosDe, recoge, repartoRegion, rinde, saca, type EstadoCalzadas } from "./mesa/calzadas";
+import { CALZADAS as C, CUENTA, ENCARGOS, MS_C, PUEBLOS, REGLAS, VIAS, caminoA, cupo, etapaDe, fiestaDe, ganadoresDe, jugadasDe, llega, loQueFalta, pago, previa, puntosDe, recoge, repartoRegion, rinde, saca, type EstadoCalzadas } from "./mesa/calzadas";
 import { NIVELES, PESOS, RASGOS, cuentas, piensa } from "./mesa/calzadas-bot";
-import { DESIERTO, ETAPAS, FUENTE, JERUSALEN, REGIONES, TERRENOS, bolsaPara, mapaPara } from "./mesa/calzadas-mapa";
+import { DESIERTO, ETAPAS, FUENTE, JERUSALEN, PUEBLO, REGIONES, TERRENOS, bolsaPara, mapaPara } from "./mesa/calzadas-mapa";
 import { rejuega } from "./mesa/hechos";
 import { azarDeJugada } from "./mesa/repetir";
 
@@ -30,7 +30,7 @@ const hace = (e: EstadoCalzadas, j: string, azar: Azar = azarConSemilla(9)) => {
   assert.equal(JSON.stringify(e), antes, `${j} cambió la mesa de antes`);
   return f;
 };
-const M = mapaPara(2), CERCA = M.vecinos[M.centro].filter((h) => h !== M.ruinas), LEJOS = M.junto.map((j, h) => (j || h === M.centro ? -1 : h)).filter((h) => h >= 0);
+const M = mapaPara(2), CERCA = M.vecinos[M.centro].filter((h) => h !== M.ruinas), LEJOS = M.junto.map((j, h) => (j || h === M.centro || M.pueblos.includes(h) ? -1 : h)).filter((h) => h >= 0);
 const nuevos = (e: EstadoCalzadas, f: EstadoCalzadas) => f.eventos.filter((x) => x.n > e.ev);
 
 test("calzadas: el mapa está bien armado", () => {
@@ -46,13 +46,17 @@ test("calzadas: el mapa está bien armado", () => {
     for (let r = 0; r < 5; r++) assert.ok(m.region.filter((x) => x === r).length >= 5, REGIONES[r].nombre);
     // Jerusalén toca las cinco regiones: nadie empieza lejos de ninguna
     assert.equal(new Set(m.vecinos[m.centro].map((v) => m.region[v])).size, 5);
-    // la bolsa tiene un terreno para cada lugar cubierto
-    const e = C.estadoInicial(sillas(n), azarConSemilla(1));
-    assert.equal(bolsaPara(n).reduce((s, x) => s + x, 0), e.terreno.filter((k) => k < 0).length);
+    // cada región tiene su pueblo en la orilla, a tres o cuatro lugares de Jerusalén: ninguno se une de paso ni de una vez
+    const lejos = m.x.map((_, h) => (h === m.centro ? 0 : 99)), e = C.estadoInicial(sillas(n), azarConSemilla(1));
+    for (const h of vistos) m.vecinos[h].forEach((v) => (lejos[v] = Math.min(lejos[v], lejos[h] + 1)));
+    assert.deepEqual(m.pueblos.map((h) => m.region[h]), [0, 1, 2, 3, 4]);
+    m.pueblos.forEach((h) => assert.ok(m.vecinos[h].length < 6 && [3, 4].includes(lejos[h]) && m.vecinos[h].every((v) => !m.pueblos.includes(v)), `${n} personas, pueblo en ${h}, a ${lejos[h]}`));
+    // la bolsa tiene un terreno para cada lugar cubierto que no es un pueblo
+    assert.equal(bolsaPara(n).reduce((s, x) => s + x, 0), e.terreno.filter((k) => k < 0).length - 5);
     // cada quien empieza con lo de su puesto, le toque a quien le toque empezar
-    for (let s = 0; s < 8; s++) {
-      const q = C.estadoInicial(sillas(n), azarConSemilla(s));
-      assert.deepEqual(q.orden.map((a) => q.bienes[a]), REGLAS.inicio[n]);
+    for (let s = 0; s < 8; s++) for (const cosechas of ["5", "3"]) {
+      const q = C.estadoInicial(sillas(n), azarConSemilla(s), { cosechas });
+      assert.deepEqual(q.orden.map((a) => q.bienes[a]), REGLAS.inicio[+cosechas][n]);
     }
   }
   // en el mapa chico se ven desde el principio las ruinas del norte, por donde llegaron
@@ -80,6 +84,35 @@ test("calzadas: explorar, abrir calzada y hasta dónde se llega", () => {
   f = hace(f, "f");
   assert.ok(C.turnoDe(f) === 1 && C.jugadasValidas(f, 1).includes(`x${lejos}`));
   assert.equal(f.trabajos, REGLAS.trabajos);
+});
+
+test("calzadas: unir un pueblo con Jerusalén", () => {
+  // de Jerusalén a Mizpa: dos calzadas de J1 y una de J0; falta la del pueblo
+  const h = M.pueblos[0], { l } = caminoA(mesa(), h, 0), [x, y] = l, resto = l.slice(2, -1);
+  assert.ok(l.at(-1) === h && M.junto[x] && M.vecinos[x].includes(y));
+  const e = pon(mesa(), { [x]: { k: MONTE, via: 1 }, [y]: { k: CAMPO, via: 0 }, ...Object.fromEntries(resto.map((z) => [z, { k: MONTE, via: 1 }])) });
+  const gana = l.slice(0, -1).reduce((p, z) => ((p[e.via[z]] += REGLAS.pueblo[1]), p), [REGLAS.pueblo[0], 0]);
+  // cubierto se explora como cualquier lugar, pero ya se sabe qué hay: da una piedra y no gasta la bolsa
+  let f = hace(e, `x${h}`);
+  assert.deepEqual([f.terreno[h], f.bienes[0], f.bolsa, puntosDe(f, 0), caminoA(f, h, 0)], [PUEBLO, [2, 3, 1], e.bolsa, 0, { l, faltan: 1 }]);
+  assert.deepEqual(nuevos(e, f), [{ t: "explora", a: 0, h, k: PUEBLO, b: 1, n: e.ev + 1 }]);
+  assert.match(C.porQueNo!(f, 0, `k${h}`)!, /pueblo caído/);
+  assert.ok(!C.jugadasValidas(f, 0).includes(`k${h}`));
+  // quien abre la última gana más, pero cada calzada del camino le da algo a quien la abrió, y se avisa antes
+  const antes = previa(f, `c${h}`), g = hace(f, `c${h}`);
+  assert.deepEqual([antes.une, antes.puntos], [gana, REGLAS.deCalzada + gana[0]]);
+  assert.deepEqual(g.cuenta.map((c) => c[PUEBLOS]), gana);
+  assert.equal(g.cuenta[0][VIAS], REGLAS.deCalzada);
+  assert.deepEqual(nuevos(f, g).map(({ n: _n, ...q }) => q), [{ t: "calzada", a: 0, h }, { t: "pueblo", a: 0, h, r: 0, l, p: gana }]);
+  // quien cierra por sus propias calzadas también cobra las suyas
+  f = hace(hace(g, "f"), "f");
+  assert.equal(puntosDe(f, 1) - puntosDe(e, 1), gana[1]);
+  // entre dos caminos igual de cortos, paga el que tiene más de quien lo cierra, y las calzadas de otros lados no cobran
+  const otros = M.vecinos[h].filter((v) => M.vecinos[v].some((q) => M.junto[q])), libre = (de: number) => M.vecinos[de].find((v) => M.junto[v])!;
+  if (otros.length > 1) for (const suyo of otros.slice(0, 2)) {
+    const t = pon(mesa(), { [h]: { k: PUEBLO }, ...Object.fromEntries(otros.slice(0, 2).flatMap((v) => [[v, { k: MONTE, via: v === suyo ? 0 : 1 }], [libre(v), { k: MONTE, via: 1 }]])) });
+    assert.ok(caminoA(t, h, 0).l.includes(suyo), `no fue por la suya (${suyo})`);
+  }
 });
 
 test("calzadas: la casa, la aldea y el bien para el dueño de la calzada", () => {
@@ -110,9 +143,9 @@ test("calzadas: pagar, lo que falta y lo que se avisa antes de confirmar", () =>
   assert.equal(loQueFalta([0, 0, 0], REGLAS.aldea), "Te faltan 1 piedra y 2 trigos");
   assert.equal(loQueFalta([3, 0, 0], REGLAS.casa), null);
   const [x] = CERCA, e = pon(mesa(2, { bienes: [[0, 4, 1], [1, 1, 1]], encargos: ["monte", "regiones", "aldeas"], cumplidos: [[], [], []] }), { [x]: { k: MONTE, via: 1 }, [CERCA[1]]: { k: MONTE, de: 0 }, [CERCA[2]]: { k: MONTE, de: 0 } });
-  assert.deepEqual(previa(e, `k${x}`), { paga: [0, 3, 0], cambios: ["Cambias 2 piedras por 1 madera"], puntos: 2, encargos: [0], vecino: 1 });
-  assert.deepEqual(previa(e, "o2"), { paga: [0, 0, 1], cambios: [], puntos: REGLAS.deAyuda, encargos: [], vecino: null });
-  assert.deepEqual(previa(e, `x${CERCA[3]}`), { paga: [0, 0, 0], cambios: [], puntos: 0, encargos: [], vecino: null });
+  assert.deepEqual(previa(e, `k${x}`), { paga: [0, 3, 0], cambios: ["Cambias 2 piedras por 1 madera"], puntos: 2, encargos: [0], vecino: 1, une: null });
+  assert.deepEqual(previa(e, "o2"), { paga: [0, 0, 1], cambios: [], puntos: REGLAS.deAyuda, encargos: [], vecino: null, une: null });
+  assert.deepEqual(previa(e, `x${CERCA[3]}`), { paga: [0, 0, 0], cambios: [], puntos: 0, encargos: [], vecino: null, une: null });
 });
 
 test("calzadas: por qué no se puede", () => {
@@ -235,7 +268,7 @@ test("calzadas: los encargos dan más al primero, y una sola vez a cada quien", 
   // todos se pueden cumplir: en el mapa grande y en el chico cabe lo que piden
   const todo = (n: number, k: (h: number) => number) => {
     const m = mapaPara(n);
-    return pon(mesa(n, { exploro: Array(n).fill(12) }), Object.fromEntries(m.region.flatMap((r, h) => (r < 0 ? [] : [[h, { k: k(h), de: k(h) === FUENTE ? undefined : 0, alto: 2, via: h % 3 ? 0 : 1 }]]))));
+    return pon(mesa(n, { exploro: Array(n).fill(12) }), Object.fromEntries(m.region.flatMap((r, h) => (r < 0 ? [] : [[h, m.pueblos.includes(h) ? { k: PUEBLO, via: 0 } : { k: k(h), de: k(h) === FUENTE ? undefined : 0, alto: 2, via: h % 3 ? 0 : 1 }]]))));
   };
   for (const n of [2, 4]) for (const [id, c] of Object.entries(ENCARGOS)) assert.ok([0, 1].some((v) => c.lleva(todo(n, (h) => (h + v) % 5), 0) >= c.meta), id);
   // cada partida trae tres distintos
@@ -278,7 +311,7 @@ function partida(n: number, semilla: number, nivel: NivelBot, op: Record<string,
     assert.ok(C.jugadasValidas(e, (a + 1) % n).length === 0);
     const f = C.aplicar(e, a, j, azarDeJugada(semilla, jugadas.length + 1));
     assert.ok(f !== e && f.ev >= e.ev && f.bienes.flat().every((x) => x >= 0) && (f.fin || f.animaMs <= 8000));
-    assert.equal(f.terreno.filter((k) => k < 0).length, f.bolsa.reduce((s, x) => s + x, 0));
+    assert.equal(f.terreno.filter((k, h) => k < 0 && !mapaPara(n).pueblos.includes(h)).length, f.bolsa.reduce((s, x) => s + x, 0));
     // la pantalla encuentra en los avisos todo lo que pasó
     assert.ok(nuevos(e, f).length === f.ev - e.ev);
     e = f;
@@ -307,7 +340,8 @@ test("calzadas: el servidor repite la partida y cuenta lo mismo", () => {
   assert.ok(r);
   const h = r.h, mias = jugadas.filter(([a]) => a === 0).map(([, j]) => j[0]);
   const de = (k: string) => mias.filter((j) => j === k).length;
-  assert.deepEqual([h.exploradas ?? 0, h.calzadas ?? 0, h.casas ?? 0, h.aldeas ?? 0, h.cosechas ?? 0, h.etapas ?? 0, h.puntos], [de("x"), de("c"), de("k"), de("a"), e.veces[0], e.etapa, puntosDe(e, 0)]);
+  const unidos = mapaPara(3).pueblos.filter((x) => e.via[x] === 0).length;
+  assert.deepEqual([h.exploradas ?? 0, h.calzadas ?? 0, h.pueblos ?? 0, h.casas ?? 0, h.aldeas ?? 0, h.cosechas ?? 0, h.etapas ?? 0, h.puntos], [de("x"), de("c"), unidos, de("k"), de("a"), e.veces[0], e.etapa, puntosDe(e, 0)]);
   // una jugada cambiada ya no es la misma partida
   assert.equal(rejuega("calzadas", { nivel: "normal", semilla: 77, sillas: 3, opciones: {}, jugadas: jugadas.slice(0, -1) }), null);
 });

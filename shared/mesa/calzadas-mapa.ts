@@ -11,14 +11,15 @@ export type Bienes = [number, number, number];
 export const MADERA = 0, PIEDRA = 1, TRIGO = 2;
 export const cuanto = (n: number, i: number): string => (i === MADERA ? `${n} ${n === 1 ? "madera" : "maderas"}` : i === PIEDRA ? `${n} ${n === 1 ? "piedra" : "piedras"}` : `${n} ${n === 1 ? "trigo" : "trigos"}`);
 
-export const RUINAS = 1, FUENTE = 3, DESIERTO = 4, JERUSALEN = 9;
-/** Lo que puede haber bajo el polvo. Los tres primeros dan, cada uno, el bien de su mismo número. */
+export const RUINAS = 1, FUENTE = 3, DESIERTO = 4, PUEBLO = 5, JERUSALEN = 9;
+/** Lo que puede haber bajo el polvo. Los tres primeros dan, cada uno, el bien de su mismo número. El pueblo caído no sale de la bolsa: su lugar se ve desde el principio. */
 export const TERRENOS: { id: string; nombre: string; texto: string; ref: string }[] = [
   { id: "monte", nombre: "Monte", texto: "Da madera. Hageo le dijo al pueblo que subiera al monte a traerla para la casa de Dios.", ref: "Hageo 1:8" },
   { id: "ruinas", nombre: "Ruinas", texto: "Dan piedra. Lo que quedó de las casas viejas sirve para levantar las nuevas.", ref: "Isaías 61:4" },
   { id: "campo", nombre: "Campo", texto: "Da trigo. La tierra que nadie cuidaba se vuelve a labrar.", ref: "Ezequiel 36:34" },
   { id: "fuente", nombre: "Fuente", texto: "Al hallarla ganas 1 punto y 1 bien. Encima no se levantan casas, pero las de al lado cosechan 1 más.", ref: "Isaías 49:10" },
   { id: "desierto", nombre: "Desierto", texto: "Al hallarlo ganas 1 punto. No da cosecha, y por eso una casa aquí vale el doble.", ref: "Isaías 35:1" },
+  { id: "pueblo", nombre: "Pueblo caído", texto: "Quien abre su calzada lo une con Jerusalén y gana 5 puntos. Las otras calzadas del camino dan 2 cada una.", ref: "Isaías 62:10" },
 ];
 
 export const REGIONES: { id: string; nombre: string; texto: string; ref: string }[] = [
@@ -40,9 +41,11 @@ export const ETAPAS: { id: string; nombre: string; ref: string }[] = [
 
 /** Cada letra, la primera de su región; `_`, Jerusalén. Con dos personas el mapa es más chico, para que se encuentren. */
 const DIBUJOS = {
-  chico: ["KMMJ", "KMMJJ", "KMMJ", "KK_JJ", "KBTT", "BBBTT", "BBTT"],
-  grande: ["KMMMJ", "KMMJ", "KKMJJ", "KMMJ", "KK_JJ", "KBTJ", "BBBTT", "BBTT", "BBTTT"],
+  chico: ["MMMJ", "KMMJJ", "KMMJ", "KK_JJ", "KBTT", "KBBTT", "BBTT"],
+  grande: ["MMMJJ", "MMMJ", "KKMJJ", "KMMJ", "KK_JJ", "KBTT", "KBBTT", "KBTT", "BBBTT"],
 };
+/** Dónde está el pueblo de cada región (REGIONES): a tres o cuatro lugares de Jerusalén y repartidos por la orilla, para que ninguno quede de paso a otro. */
+const PUEBLOS = { chico: [0, 8, 26, 28, 22], grande: [0, 4, 40, 36, 9] };
 export type Mapa = {
   n: number;
   /** Dónde va el centro de cada lugar, contando en lugares: las filas se separan 0,866 de uno (`FILA`). */
@@ -54,20 +57,22 @@ export type Mapa = {
   centro: number;
   /** ¿Está pegado a Jerusalén? */
   junto: boolean[];
+  /** El lugar del pueblo de cada región. */
+  pueblos: number[];
   /** Las primeras ruinas, al norte de Jerusalén (por donde llegaron): en el mapa chico se ven desde el principio, para que empezar no sea desventaja. */
   ruinas: number | null;
 };
 export const FILA = Math.sqrt(3) / 2;
-function arma(d: string[], conRuinas = false): Mapa {
+function arma(d: string[], pueblos: number[], conRuinas = false): Mapa {
   const ancho = Math.max(...d.map((f) => f.length)), x: number[] = [], y: number[] = [], region: number[] = [];
   d.forEach((f, r) => [...f].forEach((k, c) => (x.push(c + (ancho - f.length) / 2), y.push(r), region.push("MJTBK".indexOf(k)))));
   const centro = region.indexOf(-1);
   const toca = (i: number, j: number) => (y[i] === y[j] ? Math.abs(x[i] - x[j]) === 1 : Math.abs(y[i] - y[j]) === 1 && Math.abs(x[i] - x[j]) === 0.5);
   const vecinos = x.map((_, i) => x.flatMap((__, j) => (toca(i, j) ? [j] : [])));
-  return { n: x.length, x, y, vecinos, region, centro, junto: x.map((_, i) => vecinos[centro].includes(i)), ruinas: conRuinas ? vecinos[centro][0] : null };
+  return { n: x.length, x, y, vecinos, region, centro, junto: x.map((_, i) => vecinos[centro].includes(i)), pueblos, ruinas: conRuinas ? vecinos[centro][0] : null };
 }
-const CHICO = arma(DIBUJOS.chico, true), GRANDE = arma(DIBUJOS.grande);
+const CHICO = arma(DIBUJOS.chico, PUEBLOS.chico, true), GRANDE = arma(DIBUJOS.grande, PUEBLOS.grande);
 /** El mapa para esa cantidad de personas. */
 export const mapaPara = (personas: number): Mapa => (personas > 2 ? GRANDE : CHICO);
-/** Cuántos lugares cubiertos hay de cada terreno. Salen de aquí uno por uno al explorar: nadie sabe antes dónde están. */
-export const bolsaPara = (personas: number): number[] => (personas > 2 ? [11, 11, 10, 4, 4] : [8, 7, 8, 3, 3]);
+/** Cuántos lugares cubiertos hay de cada terreno, sin contar los pueblos. Salen de aquí uno por uno al explorar: nadie sabe antes dónde están. */
+export const bolsaPara = (personas: number): number[] => (personas > 2 ? [9, 9, 9, 4, 4] : [6, 6, 6, 3, 3]);

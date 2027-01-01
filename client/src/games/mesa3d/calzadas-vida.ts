@@ -21,7 +21,8 @@ type Red = { hacia: (h: number) => number[]; vecino: (h: number, i: number) => n
 const ENFRENTE = [1, 0, 5, 4, 3, 2];
 const DEL_LUGAR = [0, 1, 2, 3, 4, 5].map((i) => rama(i)), DE_LA_CIUDAD = [0, 1, 2, 3, 4, 5].map((i) => rama(i, NUDO_CIUDAD));
 const TUNICAS = ["#f2e3c2", "#c9a06a", "#a8553a", "#5f7fa8", "#8c6bb0", "#e0b64a", "#6f9a6a", "#d98c5f"];
-type Anda = { h: number; i: number; t: number; va: 1 | -1; paso: number; lado: number; sale: number };
+/** `ruta`: los lugares que le faltan a quien va derecho a un pueblo recién unido; al llegar, entra. */
+type Anda = { h: number; i: number; t: number; va: 1 | -1; paso: number; lado: number; sale: number; ruta?: number[] };
 const M4 = new Matrix4(), Q = new Quaternion(), P = new Vector3(), E = new Vector3(), YE = new Vector3(0, 1, 0), C = new Color();
 
 /** Un plano que se repite muchas veces y que la tarjeta de video mueve sola. */
@@ -66,7 +67,7 @@ export class Vida {
       return im;
     };
     const barro = t.material(new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
-    this.gente = tanda(persona(), barro, 10);
+    this.gente = tanda(persona(), barro, 22);
     this.aves = tanda(paloma(), t.material(new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), "vuela"), 6);
     const lena = new Barro(91);
     for (const [y, z] of [[0, -0.024], [0, 0.024], [0.042, 0]]) lena.en({ x: -0.07, y: y + 0.026, z, ladea: -Math.PI / 2 }).cono(0.025, 0.025, 0, 0.14, 8, "#a06a3c", { arriba: "#e8b982", pie: 1, motas: 0.1 });
@@ -192,6 +193,13 @@ export class Vida {
     }, undefined, espera + 60);
   }
 
+  /** Un pueblo quedó unido: sale gente de Jerusalén, una detrás de otra, a caminar hasta él. */
+  peregrina(l: number[]) {
+    const c = this.M.centro, i = [0, 1, 2, 3, 4, 5].find((k) => this.red.vecino(c, k) === l[0]);
+    if (i === undefined || this.andan.length > 16) return;
+    for (let k = 0; k < 6; k++) this.andan.push({ h: c, i, t: 0.72 - k * 0.1, va: 1, paso: k * 2, lado: (k % 2 ? 1 : -1) * 0.02, sale: -k * 0.3, ruta: [...l] });
+  }
+
   // ---------------------------------------------------------------- cada paso
   paso(dt: number) {
     const { t, e } = this;
@@ -212,7 +220,7 @@ export class Vida {
     const { M, red, andan, gente } = this, f = this.f;
     if (!f) return;
     const redes = f.via.flatMap((a, h) => (a >= 0 && red.hacia(h).length ? [h] : [])), caben = Math.min(10, Math.ceil(redes.length * 0.7));
-    for (let n = andan.length; n--; ) if (n >= caben || !red.hacia(andan[n].h).length) andan.splice(n, 1);
+    for (let n = andan.length; n--; ) if ((n >= caben && !andan[n].ruta) || !red.hacia(andan[n].h).length || (andan[n].ruta && !andan[n].ruta!.length && andan[n].t < 0.08)) andan.splice(n, 1);
     if (andan.length < caben && this.az() < dt * 1.5) {
       const h = redes[Math.floor(this.az() * redes.length)], l = red.hacia(h);
       andan.push({ h, i: l[Math.floor(this.az() * l.length)], t: 0, va: 1, paso: this.az() * 9, lado: 0.012 + this.az() * 0.012, sale: 0 });
@@ -222,22 +230,24 @@ export class Vida {
     andan.forEach((a, n) => {
       const c = a.h === M.centro ? DE_LA_CIUDAD : DEL_LUGAR;
       a.sale = Math.min(1, a.sale + dt * 2.5);
-      a.paso += dt * 9;
-      a.t += (a.va * dt * 0.1) / 0.42;
+      a.paso += dt * (a.ruta ? 20 : 9);
+      a.t += (a.va * dt * (a.ruta ? 0.62 : 0.1)) / 0.42;
       if (a.t >= 1) {
         const v = red.vecino(a.h, a.i);
+        if (a.ruta?.[0] === v) a.ruta.shift();
         if (v >= 0 && red.hacia(v).includes(ENFRENTE[a.i])) (a.h = v), (a.i = ENFRENTE[a.i]), (a.t = 1);
         a.va = -1;
       } else if (a.t <= 0.02 && a.va < 0) {
         // en la plazuela escoge por dónde seguir; si no hay más, se devuelve
         const otros = red.hacia(a.h).filter((i) => i !== a.i);
-        a.i = otros.length ? otros[Math.floor(this.az() * otros.length)] : a.i;
+        const sigue = a.ruta ? [0, 1, 2, 3, 4, 5].find((i) => red.vecino(a.h, i) === a.ruta![0]) : undefined;
+        a.i = sigue !== undefined ? sigue : otros.length ? otros[Math.floor(this.az() * otros.length)] : a.i;
         (a.t = 0.02), (a.va = 1);
       }
       const r = c[a.i] ?? DEL_LUGAR[a.i], t = Math.min(1, Math.max(0, a.t)), [px, pz] = r(t), [qx, qz] = r(Math.min(1, t + 0.03)), [ox, oz] = r(Math.max(0, t - 0.03)), dx = (qx - ox) * a.va, dz = (qz - oz) * a.va, l = Math.hypot(dx, dz) || 1;
       // cada quien va por su derecha, con su pasito
       P.set(this.x[a.h] + px - (dz / l) * a.lado, (a.h === M.centro && Math.abs(px) < 0.25 && pz < 0.26 ? PATIO : 0.014) + Math.abs(Math.sin(a.paso)) * 0.006, this.z[a.h] + pz + (dx / l) * a.lado);
-      gente.setMatrixAt(n, M4.compose(P, Q.setFromAxisAngle(YE, Math.atan2(dx, dz)), E.setScalar(a.sale * 1.35)));
+      gente.setMatrixAt(n, M4.compose(P, Q.setFromAxisAngle(YE, Math.atan2(dx, dz)), E.setScalar(Math.max(0, a.sale) * 1.35)));
       gente.setColorAt(n, C.set(n % 3 || f.via[a.h] < 0 ? TUNICAS[n % TUNICAS.length] : FAMILIAS[f.via[a.h]].claro));
     });
     gente.instanceMatrix.needsUpdate = true;

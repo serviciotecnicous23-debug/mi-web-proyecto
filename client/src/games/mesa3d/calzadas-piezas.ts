@@ -134,7 +134,7 @@ export function suelo(k: number, x: number, z: number): number {
   const casa = 1 - paso(0.1, 0.2, Math.max(Math.abs(x - SOLAR[0]) - 0.05, Math.abs(z - SOLAR[1]) - 0.03));
   const n = grumos(x * 5 + k * 9, z * 5);
   if (k === 0) return (mezcla(0.02 + n * 0.1, 0.055, casa)) * libre * orilla;
-  if (k === 1) return mezcla(n * 0.03, 0.014, casa) * libre * orilla;
+  if (k === 1 || k === 5) return mezcla(n * 0.03, 0.014, casa) * libre * orilla;
   if (k === 2) return (n * 0.022) * libre * orilla;
   if (k === 3) { const p = Math.hypot(x / 0.25, (z + 0.13) / 0.17); return (p < 1.25 ? mezcla(-0.06, 0.018, paso(0.62, 1.1, p)) : n * 0.035) * (p < 1.25 ? 1 : libre) * orilla; }
   if (k === 4) { const f = z * 7.5 + Math.sin(x * 6 + 1) * 0.9 + 0.4, u = f - Math.floor(f); return mezcla((u < 0.66 ? paso(0, 0.66, u) : 1 - paso(0.66, 1, u)) * 0.075 + n * 0.02, 0.012, casa) * libre * orilla; }
@@ -143,7 +143,7 @@ export function suelo(k: number, x: number, z: number): number {
 /** De arriba abajo: la flor del suelo, su sombra, y las capas de roca del costado. La última es la de Jerusalén. */
 const TIERRA: [string, string, string, string][] = [
   ["#6f993d", "#336326", "#7a6a44", "#57492f"], ["#d9c39a", "#a08863", "#94815f", "#665440"], ["#dca63d", "#98631f", "#96683a", "#5f3f22"],
-  ["#79ae4b", "#3c7837", "#74714f", "#4e4a35"], ["#eebb6c", "#c27a35", "#ad7238", "#754a25"], ["#dcc08a", "#b8965c", "#a18a63", "#6f5b40"],
+  ["#79ae4b", "#3c7837", "#74714f", "#4e4a35"], ["#eebb6c", "#c27a35", "#ad7238", "#754a25"], ["#dfae80", "#b57a4e", "#9a6540", "#6c432b"], ["#dcc08a", "#b8965c", "#a18a63", "#6f5b40"],
 ];
 const COLOR = new Color(), OTRO = new Color();
 /** Una losa de tierra: arriba, el relieve; por los lados, capas de roca partida. */
@@ -373,6 +373,72 @@ export const aldea = () => {
   return b.en({ x: POZO[0], z: POZO[1] }).cono(0.044, 0.042, 0, 0.042, 10, "#e9d9b4", { tapa: false, motas: 0.12 }).cono(0.042, 0.03, 0.042, 0.046, 10, "#fbf1da", { tapa: false }).cono(0.0301, 0.03, 0.02, 0.03, 10, "#2f86ae", { arriba: "#3aa0cc", motas: 0 }).forma();
 };
 export const aldeaToldo = () => { const b = new Barro(44); for (const [d, { w, h, f }] of ALDEA) toldo(b, d, { w: w - 0.04, h, f: f - 0.03 }); return b.forma(); };
+
+// ---------------------------------------------------------------- el pueblo de cada región
+const ADOBE = "#d79d6d", ADOBE2 = "#b47a4e";
+/** El pueblo caído: la puerta rota, las casas sin techo y la tierra que los fue cubriendo. Se reconoce aunque su losa siga cubierta. */
+export const puebloCaido = () => {
+  const b = new Barro(45), viga = (x: number, y: number, z: number, ladea: number, giro = 0) => b.en({ x, y, z, ladea, giro }).cono(0.011, 0.009, 0, 0.13, 5, MADERA, { motas: 0.1 });
+  b.en().bola(0.36, 0, -0.082, 0.02, "#a98660", { achata: 0.36, terron: 0.14, fino: 2, abajo: 0.7 });
+  // dos casas abiertas al cielo: cada pared, de otro alto
+  for (const [x, z, giro, alturas] of [[-0.235, -0.02, 0.12, [0.15, 0.09, 0.17, 0.12]], [0.24, -0.03, -0.14, [0.1, 0.16, 0.13, 0.17]]] as [number, number, number, number[]][]) {
+    b.en({ x, z, giro });
+    b.bloque(0.085, alturas[0], 0.03, ADOBE, { x: -0.05, z: 0.075, c: 0.006, arriba: "#f0c79d" }).bloque(0.04, alturas[1], 0.03, ADOBE, { x: 0.07, z: 0.075, c: 0.006, arriba: "#f0c79d" }).bloque(0.17, alturas[2], 0.03, ADOBE2, { z: -0.07, c: 0.006, arriba: "#f0c79d" });
+    b.bloque(0.03, alturas[3], 0.12, ADOBE, { x: -0.085, z: 0.005, c: 0.006, arriba: "#f0c79d" }).bloque(0.03, alturas[1] * 0.8, 0.12, ADOBE, { x: 0.085, z: 0.005, c: 0.006, arriba: "#f0c79d" });
+    b.cara([[-0.07, 0.03, 0.0915], [-0.035, 0.03, 0.0915], [-0.035, 0.085, 0.0915], [-0.07, 0.085, 0.0915]], VENTANA, { motas: 0 });
+  }
+  viga(-0.27, 0.08, 0.02, 0.5), viga(-0.19, 0.07, -0.02, -0.55, 0.6), viga(0.21, 0.08, 0.02, 0.45, -0.5), viga(0.29, 0.08, -0.02, -0.4);
+  // la puerta: una jamba en pie con lo que queda del arco, y la otra a medias
+  b.en({ z: 0.03 }).bloque(0.11, 0.13, 0.02, "#4b2c14", { c: 0, motas: 0 });
+  b.en({ x: -0.1, z: 0.05 }).bloque(0.1, 0.25, 0.1, "#f0dfb8", { c: 0.008, pie: 0.66, arriba: "#fff4da" }).en({ x: -0.122, y: 0.248, z: 0.05 }).bloque(0.052, 0.036, 0.096, "#f6e8c8", { c: 0.006 });
+  b.en({ x: 0.1, z: 0.05 }).bloque(0.1, 0.12, 0.1, "#e9d5aa", { c: 0.008, pie: 0.66, arriba: "#fff4da" }).en({ x: 0.118, y: 0.112, z: 0.05, ladea: 0.2 }).bloque(0.056, 0.05, 0.09, "#f6e8c8", { c: 0.006 });
+  for (const [x, y, ladea] of [[-0.052, 0.212, 0.5], [-0.018, 0.244, 0.95]]) b.en({ x, y, z: 0.05, ladea: ladea - Math.PI / 2 }).bloque(0.046, 0.046, 0.09, "#fbeecf", { c: 0.006 });
+  b.en({ x: 0.07, y: 0.03, z: 0.17, ladea: 0.12, giro: 0.3 }).bloque(0.13, 0.018, 0.06, "#8d5a30", { c: 0.003 });
+  for (const [x, z, r] of [[-0.14, 0.16, 0.036], [-0.02, 0.19, 0.026], [0.19, 0.14, 0.032], [-0.3, 0.12, 0.024]]) b.en().bola(r, x, 0.022, z, "#ddc7a0", { achata: 0.7, terron: 0.34, abajo: 0.55 });
+  return b.forma();
+};
+/** El mismo pueblo, otra vez en pie: la puerta entera y las casas con su techo. */
+export const puebloAlzado = () => {
+  const b = new Barro(46), cuarto = (x: number, z: number, w: number, h: number, f: number, giro: number) => {
+    b.en({ x, z, giro }).bloque(w, h, f, PARED, { c: 0.004, pie: 0.7, arriba: "#e0b684" });
+    for (const [px, pz, a, l] of [[0, f / 2 - 0.009, w, 0.018], [0, -f / 2 + 0.009, w, 0.018], [-w / 2 + 0.009, 0, 0.018, f - 0.036], [w / 2 - 0.009, 0, 0.018, f - 0.036]]) b.bloque(a, 0.024, l, ADOBE, { x: px, y: h - 0.004, z: pz, c: 0.004, arriba: "#f0c79d" });
+    const zf = f / 2 + 0.0015;
+    b.cara([[-0.045, 0, zf], [-0.008, 0, zf], [-0.008, 0.07, zf], [-0.045, 0.07, zf]], "#6d4423", { motas: 0 }).cara([[0.018, 0.058, zf], [0.046, 0.058, zf], [0.046, 0.094, zf], [0.018, 0.094, zf]], VENTANA, { tipo: 2, motas: 0 });
+  };
+  cuarto(-0.02, -0.15, 0.24, 0.17, 0.12, 0), cuarto(-0.245, -0.03, 0.16, 0.15, 0.15, 0.1), cuarto(0.25, -0.04, 0.15, 0.13, 0.15, -0.12);
+  for (const s of [-1, 1]) {
+    b.en({ x: s * 0.088, z: 0.06 }).bloque(0.076, 0.27, 0.085, "#f0e0bb", { c: 0.006, pie: 0.72 });
+    for (const q of [-0.024, 0.024]) b.en({ x: s * 0.088 + q, y: 0.266, z: 0.06 }).bloque(0.026, 0.026, 0.085, "#fff4da", { c: 0.004 });
+    // las hojas de la puerta, abiertas de par en par
+    b.en({ x: s * 0.056, y: 0.004, z: 0.118, giro: s * 0.5 }).bloque(0.014, 0.15, 0.062, "#a66a38", { c: 0.002 });
+  }
+  b.en({ y: 0.168, z: 0.06 }).bloque(0.12, 0.09, 0.078, "#fbefd2", { c: 0.006 }).cara([[-0.05, -0.164, 0.03], [0.05, -0.164, 0.03], [0.05, 0, 0.03], [-0.05, 0, 0.03]], "#4b2c14", { motas: 0 });
+  return b.forma();
+};
+/** El pendón de quien lo unió («alzad pendón a los pueblos», Isaías 62:10): un asta con su banderín de tres puntas. Lleva el color de la familia. */
+export const pendon = () => {
+  const b = new Barro(47).en({ y: 0.25, z: 0.06 }).cono(0.011, 0.008, 0, 0.33, 6, MADERA, { tipo: 3 }).bola(0.017, 0, 0.335, 0, "#f0b93a", { fino: 1, terron: 0, tipo: 3 }), n = 5, e = (i: number, s: number) => { const k = i / n; return [0.008 + k * 0.27, 0.235 + s * 0.085 * (1 - k), Math.sin(k * 5) * 0.022 * k]; };
+  for (let i = 0; i < n; i++) b.cara(i < n - 1 ? [e(i, 1), e(i, -1), e(i + 1, -1), e(i + 1, 1)] : [e(i, 1), e(i, -1), e(n, 0)], "#ffffff", { viento: 0.1 + (i / n) * 0.9, motas: 0.02 });
+  return b.forma();
+};
+/** Cuánto falta para unirlo: una tablilla de piedra (mide 1 de ancho: se estira) y, encima, una piedra por cada calzada del camino. */
+export const tablilla = () => new Barro(48).bloque(1, 0.022, 0.118, "#fbefd2", { c: 0.006, pie: 0.6 }).forma();
+export const piedrita = () => new Barro(49).cono(0.042, 0.034, 0, 0.022, 14, "#ffffff", { motas: 0, pie: 0.6 }).forma();
+/** La luz que recorre un camino: una cinta que va por el medio de las calzadas (`trozos`, cortada en rayitas: por donde falta abrir). `l`, los lugares por los que pasa (del primero, solo la puerta); `en`, dónde está cada uno; `lado`, por cuál se pasa al siguiente. */
+export function cinta(l: number[], en: (h: number) => P2, lado: (de: number, a: number) => number, ancho: number, trozos = false): BufferGeometry {
+  const p: P2[] = [];
+  l.slice(1).forEach((h, i) => {
+    const sale = rama(lado(l[i], h), i ? NUDO : NUDO_CIUDAD), entra = rama(lado(h, l[i])), [x0, z0] = en(l[i]), [x, z] = en(h);
+    for (let k = i ? 1 : 14; k <= 18; k++) { const [a, b] = sale(k / 18); p.push([x0 + a, z0 + b]); }
+    for (let k = 17; k >= 0; k--) { const [a, b] = entra(k / 18); p.push([x + a, z + b]); }
+  });
+  const pos = new Float32Array((p.length - 1) * 18);
+  const e = (i: number, s: number) => { const [ax, az] = p[Math.max(0, i - 1)], [bx, bz] = p[Math.min(p.length - 1, i + 1)], t = Math.hypot(bx - ax, bz - az) || 1; return [p[i][0] - ((bz - az) / t) * s * ancho, 0, p[i][1] + ((bx - ax) / t) * s * ancho]; };
+  for (let i = 0; i < p.length - 1; i++) if (!trozos || i % 4 < 2) pos.set([...e(i, 1), ...e(i + 1, 1), ...e(i + 1, -1), ...e(i, 1), ...e(i + 1, -1), ...e(i, -1)], i * 18);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(pos, 3));
+  return g;
+}
 
 // ---------------------------------------------------------------- las calzadas
 type Tramo = { /** El lugar y dónde está. */ x: number; z: number; /** Quién la abrió (−1, las calles de Jerusalén). */ a: number; /** Hacia qué lados sale, y cuáles de esos se acaban de abrir. */ hacia: number[]; nuevas: number[]; /** ¿Se acaba de abrir la plazuela? */ estrena: boolean };

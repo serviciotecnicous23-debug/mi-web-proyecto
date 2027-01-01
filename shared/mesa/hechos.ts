@@ -98,6 +98,7 @@ const DE: Record<string, Observador> = {
       nuevos(e, f).forEach((x) => {
         if (x.t === "explora") c[x.a].n("exploradas");
         if (x.t === "calzada") c[x.a].n("calzadas");
+        if (x.t === "pueblo") c[x.a].n("pueblos");
         if (x.t === "casa") (c[x.a].n("casas"), x.q !== null && c[x.a].n("vecinas"));
         if (x.t === "aldea") c[x.a].n("aldeas");
         if (x.t === "ayuda" && x.p) c[x.a].n("cosechas");

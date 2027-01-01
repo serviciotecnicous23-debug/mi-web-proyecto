@@ -1,7 +1,7 @@
 /**
  * Los dibujos de «Restaurador de calzadas», todos en SVG y hechos para este juego (docs/calzadas.md): las losas de cada terreno, las
  * calzadas que se unen, las casas, la casa de Dios etapa por etapa, los bienes y el símbolo de cada familia. La luz viene de arriba a
- * la izquierda. Nada lleva forma de cruz: los símbolos van en un medallón, nunca en un asta.
+ * la izquierda. Nada lleva forma de cruz: los símbolos van en un medallón; el único asta es el del pueblo unido, con su pendón de tres puntas.
  *
  * Cada lugar mide 100 de ancho y está un poco acostado (`S`), como quien mira la mesa sentado. Arriba va el paisaje y la casa; abajo,
  * la calzada: así se ven las dos cosas.
@@ -190,7 +190,9 @@ const Flor = ({ x, y, c = "#ff7f93" }: { x: number; y: number; c?: string }) => 
   </g>
 );
 
-/** El suelo de cada terreno (0 a 4; 5, el polvo) y lo que va en medio, que se quita al levantar una casa. Tres maneras de cada uno. */
+/** Con qué losa se dibuja un lugar cubierto: después de los seis terrenos (TERRENOS). Jerusalén es la que sigue. */
+export const CUBIERTO = 6;
+/** El suelo de cada terreno (y el polvo de lo cubierto) y lo que va en medio, que se quita al levantar una casa. Tres maneras de casi todos. */
 const SUELO: ((v: number) => ReactNode)[] = [
   // monte
   (v) => (
@@ -250,14 +252,22 @@ const SUELO: ((v: number) => ReactNode)[] = [
       <path d="M26-18q4-6 9-3 6-4 9 1 4 3 0 5-9 3-17 1-3-1-1-4z" fill="#8f9b52" />
     </>
   ),
-  // cubierto: el polvo de tantos años
+  // el pueblo: su calle empedrada, entre la tierra roja
+  () => (
+    <>
+      <path d="M-54 12Q-20-6 8 2T54 8V54H-54z" fill="#b57c52" opacity=".22" />
+      <path d="M-9 4l9-3 9 3 3 9-5 5H-7l-5-5zM-26 8l11-3 2 7-10 3zM15 5l11 2-3 8-10-3zM-38 4l8-1 2 6-9 1zM30 6l8 2-2 6-8-2zM-20 22l11-2 3 6-10 3zM9 20l11 2-2 6-11-2z" fill="#f6dfc0" stroke="#a87650" strokeWidth=".8" opacity=".85" />
+      <Mata x={-37} y={18} c="#9a9a4c" /><Mata x={36} y={22} c="#9a9a4c" />
+    </>
+  ),
+  // cubierto: el polvo de tantos años (la última manera, sin la pregunta: ahí se sabe que hay un pueblo)
   (v) => (
     <>
       <g transform={`rotate(${v * 60} 0 0) scale(1 ${v ? 1 : 0.94})`}>
         {[[-26, -14, 30, 17], [20, -20, 32, 16], [30, 12, 30, 17], [-18, 20, 34, 17], [4, 2, 26, 15]].map(([x, y, a, b]) => <ellipse key={x} cx={x} cy={y} rx={a} ry={b} fill="url(#cz-niebla)" />)}
       </g>
       <path d="M-34 6q7-5 14 0M18 24q8-5 15 0M-22 29q6-4 12 0M24-10q6-4 12 0M-22-24q6-4 12 0" stroke="#fff6e0" strokeWidth="1.9" fill="none" opacity=".42" strokeLinecap="round" />
-      <path d="M-7.5-9.5C-7.5-20 9-20 9-9.8 9-2.5.6-2.8.6 5M.6 12.4v.2" transform="translate(0 2)" stroke="#5f4a31" strokeWidth="5" fill="none" opacity=".26" strokeLinecap="round" /><path d="M-7.5-9.5C-7.5-20 9-20 9-9.8 9-2.5.6-2.8.6 5M.6 12.4v.2" stroke="#fff3d6" strokeWidth="4.2" fill="none" opacity=".5" strokeLinecap="round" />
+      {v < 3 && <><path d="M-7.5-9.5C-7.5-20 9-20 9-9.8 9-2.5.6-2.8.6 5M.6 12.4v.2" transform="translate(0 2)" stroke="#5f4a31" strokeWidth="5" fill="none" opacity=".26" strokeLinecap="round" /><path d="M-7.5-9.5C-7.5-20 9-20 9-9.8 9-2.5.6-2.8.6 5M.6 12.4v.2" stroke="#fff3d6" strokeWidth="4.2" fill="none" opacity=".5" strokeLinecap="round" /></>}
     </>
   ),
 ];
@@ -279,10 +289,11 @@ const MEDIO: ((v: number) => ReactNode)[] = [
   () => null,
   (v) => (v ? <Canto x={-4} y={0} s={1.5} c="#ecd0a2" h="#b07f45" /> : <><Canto x={-8} y={-2} s={1.1} c="#ecd0a2" h="#b07f45" /><Canto x={3} y={2} s={0.7} c="#ecd0a2" h="#b07f45" /></>),
   () => null,
+  () => null,
 ];
 /** Cuántas maneras de dibujar tiene cada terreno, y de qué color es su tierra (arriba, abajo y los dos costados de la losa). */
-const MANERAS = [3, 3, 3, 1, 2, 3];
-const TIERRA = [["#b9d27c", "#5d9244", "#6d7d43", "#4a5a30"], ["#ecd9ae", "#bb9c6c", "#a98a5c", "#7d6340"], ["#ffe08a", "#d9a03e", "#b07c36", "#835725"], ["#b7dd78", "#62a04a", "#6f8a48", "#4c6431"], ["#f8e3b0", "#dcae6a", "#bd8f52", "#8f6637"], ["#bca687", "#8f7859", "#80694c", "#604c35"], ["#fbefcf", "#dcbf8a", "#c2a06a", "#947345"]];
+const MANERAS = [3, 3, 3, 1, 2, 1, 4];
+const TIERRA = [["#b9d27c", "#5d9244", "#6d7d43", "#4a5a30"], ["#ecd9ae", "#bb9c6c", "#a98a5c", "#7d6340"], ["#ffe08a", "#d9a03e", "#b07c36", "#835725"], ["#b7dd78", "#62a04a", "#6f8a48", "#4c6431"], ["#f8e3b0", "#dcae6a", "#bd8f52", "#8f6637"], ["#eecba4", "#c08c62", "#a5734c", "#7c5234"], ["#bca687", "#8f7859", "#80694c", "#604c35"], ["#fbefcf", "#dcbf8a", "#c2a06a", "#947345"]];
 /** El dibujo que le toca a cada lugar: fijo, para que no cambie al descubrir otro. */
 export const maneraDe = (h: number, k: number) => ((h * 7) % 11) % MANERAS[k];
 
@@ -318,14 +329,14 @@ export function Moldes() {
 
 /** Una losa: los costados, la cara con su terreno, el aro del color de quien vive ahí y, encima, la calzada. `limite`: los lados donde cambia la región. */
 export function Losa({ k, v, sube, suyo, llena, limite, children }: { k: number; v: number; sube: number; suyo?: number; llena: boolean; limite?: number[]; children?: ReactNode }) {
-  const t = Math.min(k, 6), y = -sube, f = suyo === undefined ? null : FAMILIAS[suyo];
+  const t = Math.min(k, CUBIERTO + 1), y = -sube, f = suyo === undefined ? null : FAMILIAS[suyo];
   return (
     <>
       <path d={`M-48.7 ${V * 0.6 + y}V${V * 0.72}Q-48.7 ${V * 0.97}-43 ${V * 0.97 + 2.8}L0 ${H * 0.975}V${y}z`} fill={TIERRA[t][2]} />
       <path d={`M48.7 ${V * 0.6 + y}V${V * 0.72}Q48.7 ${V * 0.97} 43 ${V * 0.97 + 2.8}L0 ${H * 0.975}V${y}z`} fill={TIERRA[t][3]} />
       <g transform={`translate(0 ${y})`}>
         <path d={CARA} fill={`url(#cz-t${t})`} />
-        {t < 6 && <use href={`#cz-s${t}-${v}`} />}
+        {t <= CUBIERTO && <use href={`#cz-s${t}-${v}`} />}
         <g clipPath="url(#cz-borde)">
           <path d={`M-48.7 ${V}V${-V}L0 ${-H * 0.975}`} fill="none" stroke="#fffbe9" strokeWidth="4" opacity=".5" />
           <path d={`M48.7 ${-V}V${V}L0 ${H * 0.975}`} fill="none" stroke="#3a2208" strokeWidth="3" opacity=".2" />
@@ -333,7 +344,7 @@ export function Losa({ k, v, sube, suyo, llena, limite, children }: { k: number;
         {f ? <><path d={ORILLA} fill="none" stroke={f.hondo} strokeWidth="6.4" opacity=".55" /><path d={ORILLA} fill="none" stroke={f.color} strokeWidth="4.6" /><path d={hexa(0.945, 6)} fill="none" stroke={f.claro} strokeWidth="1" opacity=".8" /></> : null}
         {limite?.map((i) => <path key={i} d={LINDE[i]} stroke="#fff3d0" strokeWidth="2.6" strokeDasharray="1 5.4" strokeLinecap="round" />)}
         {children}
-        {llena && t < 6 && <use href={`#cz-m${t}-${v}`} />}
+        {llena && t <= CUBIERTO && <use href={`#cz-m${t}-${v}`} />}
       </g>
     </>
   );
@@ -341,7 +352,15 @@ export function Losa({ k, v, sube, suyo, llena, limite, children }: { k: number;
 
 // ---------------------------------------------------------------- las calzadas
 const NUDO = 14;
-const tramo = ([x, y]: [number, number], y0 = NUDO) => `M0 ${y0}Q${r1(x * (y < 0 ? 0.92 : 0.42))} ${r1(y < 0 ? y0 * 0.7 : y0 + (y - y0) * 0.5)} ${r1(x)} ${r1(y)}`;
+const codo = ([x, y]: [number, number], y0 = NUDO) => [x * (y < 0 ? 0.92 : 0.42), y < 0 ? y0 * 0.7 : y0 + (y - y0) * 0.5];
+const tramo = (l: [number, number], y0 = NUDO) => `M0 ${y0}Q${codo(l, y0).map(r1).join(" ")} ${r1(l[0])} ${r1(l[1])}`;
+/** Por dónde va un camino entero: de la puerta de Jerusalén, que está en el lugar `l[0]`, al nudo del último. `en`: dónde está cada uno; `lado`: por cuál se pasa de uno al siguiente. */
+export function camino(l: number[], en: (h: number) => [number, number], lado: (de: number, a: number) => number): string {
+  return l.slice(1).map((h, i) => {
+    const [x0, y0] = en(l[i]), [x, y] = en(h), de = LADOS[lado(l[i], h)], a = LADOS[lado(h, l[i])], [cx, cy] = codo(de), [dx, dy] = codo(a);
+    return `${i ? `Q${r1(x0 + cx)} ${r1(y0 + cy)} ` : "M"}${r1(x0 + de[0])} ${r1(y0 + de[1])}Q${r1(x + dx)} ${r1(y + dy)} ${r1(x)} ${r1(y + NUDO)}`;
+  }).join("");
+}
 /** Una calzada de losas que sale hacia los lados `hacia`; sin ninguno, una plazuela. El borde es del color de quien la abrió. */
 export function Calzada({ a, hacia, y0 = NUDO }: { a: number | null; hacia: number[]; y0?: number }) {
   const d = hacia.map((i) => tramo(LADOS[i], y0)).join(""), f = a === null ? { color: "#c8ac78", hondo: "#8a6d42" } : FAMILIAS[a];
@@ -389,6 +408,64 @@ export function Casa({ a, alto }: { a: number; alto: number }) {
       <g transform="translate(29 1)"><ellipse cx="1" cy="2.6" rx="8" ry="3.4" fill="#231305" opacity=".34" /><path d="M-6.5-4v5q6.5 4.6 13 0v-5z" fill="url(#cz-columna)" /><ellipse cy="-4" rx="6.5" ry="2.9" fill="#f7ecd0" stroke="#a88e64" strokeWidth=".6" /><ellipse cy="-4" rx="4.2" ry="1.7" fill="#2f86ae" /></g>
       <g transform="translate(-31 -32)"><Medalla a={a} r={11.5} doble /></g>
     </>
+  );
+}
+
+// ---------------------------------------------------------------- el pueblo de cada región
+/** Un cuarto de techo plano, sin toldo: las casas del pueblo son de todos. */
+const Cuarto = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d={`M0 0V${-h}h${w}V0z`} fill="url(#cz-pared)" /><path d={`M${w} 0V${-h}l7-4V-4z`} fill="url(#cz-sombra)" /><path d={`M0 ${-h}l7-4h${w}l-7 4z`} fill="url(#cz-terraza)" />
+    <path d={`M-.8 ${-h + 1.6}v-3.6h${w + 1.4}v3.6z`} fill="#e9c296" stroke="#a5734c" strokeWidth=".6" />
+    <rect x={w * 0.34} y={-h + 4.6} width="3.6" height="4.6" rx="1.7" fill="#4c2c14" className="cz-ventana" />
+  </g>
+);
+/**
+ * El pueblo de una región, con su puerta: caído (medio enterrado, si su lugar sigue cubierto) o, ya unido con Jerusalén, otra vez en pie y
+ * con el pendón de quien lo unió («alzad pendón a los pueblos», Isaías 62:10).
+ */
+export function Pueblo({ a = -1, enterrado }: { a?: number; enterrado?: boolean }) {
+  if (a < 0) return (
+    <g>
+      <ellipse cx="2" cy="2" rx="40" ry="9" fill="#2a1608" opacity=".3" />
+      {/* las casas sin techo, con las vigas al aire */}
+      <path d="M-35 1V-15l4-3 3 4 4-7 5 5 3-2V1z" fill="#dba87c" /><path d="M-16 1V-16l5-4V-3z" fill="#96643f" /><path d="M-34-15l3.6-2.4M-27-14.6l3-5M-22.6-19.6l3.6 3.6" stroke="#ffe3c0" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M-30 1v-9q2.6-3 5.2 0v9z" fill="#4c2c14" /><path d="M-29-16l-4-9M-20-17l4-10M-24-18l-1-8" stroke="#6d4423" strokeWidth="2" strokeLinecap="round" />
+      <path d="M18 0V-12l5-5 3 4 6-5 4 7V0z" fill="#dba87c" /><path d="M36 0v-11l4-3v11z" fill="#96643f" /><path d="M18.6-12l4.4-4.4M26-12.6l5.6-4.6" stroke="#ffe3c0" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="25" y="-8" width="5" height="5" rx="1" fill="#4c2c14" /><path d="M24-14l6-9M33-16l5-5" stroke="#6d4423" strokeWidth="2" strokeLinecap="round" />
+      {/* la puerta, rota: un lado en pie, con lo que queda del arco, y el otro a medias */}
+      <path d="M-5 4V-12h11V4z" fill="#3d2211" opacity=".85" />
+      <path d="M-14 5V-27l3-3 4 2 4-2v3q5-6 10-4l-2 5.4q-6-1-8 6V5z" fill="url(#cz-muro)" /><path d="M6 5V-12l3-4 3 3 4-2V5z" fill="url(#cz-muro)" />
+      <path d="M-14-4h10.6M-14-12h10.6M-14-20h10.6M6-4h10M6-11h10M-9 5v-9M-6-12v-8M11 5v-9" stroke="#8d744d" strokeWidth=".9" /><path d="M-13-28l2-1.6 4 1.6 3.6-1.8M7-13l2-2.6 3 2.6 3.4-1.6" stroke="#fff6de" strokeWidth="1.9" fill="none" strokeLinecap="round" />
+      <path d="M-4 7l13-5 2 3.4L-2 10z" fill="#8d5a30" stroke="#5f3817" strokeWidth=".7" />
+      <Canto x={-22} y={7} s={1.1} c="#e8d0ac" h="#a5825a" /><Canto x={22} y={6} c="#e8d0ac" h="#a5825a" /><Canto x={-36} y={6} s={0.7} c="#e8d0ac" h="#a5825a" />
+      {enterrado && <path d="M-46 11q1-12 15-11 8-7 17 1 8-7 16-1 9-8 18-1 9-5 14 1 11 0 12 10 0 8-46 9T-46 11z" fill="#b39a77" />}
+      {enterrado && <path d="M-44 9q4-8 14-7 7-5 15 1M-6 3q6-4 12-1M18 2q9-6 16 0 8 0 10 6" stroke="#dcc7a2" strokeWidth="1.8" fill="none" strokeLinecap="round" opacity=".9" />}
+    </g>
+  );
+  const f = FAMILIAS[a];
+  return (
+    <g>
+      <path d="M-36 3l8 5h64l8-8-6-3z" fill="#2a1608" opacity=".3" />
+      <Cuarto x={-13} y={-10} w={22} h={15} /><Cuarto x={-37} y={0} w={20} h={18} /><Cuarto x={17} y={-1} w={16} h={15} />
+      {/* la puerta, en pie */}
+      <path d="M-14 5V-25h28V5z" fill="url(#cz-pared)" /><path d="M14 5V-25l5-3.4V1z" fill="url(#cz-sombra)" /><path d="M-15-24v-6h5v2.6h4V-30h5v2.6h4V-30h5v2.6h4V-30h3v6zM15-24v-6l5-3.4v5.6z" fill="#f8ebca" stroke="#a98c5c" strokeWidth=".7" />
+      <path d="M-7 5V-10q7-8.6 14 0V5z" fill="#4c2c14" /><path d="M-7 5V-10q2-2.6 4-3.8V5zM7 5V-10q-2-2.6-4-3.8V5z" fill="#a66a38" />
+      <path d="M-8.6-10q8.6-10.6 17.2 0" stroke="#c99a5e" strokeWidth="2.4" fill="none" /><path d="M-14-4h6M8-4h6M-14-12h5M9-12h5M-14-19h28" stroke="#a98c5c" strokeWidth=".7" />
+      {/* el pendón */}
+      <g className="cz-pendon"><path d="M0-28V-58" stroke="#6d4423" strokeWidth="2.2" strokeLinecap="round" /><path d="M1-58q9 4 27 9-16 6-27 9z" fill={`url(#cz-l${a})`} stroke={f.hondo} strokeWidth="1" strokeLinejoin="round" /><g transform="translate(2.4 -54.4) scale(.46)" color="#fffaf0"><Simbolo a={a} /></g></g>
+    </g>
+  );
+}
+/** Cuánto falta para unirlo: una piedra por cada lugar del camino más fácil, del color de quien la abrió u oscura si todavía falta. */
+export function Faltan({ pasos }: { pasos: number[] }) {
+  const w = pasos.length * 11.4 + 3.4;
+  return (
+    <g>
+      <rect x={-w / 2} y="-7" width={w} height="14.6" rx="7.3" fill="#1a0e04" opacity=".35" transform="translate(.8 1.8)" />
+      <rect x={-w / 2} y="-7" width={w} height="14" rx="7" fill="#fff6e0" stroke="#6b4522" strokeWidth="1.2" />
+      {pasos.map((a, i) => <ellipse key={i} cx={-w / 2 + 7.4 + i * 11.4} rx="4.6" ry="4.4" fill={a < 0 ? "#b5a48c" : FAMILIAS[a].color} stroke={a < 0 ? "#6f5d48" : FAMILIAS[a].hondo} strokeWidth="1.1" />)}
+    </g>
   );
 }
 

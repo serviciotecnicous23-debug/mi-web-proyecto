@@ -6,8 +6,8 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Box, Check, CloudRain, Droplets, FastForward, Footprints, Handshake, Houses, Landmark, Lock, Map as Mapita, MapPin, MapPinHouse, Route, Sun, TreePine, Trophy, Waypoints, Wheat, X, type LucideIcon } from "lucide-react";
-import { DESIERTO, ETAPAS, FUENTE, REGIONES, TERRENOS, cuanto, mapaPara, type Mapa } from "@shared/mesa/calzadas-mapa";
-import { CALZADAS, CUENTA, ENCARGOS, MS_C, REGLAS, cupo, etapaDe, fiestaDe, llega, loQueFalta, presencia, previa, puedeAyudar, puntosDe, quienJuega, recoge, rinde, type EstadoCalzadas, type EvCalzadas, type Mesa, type VistaCalzadas } from "@shared/mesa/calzadas";
+import { DESIERTO, ETAPAS, FUENTE, PUEBLO, REGIONES, TERRENOS, cuanto, mapaPara, type Mapa } from "@shared/mesa/calzadas-mapa";
+import { CALZADAS, CUENTA, ENCARGOS, FIESTA, MS_C, REGLAS, caminoA, cupo, etapaDe, fiestaDe, llega, loQueFalta, presencia, previa, puedeAyudar, puntosDe, quienJuega, recoge, rinde, seConstruye, type EstadoCalzadas, type EvCalzadas, type Mesa, type VistaCalzadas } from "@shared/mesa/calzadas";
 import type { PantallaMesaProps } from "../templo/mesa";
 import { Cara, useMiTurno } from "../templo/mesa/vida";
 import { golpe, mesaSonido } from "../templo/mesa/mesa-sonido";
@@ -15,7 +15,7 @@ import { Sube } from "../Sube";
 import { ORO, anillo, brasas, chispas, chispasDe, hojas, quieto, vibra } from "../chispa";
 import { Nombre } from "./comun3d";
 import { avanzaFoto, fotoDe, lugarDe } from "./calzadas-foto";
-import { CUADROS, Calzada, Casa, CasaDeDios, FAMILIAS, Fuego, Icono, Insignia, Losa, Moldes, dondeFuego } from "./calzadas-dibujos";
+import { CUADROS, CUBIERTO, Calzada, Casa, CasaDeDios, FAMILIAS, Faltan, Fuego, Icono, Insignia, Losa, Moldes, Pueblo, dondeFuego } from "./calzadas-dibujos";
 import "./mesa3d.css";
 import "./jubileo.css";
 import "./calzadas.css";
@@ -25,8 +25,10 @@ export type Props = PantallaMesaProps<VistaCalzadas, string> & { cambia?: () => 
 /** Lo que cada tablero le presta a lo de alrededor: dónde se ve un lugar en la ventana, y traerlo a la vista si el mapa no cabe entero. */
 export type Tablero = { punto: (h: number) => [number, number]; muestra: (h: number, suave: boolean) => void };
 export type Ev = EvCalzadas & { n: number };
-/** Lo que se marca en el mapa: dónde se puede trabajar (`fuerte`, con un trabajo ya escogido), el lugar elegido (`nada`: ahí no hay qué hacer), lo que se levantaría ahí y lo que está pasando. */
-export type Marcas = { activos: number[]; fuerte: boolean; enObra: boolean; lugar: number | null; nada: boolean; sombra: "c" | "k" | "a" | null; yo: number; pasa: Ev | null; hondo: number | null; region: Extract<Ev, { t: "region" }> | null };
+/** El pueblo de una región: dónde está, quién lo unió (−1, nadie todavía) y el camino más fácil desde Jerusalén, con de quién es cada calzada (−1, la que falta). */
+export type DePueblo = { h: number; r: number; a: number; l: number[]; pasos: number[] };
+/** Lo que se marca en el mapa: dónde se puede trabajar (`fuerte`, con un trabajo ya escogido), el lugar elegido (`nada`: ahí no hay qué hacer), lo que se levantaría ahí y lo que está pasando; y los pueblos, con el camino del que se eligió o del que queda cerca con lo que se abriría. */
+export type Marcas = { pueblos: DePueblo[]; camino: number[] | null; activos: number[]; fuerte: boolean; enObra: boolean; lugar: number | null; nada: boolean; sombra: "c" | "k" | "a" | null; yo: number; pasa: Ev | null; hondo: number | null; region: Extract<Ev, { t: "region" }> | null };
 type Trabajo = "x" | "c" | "k" | "a";
 type Hoja = { t: "cosecha" } | { t: "obra" } | { t: "encargos" } | { t: "quien"; a: number } | null;
 
@@ -51,7 +53,7 @@ const Mas = ({ n }: { n: number }) => <em className="cz-mas">+{n}</em>;
 function Pieza({ que, a }: { que: Trabajo; a: number }) {
   return (
     <svg viewBox={que === "x" ? "-50 -56 100 104" : que === "c" ? "-52 -26 104 54" : que === "k" ? "-30 -42 68 54" : "-46 -48 88 62"} className="cz-pieza" aria-hidden="true">
-      {que === "x" ? <Losa k={5} v={0} sube={7} llena={false} /> : que === "c" ? <Calzada a={a} hacia={[0, 1]} y0={0} /> : <Casa a={a} alto={que === "k" ? 1 : 2} />}
+      {que === "x" ? <Losa k={CUBIERTO} v={0} sube={7} llena={false} /> : que === "c" ? <Calzada a={a} hacia={[0, 1]} y0={0} /> : <Casa a={a} alto={que === "k" ? 1 : 2} />}
     </svg>
   );
 }
@@ -65,7 +67,8 @@ function Letrero({ r, a, M, tablero }: { r: number; a: number; M: Mapa; tablero:
   }, [r]); // eslint-disable-line react-hooks/exhaustive-deps
   return <p ref={yo} className="cz-letrero" style={suyo(a)}>{REGIONES[r].nombre}</p>;
 }
-const Losita = ({ k, tam = 26 }: { k: number; tam?: number }) => <svg viewBox="-50 -56 100 104" width={tam} height={tam * 1.04} aria-hidden="true" className="cz-losita"><Losa k={k < 0 ? 5 : k} v={0} sube={7} llena={k < 5}>{null}</Losa></svg>;
+/** `pueblo`: el de ese lugar, si tiene. */
+const Losita = ({ k, tam = 26, pueblo }: { k: number; tam?: number; pueblo?: DePueblo }) => <svg viewBox="-50 -56 100 104" width={tam} height={tam * 1.04} aria-hidden="true" className="cz-losita"><Losa k={k < 0 ? CUBIERTO : k} v={pueblo && k < 0 ? 3 : 0} sube={7} llena={k < PUEBLO}>{null}</Losa>{pueblo && <g transform="translate(0 2)"><Pueblo a={pueblo.a} enterrado={k < 0} /></g>}</svg>;
 /** Un punto por cada cosa: los trabajos que quedan o los bienes que llevan a la obra. */
 const Puntitos = ({ n, de: d, clase }: { n: number; de: number; clase: string }) => <i className={`cz-puntitos ${clase}`} aria-hidden="true">{Array.from({ length: d }, (_, i) => <i key={i} data-si={i < n || undefined} />)}</i>;
 
@@ -107,18 +110,20 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
   };
   /** Dónde guarda sus bienes: los míos, abajo; los de los demás, en su placa. */
   const guarda = (a: number, i: number) => medio((a === miAsiento && raiz.current?.querySelector(`[data-bien="${i}"]`)) || placa(a));
-  const vuela = (i: number, desde: [number, number] | null, hasta: [number, number] | null, n = 1, espera = 0) => {
+  /** Un bien (0 a 2) o unos puntos van por el aire de un lado a otro. */
+  const vuela = (que: number | { mas: number; a: number }, desde: [number, number] | null, hasta: [number, number] | null, n = 1, espera = 0) => {
     const r = raiz.current;
     if (!r || !desde || !hasta || quieto()) return;
     const m = r.getBoundingClientRect(), [x0, y0, x1, y1] = [desde[0] - m.left, desde[1] - m.top, hasta[0] - m.left, hasta[1] - m.top];
     for (let k = 0; k < Math.min(n, 5); k++) {
       const o = document.createElement("i"), lado = (k % 2 ? 1 : -1) * (14 + k * 6);
       o.className = "cz-vuela";
-      o.innerHTML = `<svg viewBox="0 0 24 24"><use href="#cz-b${i}"/></svg>`;
+      if (typeof que === "number") o.innerHTML = `<svg viewBox="0 0 24 24"><use href="#cz-b${que}"/></svg>`;
+      else (o.textContent = `+${que.mas}`), (o.dataset.mas = ""), o.style.setProperty("--suyo", FAMILIAS[que.a].hondo);
       r.append(o);
       o.animate(
         [{ transform: `translate(${x0}px,${y0}px) scale(.3)`, opacity: 0 }, { transform: `translate(${x0 + lado}px,${y0 - 30}px) scale(1.25)`, opacity: 1, offset: 0.28 }, { transform: `translate(${x1}px,${y1}px) scale(.8)`, opacity: 1, offset: 0.93 }, { transform: `translate(${x1}px,${y1}px) scale(.2)`, opacity: 0 }],
-        { duration: 760 + k * 50, delay: espera + k * 70, easing: "cubic-bezier(.5,0,.35,1)", fill: "backwards" },
+        { duration: (typeof que === "number" ? 760 : 1000) + k * 50, delay: espera + k * 70, easing: "cubic-bezier(.5,0,.35,1)", fill: "backwards" },
       ).onfinish = () => o.remove();
     }
   };
@@ -138,6 +143,17 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
       case "calzada":
         for (const t of [0, 0.09, 0.18]) golpe(t, 0.05, 700 + t * 2400, 0.24, 2.6);
         brasas(en![0], en![1] + 12, { n: 6, colores: POLVO, ancho: 50, fuerza: 0.6 });
+        break;
+      case "pueblo":
+        // la luz sube por el camino; cada calzada manda lo suyo a quien la abrió y, al final, el pueblo, a quien lo unió
+        ev.l.forEach((x, i) => {
+          const ya = i === ev.l.length - 1, de = ya ? ev.a : antes.via[x], espera = quieto() ? 0 : (i + 1) * (700 / ev.l.length);
+          setTimeout(() => (ya ? mesaSonido.campana() : mesaSonido.lampara(i + 1)), espera);
+          vuela({ mas: REGLAS.pueblo[ya ? 0 : 1], a: de }, punto(x), medio(placa(de)), 1, espera);
+        });
+        anillo(...en!, 64, FAMILIAS[ev.a].claro);
+        chispas(...en!, { n: 26, colores: [FAMILIAS[ev.a].claro, ...ORO], espera: 700 });
+        if (mia) vibra(20);
         break;
       case "casa":
         mesaSonido.martillo();
@@ -188,9 +204,10 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
       return q > 0 ? [{ id: ev.n * 10 + a, a, q }] : [];
     });
     if (l.length) {
-      setSaltos((s) => [...s.slice(-8), ...l]);
-      const ids = new Set(l.map((x) => x.id));
-      setTimeout(() => setSaltos((s) => s.filter((x) => !ids.has(x.id))), 1500);
+      // los del pueblo se dicen cuando llegan volando
+      const ids = new Set(l.map((x) => x.id)), espera = ev.t === "pueblo" && !quieto() ? 1250 : 0;
+      setTimeout(() => setSaltos((s) => [...s.slice(-8), ...l]), espera);
+      setTimeout(() => setSaltos((s) => s.filter((x) => !ids.has(x.id))), espera + 1500);
     }
   };
   const avanza = (ev: Ev, seVe: boolean) => {
@@ -280,7 +297,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
   /** Lo que se podría hacer en un lugar, aunque todavía no alcance (con el porqué). */
   const enLugar = (h: number): { j: string; t: Trabajo; no: string | null }[] => {
     if (h === M.centro) return [];
-    const l: Trabajo[] = v.terreno[h] < 0 ? ["x"] : [...(v.via[h] < 0 ? ["c" as const] : []), ...(v.casa[h] < 0 && v.terreno[h] !== FUENTE ? ["k" as const] : []), ...(v.casa[h] === yo && v.alto[h] === 1 ? ["a" as const] : [])];
+    const l: Trabajo[] = v.terreno[h] < 0 ? ["x"] : [...(v.via[h] < 0 ? ["c" as const] : []), ...(v.casa[h] < 0 && seConstruye(v, h) ? ["k" as const] : []), ...(v.casa[h] === yo && v.alto[h] === 1 ? ["a" as const] : [])];
     return l.filter((t) => t === "a" || llega(v, h)).map((t) => ({ j: t + h, t, no: puede(t + h) ? null : mio ? CALZADAS.porQueNo!(v as EstadoCalzadas, yo, t + h, 0) : "" }));
   };
   const aqui = lugar === null ? [] : enLugar(lugar), vale = aqui.filter((x) => x.no === null);
@@ -318,8 +335,9 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
     if (h !== null) toca(h);
     else (setLugar(null), setTrabajo(null));
   };
-  /** Con el teclado: enfocar un lugar lo elige; Entrar hace lo único que se puede ahí o pasa a los botones de la ficha. */
+  /** Con el teclado: enfocar un lugar lo elige (y lo trae a la vista, si el mapa no cabe entero); Entrar hace lo único que se puede ahí o pasa a los botones de la ficha. */
   const enfoca = (h: number) => {
+    tablero.current?.muestra(h, !quieto());
     if (h === M.centro || h === lugar) return;
     elegido.current = performance.now();
     setTrabajo(null);
@@ -343,11 +361,14 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
 
   // ---------------------------------------------------------------- las palabras
   const nom = (a: number) => <b className="cz-nom" style={suyo(a)}><Nombre de={asientos[a].nombre} /></b>;
+  /** Cuánto gana cada quien. */
+  const ganan = (p: readonly number[]) => <span className="cz-pesos">{p.map((n, a) => n > 0 && <i key={a} style={suyo(a)}><Insignia a={a} tam={17} />+{n}</i>)}</span>;
   const texto = (ev: Ev): ReactNode => {
     const soy = "a" in ev && ev.a === miAsiento;
     switch (ev.t) {
       case "explora": return <>{soy ? <span>Hallaste:</span> : <>{nom(ev.a)} <span>halló:</span></>} <b>{TERRENOS[ev.k].nombre}</b>{ev.b !== null && <Costo b={[0, 1, 2].map((i) => +(i === ev.b))} />}</>;
       case "calzada": return soy ? <span>Abriste una calzada</span> : <>{nom(ev.a)} <span>abrió una calzada</span></>;
+      case "pueblo": return <>{soy ? <span>Uniste con Jerusalén:</span> : <>{nom(ev.a)} <span>unió con Jerusalén:</span></>} <b>{REGIONES[ev.r].nombre}</b> {ganan(ev.p)}</>;
       case "casa":
         if (ev.q !== null && ev.b !== null) return ev.q === miAsiento ? <><span>Recibes por tu calzada:</span> <Costo b={[0, 1, 2].map((i) => +(i === ev.b))} /></> : <>{nom(ev.q)} <span>recibe por su calzada:</span> <Costo b={[0, 1, 2].map((i) => +(i === ev.b))} /></>;
         return soy ? <span>Levantaste una casa</span> : <>{nom(ev.a)} <span>levantó una casa</span></>;
@@ -362,27 +383,40 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
 
   // ---------------------------------------------------------------- la ficha de abajo
   const pesos = useMemo(() => presencia(foto), [foto]);
+  const pueblos = useMemo(() => M.pueblos.map((h, r): DePueblo => { const { l } = caminoA(foto, h, yo); return { h, r, a: foto.via[h], l, pasos: l.map((x) => foto.via[x]) }; }), [foto, yo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sinAbrir = (p: DePueblo) => p.pasos.filter((a) => a < 0).length;
   const quienes = (r: number) => <span className="cz-pesos">{pesos[r].map((n, a) => n > 0 && <i key={a} style={suyo(a)}><Insignia a={a} tam={17} />{n}</i>)}</span>;
   const boton = ({ j, t, no }: { j: string; t: Trabajo; no: string | null }) => {
-    const q = no === null ? previa(vista, j) : null, h = +j.slice(1), da = t === "k" && v.terreno[h] === DESIERTO ? HACE.k.da + REGLAS.deDesierto : HACE[t].da;
+    const q = no === null ? previa(vista, j) : null, h = +j.slice(1), pueblo = M.pueblos.includes(h), da = t === "k" && v.terreno[h] === DESIERTO ? HACE.k.da + REGLAS.deDesierto : t === "c" && pueblo ? (q?.puntos ?? HACE.c.da + REGLAS.pueblo[0]) : HACE[t].da;
     return (
       <button key={t} type="button" className="cz-hace" data-que={t} data-elige={elige?.j === j || undefined} disabled={no !== null || ocupado} onClick={() => haz(j)} title={no || undefined} data-testid={`calzadas-${j}`}>
         <Pieza que={t} a={yo} />
-        <span><b>{HACE[t].nombre}</b>{t === "x" ? <small>Da un bien o un punto</small> : t === "c" ? <small>Gratis</small> : <Costo b={q?.paga ?? HACE[t].costo} hay={no === null ? undefined : v.bienes[yo]} />}</span>
+        <span><b>{HACE[t].nombre}</b>{t === "x" ? <small>{pueblo ? "Da una piedra" : "Da un bien o un punto"}</small> : t === "c" ? <small>Gratis</small> : <Costo b={q?.paga ?? HACE[t].costo} hay={no === null ? undefined : v.bienes[yo]} />}</span>
         {(da > 0 || !!q?.encargos.length) && <span className="cz-gana">{da > 0 && <Mas n={da} />}{q?.encargos.map((i) => <em key={i} className="cz-mas" data-encargo-si=""><Check aria-hidden="true" />+{REGLAS.encargo[vista.cumplidos[i].length ? 1 : 0]}</em>)}</span>}
       </button>
     );
   };
+  /** Una calzada que acerca a un pueblo lo dice, y se dibuja por dónde: quizá la última la abra quien juega después. */
+  const abre = vale.some((x) => x.t === "c") && elige?.t !== "k" ? { ...v, via: v.via.map((a, h) => (h === lugar ? yo : a)) } : null;
+  const cerca = abre && !M.pueblos.includes(lugar!) ? pueblos.flatMap((x) => { const { l } = caminoA(abre, x.h, yo), n = l.filter((h) => abre.via[h] < 0).length; return x.a < 0 && n < sinAbrir(x) && n < 3 ? [{ n, l, r: x.r }] : []; }).sort((a, b) => a.n - b.n)[0] : undefined;
   /** Lo que conviene saber del lugar elegido: primero lo que se pagaría de más, después lo que da. */
   const nota = (h: number): ReactNode => {
+    const p = pueblos.find((x) => x.h === h);
+    if (p) {
+      if (p.a >= 0) return p.a === miAsiento ? <span>Lo uniste con Jerusalén</span> : <>{nom(p.a)} <span>lo unió con Jerusalén</span></>;
+      const une = puede("c" + h) ? previa(vista, "c" + h).une : null;
+      return une ? <><span>Si lo unes, ganan</span> {ganan(une.map((n, a) => n + (a === yo ? REGLAS.deCalzada : 0)))}</> : <span>{sinAbrir(p) === 1 ? "Falta 1 calzada para unirlo" : `Faltan ${sinAbrir(p)} calzadas para unirlo`}</span>;
+    }
     const q = elige ? previa(vista, elige.j) : vale.map((x) => previa(vista, x.j)).find((x) => x.cambios.length || x.vecino !== null);
     if (q?.cambios.length) return <span>{q.cambios[0]}</span>;
     if (q && q.vecino !== null) return <>{nom(q.vecino)} <span>recibe 1 bien por su calzada</span></>;
     const k = v.terreno[h], d = v.casa[h], via = v.via[h], solo = (n: number) => <Costo b={[0, 1, 2].map((i) => (i === k ? n : 0))} />;
-    if (k < 0) return vale.length ? <span className="cz-bolsa"><span>Puede salir</span>{v.bolsa.map((n, i) => n > 0 && <i key={i} title={TERRENOS[i].nombre}><Losita k={i} tam={17} />{n}</i>)}</span> : <span>Hasta aquí no llega ninguna calzada</span>;
+    if (k < 0) return aqui.length ? <span className="cz-bolsa"><span>Puede salir</span>{v.bolsa.map((n, i) => n > 0 && <i key={i} title={TERRENOS[i].nombre}><Losita k={i} tam={17} />{n}</i>)}</span> : <span>Hasta aquí no llega ninguna calzada</span>;
     const nuevos = M.vecinos[h].filter((x) => x !== M.centro && !llega(v, x)).length;
+    if (cerca) return <><b>{REGIONES[cerca.r].nombre}</b> <span>{cerca.n === 1 ? "quedará a 1 calzada" : `quedará a ${cerca.n} calzadas`}</span></>;
     if (vale.length === 1 && vale[0].t === "c" && nuevos) return <span>{nuevos === 1 ? "Abre paso a 1 lugar más" : `Abre paso a ${nuevos} lugares más`}</span>;
-    if (k === FUENTE) return <span>Las casas de al lado cosechan 1 más</span>;
+    // si no hay qué hacer ahí, esto ya lo cuenta su texto
+    if (k === FUENTE) return aqui.length > 0 && <span>Las casas de al lado cosechan 1 más</span>;
     if (k === DESIERTO && d < 0) return <span>Sin cosecha, pero vale el doble</span>;
     if (d >= 0) {
       if (ultima && d === miAsiento) return <span>{via < 0 ? "Sin calzada, no suma en la fiesta" : `Suma ${v.alto[h]} en la fiesta`}</span>;
@@ -428,18 +462,18 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
     );
   } else if (lugar !== null) {
     tipo = "lugar";
-    const k = v.terreno[lugar], t = TERRENOS[k], r = M.region[lugar];
+    const pueblo = pueblos.find((x) => x.h === lugar), k = v.terreno[lugar], t = TERRENOS[pueblo ? PUEBLO : k], r = M.region[lugar];
     ficha = (
       <>
         <header className="cz-donde">
-          <Losita k={k} tam={42} />
+          <Losita k={k} tam={42} pueblo={pueblo} />
           <span>
-            <b>{k < 0 ? "Lugar cubierto" : t.nombre}</b> <small><MapPin aria-hidden="true" />{REGIONES[r].nombre}</small>{quienes(r)}
+            <b>{pueblo && pueblo.a >= 0 ? "Pueblo unido" : t ? t.nombre : "Lugar cubierto"}</b> <small><MapPin aria-hidden="true" />{REGIONES[r].nombre}</small>{!pueblo && quienes(r)}
             <span className="cz-nota">{nota(lugar)}</span>
           </span>
           <button type="button" className="cz-cierra" onClick={() => setLugar(null)} aria-label="Cerrar"><X aria-hidden="true" /></button>
         </header>
-        {mio && aqui.length ? <div className="cz-acciones" data-son={aqui.length}>{aqui.map(boton)}</div> : <p className="cz-cuento">{k < 0 ? "Para llegar, abre una calzada en un lugar de al lado. Junto a Jerusalén siempre se puede." : t.texto} {k >= 0 && <cite>{t.ref}</cite>}</p>}
+        {mio && aqui.length ? <div className="cz-acciones" data-son={aqui.length}>{aqui.map(boton)}</div> : <p className="cz-cuento">{!t ? "Para llegar, abre una calzada en un lugar de al lado. Junto a Jerusalén siempre se puede." : t.texto} {t && <cite>{t.ref}</cite>}</p>}
       </>
     );
   } else if (mio) {
@@ -490,7 +524,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
   const activos = !mio || enObra ? [] : trabajo && trabajo !== "o" ? donde(trabajo) : lugar === null ? [...new Set(TRABAJOS.flatMap(donde))] : [];
   const sigueEtapa = etapaDe(foto), luz = obraVista(foto);
   const marcas: Marcas = {
-    activos, fuerte: mio && !!trabajo && trabajo !== "o", enObra, lugar, nada: !aqui.length && mio, sombra: elige && elige.t !== "x" ? elige.t : null, yo, pasa,
+    pueblos, camino: (pueblos.find((x) => x.h === lugar && x.a < 0) ?? cerca)?.l ?? null, activos, fuerte: mio && !!trabajo && trabajo !== "o", enObra, lugar, nada: !aqui.length && mio, sombra: elige && elige.t !== "x" ? elige.t : null, yo, pasa,
     hondo: pasa ? lugarDe(pasa) : null, region: pasa?.t === "region" ? pasa : null,
   };
   const gana1 = ultima ? [0, 0, 0] : recoge(v, yo, v.llueve);
@@ -544,7 +578,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
               <cite>{ETAPAS[pasa.k].ref}</cite>
             </div>
           )}
-          <p className="m3-pista cz-dicho" role="status" data-vacia={!dichoYa || tipo === "espera" || undefined} data-turno={dicho?.t === "turno" || undefined} key={`dicho${dicho?.n}`}>{dichoYa}</p>
+          <p className="m3-pista cz-dicho" role="status" data-vacia={!dichoYa || tipo === "espera" || undefined} data-turno={dicho?.t === "turno" || undefined} data-sube={(dicho?.t === "pueblo" && M.y[dicho.h] > M.y[M.centro]) || undefined} key={`dicho${dicho?.n}`}>{dichoYa}</p>
           {cambia && <button type="button" className="cz-vista" style={{ "--fila": M.n > 31 ? "19.5%" : "20px" } as CSSProperties} onClick={cambia} aria-label={plano ? "Ver el mapa en 3D" : "Ver el mapa plano"} data-testid="calzadas-vista">{plano ? <Box aria-hidden="true" /> : <Mapita aria-hidden="true" />}</button>}
         </div>
 
@@ -559,7 +593,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
           </div>
         </div>
         <div className="m3-teclas m3-lista" role="group" aria-label="Los lugares">
-          {M.x.map((_, h) => <button key={h} type="button" onFocus={() => enfoca(h)} onClick={() => teclea(h)} data-testid={`calzadas-lugar-${h}`}>{h === M.centro ? "Jerusalén" : <>{REGIONES[M.region[h]].nombre} · {foto.terreno[h] < 0 ? "Lugar cubierto" : TERRENOS[foto.terreno[h]].nombre}{(foto.casa[h] >= 0 || foto.via[h] >= 0) && <i className="sr-only"> · {foto.casa[h] < 0 ? "Calzada" : foto.alto[h] === 2 ? "Aldea" : "Casa"} · <Nombre de={asientos[foto.casa[h] < 0 ? foto.via[h] : foto.casa[h]].nombre} /></i>}</>}</button>)}
+          {M.x.map((_, h) => <button key={h} type="button" onFocus={() => enfoca(h)} onClick={() => teclea(h)} data-testid={`calzadas-lugar-${h}`}>{h === M.centro ? "Jerusalén" : <>{REGIONES[M.region[h]].nombre} · {M.pueblos.includes(h) ? (foto.via[h] < 0 ? TERRENOS[PUEBLO].nombre : "Pueblo unido") : foto.terreno[h] < 0 ? "Lugar cubierto" : TERRENOS[foto.terreno[h]].nombre}{(foto.casa[h] >= 0 || foto.via[h] >= 0) && <i className="sr-only"> · {foto.casa[h] < 0 ? "Calzada" : foto.alto[h] === 2 ? "Aldea" : "Casa"} · <Nombre de={asientos[foto.casa[h] < 0 ? foto.via[h] : foto.casa[h]].nombre} /></i>}</>}</button>)}
         </div>
       </div>
 
@@ -604,7 +638,8 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
           </ul>
           <h3>Regiones</h3>
           <p className="cz-explica">{`Al final, quien más casas tiene en una región gana ${REGLAS.region[0]} puntos, y el segundo, ${REGLAS.region[1]}. Una aldea cuenta por dos.`}</p>
-          <ul className="cz-lista">{REGIONES.map((r, i) => <li key={r.id}><MapPinHouse aria-hidden="true" /><span><b>{r.nombre}</b><cite>{r.ref}</cite></span>{pesos[i].some((n) => n) ? quienes(i) : <small>Sin casas</small>}</li>)}</ul>
+          <p className="cz-explica">{`Quien une su pueblo con Jerusalén gana ${REGLAS.pueblo[0]} puntos, y cada una de las otras calzadas del camino da ${REGLAS.pueblo[1]} a quien la abrió.`}</p>
+          <ul className="cz-lista">{REGIONES.map((r, i) => { const p = pueblos[i]; return <li key={r.id}><Losita k={foto.terreno[p.h]} tam={40} pueblo={p} /><span><b>{r.nombre}</b><cite>{r.ref}</cite><small className="cz-falta">{p.a < 0 ? (sinAbrir(p) === 1 ? "Falta 1 calzada" : `Faltan ${sinAbrir(p)} calzadas`) : <>Pueblo unido <Insignia a={p.a} tam={17} /></>}</small></span>{pesos[i].some((n) => n) ? quienes(i) : <small>Sin casas</small>}</li>; })}</ul>
         </Marco>
       )}
       {hoja?.t === "quien" && (
@@ -615,7 +650,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
             {!ultima && <div><small>En la cosecha recoge</small><span>{recoge(foto, hoja.a, foto.llueve).map((n, i) => <i key={i}>{n}<Icono i={i} tam={26} /></i>)}</span></div>}
           </div>
           <dl className="cz-cuentas">
-            {CUENTA.map((nombre, i) => <div key={nombre} data-nada={!foto.cuenta[hoja.a][i] || undefined}><dt>{nombre}</dt><dd>{foto.cuenta[hoja.a][i] || (i === 7 && !foto.fin ? <small>{`+${fiestaDe(foto, hoja.a)} al final`}</small> : 0)}</dd></div>)}
+            {CUENTA.map((nombre, i) => <div key={nombre} data-nada={!foto.cuenta[hoja.a][i] || undefined}><dt>{nombre}</dt><dd>{foto.cuenta[hoja.a][i] || (i === FIESTA && !foto.fin ? <small>{`+${fiestaDe(foto, hoja.a)} al final`}</small> : 0)}</dd></div>)}
             <div className="cz-suma"><dt>Puntos</dt><dd>{puntosDe(foto, hoja.a)}</dd></div>
           </dl>
         </Marco>
