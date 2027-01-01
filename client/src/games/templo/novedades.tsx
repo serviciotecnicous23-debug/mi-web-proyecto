@@ -14,6 +14,16 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2027-01-01-ajedrez",
+    fecha: "1 de enero de 2027",
+    titulo: "El ajedrez cobra vida",
+    puntos: [
+      "🪨 Las piezas pelean como estatuas de piedra: la mesa se acerca y cada una tiene dos ataques propios. La que pierde se hace pedazos.",
+      "👑 El jaque mate se cuenta paso a paso: quién ataca al rey, qué casillas le cierran y cómo cae. Con «Ver el mate» se mira otra vez.",
+      "⚡ ¿Con prisa? Toca la mesa y la jugada termina ya. Y en «3D» o «Cenital», las piezas se rompen de una vez, sin acercarse.",
+    ],
+  },
+  {
     id: "2027-01-01-calzadas",
     fecha: "1 de enero de 2027",
     titulo: "Nuevo juego de mesa: «Restaurador de calzadas»",

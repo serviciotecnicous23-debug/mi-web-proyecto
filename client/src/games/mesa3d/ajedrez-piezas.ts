@@ -7,6 +7,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, SphereGeometry, type Mate
 import { cargaFiguras } from "./figuras";
 import { ARTE3D, type Materiales } from "./materiales";
 import { anillo, bola, fuste, junta, mueve, oscurece, reparte, torno, type Perfil } from "./geometria";
+import type { ClaseDePieza } from "../templo/mesa/mesa-sonido";
 
 export type Forma = "lisa" | "labrada" | "tallada";
 /** `cuerpo` y, si lleva, su `herraje` de otro metal o su `corazon` (dentro del vidrio). */
@@ -107,11 +108,13 @@ export async function formasDe(forma: Forma): Promise<Record<number, Partes>> {
   return f;
 }
 
+/** Las letras del borde: oscuras, como grabadas en la piedra clara; doradas donde el marco es oscuro. */
+const GRABADAS = "#3b2c1e", DORADAS = "#ffe3ac";
 /** Los materiales de cada colección y su tablero. */
 export function juegoDe(id: string, m: Materiales): Juego {
   const s = { sombras: true };
   const metal = m.metal("#b08a5a", { pulido: 0.74 });
-  const mesa = (clara: Material, oscura: Material, marco: Material, filete: Material = metal, letras = "#d9b483") => ({ tablero: { clara, oscura, marco, filete }, letras });
+  const mesa = (clara: Material, oscura: Material, marco: Material, filete: Material = metal, letras = GRABADAS) => ({ tablero: { clara, oscura, marco, filete }, letras });
   if (id === "piedra")
     return {
       forma: "labrada", claras: { cuerpo: m.de("travertino", { tinte: "#f1e4d0", pulido: 0.42, relieve: 0.7, ...s }), herraje: metal }, oscuras: { cuerpo: m.de("basalto", { tinte: "#b9b3ad", pulido: 0.5, relieve: 0.5, ...s }), herraje: metal },
@@ -120,22 +123,22 @@ export function juegoDe(id: string, m: Materiales): Juego {
   if (id === "bronce")
     return {
       forma: "labrada", claras: { cuerpo: m.metal("#c9c1b4", { pulido: 0.7, ...s }), herraje: m.metal("#8d7657", { pulido: 0.72 }) }, oscuras: { cuerpo: m.metal("#4b4642", { pulido: 0.66, ...s }), herraje: m.metal("#8d7657", { pulido: 0.72 }) },
-      ...mesa(m.de("nogal", { tinte: "#e7c7a4", pulido: 0.45, relieve: 0.3 }), m.de("basalto", { tinte: "#c9c3bc", pulido: 0.45, relieve: 0.3 }), m.metal("#6a5a4b", { pulido: 0.62 }), m.metal("#a98f6c")),
+      ...mesa(m.de("nogal", { tinte: "#e7c7a4", pulido: 0.45, relieve: 0.3 }), m.de("basalto", { tinte: "#c9c3bc", pulido: 0.45, relieve: 0.3 }), m.metal("#6a5a4b", { pulido: 0.62 }), m.metal("#a98f6c"), DORADAS),
     };
   if (id === "vidrio")
     return {
-      forma: "labrada", claras: { cuerpo: m.vidrio("#f4f7f8", 0.16), herraje: m.metal("#c79f70", { pulido: 0.78 }) }, oscuras: { cuerpo: m.vidrio("#3a4552", 0.5), herraje: m.metal("#7f6a55", { pulido: 0.74 }) },
-      ...mesa(m.de("marmol", { tinte: "#e9e6df", pulido: 0.78, relieve: 0.05 }), m.de("pizarra", { tinte: "#b4b8c0", pulido: 0.8, relieve: 0.05 }), m.metal("#9b7f5d", { pulido: 0.7 }), m.metal("#c79f70")),
+      forma: "labrada", claras: { cuerpo: m.vidrio("#f4f7f8", 0.5), herraje: m.metal("#c79f70", { pulido: 0.78 }) }, oscuras: { cuerpo: m.vidrio("#3a4552", 0.5), herraje: m.metal("#7f6a55", { pulido: 0.74 }) },
+      ...mesa(m.de("marmol", { tinte: "#e9e6df", pulido: 0.78, relieve: 0.05 }), m.de("pizarra", { tinte: "#b4b8c0", pulido: 0.8, relieve: 0.05 }), m.metal("#9b7f5d", { pulido: 0.7 }), m.metal("#c79f70"), "#fff6df"),
     };
   if (id === "oro")
     return {
       forma: "lisa", claras: { cuerpo: m.metal("#dfae5a", { pulido: 0.8, ...s }), herraje: metal }, oscuras: { cuerpo: m.liso("#15130f", { pulido: 0.82, barniz: 1, ...s }), herraje: metal },
-      ...mesa(m.de("marmol", { tinte: "#fbf4e6", pulido: 0.75, relieve: 0.05 }), m.de("pizarra", { tinte: "#8a8580", pulido: 0.8, relieve: 0.05 }), m.de("cedro", { tinte: "#c99a86", pulido: 0.55, barniz: 0.4 }), m.metal("#dfae5a", { pulido: 0.78 }), "#e8c583"),
+      ...mesa(m.de("marmol", { tinte: "#fbf4e6", pulido: 0.75, relieve: 0.05 }), m.de("pizarra", { tinte: "#8a8580", pulido: 0.8, relieve: 0.05 }), m.de("cedro", { tinte: "#c99a86", pulido: 0.55, barniz: 0.4 }), m.metal("#dfae5a", { pulido: 0.78 }), DORADAS),
     };
   if (id === "reino")
     return {
       forma: "tallada", claras: { cuerpo: m.de("roble", { tinte: "#e0b273", pulido: 0.55, relieve: 0.25, barniz: 0.35, ...s }), herraje: metal }, oscuras: { cuerpo: m.de("nogal", { tinte: "#8d6a58", pulido: 0.55, relieve: 0.25, barniz: 0.35, ...s }), herraje: metal },
-      ...mesa(m.de("roble", { tinte: "#e9c48f", pulido: 0.5, relieve: 0.25, barniz: 0.25 }), m.de("nogal", { tinte: "#b98d6c", pulido: 0.5, relieve: 0.25, barniz: 0.25 }), m.de("cedro", { tinte: "#d6a795", pulido: 0.5, barniz: 0.35 })),
+      ...mesa(m.de("roble", { tinte: "#e9c48f", pulido: 0.5, relieve: 0.25, barniz: 0.25 }), m.de("nogal", { tinte: "#b98d6c", pulido: 0.5, relieve: 0.25, barniz: 0.25 }), m.de("cedro", { tinte: "#d6a795", pulido: 0.5, barniz: 0.35 }), metal, DORADAS),
     };
   return {
     forma: "lisa", claras: { cuerpo: m.liso("#d8cbb4", { pulido: 0.5, barniz: 0.2, ...s }), herraje: metal }, oscuras: { cuerpo: m.liso("#1d1916", { pulido: 0.66, barniz: 0.5, ...s }), herraje: metal },
@@ -143,21 +146,37 @@ export function juegoDe(id: string, m: Materiales): Juego {
   };
 }
 
+/** De qué está hecho un bando: cómo se parte (`veta`: a lo largo, como la madera), qué polvo suelta y qué tan claro es por dentro. */
+export type Materia = { clase: ClaseDePieza; adentro: [number, number, number]; polvo: string; aspero: number; veta: boolean };
+const igual = (k: number): Materia["adentro"] => [k, k, k];
+const PIEDRA: Materia = { clase: "piedra", adentro: igual(1), polvo: "#dacdb8", aspero: 1, veta: false };
+const MATERIAS: Record<string, [claras: Materia, oscuras: Materia]> = {
+  clasica: [{ ...PIEDRA, adentro: igual(0.92) }, { ...PIEDRA, adentro: [4.3, 5, 5.9], polvo: "#8b8178" }],
+  piedra: [{ ...PIEDRA, polvo: "#e2d5bf" }, { ...PIEDRA, adentro: [3, 3.3, 3.7], polvo: "#7b7570" }],
+  bronce: [{ ...PIEDRA, clase: "metal", adentro: igual(0.82), aspero: 0.4, polvo: "#a79c8c" }, { ...PIEDRA, clase: "metal", adentro: igual(1.7), aspero: 0.4, polvo: "#7d746a" }],
+  vidrio: [{ ...PIEDRA, clase: "vidrio", aspero: 0, polvo: "#e6edf0" }, { ...PIEDRA, clase: "vidrio", aspero: 0, polvo: "#a3b0bd" }],
+  oro: [{ ...PIEDRA, clase: "metal", aspero: 0.4, polvo: "#c9a768" }, { ...PIEDRA, adentro: [4.2, 4.6, 5.2], polvo: "#6d655c" }],
+  reino: [{ clase: "madera", adentro: igual(1.35), polvo: "#d2af82", aspero: 0.8, veta: true }, { clase: "madera", adentro: igual(1.9), polvo: "#8f7059", aspero: 0.8, veta: true }],
+};
+export const materiaDe = (id: string, v: number): Materia => (MATERIAS[id] ?? MATERIAS.clasica)[v > 0 ? 0 : 1];
+
 /** Una pieza lista para el tablero: `v` como en el juego (1 a 6; las oscuras en negativo). */
 export function armaPieza(v: number, j: Juego, f: Record<number, Partes>): Group {
   const k = Math.abs(v), bando = v > 0 ? j.claras : j.oscuras, p = f[k];
   const g = new Group();
-  const pon = (geo: BufferGeometry | undefined, m: Material, sombra = true) => {
+  const pon = (nombre: keyof Partes, m: Material, sombra = true) => {
+    const geo = p[nombre];
     if (!geo) return;
     const x = new Mesh(geo, m);
+    x.name = nombre;
     x.castShadow = sombra;
     x.receiveShadow = !m.transparent;
     g.add(x);
   };
   const vidrio = bando.cuerpo.transparent;
-  if (vidrio) pon(p.corazon, bando.herraje);
-  pon(p.cuerpo, bando.cuerpo);
-  pon(p.herraje, bando.herraje, false);
+  if (vidrio) pon("corazon", bando.herraje);
+  pon("cuerpo", bando.cuerpo);
+  pon("herraje", bando.herraje, false);
   // todas de cara a quien juega (así se distinguen el rey, la dama y el alfil); los caballos, de perfil y un poco vueltos
   if (k === N) g.rotation.y = v > 0 ? 0.42 : Math.PI - 0.42;
   return g;

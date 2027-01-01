@@ -33,6 +33,8 @@ export type PantallaMesaProps<V = unknown, J = unknown> = {
   ocupado: boolean;
   /** En este teléfono: que siga ya quien sigue, sin esperar a que se termine de ver lo anterior. */
   apura?: () => void;
+  /** La mesa se abre con la partida ya terminada, a contar cómo fue el final. */
+  contar?: boolean;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -158,7 +160,7 @@ export function MesaFinal({ r }: { r: ResultadoVista }) {
   const yo = f.asientos.find((a) => a.yo)?.n ?? null;
   return (
     <div className="mesa-fondo dark pointer-events-none" aria-label="El tablero al terminar" data-testid="mesa-final">
-      <Pantalla vista={f.vista} jugadas={[]} miAsiento={yo} juegan={[]} asientos={f.asientos} ultima={f.ultima} jugar={() => {}} ocupado />
+      <Pantalla vista={f.vista} jugadas={[]} miAsiento={yo} juegan={[]} asientos={f.asientos} ultima={f.ultima} jugar={() => {}} ocupado contar />
     </div>
   );
 }

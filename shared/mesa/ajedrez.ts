@@ -33,7 +33,7 @@ export type EstadoAjedrez = {
   jugadas: number;
   /** Cuántas veces se vio cada posición (a las tres, tablas). */
   repes: Record<string, number>;
-  ultima: { de: number; a: number; come: boolean; jaque: boolean; enroque: boolean; corona: number } | null;
+  ultima: { de: number; a: number; come: boolean; jaque: boolean; enroque: boolean; corona: number; /** Comió al paso: la comida no estaba en `a`. */ alPaso?: boolean } | null;
   /** Las piezas que comió cada lado (el tipo, del 1 al 5). */
   comidas: [number[], number[]];
   fin: FinAjedrez | null;
@@ -155,11 +155,46 @@ export function atacada(t: number[], i: number, por: 0 | 1): boolean {
   return false;
 }
 
+/** Todas las casillas desde donde las piezas de `por` atacan la casilla `i`. */
+export function atacantes(t: number[], i: number, por: 0 | 1): number[] {
+  const s = signo(por), f0 = i >> 3, c0 = i & 7, out: number[] = [];
+  const mira = (f: number, c: number, ...ks: number[]) => dentro(f, c) && ks.some((k) => t[f * 8 + c] === s * k) && out.push(f * 8 + c);
+  for (const dc of [-1, 1]) mira(por === 0 ? f0 + 1 : f0 - 1, c0 + dc, PEON);
+  for (const [df, dc] of SALTOS_CABALLO) mira(f0 + df, c0 + dc, CABALLO);
+  for (const [df, dc] of PASOS_REY) mira(f0 + df, c0 + dc, REY);
+  for (const [dirs, k] of [[DIAGONALES, ALFIL], [RECTAS, TORRE]] as const)
+    for (const [df, dc] of dirs) {
+      let f = f0 + df, c = c0 + dc;
+      while (dentro(f, c) && !t[f * 8 + c]) (f += df), (c += dc);
+      mira(f, c, k, DAMA);
+    }
+  return out;
+}
+
 const reyDe = (t: number[], lado: 0 | 1) => t.indexOf(signo(lado) * REY);
 export const enJaque = (t: number[], lado: 0 | 1) => {
   const r = reyDe(t, lado);
   return r >= 0 && atacada(t, r, (1 - lado) as 0 | 1);
 };
+
+export type SinSalida = { rey: number; /** Quiénes le dan jaque. */ atacan: number[]; /** Las casillas de alrededor: quién cierra cada una (null: la ocupa una pieza suya). */ cierran: { sq: number; por: number | null }[] };
+/** Por qué el rey de `lado` no tiene adónde ir: sirve para mostrar cómo fue el mate (o el ahogado). */
+export function sinSalida(t: number[], lado: 0 | 1): SinSalida {
+  const rey = reyDe(t, lado), otro = (1 - lado) as 0 | 1, cierran: SinSalida["cierran"] = [];
+  // sin el rey en medio: la torre que lo ataca también cierra la casilla de atrás
+  const libre = t.map((v, i) => (i === rey ? 0 : v)), lejos = (a: number, b: number) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7)));
+  for (const [df, dc] of PASOS_REY) {
+    const f = (rey >> 3) + df, c = (rey & 7) + dc, sq = f * 8 + c;
+    if (!dentro(f, c)) continue;
+    if (t[sq] * signo(lado) > 0) cierran.push({ sq, por: null });
+    else {
+      // la que más cerca está; el rey rival, solo si no hay otra
+      const de = atacantes(libre, sq, otro).sort((a, b) => Number(Math.abs(t[a]) === REY) - Number(Math.abs(t[b]) === REY) || lejos(a, sq) - lejos(b, sq));
+      if (de.length) cierran.push({ sq, por: de[0] });
+    }
+  }
+  return { rey, atacan: atacantes(t, rey, otro), cierran };
+}
 
 /** Las jugadas posibles sin mirar si dejan al rey en jaque (eso se mira después). */
 function pseudo(p: Pos, soloCapturas = false): Mov[] {
@@ -424,6 +459,17 @@ function fin(e: EstadoAjedrez, p: Pos): FinAjedrez | null {
   return null;
 }
 
+/** El tablero de antes de la última jugada, para volver a ver cómo terminó (null si no hubo ninguna). */
+export function antesDeLaUltima({ t, ultima: u, comidas }: Pick<VistaAjedrez, "t" | "ultima" | "comidas">): number[] | null {
+  if (!u || !t[u.a]) return null;
+  const r = [...t], lado = t[u.a] > 0 ? 0 : 1, s = signo(lado), base = u.a >= 56 ? 56 : 0;
+  r[u.de] = u.corona ? s * PEON : t[u.a];
+  r[u.a] = 0;
+  if (u.come) r[u.alPaso ? u.a + 8 * s : u.a] = -s * (comidas[lado][comidas[lado].length - 1] ?? PEON);
+  if (u.enroque) [r[base + (u.a === base + 6 ? 7 : 0)], r[base + (u.a === base + 6 ? 5 : 3)]] = [s * TORRE, 0];
+  return r;
+}
+
 const TABLAS_TEXTO: Record<FinAjedrez["como"], string> = {
   mate: "¡Jaque mate!",
   ahogado: "Tablas: el rey quedó ahogado (sin jugadas y sin jaque).",
@@ -454,6 +500,8 @@ export const AJEDREZ: JuegoDeMesa<EstadoAjedrez, JugadaAjedrez, VistaAjedrez> = 
   modo: "turnos",
   relojMs: 90_000,
   pensarMs: { facil: [700, 1500], normal: [900, 1800], dificil: [800, 1600] },
+  // la estatua que camina, la que ataca a otra o el peón que se convierte: el reloj empieza cuando ya se vio (mesa3d/batalla.ts)
+  esperaMs: (e) => (!e.ultima || e.fin ? 0 : (e.ultima.come ? 5200 : 900) + (e.ultima.corona ? 1750 : 0)),
   estadoInicial: (asientos) => estadoDesde({ t: tableroInicial(), turno: 0, enroques: "KQkq", alPaso: null }, asientos),
   turnoDe: (e) => (e.fin ? null : e.turno),
   jugadasValidas: (e, a) => (e.fin || a !== e.turno ? [] : jugadasDe(pos(e))),
@@ -473,7 +521,7 @@ export const AJEDREZ: JuegoDeMesa<EstadoAjedrez, JugadaAjedrez, VistaAjedrez> = 
       medio: m.come || peon ? 0 : e.medio + 1,
       jugadas: e.jugadas + 1,
       repes: { ...e.repes, [k]: (e.repes[k] ?? 0) + 1 },
-      ultima: { de: m.de, a: m.a, come: !!m.come, jaque: enJaque(q.t, q.turno), enroque: m.enroque, corona: m.corona },
+      ultima: { de: m.de, a: m.a, come: !!m.come, jaque: enJaque(q.t, q.turno), enroque: m.enroque, corona: m.corona, ...(m.alPaso ? { alPaso: true } : {}) },
       comidas,
       fin: null,
     };

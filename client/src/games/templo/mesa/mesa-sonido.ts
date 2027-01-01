@@ -107,6 +107,141 @@ export function golpe(inicio: number, dur: number, frec: number, vol = 0.3, q = 
 
 const azar = (a: number, b: number) => a + Math.random() * (b - a);
 
+/** Aire o piedra que se arrastra: ruido cuyo tono va de `de` a `a`, y que puede raspar (`tiembla`: cuántas veces por segundo). */
+export function soplo(inicio: number, dur: number, de: number, a: number, { vol = 0.2, q = 1, tiembla = 0, sube = 0.3 } = {}) {
+  const c = audio();
+  if (!c || !master) return;
+  sono = performance.now();
+  const n = Math.max(1, Math.floor(c.sampleRate * Math.min(dur, 1))), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), t = c.currentTime + inicio;
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b;
+  s.loop = true;
+  f.type = "bandpass";
+  f.Q.value = q;
+  f.frequency.setValueAtTime(de, t);
+  f.frequency.exponentialRampToValueAtTime(a, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + dur * sube);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f);
+  f.connect(g);
+  if (tiembla) {
+    const o = c.createOscillator(), h = c.createGain(), r = c.createGain();
+    o.type = "triangle";
+    o.frequency.value = tiembla;
+    h.gain.value = 0.45;
+    r.gain.value = 0.6;
+    o.connect(h);
+    h.connect(r.gain);
+    g.connect(r);
+    r.connect(master);
+    o.start(t);
+    o.stop(t + dur);
+  } else g.connect(master);
+  s.start(t);
+  s.stop(t + dur + 0.02);
+}
+
+/** De qué está hecha una pieza: así suena al arrastrarse, al recibir el golpe y al romperse. */
+export type ClaseDePieza = "piedra" | "madera" | "metal" | "vidrio";
+/** Lo hondo del golpe, que se siente igual con cualquier material. */
+const bum = (t: number, f: number) => (nota(96, t, 0.34, "sine", 0.5 * f, 38), golpe(t, 0.12, 150, 0.7 * f, 0.9));
+export const batallaSonido = {
+  /** Una estatua que se desliza por la losa. */
+  arrastra(ms: number, de: ClaseDePieza = "piedra", vol = 1) {
+    const d = ms / 1000, [f, a, v] = de === "madera" ? [420, 560, 0.5] : de === "metal" ? [640, 820, 0.42] : de === "vidrio" ? [900, 1300, 0.32] : [520, 740, 0.55];
+    soplo(0, d, f, a, { vol: v * vol, q: 0.8, tiembla: 21 });
+    if (de === "piedra") soplo(0, d, 190, 240, { vol: 0.9 * vol, q: 1 });
+  },
+  /** Toma aire: el paso atrás antes del golpe. */
+  salta() {
+    soplo(0, 0.42, 260, 900, { vol: 0.13, q: 0.8, sube: 0.6 });
+  },
+  /** El golpe entero de una pieza contra otra. */
+  choque(de: ClaseDePieza = "piedra", f = 1) {
+    bum(0, f);
+    golpe(0, 0.07, de === "madera" ? 780 : 560, 1.7 * f, 1.1);
+    golpe(0, 0.03, de === "madera" ? 1500 : 2200, 1.1 * f, 0.7);
+    if (de === "metal") for (const [h, v] of [[412, 0.13], [1087, 0.08], [1733, 0.05], [2611, 0.03]] as const) nota(h * azar(0.97, 1.03), 0, 1.1, "triangle", v * f);
+    if (de === "vidrio") for (let i = 0; i < 4; i++) nota(azar(2200, 4600), i * 0.012, 0.3, "sine", 0.07 * f);
+  },
+  /** Se abre una grieta. */
+  grieta(de: ClaseDePieza = "piedra") {
+    for (let i = 0; i < 4; i++) golpe(i * azar(0.02, 0.05), 0.025, (de === "vidrio" ? 4200 : de === "madera" ? 1300 : 1900) * azar(0.8, 1.3), 0.5, 2.4);
+  },
+  /** Se parte en pedazos. */
+  rompe(de: ClaseDePieza = "piedra", f = 1) {
+    bum(0, 0.6 * f);
+    if (de === "piedra") soplo(0, 0.95, 820, 210, { vol: 0.8 * f, q: 0.6, sube: 0.04 });
+    if (de === "madera") for (let i = 0; i < 9; i++) golpe(i * 0.03 + azar(0, 0.03), 0.03, azar(700, 2100), 0.7 * f, 2.4);
+    const n = de === "vidrio" ? 20 : 14;
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) ** 1.5 * 0.85 + azar(0, 0.05), v = 1 - i / (n + 4);
+      if (de === "vidrio") nota(azar(2600, 6800), t, azar(0.05, 0.22), "sine", 0.075 * v * f);
+      else if (de === "metal") nota(azar(700, 2600), t, azar(0.08, 0.35), "triangle", 0.06 * v * f);
+      golpe(t, azar(0.03, 0.07), azar(...(de === "vidrio" ? [3000, 6000] : de === "madera" ? [600, 1500] : [380, 1700]) as [number, number]), (de === "vidrio" ? 0.3 : 0.75) * v * f, 1.7);
+    }
+  },
+  /** Un pedazo que cae. */
+  cascajo(de: ClaseDePieza = "piedra", f = 1) {
+    if (de === "vidrio") nota(azar(3000, 6200), 0, 0.09, "sine", 0.05 * f);
+    else if (de === "metal") nota(azar(900, 2400), 0, 0.16, "triangle", 0.05 * f);
+    golpe(0, 0.035, azar(...(de === "madera" ? [700, 1300] : de === "vidrio" ? [3200, 5200] : [480, 1500]) as [number, number]), 0.42 * f, 2.2);
+  },
+  /** El golpazo: lo más hondo que hay y, para la bocina de un teléfono (que lo hondo no lo da), el chasquido, el cuerpo y el trueno. */
+  golpazo(f = 1) {
+    nota(78, 0, 0.6, "sine", 0.6 * f, 28);
+    nota(156, 0, 0.17, "triangle", 0.26 * f, 54);
+    golpe(0, 0.03, 2600, 1.3 * f, 0.6);
+    golpe(0, 0.17, 820, 2.3 * f, 0.7);
+    nota(430, 0, 0.13, "square", 0.13 * f, 105);
+    soplo(0.02, 0.95, 860, 190, { vol: 1.1 * f, q: 0.6, sube: 0.03 });
+  },
+  /** Tirita de miedo: piedra contra piedra, cada vez más rápido. */
+  tirita(ms: number) {
+    for (let t = 0, k = 0; k < 1; k = (t * 1000) / ms, t += 0.082 - 0.04 * k) golpe(t, 0.016, azar(2100, 3000), 0.45 + 0.5 * k, 3);
+  },
+  /** Una que brinca en su casilla y vuelve a caer. */
+  repica(f = 1) {
+    golpe(0, 0.04, azar(750, 1400), 1.5 * f, 1.5);
+    golpe(0, 0.07, 260, 1.2 * f, 1.1);
+  },
+  /** Algo que sale volando: un silbido que baja (o que sube). */
+  silba(ms: number, sube = false) {
+    nota(sube ? 480 : 1180, 0, ms / 1000, "sine", 0.085, sube ? 1500 : 330);
+  },
+  /** La bofetada: seca, con su aire. */
+  bofetada(de: ClaseDePieza = "piedra", f = 1) {
+    golpe(0, 0.03, 1900, 0.9 * f, 0.9);
+    golpe(0, 0.08, 640, 0.75 * f, 1.1);
+    bum(0, 0.55 * f);
+    if (de === "metal" || de === "vidrio") nota(azar(1500, 2400), 0, 0.4, "triangle", 0.09 * f);
+  },
+  /** El tajo: el aire que se corta. */
+  tajo(f = 1) {
+    soplo(0, 0.24, 900, 5200, { vol: 0.85 * f, q: 1.6, sube: 0.5 });
+    golpe(0.1, 0.11, 2500, 0.75 * f, 1.1);
+    golpe(0.1, 0.16, 420, 0.7 * f, 1);
+    nota(3100, 0.1, 0.5, "sine", 0.09 * f, 4300);
+  },
+  /** El torbellino de la dama. */
+  remolino(ms: number) {
+    soplo(0, ms / 1000, 320, 1250, { vol: 0.24, q: 1.3, tiembla: 9, sube: 0.65 });
+  },
+  /** Una estatua que se asienta en su casilla. */
+  asienta(f = 1) {
+    golpe(0, 0.09, 190, 0.7 * f, 1.1);
+    golpe(0.01, 0.05, 620, 0.55 * f, 1.8);
+  },
+  /** El rey que cae: un golpe hondo que se queda en el aire. */
+  caeElRey() {
+    bum(0, 1);
+    nota(73, 0, 2.2, "sine", 0.34, 55);
+    nota(110, 0.02, 1.7, "triangle", 0.1, 82);
+  },
+};
+
 export const mesaSonido = {
   /** Los dados que ruedan en el cubilete y caen en la mesa. */
   dados(n = 5) {
@@ -258,6 +393,13 @@ export const mesaSonido = {
   jaque() {
     nota(880, 0, 0.16, "square", 0.07);
     nota(698, 0.14, 0.26, "square", 0.07);
+  },
+  /** Una casilla que se le cierra al rey: cada una, un paso más abajo (la que tapa una pieza suya suena a madera). */
+  cerrada(n = 0, suya = false) {
+    if (suya) return golpe(0, 0.06, 620, 0.3, 2.4);
+    const f = [659, 622, 587, 554, 523, 494, 466, 440][n % 8];
+    nota(f, 0, 0.26, "triangle", 0.13);
+    nota(f / 2, 0, 0.3, "sine", 0.1);
   },
   /** La ficha que cae por la columna y rebota en el fondo. */
   cae() {

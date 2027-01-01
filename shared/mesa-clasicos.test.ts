@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { azarConSemilla, jugadaValida, quienesJuegan, type AsientoMesa, type NivelBot } from "./mesa";
 import { MESAS, ORDEN_MESAS } from "./mesa/index";
-import { AJEDREZ, desdeFen, estadoDesde, jugadasDe, mejorJugadaAjedrez, perft, type EstadoAjedrez } from "./mesa/ajedrez";
+import { AJEDREZ, antesDeLaUltima, desdeFen, estadoDesde, jugadasDe, mejorJugadaAjedrez, nombreCasilla, perft, sinSalida, type EstadoAjedrez } from "./mesa/ajedrez";
 import { DAMAS, jugadasDamas, mejorJugadaDamas, tableroInicial, type EstadoDamas } from "./mesa/damas";
 import { COLUMNAS, CUATRO_EN_RAYA, mejorColumna, type EstadoCuatro, type Ficha } from "./mesa/cuatro-en-raya";
 
@@ -93,6 +93,60 @@ test("ajedrez: el mate del loco, el ahogado, el enroque, al paso y la coronació
   let rep = AJEDREZ.estadoInicial(asientos, azar);
   rep = jugar(rep, "g1f3", "g8f6", "f3g1", "f6g8", "g1f3", "g8f6", "f3g1", "f6g8");
   assert.equal(rep.fin?.como, "repeticion");
+});
+
+test("ajedrez: por qué el rey no tiene adónde ir, para contar cómo fue el final", () => {
+  /** Juega y cuenta: quiénes dan el jaque, y cada casilla de alrededor con quien la cierra («—»: la ocupa una pieza suya). */
+  const final = (fen: string, jugada: string) => {
+    const e = jugar(estadoDesde(desdeFen(fen), asientos), jugada), { atacan, cierran } = sinSalida(e.t, e.turno);
+    return [e.fin?.como, atacan.map(nombreCasilla).sort().join(" "), cierran.map((c) => `${nombreCasilla(c.sq)}:${c.por === null ? "—" : nombreCasilla(c.por)}`).sort().join(" ")];
+  };
+  // del pastor: la dama cierra e7, y a ella la cuida el alfil
+  assert.deepEqual(final("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq -", "h5f7"), ["mate", "f7", "d7:— d8:— e7:f7 f7:c4 f8:—"]);
+  // del pasillo: la torre cierra también la casilla que queda detrás del rey
+  assert.deepEqual(final("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - -", "d1d8"), ["mate", "d8", "f7:— f8:d8 g7:— h7:— h8:d8"]);
+  // rodeado por los suyos: solo el caballo
+  assert.deepEqual(final("6rk/6pp/8/6N1/8/8/5PPP/6K1 w - -", "g5f7"), ["mate", "f7", "g7:— g8:— h7:—"]);
+  // dos jaques a la vez: el alfil se quita y deja ver a la torre
+  assert.deepEqual(final("3qkb2/5p2/8/8/8/8/4B3/4R1K1 w - -", "e2b5"), ["mate", "b5 e1", "d7:b5 d8:— e7:e1 f7:— f8:—"]);
+  // ahogado: nadie lo ataca, y las tres casillas las cierra la dama (no el rey, que también llega)
+  assert.deepEqual(final("7k/8/5QK1/8/8/8/8/8 w - -", "f6f7"), ["ahogado", "", "g7:f7 g8:f7 h7:f7"]);
+  // las negras dan mate igual
+  assert.deepEqual(final("rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq -", "d8h4"), ["mate", "h4", "d1:— d2:— e2:— f1:— f2:h4"]);
+});
+
+test("ajedrez: el tablero de antes de la última jugada, también al comer al paso, enrocar y coronar", () => {
+  const salio = { come: 0, alPaso: 0, enroque: 0, corona: 0, mate: 0 };
+  for (let s = 1; s <= 60; s++) {
+    const azar = azarConSemilla(s);
+    let e = AJEDREZ.estadoInicial(asientos, azar);
+    for (let n = 0; n < 200 && !e.fin; n++) {
+      const js = AJEDREZ.jugadasValidas(e, e.turno), antes = e.t, hace = js.map((j) => AJEDREZ.aplicar(e, e.turno, j, azar));
+      // las jugadas raras se prefieren, para que salgan muchas
+      const raras = hace.filter((x) => x.ultima!.alPaso || x.ultima!.enroque || x.ultima!.corona || x.fin?.como === "mate"), de = raras.length ? raras : hace;
+      e = de[Math.floor(azar() * de.length)];
+      const u = e.ultima!;
+      assert.deepEqual(antesDeLaUltima(AJEDREZ.vistaPara(e, null)), antes, `partida ${s}, jugada ${n}: ${JSON.stringify(u)}`);
+      for (const k of ["come", "alPaso", "enroque", "corona"] as const) if (u[k]) salio[k]++;
+      if (e.fin?.como !== "mate") continue;
+      // en todo mate alguien da jaque, y no queda ni una casilla sin cerrar alrededor del rey
+      const { rey, atacan, cierran } = sinSalida(e.t, e.turno), f = rey >> 3, c = rey & 7;
+      salio.mate++;
+      assert.ok(atacan.length >= 1 && atacan.length <= 2);
+      assert.equal(cierran.length, (f % 7 ? 3 : 2) * (c % 7 ? 3 : 2) - 1, `partida ${s}: el rey en ${nombreCasilla(rey)}`);
+    }
+  }
+  for (const [k, n] of Object.entries(salio)) assert.ok(n >= 5, `${k}: ${n}`);
+  assert.equal(antesDeLaUltima(AJEDREZ.vistaPara(AJEDREZ.estadoInicial(asientos, azarConSemilla(1)), null)), null, "todavía no jugó nadie");
+});
+
+test("ajedrez: el reloj de quien sigue empieza cuando ya se vio la jugada", () => {
+  const e = estadoDesde(desdeFen("r3k3/1P6/8/8/8/8/8/4K3 w - -"), asientos), espera = (j: string) => AJEDREZ.esperaMs!(jugar(e, j));
+  assert.equal(AJEDREZ.esperaMs!(e), 0);
+  assert.ok(espera("e1e2") < 1500, "caminar es corto");
+  assert.ok(AJEDREZ.esperaMs!(jugar(estadoDesde(desdeFen("7r/2k5/8/8/8/8/8/Q3K3 w - -"), asientos), "a1h8")) >= 5100, "el ataque más largo aterriza a los 5 s");
+  assert.ok(espera("b7a8q") > espera("b7b8q") && espera("b7b8q") > espera("e1e2"), "comer y coronar tardan más");
+  assert.ok(espera("b7a8q") <= 8000);
 });
 
 test("ajedrez: la computadora ve el mate y la pieza colgada, y piensa rápido", () => {

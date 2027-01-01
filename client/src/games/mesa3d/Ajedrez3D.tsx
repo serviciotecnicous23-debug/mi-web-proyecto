@@ -1,14 +1,15 @@
 /**
  * El ajedrez en 3D (diseños de Luis, 26-dic-2026): el tablero de piedra en la sala que mira a Jerusalén, las piezas que se
- * tocan o se arrastran, la vista 3D y la cenital, la repetición jugada por jugada y las colecciones que se ganan.
+ * tocan o se arrastran, la repetición jugada por jugada y las colecciones que se ganan. Se mira de tres maneras: «Batalla» (al
+ * comer, las estatuas se atacan y se rompen de cerca), 3D (lo mismo, de una vez) y cenital. Al terminar se cuenta cómo fue el mate.
  */
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { FastForward, Gem, Pause, Play, Rewind, SwitchCamera, Undo2 } from "lucide-react";
-import { AJEDREZ, casillaDe, nombreCasilla, type VistaAjedrez } from "@shared/mesa/ajedrez";
+import { FastForward, Gem, Pause, Play, Rewind, RotateCcw, SwitchCamera, Undo2 } from "lucide-react";
+import { AJEDREZ, antesDeLaUltima, casillaDe, nombreCasilla, sinSalida, type VistaAjedrez } from "@shared/mesa/ajedrez";
 import { azarDeJugada } from "@shared/mesa/repetir";
 import { CLASICA, VITRINAS } from "@shared/mesa/colecciones";
 import type { PantallaMesaProps } from "../templo/mesa";
-import { NOMBRE_PIEZA, PiezaAjedrez } from "../templo/mesa/piezas-ajedrez";
+import { NOMBRE_PIEZA, PiezaAjedrez, fraseDelFinal, type PasoDelFinal } from "../templo/mesa/piezas-ajedrez";
 import { Cara, useJugadaNueva, useMiTurno } from "../templo/mesa/vida";
 import { Nombre } from "./comun3d";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
@@ -21,11 +22,23 @@ import { Vitrina } from "./Vitrina";
 
 const VALOR = [0, 1, 3, 3, 5, 9, 0];
 type Foto = { t: number[]; ultima: VistaAjedrez["ultima"] };
+const VISTAS = { batalla: "Batalla", "3d": "3D", cenital: "Cenital" };
+type Vista = keyof typeof VISTAS;
+const COMO_MIRA = "ajedrez-vista";
+const guardada = (): Vista => {
+  try {
+    const v = localStorage.getItem(COMO_MIRA);
+    return v && v in VISTAS ? (v as Vista) : "batalla";
+  } catch {
+    return "batalla";
+  }
+};
 
-export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento }: PantallaMesaProps<VistaAjedrez, string>) {
+export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento, apura, contar }: PantallaMesaProps<VistaAjedrez, string>) {
   const [mesa, setMesa] = useState<MesaAjedrez | null>(null);
   const [lista, setLista] = useState(false);
-  const [cenital, setCenital] = useState(false);
+  const [mira, setMira] = useState(guardada);
+  const cenital = mira === "cenital";
   const [volteada, setVolteada] = useState(false);
   const [sel, setSel] = useState<number | null>(null);
   const [corona, setCorona] = useState<{ de: number; a: number } | null>(null);
@@ -44,6 +57,30 @@ export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, ju
     return m;
   }, [jugadas, ocupado]);
   const destinos = useMemo(() => (sel === null ? [] : [...new Set((porOrigen.get(sel) ?? []).map((j) => casillaDe(j.slice(2, 4))))]), [sel, porOrigen]);
+
+  // la jugada que ya se vio entera: lo que se anuncia espera a que llegue
+  const [llego, setLlego] = useState(n);
+  const quieta = llego === n;
+  // cómo fue el mate (o el ahogado): se cuenta al terminar, antes del resultado, y se puede volver a ver
+  const [visto, setVisto] = useState(!!vista.fin && !contar);
+  const [paso, setPaso] = useState<PasoDelFinal | null>(null);
+  const conCuento = vista.fin?.como === "mate" || vista.fin?.como === "ahogado";
+  const contando = !!vista.fin && !visto;
+  const atacan = useMemo(() => (vista.fin?.como === "mate" ? sinSalida(vista.t, vista.turno).atacan : []), [vista]);
+  const letrero = paso && fraseDelFinal(paso, vista.t, atacan);
+  function cuenta(fin: () => void) {
+    const ya = () => (setPaso(null), fin());
+    if (!mesa || !conCuento) return ya();
+    mesa.final(vista.turno, vista.fin!.como === "mate", setPaso, ya);
+  }
+  function otraVez() {
+    const antes = antesDeLaUltima(vista);
+    setVisto(false);
+    if (antes) {
+      setLlego(-1);
+      mesa?.otraVez(antes, vista.t, vista.ultima, n);
+    } else cuenta(() => setVisto(true));
+  }
 
   // la repetición: cada posición que pasó por esta mesa
   const fotos = useRef<Foto[]>([]);
@@ -76,21 +113,46 @@ export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, ju
     return () => void (vale = false);
   }, [mesa, vestido]);
 
+  // donde solo se ve el final (la ciudad), se cuenta al abrir, desde la última jugada
+  const [porContar, setPorContar] = useState(!!contar && conCuento);
   useEffect(() => {
     if (rep) return;
-    mesa?.pon(vista.t, vista.ultima, n);
-  }, [mesa, vista, n, rep]);
+    mesa?.pon(vista.t, vista.ultima, n, { vuelve: !(contando && conCuento) });
+  }, [mesa, vista, n, rep]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!mesa || !lista || !porContar) return;
+    setPorContar(false);
+    otraVez();
+  }, [mesa, lista, porContar]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!vista.fin) setVisto(false);
+  }, [vista.fin]);
+  // si algo no se pudo mostrar (la pestaña escondida), el resultado sale igual
+  useEffect(() => {
+    if (!contando) return;
+    const t = setTimeout(() => (setPaso(null), setVisto(true)), 24_000);
+    return () => clearTimeout(t);
+  }, [contando]);
   useEffect(() => {
     if (rep) return;
     mesa?.marca({ elegida: sel, destinos, ultima: vista.ultima ? [vista.ultima.de, vista.ultima.a] : null, jaque: vista.jaque });
   }, [mesa, sel, destinos, vista, rep]);
   useEffect(() => mesa?.mira(cenital, alReves), [mesa, cenital, alReves, !rep]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useMiTurno(miAsiento !== null && juegan.includes(miAsiento));
-  useJugadaNueva(ultima, () => {
-    if (vista.jaque !== null) setTimeout(() => mesaSonido.jaque(), 620);
-  });
+  useMiTurno(miAsiento !== null && juegan.includes(miAsiento) && quieta);
+  const nueva = useRef(false);
+  useJugadaNueva(ultima, () => void (nueva.current = true));
+  const sigue = useRef(0);
+  useEffect(() => () => clearTimeout(sigue.current), [n, rep]);
 
+  function elige(v: Vista) {
+    setMira(v);
+    try {
+      localStorage.setItem(COMO_MIRA, v);
+    } catch {
+      /* sin espacio: vale para esta partida */
+    }
+  }
   function mover(de: number, a: number) {
     const js = (porOrigen.get(de) ?? []).filter((j) => casillaDe(j.slice(2, 4)) === a);
     if (js.length > 1) setCorona({ de, a });
@@ -105,6 +167,18 @@ export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, ju
     setSel(porOrigen.has(sq) && (arrastrada || sq !== sel) ? sq : null);
   }
   if (mesa) {
+    mesa.ritmo = mira === "batalla" ? "batalla" : "rapida";
+    mesa.alLlegar = (k) => {
+      setLlego(k);
+      if (rep) return void (rep.i === total && k === total && cuenta(() => {}));
+      if (k !== n || porContar) return;
+      if (contando) return cuenta(() => setVisto(true));
+      if (!nueva.current) return;
+      nueva.current = false;
+      if (vista.jaque !== null) mesaSonido.jaque();
+      // ya se vio la jugada: en este teléfono, quien sigue no espera más
+      if (apura) sigue.current = window.setTimeout(apura, 900);
+    };
     mesa.alTocar = tocar;
     mesa.puede = (sq) => !rep && porOrigen.has(sq);
     mesa.esDestino = (sq) => !rep && destinos.includes(sq);
@@ -113,14 +187,14 @@ export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, ju
   // la repetición avanza sola, y la cámara sigue cada jugada de cerca
   useEffect(() => {
     if (!rep || !mesa) return;
-    const f = fotos.current[rep.i];
-    mesa.pon(f.t, f.ultima, rep.i, 900);
+    const f = fotos.current[rep.i], deCerca = mira === "batalla" && !!f.ultima?.come;
+    const tarda = mesa.pon(f.t, f.ultima, rep.i, { ms: 900, vuelve: false });
     mesa.marca({ elegida: null, destinos: [], ultima: f.ultima ? [f.ultima.de, f.ultima.a] : null, jaque: null });
-    if (f.ultima && rep.anda) mesa.sigue(f.ultima, rep.i);
+    if (f.ultima && rep.anda && !(deCerca && tarda)) mesa.sigue(f.ultima, rep.i);
     if (!rep.anda) return;
-    const t = setTimeout(() => setRep((r) => r && (r.i < total ? { ...r, i: r.i + 1 } : { ...r, anda: false })), 2100);
+    const t = setTimeout(() => setRep((r) => r && (r.i < total ? { ...r, i: r.i + 1 } : { ...r, anda: false })), Math.max(2100, tarda + 350));
     return () => clearTimeout(t);
-  }, [rep, mesa, total]);
+  }, [rep, mesa, total]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const material = (l: 0 | 1) => vista.comidas[l].reduce((s, k) => s + VALOR[k], 0);
   const ventaja = material(0) - material(1);
@@ -137,9 +211,16 @@ export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, ju
       </div>
     );
   };
-  const quien = (u: NonNullable<Foto["ultima"]>, t: number[]) => (u.enroque ? "Enroque" : <><span>{NOMBRE_PIEZA[u.corona ? 1 : Math.abs(t[u.a])]}</span> {nombreCasilla(u.de)} {u.come ? "×" : "–"} {nombreCasilla(u.a)}</>);
+  const quien = (u: NonNullable<Foto["ultima"]>, t: number[]) => (u.enroque ? "Enroque" : <><span className="inline-block first-letter:uppercase">{NOMBRE_PIEZA[u.corona ? 1 : Math.abs(t[u.a])].toLowerCase()}</span> {nombreCasilla(u.de)} {u.come ? "×" : "–"} {nombreCasilla(u.a)}</>);
   const foto = rep && fotos.current[rep.i];
-  const estado = vista.fin ? (vista.fin.como === "mate" ? "¡Jaque mate!" : "Tablas") : vista.jaque !== null ? "¡Jaque!" : null;
+  const estado = !quieta || contando ? null : vista.fin ? (vista.fin.como === "mate" ? "¡Jaque mate!" : "¡Tablas!") : vista.jaque !== null ? "¡Jaque!" : null;
+  const cuento = letrero && <p className="m3-cuento" role="status" data-testid="mesa-cuento">{letrero}</p>;
+  const aviso = estado && (
+    <p className="m3-fila">
+      <span className="m3-turno" data-alerta role="status" data-testid={vista.fin?.como === "mate" ? "mesa-jaque-mate" : "mesa-jaque"}>{estado}</span>
+      {conCuento && <button type="button" className="m3-boton claro pointer-events-auto" onClick={otraVez} data-testid="mesa-ver-mate"><RotateCcw aria-hidden="true" /> {vista.fin?.como === "mate" ? "Ver el mate" : "Ver por qué"}</button>}
+    </p>
+  );
 
   return (
     <Lienzo<MesaAjedrez>
@@ -151,6 +232,8 @@ export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, ju
       arriba={placa(alReves ? 0 : 1, "arriba")}
       abajo={
         rep ? (
+          <>
+          {cuento}
           <div className="m3-repite" data-orilla="abajo" data-testid="mesa-repeticion">
             <input type="range" min={0} max={total} value={rep.i} onChange={(ev) => setRep({ i: Number(ev.target.value), anda: false })} aria-label="Jugada de la repetición" />
             <div>
@@ -163,18 +246,19 @@ export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, ju
             </div>
             <button type="button" className="m3-boton" onClick={() => setRep(null)} data-testid="mesa-repeticion-salir"><Undo2 aria-hidden="true" /> Volver a la mesa</button>
           </div>
+          </>
         ) : (
           <>
-            {estado && <span className="m3-turno" data-alerta role="status" data-testid={vista.fin?.como === "mate" ? "mesa-jaque-mate" : "mesa-jaque"}>{estado}</span>}
-            <div className="m3-fila" data-orilla="abajo">
+            {contando && <span hidden data-contando />}
+            {contar ? <div className="grid min-h-[52px] items-center" data-orilla="abajo">{cuento || aviso}</div> : cuento || aviso}
+            {!contar && <div className="m3-fila" data-orilla="abajo">
               <span className="m3-vista" role="group" aria-label="Cómo ver la mesa">
-                <button type="button" aria-pressed={!cenital} onClick={() => setCenital(false)}>3D</button>
-                <button type="button" aria-pressed={cenital} onClick={() => setCenital(true)} data-testid="mesa-cenital">Cenital</button>
+                {(Object.keys(VISTAS) as Vista[]).map((v) => <button key={v} type="button" aria-pressed={mira === v} onClick={() => elige(v)} data-testid={`mesa-${v}`}>{VISTAS[v]}</button>)}
               </span>
               <button type="button" className="m3-boton" onClick={() => setVolteada((v) => !v)} aria-label="Ver desde el otro lado"><SwitchCamera aria-hidden="true" /></button>
               <button type="button" className="m3-boton" disabled={!vista.ultima} onClick={repetir} aria-label="Ver la repetición" data-testid="mesa-repetir"><Play aria-hidden="true" /></button>
               <button type="button" className="m3-boton" onClick={() => setVerVitrina(true)} aria-label="Mis piezas de colección" data-testid="mesa-vitrina"><Gem aria-hidden="true" /></button>
-            </div>
+            </div>}
             {placa(alReves ? 1 : 0, "abajo")}
           </>
         )

@@ -57,6 +57,8 @@ export class Materiales {
            #include <opaque_fragment>`,
         );
       };
+      // cada densidad con su programa: sin esto, todas salían con la primera que se dibujara
+      m.customProgramCacheKey = () => `vidrio${denso}`;
       return m;
     });
   }

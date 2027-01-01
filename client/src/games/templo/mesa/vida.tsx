@@ -3,7 +3,7 @@
  * computadora con 🤖), el reloj del turno como un anillo que se vacía, el confeti al ganar, el sello grande
  * («¡Lotería!», «¡Basta!»), el botón del sonido y la manera de animar solo lo nuevo que pasó.
  */
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { mesaSonido, oirSonidoMesa, ponerSonidoMesa, sonidoMesaApagado } from "./mesa-sonido";
 import "./mesa.css";
@@ -266,6 +266,18 @@ export function useMusicaDeJuego(juego: string) {
       window.dispatchEvent(new CustomEvent("jer-musica", { detail: null }));
     };
   }, [juego]);
+}
+
+/** La mesa que todavía está contando el final (las regiones, cómo fue el mate) lo dice con `data-contando`: el resultado la espera. */
+export function useYaConto(): boolean {
+  const [ya, setYa] = useState(false);
+  useLayoutEffect(() => {
+    if (ya) return;
+    const mira = () => document.querySelector("[data-contando]") || setYa(true), t = setInterval(mira, 200);
+    mira();
+    return () => clearInterval(t);
+  }, [ya]);
+  return ya;
 }
 
 /** Llama a `alNueva` cuando llega una jugada nueva (`ultima.n` sube); al abrir la pantalla no repite lo viejo. */
