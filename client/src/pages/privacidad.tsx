@@ -27,6 +27,12 @@ const SECCIONES: LegalSection[] = [
           la radio cuenta cuántas personas escuchan.
         </p>
         <p>
+          <b className="text-foreground">Si le escribes a la radio:</b> tu mensaje y, si quieres, tu nombre y tu ciudad. No
+          hace falta cuenta: tu navegador guarda una clave para mostrarte la respuesta. Solo lo lee el equipo de la radio, y lo
+          dice al aire solo si tú lo permites. Se borra a los 30 días del último mensaje, o antes si tocas «Borrar mi
+          conversación».
+        </p>
+        <p>
           <b className="text-foreground">Si creas una cuenta:</b> tu nombre, nombre de usuario, correo, teléfono, país y
           tu contraseña (guardada cifrada: nadie puede leerla). Si quieres, también foto, biografía, cargo, iglesia y
           redes sociales.

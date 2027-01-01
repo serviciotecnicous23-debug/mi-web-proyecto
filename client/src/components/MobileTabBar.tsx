@@ -17,8 +17,8 @@ import { enLaRadio } from "@/lib/incrustado";
  * Vive en App.tsx, FUERA de las páginas: la transición entre páginas deja un `transform` en el contenedor y, mientras dura, un
  * `position: fixed` de dentro se colocaba al final del contenido (la barra «desaparecía» en cada cambio de página).
  */
-// Pantallas de cuenta y la escena para transmisiones: van sin barra.
-const SIN_BARRA = ["/login", "/registro", "/forgot-password", "/reset-password", "/verificar-email", "/radio-live-scene"];
+// Pantallas de cuenta, la escena para transmisiones y la Cabina: van sin barra.
+const SIN_BARRA = ["/login", "/registro", "/forgot-password", "/reset-password", "/verificar-email", "/radio-live-scene", "/cabina"];
 type Tab = { href: string; label: string; icon: LucideIcon; testId: string; tambien?: string[] };
 
 const INICIO: Tab = { href: "/", label: "Inicio", icon: Home, testId: "tab-inicio" };

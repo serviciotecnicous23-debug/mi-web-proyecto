@@ -94,6 +94,9 @@ import { registerInformeRoutes } from "./informe";
 import { registerAppMovilRoutes } from "./app-movil";
 import { registerActividadRoutes } from "./actividad";
 import { registerFallosRoutes } from "./fallos";
+import { cerrarCabinaDe, registrarCabinaEnVivo } from "./cabina-en-vivo";
+import { registrarGuionesDeCabina } from "./cabina-guiones";
+import { registrarEscribenos, registrarMensajesDeCabina } from "./cabina-mensajes";
 import { registerVisitasRoutes } from "./visitas";
 import { anotarLlegada, registerAdminMiembrosRoutes } from "./admin-miembros";
 import { guardarTipo, quienInvita, registerComunidadRoutes } from "./comunidad";
@@ -384,6 +387,7 @@ Disallow: /mis-capacitaciones
 Disallow: /maestro
 Disallow: /aula/
 Disallow: /radio-live-scene
+Disallow: /cabina
 
 Sitemap: ${SITE_URL}/sitemap.xml`
     );
@@ -626,6 +630,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // El tope ancho por IP, antes de la sesión (el de cada persona va después de passport.session()).
+  // («Escríbenos», de la página de la radio, lleva sus propios topes y va antes: así sus respuestas siempre le llegan.)
+  registrarEscribenos(app);
   app.use("/api/", ipLimiter as RequestHandler);
 
   // Archivos subidos (/files/<id>/<nombre>): antes de la sesión, sin cookies.
@@ -685,6 +691,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   const cerrarSesiones = async (userId: number, salvo?: string | null) => {
     const cerradas = await cerrarSesionesDe(hasDatabase ? pool : null, userId, salvo);
     cerrarChatDe(userId);
+    cerrarCabinaDe(userId);
     if (!salvo) sacarCuentaDeLaCiudad(userId);
     return cerradas;
   };
@@ -2831,6 +2838,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
     const actual = Number.isInteger(id) ? await storage.getUser(id) : undefined;
     let user = actual && (await storage.updateUserRole(id, role));
+    cerrarCabinaDe(id); // (si con el cargo nuevo todavía puede, vuelve sola)
     if (!user) return res.sendStatus(404);
     // elegirle el rol a una cuenta en revisión también la aprueba: quien decide es la Administración
     let correo: AvisoCorreo | undefined;
@@ -3025,6 +3033,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerVisitasRoutes(app);
   // Lo que se rompió en la web, para arreglarlo (server/fallos.ts)
   registerFallosRoutes(app);
+  // La Cabina de la radio: los mensajes de los oyentes, los guiones y su canal en vivo
+  registrarCabinaEnVivo(app);
+  registrarMensajesDeCabina(app);
+  registrarGuionesDeCabina(app);
   // Quién entró, a qué hora y cuánto tiempo estuvo, para la Administración
   registerActividadRoutes(app);
   // La aplicación del teléfono: el enlace para descargarla, quién la prueba y en qué va (server/app-movil.ts)

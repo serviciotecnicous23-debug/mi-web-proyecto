@@ -54,7 +54,12 @@ export function serveStatic(app: Express) {
   // - /voz: la narración de las lecciones (el nombre lleva la huella del contenido); se pide por partes (Range) para adelantar.
   // - /modelos: los modelos 3D del personaje de estudio, y /arte-juegos: las pinturas y los clips de los juegos (la carpeta
   //   lleva la versión: una pintura nueva va en otra carpeta).
-  for (const carpeta of ["voz", "modelos", "arte-juegos"]) {
+  // - /radio-sonidos: los efectos de la Cabina; los pide la página de la radio, que es de otro origen.
+  app.use("/radio-sonidos", (_req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    next();
+  });
+  for (const carpeta of ["voz", "modelos", "arte-juegos", "radio-sonidos"]) {
     app.use(`/${carpeta}`, express.static(path.join(distPath, carpeta), { maxAge: "1y", immutable: true, etag: true, fallthrough: false }));
     app.use(`/${carpeta}`, (err: { status?: number; statusCode?: number; code?: string }, _req: express.Request, res: express.Response, next: express.NextFunction) => {
       const status = err?.status ?? err?.statusCode;
