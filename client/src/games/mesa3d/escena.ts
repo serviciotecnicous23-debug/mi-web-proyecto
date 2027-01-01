@@ -215,6 +215,12 @@ export class Escena {
     p.dy = (o.abajo - o.arriba) / this.alto - (y0 + y1) / 2;
     return p;
   }
+  /** Dónde se verán esos sitios, en píxeles, cuando la cámara termine de llegar a ese encuadre. */
+  llegara(sitios: Vector3[], puntos: Vector3[], m: Mirada, o: Orillas): { x: number; y: number }[] {
+    const c = this.camara.clone();
+    this.ponCamara(this.resuelve(puntos, m, o), c);
+    return sitios.map((p) => this.proyecta(p, c));
+  }
   encuadra(puntos: Vector3[], m: Mirada, o: Orillas, ms = 850) {
     const a = { ...this.pose, mira: this.pose.mira.clone() };
     const b = this.resuelve(puntos, m, o);
@@ -265,8 +271,8 @@ export class Escena {
     return this.rayo.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -altura), new Vector3()) ?? new Vector3();
   }
   /** Dónde se ve un punto, en píxeles dentro del lienzo. */
-  proyecta(p: Vector3): { x: number; y: number } {
-    const v = p.clone().project(this.camara);
+  proyecta(p: Vector3, c: PerspectiveCamera = this.camara): { x: number; y: number } {
+    const v = p.clone().project(c);
     return { x: ((v.x + 1) / 2) * this.ancho, y: ((1 - v.y) / 2) * this.alto };
   }
 

@@ -14,6 +14,7 @@ En `/juegos/mesa/<juego>`: **Jugar · Historia · Misiones · Tabla** (y **Pieza
 - «Basta» y «Dibuja y adivina» no llevan historia: se juegan solo entre personas.
 - «¿Quién es sabio?» usa este mismo camino (id `sabio`), con 22 capítulos que son lámparas: `docs/quien-es-sabio.md`.
 - Los juegos de palabras y de pensar, también, con 6 capítulos cada uno: `docs/palabras-y-mente.md`.
+- «Las doce tribus» y «Esgrima bíblica», con 7 capítulos cada uno (`caminos-preguntas.ts`): `docs/juegos-de-preguntas.md`.
 
 ## Dónde está cada cosa
 | Pieza | Archivo |

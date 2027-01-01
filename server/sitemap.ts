@@ -55,6 +55,8 @@ const FIJAS: Pagina[] = [
   { loc: "/juegos/biblia/trigo", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/juegos/biblia/libros", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/juegos/biblia/familias", prioridad: "0.6", frecuencia: "monthly" },
+  { loc: "/juegos/preguntas/tribus", prioridad: "0.6", frecuencia: "monthly" },
+  { loc: "/juegos/preguntas/esgrima", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/juegos/aventura", prioridad: "0.7", frecuencia: "weekly" },
   { loc: "/juegos/aventura/oveja", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/juegos/aventura/graneros", prioridad: "0.6", frecuencia: "monthly" },

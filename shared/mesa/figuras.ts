@@ -48,7 +48,7 @@ const DE_NARRADOR: Record<string, Figura> = Object.fromEntries([
   ...juntos({ de: "anciano" }, "abraham,isaac,isai,israel,noe,caleb"), ...juntos({ de: "profeta" }, "elias,hageo,isaias,jeremias,moises,natan,samuel,zacarias-profeta"),
   ...juntos({ de: "levita" }, "baruc,etan,heman,gedeon,eliseo"), ...juntos({ de: "oficial" }, "carcelero,copero,daniel,jonatan,lucas,nehemias"),
   ...juntos({ de: "noble" }, "hiram,mago"), ...juntos({ de: "hombre3" }, "booz,mardoqueo"), ...juntos({ de: "tunica" }, "jose"),
-  ...juntos({ de: "hombre1" }, "bernabe,felipe,juda,lazaro,pablo,ruben"), ...juntos({ de: "hombre2" }, "bezaleel,esau,jacob,jonas,josue,marinero,pastor,pedro"),
+  ...juntos({ de: "hombre1" }, "bernabe,felipe,juda,lazaro,pablo,ruben,timoteo"), ...juntos({ de: "hombre2" }, "bezaleel,esau,jacob,jonas,josue,marinero,pastor,pedro"),
   ...juntos({ de: "moza" }, "acsa,noa,rahab,raquel"), ...juntos({ de: "mujer1" }, "ana,maria-betania"), ...juntos({ de: "mujer1", tocado: "#cdb592" }, "rut"),
   ...juntos({ de: "mujer1", tocado: "#6a3b94" }, "ester,saba"), ...juntos({ de: "mujer1", tocado: "#2f9c95" }, "miriam"), ...juntos({ de: "mujer2" }, "marta,priscila"),
   ...juntos({ de: "mujer2", tocado: "#2d3f77" }, "debora"), ...juntos({ de: "mujer2", tocado: "#8a2746" }, "lidia"), ...juntos({ de: "anciana" }, "elisabet,noemi,sara"),

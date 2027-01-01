@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ACCION } from "./arcade/todos";
+import { esPreguntas } from "./preguntas-local";
 import { IDIOMAS, IDIOMA_ORIGINAL } from "./idioma";
 import { MENTE } from "./mente/todos";
 import { azarConSemilla, nombreDeBot, opcionesElegidas, quienesJuegan, type NivelBot } from "./mesa";
@@ -54,8 +55,8 @@ function partida(id: string, nivel: NivelBot, rivales: number, op: Record<string
 }
 
 test("cada juego trae lo suyo: rangos, misiones, medallas y, si se juega contra la computadora, su historia", () => {
-  // los de mesa, los de acción (shared/arcade), los de palabras y mente (shared/mente) y «¿Quién es sabio?», que lleva su historia aparte
-  assert.deepEqual(Object.keys(CAMINOS).sort(), [...Object.keys(MESAS), ...Object.keys(ACCION), ...Object.keys(MENTE), "sabio"].sort());
+  // los de mesa, los de acción (shared/arcade), los de palabras y mente (shared/mente), los de preguntas (shared/preguntas-local.ts) y «¿Quién es sabio?», que lleva su historia aparte
+  assert.deepEqual(Object.keys(CAMINOS).sort(), [...Object.keys(MESAS), ...Object.keys(ACCION), ...Object.keys(MENTE), "tribus", "esgrima", "sabio"].sort());
   for (const [id, c] of Object.entries(CAMINOS)) {
     assert.equal(new Set(c.rangos).size, 5, id);
     assert.ok(c.misiones.length >= 9 && c.logros.length >= 3, id);
@@ -72,7 +73,7 @@ test("cada juego trae lo suyo: rangos, misiones, medallas y, si se juega contra 
       const g = MESAS[id], n = (k.rivales ?? 1) + 1;
       assert.ok(NARRADORES[k.quien] && existsSync(`${ARTE}retratos/${k.quien}.webp`) && existsSync(`${ARTE}retratos/cara/${k.quien}.webp`), `${id}: falta el retrato de ${k.quien}`);
       assert.notDeepEqual(k.metas[0], k.metas[1]);
-      if (id === "sabio" || id in ACCION || id in MENTE) continue;
+      if (id === "sabio" || esPreguntas(id) || id in ACCION || id in MENTE) continue;
       assert.ok(n >= g.min && n <= g.max, `${id}: ${k.titulo} con ${n} sillas`);
       for (const [o, v] of Object.entries(k.opciones ?? {})) assert.ok(g.opciones?.find((x) => x.id === o)?.valores.some((x) => x.id === v), `${id}: ${o}=${v}`);
     }
@@ -160,6 +161,8 @@ test("la historia: las estrellas se juntan, el que sigue se abre al ganar y un c
   // contra la computadora perfecta de tres en raya, empatar también vale
   const t = CAMINOS["tres-en-raya"], a = { ...NUEVO, historia: [1, 1] };
   assert.equal(sumar("tres-en-raya", t, a, { gano: 0.5, tapadas: 1 }, { dia, nivel: "dificil", capitulo: 2 }).g.estrellas & 1, 1);
+  assert.equal(sumar("tribus", CAMINOS.tribus, null, { gano: 0.5 }, { dia, nivel: "facil", capitulo: 0 }).g.estrellas, 1, "el empate de las tribus también pasa el capítulo");
+  assert.equal(sumar("esgrima", CAMINOS.esgrima, null, { gano: 0.5 }, { dia, nivel: "facil", capitulo: 0 }).g.estrellas, 0);
 });
 
 test("un capítulo solo cuenta si se jugó como pide", () => {

@@ -30,6 +30,8 @@ test("al compartir un juego sale su nombre, de qué va y su tarjeta", () => {
   assert.equal(dice("/juegos/biblia/trigo?seguir=1", "description"), "¿Está en la Biblia? Sepáralo deprisa. Gratis y sin instalar nada, en la web del Ministerio Avivando el Fuego.");
   assert.match(dice("/juegos/biblia/trigo/", "image")!, /\/arte-juegos\/v1\/compartir\/trigo\.jpg$/);
   assert.deepEqual([dice("/juegos/biblia/trigo", "image:width"), dice("/juegos/biblia/trigo", "image:height")], ["1000", "525"]);
+  assert.equal(dice("/juegos/preguntas/tribus?ver=historia", "title"), "Las doce tribus · Juegos · Avivando el Fuego");
+  assert.match(dice("/juegos/preguntas/esgrima", "image")!, /\/esgrima\.jpg$/);
   assert.match(dice("/juegos/quien-es-sabio", "image")!, /\/sabio\.jpg$/);
   assert.match(dice("/juegos/aprendiz-del-templo", "image")!, /\/aprendiz-del-templo\.jpg$/);
   assert.equal(dice("/juegos/aprendiz-del-templo?ir=ciudad", "title"), "Jerusalén en línea · Juegos · Avivando el Fuego");
@@ -40,6 +42,7 @@ test("una invitación a una partida, las carpetas y la página de todos", () => 
   assert.match(dice("/juegos/mesa/sala/ABCDEF", "image")!, /\/sala\.jpg$/);
   assert.equal(dice("/juegos", "title"), "Juegos · Avivando el Fuego");
   assert.equal(dice("/juegos/mente", "title"), "Palabras y mente · Juegos · Avivando el Fuego");
+  assert.equal(dice("/juegos/preguntas", "title"), "De la Biblia · Juegos · Avivando el Fuego");
   for (const ruta of ["/juego", "/juegos/no-existe", "/juegos/mesa/no-existe", "/juegos/constructor", "/academia"]) assert.equal(metaDeJuego(ruta), null, ruta);
 });
 

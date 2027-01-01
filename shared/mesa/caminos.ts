@@ -9,6 +9,7 @@ import { CAMINOS_DE_MENTE } from "../mente/caminos-mente";
 import { CIERRES } from "../mente/caminos-mente-3";
 import { CAMINO_SABIO, IMPLEMENTOS } from "../sabio-columnas";
 import type { Camino, DefHecho } from "./avance";
+import { CAMINOS_DE_PREGUNTAS } from "./caminos-preguntas";
 
 /** Quién cuenta cada capítulo (y juega contra ti). */
 export const NARRADORES: Record<string, string> = {
@@ -17,7 +18,7 @@ export const NARRADORES: Record<string, string> = {
   ezequias: "Ezequías", felipe: "Felipe el evangelista", gedeon: "Gedeón", heman: "Hemán", hiram: "Hiram", isaac: "Isaac", isai: "Isaí", isaias: "Isaías", israel: "Jacob", jacob: "Jacob", jeremias: "Jeremías", jonas: "Jonás", jonatan: "Jonatán", jose: "José",
   josue: "Josué", juda: "Judá", lazaro: "Lázaro", lidia: "Lidia", lucas: "Lucas", mago: "El sabio de oriente", mardoqueo: "Mardoqueo", "maria-betania": "María de Betania", marinero: "El marinero",
   marta: "Marta", miriam: "María", moises: "Moisés", natan: "Natán", nehemias: "Nehemías", noa: "Noa", noe: "Noé", noemi: "Noemí", pablo: "Pablo", pastor: "El pastor", pedro: "Pedro",
-  priscila: "Priscila", rahab: "Rahab", raquel: "Raquel", ruben: "Rubén", rut: "Rut", saba: "La reina de Sabá", salomon: "Salomón", samuel: "Samuel", sara: "Sara", saul: "El rey Saúl",
+  priscila: "Priscila", rahab: "Rahab", raquel: "Raquel", ruben: "Rubén", rut: "Rut", saba: "La reina de Sabá", salomon: "Salomón", samuel: "Samuel", sara: "Sara", saul: "El rey Saúl", timoteo: "Timoteo",
 };
 
 const RAPIDO: DefHecho = { t: "Gana en {0} jugadas o menos", tipo: "menor" };
@@ -528,6 +529,7 @@ export const CAMINOS: Record<string, Camino> = {
     ],
   },
   sabio: CAMINO_SABIO,
+  ...CAMINOS_DE_PREGUNTAS,
   ...CAMINOS_DE_ACCION,
   ...CAMINOS_DE_MENTE,
 };

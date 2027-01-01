@@ -13,6 +13,7 @@ import { PUNTOS_ESTRELLA, PUNTOS_LOGRO, PUNTOS_MISION, RANGO_DESDE, abierto, def
 import { CAMINOS, NARRADORES } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
 import { textosDeOpciones } from "@shared/mente/temas";
+import { esPreguntas, textosDePreguntas } from "@shared/preguntas-local";
 import { t, tf } from "@/idioma/contexto";
 import { loginUrl } from "@/lib/login-redirect";
 import { Cara } from "@/games/templo/mesa/vida";
@@ -93,7 +94,7 @@ export function Historia({ juego, abrir }: { juego: string; abrir: (k: number) =
 export function VentanaDeCapitulo({ juego, k, cerrar, jugar }: { juego: string; k: number; cerrar: () => void; jugar: (k: number) => void }) {
   const a = useAvance(juego), c = CAMINOS[juego], cap = c.historia!.capitulos[k];
   const bits = a.historia[k] ?? 0, rivales = cap.rivales ?? 1;
-  const op = MESAS[juego] ? Object.entries(cap.opciones ?? {}).map(([id, v]) => { const o = MESAS[juego].opciones?.find((x) => x.id === id); return o ? `${t(o.nombre)}: ${t(o.valores.find((x) => x.id === v)!.nombre)}` : ""; }) : textosDeOpciones(juego, cap.opciones ?? {}).map(([o, v]) => `${t(o)}: ${t(v)}`);
+  const op = MESAS[juego] ? Object.entries(cap.opciones ?? {}).map(([id, v]) => { const o = MESAS[juego].opciones?.find((x) => x.id === id); return o ? `${t(o.nombre)}: ${t(o.valores.find((x) => x.id === v)!.nombre)}` : ""; }) : (esPreguntas(juego) ? textosDePreguntas(juego, cap.opciones ?? {}) : textosDeOpciones(juego, cap.opciones ?? {})).map(([o, v]) => `${t(o)}: ${t(v)}`);
   return (
     <Ventana.Root open onOpenChange={(si) => !si && cerrar()}>
       <Ventana.Portal>

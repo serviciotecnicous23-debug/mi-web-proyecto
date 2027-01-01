@@ -3,7 +3,7 @@
  * lista liviana, sin las reglas, para que la página abra rápido; `catalogo.test.ts` vigila que diga lo mismo que cada juego.
  */
 import { portadaMente } from "./mente/portadas";
-import { portadaMesa } from "./mesa/portadas";
+import { portadaMesa, portadaPreguntas } from "./mesa/portadas";
 
 export type Clase = "mesa" | "mente" | "arcade" | "preguntas" | "aventura";
 /** `hoy`: su nombre corto en «Los de hoy», para los que traen un tablero distinto cada día. */
@@ -29,7 +29,12 @@ const aventura = (id: string, nombre: string, texto: string, hoy: string): Tarje
 
 const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: portadaMente(id), clase: "mente", nuevo: true, hoy });
 
+/** Los de preguntas entre varios (games/preguntas); «¿Quién soy?» entre varios se abre desde su tarjeta de siempre. */
+const preguntas = (id: string, nombre: string, texto: string): Tarjeta => ({ id, ir: `/juegos/preguntas/${id}`, nombre, texto, arte: portadaPreguntas(id), clase: "preguntas", nuevo: true });
+
 export const CATALOGO: Tarjeta[] = [
+  preguntas("tribus", "Las doce tribus", "Responde, roba y haz crecer tu campamento"),
+  preguntas("esgrima", "Esgrima bíblica", "Sale una cita: halla el versículo primero"),
   mesa("jubileo", "Jubileo", "Compra tierras, levanta casas y cobra renta", true),
   aventura("oveja", "La oveja perdida", "Sal de noche con tu lámpara a buscarla", "La oveja"),
   aventura("graneros", "Los graneros de José", "Guarda trigo para los años de hambre", "Los graneros"),
@@ -83,12 +88,12 @@ export const CATALOGO: Tarjeta[] = [
   mesa("dibuja", "Dibuja y adivina", "Dibuja, y que adivinen"),
 ];
 
-/** Lo que se dejó a medias en este teléfono (cada partida la guardan games/mesa/motor.ts y games/mente/guardado.ts con estas claves). */
+/** Lo que se dejó a medias en este teléfono (cada partida la guardan games/mesa/motor.ts, games/mente/guardado.ts y games/preguntas/guardado.ts con estas claves). */
 export function aMedias(): { t: Tarjeta; at: number }[] {
   const x: { t: Tarjeta; at: number }[] = [];
   try {
     for (const t of CATALOGO) {
-      const clave = t.ir.startsWith("/juegos/mesa/") ? "mesa" : /^\/juegos\/(mente|biblia|aventura)\//.test(t.ir) ? "mente" : null;
+      const clave = t.ir.startsWith("/juegos/mesa/") ? "mesa" : t.ir.startsWith("/juegos/preguntas/") ? "preguntas" : /^\/juegos\/(mente|biblia|aventura)\//.test(t.ir) ? "mente" : null;
       if (!clave) continue;
       // los de «Palabras y mente» guardan aparte la del día y la de la historia: aquí sale el juego una vez, con la más reciente
       const ats = (clave === "mente" ? ["", ":hoy", ":historia"] : [""]).flatMap((l) => {

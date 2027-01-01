@@ -6,6 +6,7 @@
 import { esNivelBot, jugadaValida, nombreDeBot, opcionesElegidas, type AsientoMesa, type ResultadoMesa } from "../mesa";
 import { leeDeAccion, rejuegaDeAccion } from "../arcade/base";
 import { MENTE, rejuegaDeMente } from "../mente/base";
+import { esPreguntas, rejuegaDePreguntas } from "../preguntas-local";
 import type { Hechos } from "./avance";
 import { MESAS } from "./index";
 import { DE_GRUPO } from "./jubileo-tablero";
@@ -218,6 +219,7 @@ export function leePartida(x: any): PartidaJugada | null {
 export function rejuega(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
   if (p.cinta !== undefined) return rejuegaDeAccion(juego, p);
   if (Object.hasOwn(MENTE, juego)) return rejuegaDeMente(juego, p);
+  if (esPreguntas(juego)) return rejuegaDePreguntas(juego, p);
   const g = MESAS[juego];
   if (!g) return null;
   const n = Math.max(g.min, Math.min(g.max, p.sillas));

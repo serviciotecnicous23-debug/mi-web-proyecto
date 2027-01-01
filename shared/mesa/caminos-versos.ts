@@ -270,4 +270,13 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "Ester 8:14": "Los correos, pues, montados en caballos veloces, salieron a toda prisa por la orden del rey; y el edicto fue dado en Susa capital del reino.",
   "Hechos 8:29": "Y el Espíritu dijo a Felipe: Acércate y júntate a ese carro.",
   "1 Corintios 9:24": "¿No sabéis que los que corren en el estadio, todos a la verdad corren, pero uno solo se lleva el premio? Corred de tal manera que lo obtengáis.",
+  "Josué 4:20": "Y Josué erigió en Gilgal las doce piedras que habían traído del Jordán.",
+  "Jueces 5:2": "Por haberse puesto al frente los caudillos en Israel, Por haberse ofrecido voluntariamente el pueblo, Load a Jehová.",
+  "Jueces 6:35": "Y envió mensajeros por todo Manasés, y ellos también se juntaron con él; asimismo envió mensajeros a Aser, a Zabulón y a Neftalí, los cuales salieron a encontrarles.",
+  "1 Crónicas 12:38": "Todos estos hombres de guerra, dispuestos para guerrear, vinieron con corazón perfecto a Hebrón, para poner a David por rey sobre todo Israel; asimismo todos los demás de Israel estaban de un mismo ánimo para poner a David por rey.",
+  "1 Reyes 18:31": "Y tomando Elías doce piedras, conforme al número de las tribus de los hijos de Jacob, al cual había sido dada palabra de Jehová diciendo, Israel será tu nombre…",
+  "Romanos 11:1": "Digo, pues: ¿Ha desechado Dios a su pueblo? En ninguna manera. Porque también yo soy israelita, de la descendencia de Abraham, de la tribu de Benjamín.",
+  "2 Timoteo 3:15": "…y que desde la niñez has sabido las Sagradas Escrituras, las cuales te pueden hacer sabio para la salvación por la fe que es en Cristo Jesús.",
+  "Proverbios 25:1": "También estos son proverbios de Salomón, los cuales copiaron los varones de Ezequías, rey de Judá…",
+  "Efesios 6:17": "Y tomad el yelmo de la salvación, y la espada del Espíritu, que es la palabra de Dios…",
 };

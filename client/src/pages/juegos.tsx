@@ -307,6 +307,7 @@ const CARPETAS: Record<string, { clase: Clase; titulo: string }> = {
   mente: { clase: "mente", titulo: "Palabras y mente" },
   arcade: { clase: "arcade", titulo: "Arcade" },
   biblia: { clase: "preguntas", titulo: "De la Biblia" },
+  preguntas: { clase: "preguntas", titulo: "De la Biblia" },
   aventura: { clase: "aventura", titulo: "Aventura" },
 };
 

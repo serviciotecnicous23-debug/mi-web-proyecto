@@ -1,0 +1,19 @@
+/* Las escenas que acompañan a una pregunta: llenan a quien las contiene y no se tocan. */
+.ps-escena { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden; pointer-events: none; user-select: none; background: #cfae80; isolation: isolate; container-type: size; }
+.ps-escena[data-noche] { background: #141a33; }
+.ps-escena[data-escena="libro"] { background: #1d130c; }
+.ps-escena > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s; }
+.ps-escena[data-lista] > canvas { opacity: 1; }
+.ps-quieta, .ps-quieta > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ps-quieta { background: center / cover; }
+.ps-escena[data-escena="campamento"] > .ps-quieta { background-image: url(/arte-juegos/v1/preguntas/q-campamento-dia.webp); }
+.ps-escena[data-escena="campamento"][data-noche] > .ps-quieta { background-image: url(/arte-juegos/v1/preguntas/q-campamento-noche.webp); }
+.ps-escena[data-escena="libro"] > .ps-quieta { background-image: url(/arte-juegos/v1/preguntas/q-libro-ancho.webp); }
+@container (min-aspect-ratio: 5/2) {
+  .ps-escena[data-escena="campamento"] > .ps-quieta { background-image: url(/arte-juegos/v1/preguntas/q-campamento-dia-franja.webp); }
+  .ps-escena[data-escena="campamento"][data-noche] > .ps-quieta { background-image: url(/arte-juegos/v1/preguntas/q-campamento-noche-franja.webp); }
+}
+@container (max-aspect-ratio: 1/1) { .ps-escena[data-escena="libro"] > .ps-quieta { background-image: url(/arte-juegos/v1/preguntas/q-libro-alto.webp); } }
+.ps-escena[data-escena="libro"][data-noche] > .ps-quieta { filter: brightness(.62) saturate(1.1); }
+.ps-escena[data-lista] > .ps-quieta { visibility: hidden; transition: visibility 0s .35s; }
+@media (prefers-reduced-motion: reduce) { .ps-escena > canvas { transition: none; } }

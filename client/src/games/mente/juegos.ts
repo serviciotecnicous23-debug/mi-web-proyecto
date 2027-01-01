@@ -24,7 +24,7 @@ import type { EstadoSopa } from "@shared/mente/sopa";
 import { MAPAS_DONDE, lugarDe, ponDonde, type EstadoDonde } from "@shared/mente/donde";
 import { ponFamilias, type EstadoFamilias } from "@shared/mente/familias";
 import { ponLibros, type EstadoLibros } from "@shared/mente/libros";
-import { ponSoy, type EstadoSoy } from "@shared/mente/soy";
+import { personasDe, ponSoy, type EstadoSoy } from "@shared/mente/soy";
 import { ponTrigo, type EstadoTrigo } from "@shared/mente/trigo";
 import { CIERRES } from "@shared/mente/caminos-mente-3";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
@@ -44,6 +44,8 @@ const citas = async (l: LenguaPistas) => ponCitas(l as Lengua, await baja("citas
 const redes = async (l: LenguaPistas) => ponRedes(l, await baja("redes", l));
 const cordon = async (l: LenguaPistas) => ponCordon(l, await baja("cordon", l));
 const soy = async (l: LenguaPistas) => ponSoy(l, await baja("soy", l));
+/** Los personajes de «¿Quién soy?», para jugarlo entre varios en un aparato (games/preguntas/Partida.tsx). */
+export const cargaQuien = async (l: string) => (await soy(l as LenguaPistas), personasDe(l));
 const donde = async (l: LenguaPistas) => ponDonde(l, await baja("donde", l));
 const trigo = async (l: LenguaPistas) => ponTrigo(l, await baja("trigo", l));
 const libros = async (l: LenguaPistas) => ponLibros(l, await baja("libros", l));

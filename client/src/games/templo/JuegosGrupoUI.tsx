@@ -9,11 +9,11 @@
  * - el resultado con los premios.
  * La sala llega por la red (juegos-red.ts); aquí nunca está la respuesta antes de tiempo.
  */
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { Check, Copy, DoorOpen, Loader2, Play, RotateCcw, Send, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { portadaMesa } from "../mesa/portadas";
+import { portadaMesa, portadaPreguntas } from "../mesa/portadas";
 import { Card, Portadita, VerseBox, fmt } from "./ui";
 import { gameStore } from "./store";
 import { CiudadCtx } from "./CiudadUI";
@@ -28,10 +28,15 @@ import { MesaFinal, MesaJuego, useMusicaDeJuego } from "./mesa";
 import { Confeti } from "./mesa/vida";
 import { VozDeLaSala, conQuien } from "@/games/voz/Charla";
 import {
-  CARITAS, FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, QUIEN, SALA_MAX, TRIBUS, TRIBUS_EQUIPOS, VERSO_PATIO,
-  type EsgrimaVista, type InvitableSala, type JuegoId, type MuroVista, type CarreraVista, type PatioEstado, type QuienVista, type SalaVista, type TribusVista,
+  CARITAS, FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, SALA_MAX, VERSO_PATIO,
+  type InvitableSala, type JuegoId, type MuroVista, type CarreraVista, type PatioEstado, type SalaVista,
 } from "@shared/juegos-grupo";
+import { esPreguntas } from "@shared/preguntas-local";
 import { Ico, ConIcono } from "./iconos";
+
+// «Las doce tribus», «Esgrima bíblica» y «¿Quién soy?»: las mismas pantallas de afuera (games/preguntas)
+const DePreguntas = lazy(() => import("@/games/preguntas/EnCiudad"));
+const TribusDeLaSala = lazy(() => import("@/games/preguntas/EligeTribu").then((m) => ({ default: m.TribusDeLaSala })));
 
 const cerrar = () => gameStore.close();
 const seg = (ms: number) => Math.max(0, Math.ceil(ms / 1000));
@@ -41,7 +46,7 @@ const reloj = (ms: number) => {
 };
 const MEDALLA = ["🥇", "🥈", "🥉"];
 /** La portada pintada de un juego del patio (client/public/arte-juegos/v1). */
-const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "vivo" && esVivo(mesa) ? portadaDeVivo(mesa) : juego === "mesa" ? portadaMesa(mesa && MESAS[mesa] ? mesa : "ajedrez") : `juego-${juego}`);
+const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "vivo" && esVivo(mesa) ? portadaDeVivo(mesa) : juego === "mesa" ? portadaMesa(mesa && MESAS[mesa] ? mesa : "ajedrez") : esPreguntas(juego) ? portadaPreguntas(juego) : `juego-${juego}`);
 
 function useAudio() {
   const { city } = useContext(CiudadCtx);
@@ -80,65 +85,6 @@ function NombreTribu({ t }: { t: { nombre: string; color: string; icono?: string
       <span className="tpl-estandarte" style={{ background: t.color }}><Ico e={t.icono ?? ""} /></span>
       <span className="min-w-0 truncate">{t.nombre}</span>
     </span>
-  );
-}
-
-/** La barra del tiempo que queda. */
-function Barra({ ms, total, color = "bg-amber-500" }: { ms: number; total: number; color?: string }) {
-  const pct = Math.max(0, Math.min(100, (ms / Math.max(1, total)) * 100));
-  return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700" aria-hidden="true">
-      <div className={`h-full rounded-full ${pct < 25 ? "bg-red-500" : color} transition-[width] duration-200`} style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
-
-/** Los botones de las opciones (con lo que elegí y, al revelar, la buena). */
-function Opciones({ opciones, mia, correcta, deshabilitado, onElegir, largo }: { opciones: string[]; mia: string | null; correcta?: string | null; deshabilitado: boolean; onElegir: (o: string) => void; largo?: boolean }) {
-  return (
-    <div className={`grid gap-2 ${largo ? "grid-cols-1" : "grid-cols-1 min-[420px]:grid-cols-2"}`} data-testid="juegos-opciones">
-      {opciones.map((o, i) => {
-        const esMia = mia === o;
-        const esBuena = correcta != null && o === correcta;
-        const mal = correcta != null && esMia && !esBuena;
-        return (
-          <button
-            key={o}
-            type="button"
-            disabled={deshabilitado || !!mia}
-            onClick={() => onElegir(o)}
-            aria-pressed={esMia}
-            className={`tpl-opcion ${largo ? "tpl-opcion-larga" : ""} ${
-              esBuena
-                ? "tpl-bien text-emerald-900 dark:text-emerald-50"
-                : mal
-                  ? "tpl-mal text-red-900 dark:text-red-50"
-                  : esMia
-                    ? "tpl-oro tpl-elegida text-amber-950 dark:text-amber-50"
-                    : "tpl-toca"
-            }`}
-            data-testid={`juegos-opcion-${i}`}
-          >
-            <span className="tpl-letra">{"ABCDEF"[i]}</span>
-            <span className="min-w-0">{o}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function Tabla({ filas }: { filas: { pj: number; nombre: string; puntos: number; yo: boolean }[] }) {
-  return (
-    <ol className="space-y-1" data-testid="juegos-tabla">
-      {filas.map((f, i) => (
-        <li key={f.pj} className={`flex items-center gap-2 rounded-lg px-2 py-1 text-[13px] ${f.yo ? "bg-amber-100 font-bold dark:bg-amber-900/40" : ""}`}>
-          <span className="w-6 text-center">{MEDALLA[i] ? <Ico e={MEDALLA[i]} /> : `${i + 1}.`}</span>
-          <span className="min-w-0 flex-1 truncate" translate="no"><ConIcono texto={f.nombre} /></span>
-          <span className="tabular-nums font-black">{f.puntos}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -496,7 +442,7 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
         <VerseBox text={(mesaDef?.verso ?? def.verso).text} refName={(mesaDef?.verso ?? def.verso).ref} />
       </section>
 
-      {sala.juego === "tribus" && <TribusEspera sala={sala} ocupado={ocupado} hacer={hacer} />}
+      {sala.juego === "tribus" && <Suspense fallback={null}><TribusDeLaSala sala={sala} ocupado={ocupado} hacer={(ruta, body) => void hacer(ruta, body)} /></Suspense>}
       {sala.soyAnfitrion && sala.estado !== "jugando" && <CompanerosPanel sala={sala} ocupado={ocupado} hacer={hacer} />}
 
       <section aria-labelledby="juegos-gente">
@@ -647,57 +593,6 @@ function CompanerosPanel({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: b
   );
 }
 
-function TribusEspera({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: boolean; hacer: (ruta: string, body?: unknown) => Promise<boolean> }) {
-  const yo = sala.miembros.find((m) => m.yo);
-  return (
-    <section aria-labelledby="juegos-tribus" className="tpl-carta space-y-2 p-3">
-      <h3 id="juegos-tribus" className="font-serif text-base font-bold">
-        Las tribus
-      </h3>
-      {sala.soyAnfitrion && (
-        <div className="flex items-center gap-2 text-[13px]">
-          <span>¿Cuántas tribus?</span>
-          {Array.from({ length: TRIBUS.maxEquipos - TRIBUS.minEquipos + 1 }, (_, i) => i + TRIBUS.minEquipos).map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={sala.tribus === n}
-              disabled={ocupado}
-              onClick={() => void hacer("juego", { tribus: n })}
-              className="tpl-ficha w-11 !px-0 font-black"
-              data-testid={`juegos-tribus-${n}`}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      )}
-      <p className="text-[12px] text-stone-600 dark:text-stone-300">Elige tu tribu (si no eliges, el servidor te pone en la que tenga menos gente).</p>
-      <div className="grid grid-cols-2 gap-2">
-        {TRIBUS_EQUIPOS.slice(0, sala.tribus).map((t, n) => {
-          const dentro = sala.miembros.filter((m) => m.equipo === n);
-          const mia = yo?.equipo === n;
-          return (
-            <button
-              key={t.nombre}
-              type="button"
-              disabled={ocupado}
-              aria-pressed={mia}
-              onClick={() => void hacer("tribu", { tribu: mia ? null : n })}
-              className={`tpl-carta min-w-0 p-2.5 text-left text-[13px] ${mia ? "tpl-elegida" : ""}`}
-              style={{ background: mia ? `${t.color}33` : undefined }}
-              data-testid={`juegos-tribu-${n}`}
-            >
-              <NombreTribu t={t} />
-              <span className="mt-1 block text-stone-600 dark:text-stone-300">{dentro.length ? <span translate="no"><ConIcono texto={dentro.map((m) => m.nombre).join(", ")} /></span> : "nadie todavía"}</span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 function InvitarPanel({ onAviso }: { onAviso: (t: string | null) => void }) {
   const [lista, setLista] = useState<InvitableSala[] | null>(null);
   const [enviadas, setEnviadas] = useState<Set<number>>(new Set());
@@ -810,9 +705,7 @@ function PartidaView({ sala }: { sala: SalaVista }) {
     );
   return (
     <>
-      {p.juego === "esgrima" && <EsgrimaJuego p={p} />}
-      {p.juego === "tribus" && <TribusJuego p={p} />}
-      {p.juego === "quien" && <QuienJuego p={p} />}
+      {esPreguntas(p.juego) && <Suspense fallback={null}><DePreguntas sala={sala} /></Suspense>}
       {p.juego === "carrera" && <CarreraPanel p={p} />}
       {p.juego === "muro" && <MuroPanel p={p} />}
       {p.juego === "mesa" && <MesaJuego p={p} />}
@@ -823,219 +716,6 @@ function PartidaView({ sala }: { sala: SalaVista }) {
         </Button>
       </div>
     </>
-  );
-}
-
-/** Responde y avisa (con su sonido) si no se pudo. */
-function useResponder() {
-  const audio = useAudio();
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
-  async function responder(opcion: string) {
-    audio?.click();
-    setEnviando(true);
-    const r = await juegosRed.accion("/sala/responder", { opcion });
-    setEnviando(false);
-    setAviso(r.ok ? null : r.message);
-  }
-  return { responder, aviso, enviando };
-}
-
-/** Suena al cambiar de ronda o de fase (sin depender de que la respuesta sea buena: eso lo dice el servidor al revelar). */
-function useSonidoDeFase(clave: string, bien: boolean | null) {
-  const audio = useAudio();
-  const antes = useRef(clave);
-  useEffect(() => {
-    if (antes.current === clave) return;
-    antes.current = clave;
-    if (bien === true) audio?.correct();
-    else if (bien === false) audio?.wrong();
-    else audio?.page();
-  }, [clave, bien, audio]);
-}
-
-function EsgrimaJuego({ p }: { p: EsgrimaVista }) {
-  useAhora();
-  const { responder, aviso, enviando } = useResponder();
-  const ms = juegosRed.restante(p.restanteMs);
-  useSonidoDeFase(`${p.ronda}:${p.fase}`, p.fase === "revelar" && p.revelado ? (p.revelado.mia ? p.revelado.bien : null) : null);
-  return (
-    <div className="space-y-3" data-testid="juegos-esgrima">
-      <div className="flex items-center justify-between text-[13px] font-bold text-stone-600 dark:text-stone-300">
-        <span>
-          Ronda {p.ronda} de {p.rondas}
-        </span>
-        <span className="shrink-0 whitespace-nowrap pl-2 tabular-nums">{p.fase === "pregunta" ? `${Math.min(p.segundos, seg(ms))} s` : p.fase === "preparar" ? `Empieza en ${seg(ms)} s` : ""}</span>
-      </div>
-      {p.fase === "pregunta" && <Barra ms={ms} total={p.segundos * 1000} />}
-      {p.fase === "preparar" && (
-        <Antesala juego="esgrima" titulo="¡Desenvainen la espada del Espíritu!" texto="Primero sale una cita: hay que hallar su versículo. Después, al revés." />
-      )}
-      {p.fase === "pregunta" && p.pregunta && (
-        <>
-          <div className="tpl-carta tpl-azul px-4 py-3 text-center">
-            <p className="text-[14px] font-bold text-sky-900 dark:text-sky-200">{p.pregunta.modo === "cita" ? "Halla el versículo de esta cita" : "Halla la cita de este versículo"}</p>
-            <p className={`mt-1 font-serif ${p.pregunta.modo === "cita" ? "text-[27px] font-black leading-tight" : "text-[16px] italic leading-relaxed"} text-slate-900 dark:text-slate-50`} data-testid="juegos-esgrima-muestra">
-              {p.pregunta.modo === "cita" ? p.pregunta.muestra : `«${p.pregunta.muestra}»`}
-            </p>
-          </div>
-          {p.yaAcerto && <Aviso texto={`⚡ ¡${p.yaAcerto} ya lo encontró! Quedan unos segundos para responder.`} tono="info" />}
-          <Opciones opciones={p.pregunta.opciones} mia={p.miRespuesta} deshabilitado={enviando} onElegir={(o) => void responder(o)} largo={p.pregunta.modo === "cita"} />
-          {p.miRespuesta && (
-            <p className="text-center text-[12px] text-stone-500">
-              Respondiste. Esperando a los demás ({p.respondieron} {p.respondieron === 1 ? "respondió" : "respondieron"}).
-            </p>
-          )}
-        </>
-      )}
-      {p.fase === "revelar" && p.revelado && (
-        <div className="space-y-2" data-testid="juegos-esgrima-revelado">
-          <Aviso
-            texto={
-              p.revelado.primero
-                ? `🏅 Primero en hallarlo: ${p.revelado.primero}${p.revelado.puntos ? ` · tú: +${p.revelado.puntos}` : p.revelado.mia ? " · tu respuesta no era" : ""}`
-                : "Nadie lo halló esta vez."
-            }
-            tono={p.revelado.bien ? "ok" : "info"}
-          />
-          <VerseBox text={p.revelado.verso.text} refName={p.revelado.verso.ref} />
-          {!!p.revelado.aciertos.length && (
-            <p className="text-[12px] text-stone-600 dark:text-stone-300">
-              Acertaron: <ConIcono texto={p.revelado.aciertos.map((a) => `${a.nombre} (${(a.ms / 1000).toFixed(1)} s)`).join(" · ")} />
-            </p>
-          )}
-        </div>
-      )}
-      <Aviso texto={aviso} />
-      <Tabla filas={p.tabla} />
-    </div>
-  );
-}
-
-function TribusJuego({ p }: { p: TribusVista }) {
-  useAhora();
-  const { responder, aviso, enviando } = useResponder();
-  const ms = juegosRed.restante(p.restanteMs);
-  const enTurno = TRIBUS_EQUIPOS[p.enTurno];
-  const mia = p.miTribu != null ? TRIBUS_EQUIPOS[p.miTribu] : null;
-  const gane = p.revelado?.gano && p.miTribu === p.revelado.gano.tribu;
-  useSonidoDeFase(`${p.turno}:${p.fase}`, p.fase === "revelar" && p.revelado ? (p.revelado.gano ? !!gane : null) : null);
-  return (
-    <div className="space-y-3" data-testid="juegos-tribus-juego">
-      <div className="grid grid-cols-2 gap-2 min-[520px]:grid-cols-4">
-        {p.tribus.map((t) => (
-          <div key={t.n} className={`tpl-carta p-2.5 text-[12px] ${t.n === p.enTurno && p.fase !== "revelar" ? "tpl-elegida" : ""}`} style={{ background: p.miTribu === t.n ? `${t.color}33` : undefined }}>
-            <NombreTribu t={t} />
-            <p className="text-xl font-black tabular-nums">{t.puntos}</p>
-            <p className="truncate text-[11px] text-stone-500" translate="no"><ConIcono texto={t.miembros.join(", ")} /></p>
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center justify-between text-[13px] font-bold text-stone-600 dark:text-stone-300">
-        <span>
-          Pregunta {p.turno} de {p.turnos}
-          {mia && (
-            <>
-              {" "}
-              · tu tribu: <Ico e={mia.icono ?? ""} /> {mia.nombre}
-            </>
-          )}
-        </span>
-        <span className="shrink-0 whitespace-nowrap pl-2 tabular-nums">{p.fase === "pregunta" || p.fase === "robo" ? `${Math.min(p.segundos, seg(ms))} s` : p.fase === "preparar" ? `Empieza en ${seg(ms)} s` : ""}</span>
-      </div>
-      {(p.fase === "pregunta" || p.fase === "robo") && <Barra ms={ms} total={p.segundos * 1000} color={p.fase === "robo" ? "bg-violet-500" : "bg-amber-500"} />}
-      {p.fase === "preparar" && (
-        <Antesala juego="tribus" titulo={<>Empieza la tribu de {enTurno.nombre}</>} texto="Si una tribu falla, las demás pueden robarle la pregunta." />
-      )}
-      {(p.fase === "pregunta" || p.fase === "robo") && p.pregunta && (
-        <>
-          <div className="rounded-2xl p-3 text-center text-white shadow" style={{ background: `linear-gradient(rgba(24,8,16,.24), rgba(24,8,16,.42)), ${p.fase === "robo" ? "#5b3f8c" : enTurno.color}` }}>
-            <p className="text-[14px] font-black">
-              <Ico e={enTurno.icono} className="text-xl" /> {p.fase === "robo" ? `¡Robo! ${enTurno.nombre} ${p.pregunta.quitada ? "falló" : "no respondió"}: las demás tribus pueden robarla` : `Turno de ${enTurno.nombre}`}
-            </p>
-            <p className="mt-1 font-serif text-[17px] font-bold leading-snug" data-testid="juegos-tribus-pregunta">
-              {p.pregunta.texto}
-            </p>
-          </div>
-          <Opciones opciones={p.pregunta.opciones} mia={p.respondioMiTribu} deshabilitado={enviando || !p.puedoResponder} onElegir={(o) => void responder(o)} />
-          <p className="text-center text-[12px] text-stone-500">
-            {p.respondioMiTribu
-              ? "Tu tribu ya respondió. Esperen…"
-              : p.puedoResponder
-                ? "La primera respuesta de tu tribu es la que vale: pónganse de acuerdo con las frases."
-                : p.fase === "pregunta"
-                  ? `Responde la tribu de ${enTurno.nombre}. Si falla, podrán robarla.`
-                  : "Tu tribu no puede robar esta pregunta."}
-          </p>
-        </>
-      )}
-      {p.fase === "revelar" && p.revelado && (
-        <div className="space-y-2" data-testid="juegos-tribus-revelado">
-          <Aviso
-            texto={
-              p.revelado.gano
-                ? `${TRIBUS_EQUIPOS[p.revelado.gano.tribu].icono} ${TRIBUS_EQUIPOS[p.revelado.gano.tribu].nombre} ${p.revelado.gano.como === "robo" ? "¡robó la pregunta! +50" : "acertó: +100"}`
-                : "Nadie acertó esta vez."
-            }
-            tono={gane ? "ok" : "info"}
-          />
-          <p className="text-[13px]">
-            <b>Respuesta:</b> {p.revelado.correcta}
-          </p>
-          <p className="text-[12px] leading-snug text-stone-600 dark:text-stone-300">
-            {p.revelado.explica} <span className="font-semibold">({p.revelado.ref})</span>
-          </p>
-        </div>
-      )}
-      <Aviso texto={aviso} />
-    </div>
-  );
-}
-
-function QuienJuego({ p }: { p: QuienVista }) {
-  useAhora();
-  const { responder, aviso, enviando } = useResponder();
-  const ms = juegosRed.restante(p.restanteMs);
-  const vale = QUIEN.puntos[Math.max(1, p.pistas.length) - 1];
-  useSonidoDeFase(`${p.ronda}:${p.fase}:${p.pistas.length}`, p.fase === "revelar" && p.revelado ? (p.revelado.mia ? p.revelado.bien : null) : null);
-  return (
-    <div className="space-y-3" data-testid="juegos-quien">
-      <div className="flex items-center justify-between text-[13px] font-bold text-stone-600 dark:text-stone-300">
-        <span>
-          Personaje {p.ronda} de {p.rondas}
-        </span>
-        <span className="shrink-0 whitespace-nowrap pl-2 tabular-nums">
-          {p.fase === "pistas" ? (p.pistas.length < p.totalPistas ? `Otra pista en ${seg(ms)} s` : `Quedan ${seg(ms)} s`) : p.fase === "preparar" ? `Empieza en ${seg(ms)} s` : ""}
-        </span>
-      </div>
-      {p.fase === "preparar" && (
-        <Antesala juego="quien" titulo="¿Quién soy?" texto="Las pistas salen una por una. Con menos pistas, más puntos." />
-      )}
-      {(p.fase === "pistas" || p.fase === "revelar") && (
-        <ol className="space-y-1.5" data-testid="juegos-pistas">
-          {p.pistas.map((t, i) => (
-            <li key={i} className="flex gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-[14px] leading-snug text-indigo-950 shadow-sm dark:bg-indigo-950/40 dark:text-indigo-50">
-              <span className="font-black">{i + 1}.</span> <span>{t}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {p.fase === "pistas" && (
-        <>
-          <p className="text-center text-[12px] font-bold text-indigo-800 dark:text-indigo-300">{p.miRespuesta ? `Elegiste a ${p.miRespuesta}. Esperando a los demás (${p.respondieron}).` : `Si aciertas ahora: ${vale} puntos`}</p>
-          <Opciones opciones={p.opciones} mia={p.miRespuesta} deshabilitado={enviando} onElegir={(o) => void responder(o)} />
-        </>
-      )}
-      {p.fase === "revelar" && p.revelado && (
-        <div className="space-y-2" data-testid="juegos-quien-revelado">
-          <Aviso texto={`Era ${p.revelado.nombre}.${p.revelado.mia ? (p.revelado.bien ? ` ¡Acertaste! +${p.revelado.puntos}` : ` Elegiste a ${p.revelado.mia}.`) : ""}`} tono={p.revelado.bien ? "ok" : "info"} />
-          <VerseBox text={p.revelado.verso.text} refName={p.revelado.verso.ref} />
-          {!!p.revelado.aciertos.length && <p className="text-[12px] text-stone-600 dark:text-stone-300">Acertaron: <ConIcono texto={p.revelado.aciertos.map((a) => `${a.nombre} (con ${a.pistas} ${a.pistas === 1 ? "pista" : "pistas"}, +${a.puntos})`).join(" · ")} /></p>}
-        </div>
-      )}
-      <Aviso texto={aviso} />
-      <Tabla filas={p.tabla} />
-    </div>
   );
 }
 

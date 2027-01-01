@@ -49,6 +49,7 @@ import { registerRegistroRoutes } from "./registro";
 import { registerCaminoRoutes } from "./camino";
 import { registerLogrosEnLineaRoutes } from "./logros-en-linea";
 import { registerJuegosGrupoRoutes } from "./juegos-grupo";
+import { registerJuegosPreguntasRoutes } from "./juegos-preguntas";
 import { memoryStorage } from "./memory-storage";
 import { pool } from "./db";
 import { estadoDeSalud } from "./salud";
@@ -3519,6 +3520,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerRegistroRoutes(app);
   // el patio de los juegos: salas para grupos y cinco juegos en línea (shared/juegos-grupo.ts)
   registerJuegosGrupoRoutes(app);
+  registerJuegosPreguntasRoutes(app);
 
   // ========== IGLESIAS DEL MINISTERIO (COBERTURA Y RESPALDO) ==========
   app.get(api.ministryChurches.list.path, async (req, res) => {

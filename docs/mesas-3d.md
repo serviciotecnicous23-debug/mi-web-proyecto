@@ -60,6 +60,12 @@ La casa de la sabiduría (`client/src/games/sabio/casa3d.ts`) usa el mismo motor
 - Un aire con `hojas: false` no pone la sombra de las hojas sobre el piso.
 - `<Lienzo espera="…">` cambia lo que se lee mientras carga.
 
+Las dos de los juegos de preguntas (`client/src/games/preguntas/`) también usan `Escena`, y van detrás de la pregunta sin recibir toques:
+
+- `Campamento.tsx` («Las doce tribus»): el reparto está en `campamento-plan.ts` (20 niveles, uno cada 50 puntos, y cuatro repartos según la forma del hueco: `alta`, `media`, `baja` para el teléfono y `franja` para la computadora). Avisa con `lugares` dónde va el letrero de cada tribu. Todo lo repetido sale en pocas llamadas (28 con los cuatro campamentos llenos).
+- `Libro.tsx` («Esgrima bíblica»): las hojas se doblan de verdad, calculadas en `libro3d.ts`.
+- `Escenario.tsx` las carga aparte y deja un dibujo quieto mientras llegan o si no hay 3D: las fotos `arte-juegos/v1/preguntas/q-*.webp` son de la propia escena. Si cambia la maqueta, se vuelven a tomar.
+
 ## Las piezas de colección
 `shared/mesa/colecciones.ts` dice qué colecciones hay, en qué orden se ganan sus piezas y desde qué nivel. Solo cambian cómo se ve
 tu mesa: no dan gozo ni ventaja.
