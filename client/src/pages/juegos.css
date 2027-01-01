@@ -44,7 +44,7 @@
 .jg-clases small{min-width:24px;margin-right:-8px;padding:0 7px;border-radius:99px;background:#7f7f7f33;font:750 12px/22px var(--font-sans);text-align:center;font-variant-numeric:tabular-nums}
 .jg-clases button[aria-checked=true] small{background:#2b160626}
 .jg-busca{position:relative;display:flex;align-items:center;margin-bottom:12px;border-radius:99px;background:var(--jg-sup-2);color:var(--jg-texto)}
-.jg-busca>svg{position:absolute;left:17px;width:19px;height:19px;opacity:.6;pointer-events:none}
+.jg-busca>svg{position:absolute;z-index:1;left:17px;width:19px;height:19px;opacity:.6;pointer-events:none}
 .jg-busca input{flex:1;min-width:0;min-height:48px;padding:0 48px;border:0;border-radius:99px;background:none;font:500 16px/22px var(--font-sans);color:inherit}
 .jg-busca input::-webkit-search-cancel-button{display:none}
 .jg-busca button{position:absolute;right:2px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%}

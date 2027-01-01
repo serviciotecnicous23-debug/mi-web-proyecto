@@ -28,7 +28,9 @@ import { VITRINAS } from "@shared/mesa/colecciones";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useConexionMesa, usePuerta } from "@/games/mesa/conexion";
 import { PuertaCerrada } from "@/games/mesa/puerta";
+import { useChispa } from "@/games/chispa";
 import "./juegos.css";
+import "@/games/vivos.css";
 import "./juegos-de-mesa.css";
 
 const ARTE = "/arte-juegos/v1/";
@@ -479,6 +481,7 @@ function EnLineaAhora({ desde, avisar }: { desde: number; avisar: (t: string | n
 
 export default function JuegosDeMesa() {
   usarCatalogo("juego");
+  useChispa();
   const [enSala, s] = useRoute("/juegos/mesa/sala/:codigo");
   const [enJuego, j] = useRoute("/juegos/mesa/:juego");
   const id = enJuego && j?.juego && MESAS[j.juego] ? j.juego : null;

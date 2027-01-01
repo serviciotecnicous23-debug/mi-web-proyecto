@@ -185,55 +185,56 @@ export function Sello({ texto, sub, color = "#d9483a", llave }: { texto: string;
   );
 }
 
-/** El confeti: papelitos de colores que caen (cuadritos, tiras y círculos). */
-export function Confeti({ disparo, duracion = 3200 }: { disparo: number; duracion?: number }) {
+/** Los colores del confeti, cada uno con su revés en sombra. */
+const PAPELES = [["#ffd257", "#d3930f"], ["#f4584a", "#a62c22"], ["#52a8f3", "#2465a4"], ["#4cc47e", "#237c48"], ["#ab7ae2", "#69419d"], ["#f78fbd", "#b04e7b"], ["#ffffff", "#cdc3b6"]];
+/** El confeti: dos cañones en las esquinas de abajo; los papelitos suben, dan vueltas y caen meciéndose. */
+export function Confeti({ disparo, duracion = 3800 }: { disparo: number; duracion?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!disparo) return;
-    const cv = ref.current;
-    if (!cv) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const c = cv.getContext("2d");
-    if (!c) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = (cv.width = cv.clientWidth * dpr);
-    const h = (cv.height = cv.clientHeight * dpr);
-    const colores = ["#f1c232", "#d9483a", "#2f7fd0", "#2e9e5b", "#8a54b8", "#e06aa0", "#ffffff"];
-    const piezas = Array.from({ length: 140 }, () => ({
-      x: w * (0.15 + Math.random() * 0.7),
-      y: h * (0.25 + Math.random() * 0.2),
-      vx: (Math.random() - 0.5) * 14 * dpr,
-      vy: (-8 - Math.random() * 10) * dpr,
-      g: (0.28 + Math.random() * 0.18) * dpr,
-      r: Math.random() * Math.PI,
-      vr: (Math.random() - 0.5) * 0.3,
-      t: (5 + Math.random() * 6) * dpr,
-      forma: Math.floor(Math.random() * 3),
-      c: colores[Math.floor(Math.random() * colores.length)],
-    }));
+    const cv = ref.current, c = cv?.getContext("2d");
+    if (!disparo || !cv || !c || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = (cv.width = cv.clientWidth * dpr), h = (cv.height = cv.clientHeight * dpr), az = (a: number, b: number) => a + Math.random() * (b - a);
+    const piezas = Array.from({ length: 168 }, (_, i) => {
+      const lado = i % 2, a = az(0.95, 1.42), v = h * az(0.95, 1.75);
+      return { x: lado ? w * 1.01 : -w * 0.01, y: h * az(0.8, 0.92), vx: (lado ? -1 : 1) * Math.cos(a) * v, vy: -Math.sin(a) * v, sale: i < 110 ? az(0, 0.16) : az(0.42, 0.62), r: az(0, 6), vr: az(-3, 3), giro: az(0, 6), vg: az(5, 13), t: az(4.5, 9.5) * dpr, forma: i % 9 === 0 ? 2 : i % 4 === 0 ? 1 : 0, c: PAPELES[Math.floor(Math.random() * PAPELES.length)] };
+    });
     const inicio = performance.now();
-    let id = 0;
+    let id = 0, antes = inicio;
     const paso = (ahora: number) => {
-      const t = ahora - inicio;
+      const t = ahora - inicio, s = Math.min(0.05, Math.max(0, ahora - antes) / 1000), cae = h * 0.3;
+      antes = ahora;
       c.clearRect(0, 0, w, h);
+      c.globalAlpha = Math.max(0, 1 - Math.max(0, t - duracion * 0.72) / (duracion * 0.28));
       for (const p of piezas) {
-        p.vy += p.g;
-        p.vx *= 0.99;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.r += p.vr;
+        if ((p.sale -= s) > 0) continue;
+        // el papel frena pronto y luego cae despacio, de lado a lado
+        p.vx *= 1 - 1.9 * s;
+        p.vy += h * 1.9 * s;
+        if (p.vy > cae) p.vy += (cae - p.vy) * Math.min(1, 6 * s);
+        else p.vy *= 1 - 1.1 * s;
+        p.giro += p.vg * s;
+        p.r += p.vr * s;
+        p.x += (p.vx + Math.sin(p.giro * 0.6) * 46 * dpr) * s;
+        p.y += p.vy * s;
+        const f = Math.cos(p.giro);
         c.save();
-        c.globalAlpha = Math.max(0, 1 - Math.max(0, t - duracion * 0.7) / (duracion * 0.3));
         c.translate(p.x, p.y);
         c.rotate(p.r);
-        c.fillStyle = p.c;
-        if (p.forma === 0) c.fillRect(-p.t / 2, -p.t / 2, p.t, p.t * 0.7);
-        else if (p.forma === 1) c.fillRect(-p.t / 2, -p.t / 6, p.t * 1.4, p.t / 3);
-        else {
+        c.fillStyle = p.c[f < 0 ? 1 : 0];
+        if (p.forma === 1) {
+          c.scale(1, f);
           c.beginPath();
-          c.arc(0, 0, p.t / 2.4, 0, Math.PI * 2);
+          c.arc(0, 0, p.t * 0.52, 0, 7);
           c.fill();
-        }
+        } else if (p.forma === 2) {
+          // una serpentina
+          c.strokeStyle = c.fillStyle;
+          c.lineWidth = p.t * 0.34;
+          c.lineCap = "round";
+          c.beginPath();
+          for (let k = -8; k <= 8; k++) c.lineTo(k * p.t * 0.26, Math.sin(k * 0.9 + p.giro) * p.t * 0.5);
+          c.stroke();
+        } else c.fillRect(-p.t / 2, (-p.t * 0.72 * f) / 2, p.t, p.t * 0.72 * f || 1);
         c.restore();
       }
       if (t < duracion) id = requestAnimationFrame(paso);

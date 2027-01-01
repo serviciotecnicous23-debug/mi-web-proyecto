@@ -52,10 +52,14 @@ export function audio(): AudioContext | null {
 
 /** Por donde salen todos (los juegos de acción ponen ahí su música y sus ruidos). */
 export const salida = () => master;
+/** Cuándo sonó algo por última vez: así un botón sin sonido propio sabe si poner el suyo (games/chispa.ts). */
+let sono = 0;
+export const ultimoSonido = () => sono;
 
 export function nota(freq: number, inicio: number, dur: number, tipo: OscillatorType = "sine", vol = 0.25, hasta?: number) {
   const c = audio();
   if (!c || !master) return;
+  sono = performance.now();
   const o = c.createOscillator();
   const g = c.createGain();
   o.type = tipo;
@@ -75,6 +79,7 @@ export function nota(freq: number, inicio: number, dur: number, tipo: Oscillator
 export function golpe(inicio: number, dur: number, frec: number, vol = 0.3, q = 1.2) {
   const c = audio();
   if (!c || !master) return;
+  sono = performance.now();
   const n = Math.max(1, Math.floor(c.sampleRate * dur));
   const b = c.createBuffer(1, n, c.sampleRate);
   const d = b.getChannelData(0);

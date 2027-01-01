@@ -21,7 +21,9 @@ import { useSalasDeAmigos } from "@/games/mesa/conexion";
 import { hoy } from "@/games/camino/avance-red";
 import { Tabla } from "@/games/camino/camino";
 import { t as tr } from "@/idioma/contexto";
+import { useChispa } from "@/games/chispa";
 import "./juegos.css";
+import "@/games/vivos.css";
 
 // Los juegos con pantalla propia se descargan solo al abrirlos (y una sola vez).
 const lazyGames = new Map<string, LazyExoticComponent<ComponentType<{ game: GameDef }>>>();
@@ -309,6 +311,7 @@ const CARPETAS: Record<string, { clase: Clase; titulo: string }> = {
 };
 
 export default function JuegosPage() {
+  useChispa();
   const [enJuego, params] = useRoute<{ slug: string }>("/juegos/:slug");
   const carpeta = enJuego && Object.hasOwn(CARPETAS, params!.slug) ? CARPETAS[params!.slug] : null;
   const isGame = enJuego && !carpeta;

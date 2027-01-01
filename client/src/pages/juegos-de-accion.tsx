@@ -16,6 +16,9 @@ import { JUEGOS_DE_ACCION } from "@/games/accion/juegos";
 import type { DefAccion, PropsDePantalla, Resultado } from "@/games/accion/tipos";
 import { Escoge, escogido } from "@/games/accion/Escoge";
 import { cifras } from "@/games/accion/piezas";
+import { Sube } from "@/games/Sube";
+import { useChispa } from "@/games/chispa";
+import "@/games/vivos.css";
 import { suena } from "@/games/accion/sonido";
 import { useAvance } from "@/games/camino/avance-red";
 import { Historia, LoGanado, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
@@ -175,7 +178,7 @@ function Partida({ d, ronda, otra, capitulo, salir }: { d: DefAccion; ronda: Ron
           <Confeti disparo={fin.gano === 1 ? 1 : 0} />
           <div>
             <h2 id="jm-fin" className="font-serif italic">{t(fin.titulo)}</h2>
-            <b className="ac-puntos ac-total" translate="no">{cifras(fin.puntos)}</b>
+            <b className="ac-puntos ac-total" translate="no" aria-label={String(fin.puntos)}><Sube de={0} n={fin.puntos} ms={1200} como={cifras} /></b>
             {fin.puntos > record && record > 0 && <p className="ac-record">{tf("¡Nuevo récord! El de antes era {0}", record.toLocaleString("es-419"))}</p>}
             <div className="ac-fin">{fin.filas.map((f) => <div key={f.t}><small>{t(f.t)}</small><b translate="no">{f.v}</b></div>)}</div>
             <LoGanado juego={d.id} partida={fin.partida} capitulo={ronda.capitulo} />
@@ -194,6 +197,7 @@ function Partida({ d, ronda, otra, capitulo, salir }: { d: DefAccion; ronda: Ron
 
 export default function JuegosDeAccion() {
   usarCatalogo("juego");
+  useChispa();
   const [, r] = useRoute("/juegos/accion/:juego");
   const d = r?.juego && Object.hasOwn(JUEGOS_DE_ACCION, r.juego) ? JUEGOS_DE_ACCION[r.juego] : null;
   useEffect(() => {

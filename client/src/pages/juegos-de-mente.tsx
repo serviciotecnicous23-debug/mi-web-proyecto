@@ -19,7 +19,9 @@ import { Partida, type Ronda } from "@/games/mente/partida";
 import { num, reloj } from "@/games/mente/piezas";
 import type { DefMente } from "@/games/mente/tipos";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
+import { useChispa } from "@/games/chispa";
 import "./juegos.css";
+import "@/games/vivos.css";
 import "./juegos-de-mesa.css";
 import "@/games/accion/accion.css";
 import "@/games/mente/mente.css";
@@ -165,6 +167,7 @@ function Juego({ d }: { d: DefMente }) {
 
 export default function JuegosDeMente() {
   usarCatalogo("juego");
+  useChispa();
   const [, r] = useRoute("/juegos/:carpeta/:juego");
   const d = r?.juego && Object.hasOwn(JUEGOS_DE_MENTE, r.juego) ? JUEGOS_DE_MENTE[r.juego] : null;
   useEffect(() => {

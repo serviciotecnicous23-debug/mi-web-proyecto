@@ -2,9 +2,9 @@
  * Una partida de palabras o de mente: arma el tablero con la semilla, lleva el reloj, anota las jugadas para que el servidor las
  * repita, guarda lo que queda a medias y muestra el final. El tablero lo pone la pantalla de cada juego.
  */
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, Eye, Lightbulb, Loader2, Pause, Play, RotateCcw, Share2, X } from "lucide-react";
+import { BookOpen, Eye, Flame, Lightbulb, Loader2, Pause, Play, RotateCcw, Share2, X } from "lucide-react";
 import { TOPE, empieza, juega as haz, lenguaParaJugar, partidaDeMente, type EstadoMente, type InicioMente } from "@shared/mente/base";
 import { TODO, textosDeOpciones } from "@shared/mente/temas";
 import { CAMINOS } from "@shared/mesa/caminos";
@@ -16,6 +16,8 @@ import type { Ganancia } from "@shared/mesa/avance";
 import { anotarPartida, useAvance, useMiCuenta } from "@/games/camino/avance-red";
 import { Contado } from "@/games/camino/camino";
 import { Confeti } from "@/games/templo/mesa/vida";
+import { Sube } from "@/games/Sube";
+import { anillo, brasas, calorDe, centro, chispas, dedo, vibra } from "@/games/chispa";
 import { elDiaHecho, enlaceDeReto, guardaPartida, huellaDe, olvidaPartida, temasHechos, type Guardada, type Reto } from "./guardado";
 import { num, quieto, reloj as enReloj } from "./piezas";
 import { suena } from "./sonido";
@@ -77,6 +79,11 @@ export function Partida(p: Props) {
   );
 }
 
+/** Lo que aguanta todavía quien juega: si baja, acaba de fallar. */
+const aguante = (e: EstadoMente) => {
+  const x = e as EstadoMente & { quedan?: number; lamparas?: number; fallas?: number };
+  return typeof x.quedan === "number" ? x.quedan : typeof x.lamparas === "number" ? x.lamparas : -(x.fallas ?? 0);
+};
 /** «Doce piedras»: quitar la última. */
 const VOLVER = JSON.stringify({ u: 1 });
 
@@ -105,7 +112,9 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
   const [fin, setFin] = useState<"no" | "sale" | "mira">("no");
   const [voz, setVoz] = useState("");
   const [capa, sube] = useVuelan();
-  const pista = useRef<(() => void) | null>(null);
+  const pista = useRef<(() => void) | null>(null), mesa = useRef<HTMLElement>(null);
+  /** Cuántas van seguidas sin fallar, y cuántas veces falló (para la luz roja). Solo se ve y se siente: los puntos los cuentan las reglas. */
+  const racha = useRef({ n: 0, mal: 0 });
   const [hayPista, setHayPista] = useState(true);
 
   const guardar = useCallback(() => {
@@ -115,9 +124,18 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
   const acaba = useRef(0), ultima = useRef({ j: "", en: 0 });
   const juega = useCallback((j: unknown) => {
     // la misma jugada dos veces en medio segundo es un toque doble, no otra jugada (menos volver atrás, que sí se repite de prisa)
-    const igual = JSON.stringify(j), ya = performance.now(), ms = Math.min(TOPE, Math.round(r.ahora()));
+    const igual = JSON.stringify(j), ya = performance.now(), ms = Math.min(TOPE, Math.round(r.ahora())), antes = { puntos: e.puntos, pistas: e.pistas, aguanta: aguante(e) };
     if ((igual === ultima.current.j && igual !== VOLVER && ya - ultima.current.en < 500) || !haz(cosa.motor, e, j, ms)) return false;
     ultima.current = { j: igual, en: ya };
+    if (aguante(e) < antes.aguanta) {
+      racha.current = { n: 0, mal: racha.current.mal + 1 };
+      vibra([16, 40, 16]);
+      if (!quieto()) mesa.current?.animate([{ translate: "0" }, { translate: "-5px 1px", offset: 0.2 }, { translate: "4px -1px", offset: 0.45 }, { translate: "-2px", offset: 0.7 }, { translate: "0" }], 340);
+    } else if (e.puntos > antes.puntos && e.pistas === antes.pistas) {
+      const n = ++racha.current.n, vale = e.puntos - antes.puntos, [x, y] = ya - dedo.en < 1500 || !mesa.current ? [dedo.x, dedo.y] : centro(mesa.current);
+      chispas(x, y, { n: Math.min(46, (vale < 8 ? 8 : 18) + n * 2), colores: calorDe(n), fuerza: Math.min(1.5, 0.75 + n * 0.06) });
+      if (vale > 9) (anillo(x, y, 46 + Math.min(40, n * 5), calorDe(n)[0]), brasas(x, y, { n: 4 + Math.min(10, n), colores: calorDe(n) }), vibra(n > 4 ? 18 : 10));
+    }
     jugadas.current.push([j, ms]);
     if (e.fin !== null) {
       r.anda(false);
@@ -199,12 +217,13 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
     <>
       <header className="mn-arriba">
         <button type="button" onClick={() => (e.fin === null ? setPausa(true) : salir())} aria-label={e.fin === null ? "Pausa" : "Salir"} data-testid="mente-pausa">{e.fin === null ? <Pause aria-hidden="true" /> : <X aria-hidden="true" />}</button>
-        <p><Tiempo r={r} /><b translate="no" aria-label={tf("{0} puntos", num(e.puntos))} data-testid="mente-puntos">{num(e.puntos)}</b></p>
+        <p><Tiempo r={r} /><b translate="no" aria-label={tf("{0} puntos", num(e.puntos))} data-testid="mente-puntos"><Sube n={e.puntos} como={num} /></b>{racha.current.n > 1 && e.fin === null && <span key={racha.current.n} className="mn-racha" style={{ "--calor": calorDe(racha.current.n)[0] } as CSSProperties} translate="no" aria-label={tf("{0} seguidos", racha.current.n)} data-testid="mente-racha"><Flame aria-hidden="true" />{racha.current.n}</span>}</p>
         <button type="button" className="mn-pista" disabled={!corre || !hayPista} onClick={pide} data-testid="mente-pista"><Lightbulb aria-hidden="true" /> Pista</button>
       </header>
-      <main className="mn-juego" data-recien={recien || undefined} data-mira={fin === "mira" || undefined}>
+      <main ref={mesa} className="mn-juego" data-recien={recien || undefined} data-mira={fin === "mira" || undefined}>
         <Pantalla e={e} inicio={inicio} juega={juega} quieta={!corre} extra={extra.current} guarda={guarda} lee={setLee} ponPista={ponPista} vuela={vuela} di={setVoz} />
       </main>
+      {racha.current.mal > 0 && <i key={racha.current.mal} className="mn-golpe" aria-hidden="true" />}
       <p className="sr-only" aria-live="polite">{voz}</p>
       <div className="ac-vuelan" ref={capa} aria-hidden="true" />
       <p className="mn-aviso" role="status">{aviso && <span>{aviso.x}</span>}</p>
@@ -246,7 +265,7 @@ function Final({ d, e, ronda, record, ganado, otra, capitulo, salir, mirar, cap 
       <Confeti disparo={gano ? 1 : 0} />
       <div>
         <h2 id="mn-fin" ref={titulo} tabIndex={-1} className="font-serif italic">{gano ? t(d.logrado) : e.fin ? "¡Llegaste lejos!" : "Esta vez no salió"}</h2>
-        <b className="mn-total" translate="no">{num(e.puntos)} <small>{t("puntos")}</small></b>
+        <b className="mn-total" translate="no" aria-label={tf("{0} puntos", num(e.puntos))}><Sube de={0} n={e.puntos} ms={1100} como={num} /> <small>{t("puntos")}</small></b>
         {e.puntos > record && record > 0 && <p className="ac-record">{tf("¡Nuevo récord! El de antes era {0}", num(record))}</p>}
         {reto && gano && <p className="ac-record">{e.puntos > reto.puntos ? tf("Le ganaste por {0} puntos a quien te mandó este tablero", num(e.puntos - reto.puntos)) : e.puntos === reto.puntos ? "¡Empate con quien te mandó este tablero!" : tf("Te faltaron {0} puntos para alcanzar a quien te mandó este tablero", num(reto.puntos - e.puntos))}</p>}
         <div className="ac-fin">{[{ t: "Tiempo", v: enReloj(e.t) }, ...d.filas(e), { t: "Pistas", v: String(e.pistas) }].map((f) => <div key={f.t}><small>{t(f.t)}</small><b translate="no">{f.v}</b></div>)}</div>
