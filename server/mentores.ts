@@ -21,7 +21,7 @@ import { JERUSALEN_JUEGO } from "@shared/jerusalen";
 import { caminoDe, type Camino } from "@shared/caminos";
 import { leerObras, obrasHechas } from "@shared/obras";
 import { nombreDeTitulo } from "@shared/album";
-import { delTema, dichoParaEnsenar, type Dicho } from "@shared/dichos";
+import { dichoParaEnsenar, type Dicho } from "@shared/dichos";
 import {
   MENTORES, PASOS, PRENDA_MENTOR, leerPasos, ordenarPosibles, paso, pasosCumplidos, porQueNoElegir, porQueNoMentor, type AprendizVista, type AvisoMentor,
   type Companero, type DatosDePasos, type MentorPosible, type MentoresEstado, type PasoId, type PasosGuardados, type PasoVista, type Relacion,
@@ -585,7 +585,9 @@ export function registerMentoresRoutes(app: Express) {
       await revisarFin(aprendiz);
       // lo que aprendió cada uno: al otro le llega en vivo; quien tocó lo ve en la respuesta
       const texto = (d: Dicho | null, de: string) =>
-        `🤝 Te encontraste con ${de}.${d ? ` Te enseñó el dicho ${delTema(d.tema)}: ya está en tu álbum.` : " Ya conoces todos sus dichos: mañana los ancianos dirán otro."}`;
+        d
+          ? `🤝 Te encontraste con ${de}. Te enseñó un dicho: ${d.tema}. Ya está en tu álbum.`
+          : `🤝 Te encontraste con ${de}. Ya conoces todos sus dichos: mañana los ancianos dirán otro.`;
       const paraAprendiz: AvisoMentor = { texto: texto(ensenado, fm.nombre), gozo: 0, gozoTotal: null, dicho: ensenado ? { text: ensenado.text, ref: ensenado.ref } : null };
       const paraMentor: AvisoMentor = { texto: texto(devuelto, fa.nombre), gozo: 0, gozoTotal: null, dicho: devuelto ? { text: devuelto.text, ref: devuelto.ref } : null };
       avisar(soyAprendiz ? mentor : aprendiz, soyAprendiz ? paraMentor : paraAprendiz);

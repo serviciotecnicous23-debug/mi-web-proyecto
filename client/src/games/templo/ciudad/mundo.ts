@@ -59,7 +59,7 @@ import { PERSONAJES_CIUDAD, personajeCiudad, type PersonajeCiudad } from "@share
 import { fraseDeGente, type ContextoFrases, type GenteQueHabla } from "./frases";
 import { buildCiudad, construirAreaDetalle, construirAreaSilueta, construirEnramadas, construirMuroCaido, liberar, soltarCasas, verFrutos, type CasaDibujo, type CiudadVisual } from "./escenario";
 import type { MuroEstado } from "@shared/muro";
-import { EscenaHistoria, type EscenaDeHistoria } from "./capitulos3d";
+import { EscenaHistoria, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
 import { EscenaPascua } from "./pascua3d";
 import { EscenaQuince } from "./quince3d";
 import { ArcaJoas } from "./arca3d";
@@ -275,7 +275,7 @@ export class CiudadWorld {
    * La cámara de cine: va a un lugar y mira hacia otro unos segundos (la cámara de siempre mira al poniente, al
    * templo, y así se ve lo que la historia pone al oriente: las torres, el Rabsaces y el campamento). Moverse la termina.
    */
-  private cine: { objetivo: THREE.Vector3; mira: THREE.Vector3; hasta: number; alto: number } | null = null;
+  private cine: { objetivo: THREE.Vector3; mira: THREE.Vector3; hasta: number; alto: number; lejos: number } | null = null;
   /** Al cerrar la ventana del comienzo de un capítulo, la cámara muestra su lugar. */
   private escenaPendiente: number | null = null;
   // la presencia de los vecinos (WebSocket)
@@ -1718,7 +1718,7 @@ export class CiudadWorld {
   }
 
   /** La historia de la temporada: se redibuja lo que cambió y se avisa lo nuevo (capítulo cumplido, fiesta, gran alabanza). */
-  private async mirarHistoria() {
+  async mirarHistoria() {
     const res = await fetch("/api/jerusalen/capitulos", { credentials: "include", cache: "no-store" }).catch(() => null);
     if (!res?.ok || !this.running) return;
     const d = (await res.json().catch(() => null)) as { vista: CapitulosVista | null } | null;
@@ -1758,7 +1758,8 @@ export class CiudadWorld {
     // al empezar un capítulo, se cuenta su comienzo (una vez por personaje)
     const cap = v.hoy ? arco.capitulos.find((x) => x.n === v.hoy!.n) : undefined;
     if (cap) {
-      const clave = `jer-capitulo-${this.estado.yo.personajeId}-${v.temporada}-${cap.n}`;
+      // (desde la temporada 3, con el nombre del capítulo: una página vieja que cuente otra historia no lo da por visto)
+      const clave = `jer-capitulo-${this.estado.yo.personajeId}-${v.temporada}-${v.temporada < 3 ? cap.n : cap.id}`;
       let visto = false;
       try {
         visto = localStorage.getItem(clave) === "1";
@@ -2824,7 +2825,9 @@ export class CiudadWorld {
     }
     this.animarVecinos(dt);
     this.animarSiervos(dt);
-    for (const h of this.historias) h.animar(dt, now, p.rig.x, p.rig.z, this.noche());
+    // en la toma de cine, los letreros son los del lugar que se enseña y no los de donde se quedó el jugador
+    const ve = this.cine ? this.camTarget : p.rig;
+    for (const h of this.historias) h.animar(dt, now, ve.x, ve.z, this.noche());
     this.arca.animar(now / 1000);
     this.juegos.animar(dt, this.time, { x: p.rig.x, y: p.rig.y, z: p.rig.z, yaw: p.rig.yaw });
     this.mesasPatio.animar(p.rig.x, p.rig.z);
@@ -2899,18 +2902,26 @@ export class CiudadWorld {
     this.audio.fondo(mezclaDeCiudad({ x: lx, z: lz, hora, gente: (this.npcs.length + 4) / 24, lluvia: this.lluvia.intensidad, agua }), oscuridadDe(hora));
   }
 
-  /** La cámara de cine va a (x, z) y mira hacia (mx, mz) unos segundos; `alto` es cuánto se inclina (más, para ver por encima del muro). */
-  verEscena(x: number, z: number, mx: number, mz: number, segundos = 7, alto = 0.42) {
-    this.cine = { objetivo: new THREE.Vector3(x, P.alturaCiudad(x, z), z), mira: new THREE.Vector3(mx, P.SUELO + 1.5, mz), hasta: performance.now() + segundos * 1000, alto };
+  /**
+   * La cámara de cine va a (x, z) y mira hacia (mx, mz) unos segundos; `alto` es cuánto se inclina (más, para ver por encima
+   * del muro) y `lejos`, a cuántos metros se queda.
+   */
+  verEscena(x: number, z: number, mx: number, mz: number, segundos = 7, alto = 0.42, lejos = 15) {
+    this.cine = { objetivo: new THREE.Vector3(x, P.alturaCiudad(x, z), z), mira: new THREE.Vector3(mx, P.SUELO + 1.5, mz), hasta: performance.now() + segundos * 1000, alto, lejos };
   }
 
   /** Muestra en la ciudad el lugar de un capítulo de la historia de la temporada (lo dice la escena de esa historia). */
   verCapitulo(n: number) {
     for (const h of this.historias) {
-      const t = h.tomaDeCapitulo(n);
-      if (t) return this.verEscena(t.x, t.z, t.mx, t.mz, t.segundos, t.alto);
+      const t: (TomaDeCine & { lejos?: number }) | null = h.tomaDeCapitulo(n);
+      if (t) return this.verEscena(t.x, t.z, t.mx, t.mz, t.segundos, t.alto, t.lejos);
     }
     this.verEscena(57, -1, 44, -3);
+  }
+
+  /** La cámara de cine está enseñando un lugar (CiudadUI quita los cuadros y los botones mientras tanto). */
+  get enCine() {
+    return !!this.cine;
   }
 
   private updateCamera(dt: number) {
@@ -2923,7 +2934,7 @@ export class CiudadWorld {
       // la cámara se pone del otro lado del lugar y baja para mirar lejos
       this.camTh = turn(this.camTh, Math.atan2(c.objetivo.z - c.mira.z, c.objetivo.x - c.mira.x), k);
       this.camPh += (c.alto - this.camPh) * k;
-      this.camDist += (15 - this.camDist) * k;
+      this.camDist += (c.lejos - this.camDist) * k;
       const d = this.camDist;
       this.camera.position.set(
         this.camTarget.x + Math.cos(this.camTh) * Math.cos(this.camPh) * d,
@@ -2985,8 +2996,9 @@ export class CiudadWorld {
       u.uPulse.value += (Math.max(near, z.id === "casa" ? 0.6 : 0.25) - u.uPulse.value) * Math.min(1, dt * 4);
       u.uOpacity.value = 0.45 + 0.5 * u.uPulse.value;
     }
+    // en la toma de cine solo se leen los letreros de lo que se enseña
     for (const l of this.letreros) {
-      if (dist(r.x, r.z, l.p.x, l.p.z) < l.r) this.overlay.place(l.el, l.p);
+      if (!this.cine && dist(r.x, r.z, l.p.x, l.p.z) < l.r) this.overlay.place(l.el, l.p);
       else l.el.style.display = "none";
     }
     for (const e of this.etiquetasCasas) {

@@ -337,7 +337,7 @@ export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
             <span className="w-5 shrink-0 text-center"><Ico e={l.icono ?? ""} /></span>
             <span className="min-w-0 flex-1">{l.texto}</span>
             {l.boton && (
-              <Button size="sm" variant="secondary" className="h-7 shrink-0" onClick={l.boton.hacer}>
+              <Button size="sm" variant="secondary" className="h-auto min-h-9 max-w-[45%] shrink-0 whitespace-normal py-1 leading-tight sm:max-w-none" onClick={l.boton.hacer}>
                 {l.boton.texto}
               </Button>
             )}

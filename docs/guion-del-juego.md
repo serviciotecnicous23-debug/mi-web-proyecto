@@ -116,6 +116,8 @@ contra la computadora: sección 9b).
     ciudad (`RELOJ_ACAZ`, `ciudad/plano.ts`): lo hizo Acaz, antes de todas las historias.
   - La meta nunca es la causa del milagro: la sombra vuelve sola y al rey lo sana Dios. Lo que hace la ciudad es
     orar, dar gracias y consolar, y si no llega a la meta no se dice que Dios no oyó.
+  - En los capítulos en que se ora («rabsaces» y «enfermo») no sale la lista de los que más ayudan: orar no es una
+    competencia (`DE_ORACION`, `CapitulosUI.tsx`).
 - **La ofrenda del barrio**: una meta de deberes entre todos los vecinos; la copa de los barrios premia a los
   tres primeros.
 - **El día de reposo** (cada sábado): no rompe la racha, el servicio vale ×1,1 y su encargo es ir a una

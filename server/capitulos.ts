@@ -246,7 +246,9 @@ export async function noticiaDelCapitulo(): Promise<string | null> {
   if (!rows[0]) return `Esta semana toda Jerusalén se une para ${cap.tarea}. ¡Cada deber cuenta!`;
   const puntos = Number(rows[0].puntos), meta = Number(rows[0].meta);
   if (rows[0].done_at) return `${cap.alCumplir} Ya van ${puntos.toLocaleString("es")} ${cap.unidad[1]}.`;
-  return `Para ${cap.tarea}, la ciudad ya lleva ${puntos.toLocaleString("es")} de ${meta.toLocaleString("es")} ${cap.unidad[1]}. ¡Faltan ${hoy.diasRestantes} ${hoy.diasRestantes === 1 ? "día" : "días"}!`;
+  return hoy.diasRestantes === 1
+    ? `Para ${cap.tarea}, la ciudad ya lleva ${puntos.toLocaleString("es")} de ${meta.toLocaleString("es")} ${cap.unidad[1]}. ¡Hoy es el último día!`
+    : `Para ${cap.tarea}, la ciudad ya lleva ${puntos.toLocaleString("es")} de ${meta.toLocaleString("es")} ${cap.unidad[1]}. ¡Faltan ${hoy.diasRestantes} días!`;
 }
 
 /** Para los chismes: el capítulo de hoy y cómo va la fiesta. */

@@ -14,8 +14,8 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
-    id: "2027-01-02-temporada-3",
-    fecha: "2 de enero de 2027",
+    id: "2026-12-31-temporada-3",
+    fecha: "31 de diciembre de 2026",
     titulo: "Ya está lista la historia de la temporada 3: los quince años de Ezequías",
     puntos: [
       "🌾 Desde el lunes 4 de enero, una historia nueva (2 Crónicas 31–32; 2 Reyes 20; Isaías 38–40): el pueblo llena de ofrendas las cámaras de la casa de Jehová, el rey enferma y Jehová le añade quince años, la sombra vuelve atrás diez grados en el reloj de Acaz y llegan los enviados de Babilonia.",

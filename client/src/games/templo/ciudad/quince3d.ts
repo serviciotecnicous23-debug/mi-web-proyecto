@@ -45,9 +45,11 @@ export type EstadoQuince = {
   lamparas: number;
   consuelo: number;
   fiesta: "no" | "semana" | "fiesta" | "vivo";
+  /** Ya dio gracias en la fiesta (en la gran alabanza se puede otra vez). */
+  gracias: boolean;
 };
 
-const NADA: EstadoQuince = { activa: false, hoy: 0, montones: 0, suplicas: 0, lamparas: 0, consuelo: 0, fiesta: "no" };
+const NADA: EstadoQuince = { activa: false, hoy: 0, montones: 0, suplicas: 0, lamparas: 0, consuelo: 0, fiesta: "no", gracias: false };
 
 const avance = (c: { meta: number | null; puntos: number; cumplido: boolean } | undefined) =>
   !c ? 0 : c.cumplido ? 1 : c.meta ? Math.max(0, Math.min(1, c.puntos / c.meta)) : 0;
@@ -64,6 +66,7 @@ export function estadoDeQuince(v: CapitulosVista | null): EstadoQuince {
     lamparas: avance(c(3)),
     consuelo: avance(c(4)),
     fiesta: hoy === 4 ? (v.fiesta.momento === "vivo" ? "vivo" : v.fiesta.momento === "fiesta" ? "fiesta" : "semana") : "no",
+    gracias: v.fiesta.yo.fui && (v.fiesta.momento !== "vivo" || v.fiesta.yo.enVivo),
   };
 }
 const esFiesta = (e: EstadoQuince) => e.fiesta === "fiesta" || e.fiesta === "vivo";
@@ -83,9 +86,13 @@ const ORANTES: [number, number][] = [
 
 /** Las luces del consuelo, a los dos lados de la plaza: se encienden de la escalinata hacia la puerta. */
 const LUCES: [number, number][] = Array.from({ length: 22 }, (_, i) => [45 + Math.floor(i / 2) * 2.8, i % 2 ? 12.7 : -12.7]);
+/** En la fiesta, otras cinco suben por los lados de la escalinata hasta el rey. */
+const LUCES_FIESTA: [number, number][] = [[39.5, 2.42], [39.5, -2.42], [36.7, 2.42], [36.7, -2.42], [34.8, -1.85]];
 
 /** Desde donde anuncia la mujer de Sion: lo más alto de la escalinata (Isaías 40:9). */
 const ANUNCIADORA: [number, number] = [34.8, 0.9];
+/** En la fiesta, los que dan gracias al pie de la escalinata, sin tapar el camino del medio. */
+const AL_PIE: [number, number][] = [[45.6, -1.8], [46.0, -2.9], [46.9, -3.5], [47.4, -2.55], [45.5, 2.3], [46.1, 3.2], [47.2, 3.8], [47.4, 2.4]];
 
 /** El piso de un punto: el gran atrio arriba, los escalones que suben a él, el pórtico del palacio (con el suyo) y las calles. */
 function piso(x: number, z: number): number {
@@ -135,8 +142,12 @@ const EMBAJADA = camino([
 ]);
 /** Hasta aquí del camino llevan los brazos llenos (de vuelta van con las manos libres). */
 const LARGO_TRAER = camino(TRAER).total, LARGO_LLEGAN = camino(LLEGAN).total;
+/** Lo que llevan andado los enviados cuando empiezan a pasar junto a las luces del consuelo: ahí se enseñan. */
+const JUNTO_A_LAS_LUCES = camino([...LLEGAN.slice(0, 7), [60.2, 13.4]]).total;
 /** Isaías sale del palacio y llega hasta la mitad del patio. */
 const PATIO = camino([[17, 21.4], [17, 16.0], [18.4, 15.5], [25.5, 15.4]]);
+/** En qué segundo llega ahí, oye a Jehová y, más de prisa, está otra vez adentro. */
+const SALE = PATIO.total / 1.15, OYE = SALE + 4.5, ENTRA = OYE + PATIO.total / 1.9;
 
 // ---------------------------------------------------------------- las piezas
 /** Una gavilla parada: el haz de cañas con su atadura y, arriba, las espigas que se abren. */
@@ -300,14 +311,15 @@ function lamparasDelReloj(o: Obra, encendidas: number) {
  * Las luces del consuelo: cada lámpara en su pie, y entre una y otra una guirnalda de olivo y flores, más alta que la gente.
  * La de la anunciadora, arriba de la escalinata, siempre arde: de ella se encienden las demás.
  */
-function lucesDelConsuelo(o: Obra, encendidas: number) {
+function lucesDelConsuelo(o: Obra, encendidas: number, fiesta: boolean) {
   const { b } = o, alto = 1.72;
   const [ax, az] = ANUNCIADORA, suya: [number, number, number] = [ax, piso(ax, az), az + 0.95];
   const pies: [number, number, number][] = [suya, ...LUCES.map(([x, z]): [number, number, number] => [x, Y, z])];
-  pies.forEach(([x, y, z], i) => {
+  const suben = fiesta ? LUCES_FIESTA.map(([x, z]): [number, number, number] => [x, piso(x, z), z]) : [];
+  [...pies, ...suben].forEach(([x, y, z], i) => {
     b.con("sillar").cyl(0.15, 0.2, 0.15, "#cdbb98", { x, y: y + 0.075, z, ry: i }, 9);
     b.con("viga").cyl(0.03, 0.044, alto - 0.12, "#8a6640", { x, y: y + 0.12 + (alto - 0.12) / 2, z }, 7).con(null);
-    lampara(b, i <= encendidas ? o.v : null, x, y + alto, z, 1.35);
+    lampara(b, fiesta || i <= encendidas ? o.v : null, x, y + alto, z, 1.35);
     o.sombras.push({ x, z, w: 0.4, d: 0.4, y: y + 0.03 });
     b.follaje.mata("olivo", [x, y + alto - 0.24, z], 0.38, 0.28, { n: 2 });
     const otra = i ? pies[i + 2] : null;
@@ -321,7 +333,10 @@ function lucesDelConsuelo(o: Obra, encendidas: number) {
       b.follaje.copa(flor ? "flores" : "olivo", [x + largo * u, cae(u) - 0.05, z], [r * 1.25, r * 0.8, r * 0.85], flor ? 4 : 5, { tam: 1.9 });
     }
   });
-  const arden = pies.slice(0, encendidas + 1).map(([x, y, z]): [number, number, number] => [x, y + alto + 0.4, z]);
+  const llama = ([x, y, z]: [number, number, number]): [number, number, number] => [x, y + alto + 0.4, z];
+  const arden = pies.slice(0, encendidas + 1).map(llama);
+  // en la fiesta alumbran juntas las que rodean al rey, y desde el pie de la escalinata otra les da de frente a los levitas
+  if (fiesta) o.luces.push(...juntar(suben.slice(2).map(llama), 9, 8), { x: 44, y: Y + 2.4, z: 0, fuerza: 0, alcance: 9, base: 1 });
   // de a pocas y por filas: la de arriba, las del norte y las del sur
   o.luces.push(...juntar(arden.slice(0, 1), 1, 7), ...[-1, 1].flatMap((s) => juntar(arden.slice(1).filter(([, , z]) => z * s > 0), 6, 9)));
 }
@@ -334,7 +349,7 @@ function construirObra(e: EstadoQuince, { oran, gradas, luces }: Cuentas): { gru
   montones(o, e.montones, e.hoy === 1 ? MONTONES.length : 1);
   candiles(o, oran);
   if (e.hoy >= 3) lamparasDelReloj(o, gradas);
-  if (e.hoy === 4) lucesDelConsuelo(o, luces);
+  if (e.hoy === 4) lucesDelConsuelo(o, luces, esFiesta(e));
   meshes(grupo, o.b, null, true);
   for (const m of [mallaDeLuz(o.v, ventanaMat()), sombrasDeContacto(o.sombras, 0.6), esFiesta(e) ? construirFiesta() : null]) if (m) grupo.add(m);
   return { grupo, luces: o.luces, bultos: o.bultos };
@@ -495,7 +510,7 @@ export class EscenaQuince implements EscenaDeHistoria {
   private etiquetas: Etiqueta[] = [];
   /** Isaías ya oyó a Jehová y vuelve al palacio. */
   private vuelve = false;
-  /** Dónde va el letrero que sigue a alguien (Isaías en el patio, el primero de los enviados): lo pone `animar`. */
+  /** Dónde va el letrero que sigue a alguien (Isaías en el patio, los enviados y, en la fiesta, el jugador): lo pone `animar`. */
   private sigue = new THREE.Vector3();
   private dichos: Dicho[] = [];
   private burbuja: { el: HTMLDivElement | null; p: THREE.Vector3; hasta: number; siguiente: number; i: number } = { el: null, p: new THREE.Vector3(), hasta: 0, siguiente: 0, i: 0 };
@@ -514,26 +529,38 @@ export class EscenaQuince implements EscenaDeHistoria {
     return this.poner(estadoDeQuince(v));
   }
 
-  tomaDeCapitulo(n: number): TomaDeCine | null {
+  /** `lejos`: a cuántos metros se queda la cámara (mundo.ts); de cerca, para que en el teléfono se vean las caras. */
+  tomaDeCapitulo(n: number): (TomaDeCine & { lejos?: number }) | null {
     if (!this.estado.activa) return null;
-    if (n === 1) return { x: 48, z: -10.8, mx: 43.5, mz: -12.6, alto: 0.5 };
-    if (n === 2) return { x: 16, z: 17.2, mx: 8, mz: 17.8, alto: 0.5 };
-    // desde el pie de las gradas, con toda la sombra a la vista
-    if (n === 3) return { x: 33, z: 25.4, mx: 31.4, mz: 30, alto: 0.5 };
-    // la fiesta: la escalinata en el medio y, arriba, el rey (en el teléfono, por debajo de los letreros)
-    if (esFiesta(this.estado)) return { x: 52, z: 0, mx: 34, mz: 0.6, alto: 0.34 };
-    // a los enviados: frente al palacio, o viniendo de la puerta de la ciudad junto a las luces
-    const van = this.sigue.x;
-    if (this.estado.hoy === 4 && van < 37) return { x: 26, z: 16, mx: 18, mz: 16.6, alto: 0.45 };
-    const x = this.estado.hoy === 4 ? THREE.MathUtils.clamp(van - 4, 44, 58) : 50;
-    return { x, z: 13.2, mx: x + 12, mz: 11.4, alto: 0.4 };
+    // pasada su semana, el montón que quedó a la puerta, al pie de la escalinata
+    if (n === 1 && this.estado.hoy > 1) return { x: 42, z: -4.4, mx: 37, mz: -2, alto: 0.3, lejos: 7.2 };
+    // el rey pregunta y el sacerdote le cuenta, con los montones detrás
+    if (n === 1) return { x: 47.1, z: -10.6, mx: 45.7, mz: -14.3, alto: 0.36, lejos: 8.1 };
+    if (n === 2) {
+      // mientras se enseña, Isaías vuelve: pasa junto a los que oran y entra al palacio
+      const isaias = this.figuras.get("profeta");
+      if (isaias) isaias.rig.t = OYE;
+      return { x: 16.6, z: 16.7, mx: 8.8, mz: 18.2, segundos: 8, alto: 0.4, lejos: 8.2 };
+    }
+    if (n === 3) {
+      // desde el pie de las gradas; mientras se enseña, Isaías clama y la sombra vuelve atrás las diez
+      if (this.sombraReloj) this.tSombra = BAJA + CLAMA - 0.8;
+      return { x: 32.8, z: 25.2, mx: 30.4, mz: 29.2, segundos: this.sombraReloj ? 12.5 : 7, alto: 0.46, lejos: 11.5 };
+    }
+    // la fiesta: el pueblo al pie, los levitas en las gradas y, arriba, el rey; algo de lado, para que no los tape una antorcha
+    if (esFiesta(this.estado)) return { x: 37.4, z: 0.34, mx: 33.5, mz: 1.14, alto: 0.022, lejos: 19 };
+    // los enviados, que pasan con sus cartas y sus cofres junto a las luces del consuelo
+    const enviados = this.estado.hoy === 4 ? this.gente.filter((p) => p.camino) : [], falta = JUNTO_A_LAS_LUCES - (enviados[0]?.d ?? 0);
+    for (const p of enviados) p.d += falta;
+    return { x: 55, z: 13.8, mx: 62.3, mz: 11.5, segundos: 6.4, alto: 0.33, lejos: 8 };
   }
 
   /** Pone lo que hay que dibujar. Devuelve si cambió algo que da sombra. */
   private poner(e: EstadoQuince): boolean {
     this.estado = e;
     const cuantas = (k: number, total: number) => Math.floor(k * total + 1e-9);
-    const oran = e.hoy === 2 ? 4 + Math.round(e.suplicas * (ORANTES.length - 4)) : 0;
+    // pasada su semana, los que oraban se van y sus candiles se quedan encendidos
+    const oran = e.hoy >= 2 ? 4 + Math.round(e.suplicas * (ORANTES.length - 4)) : 0;
     const gradas = cuantas(e.lamparas, P.GRADAS_ACAZ.n), luces = esFiesta(e) ? LUCES.length : cuantas(e.consuelo, LUCES.length);
     // la obra se rehace solo si cambió lo que la define
     const obra = e.activa ? [e.hoy, Math.round(e.montones * 20), oran, gradas, luces, esFiesta(e)].join(":") : "", cambia = obra !== this.claveObra;
@@ -552,7 +579,7 @@ export class EscenaQuince implements EscenaDeHistoria {
     if (clave !== this.claveGente) {
       this.claveGente = clave;
       this.ponerFiguras(e, sano);
-      this.ponerGente(e, oran);
+      this.ponerGente(e, e.hoy === 2 ? oran : 0);
       this.ponerDichos(e, sano);
     }
     this.ponerEtiquetas(e, gradas, luces, sano);
@@ -649,8 +676,11 @@ export class EscenaQuince implements EscenaDeHistoria {
     if (e.hoy === 3) for (const [x, z] of TESTIGOS) agregar(x, z, Math.atan2(32.2 - x, 26.4 - z), "mira", randomVisitor(false));
     if (e.hoy === 4) {
       agregar(...ANUNCIADORA, Math.PI / 2, "anuncia", { variant: "mujer", colors: { robe: "#efe7d6", accent: "#2f6a9a", head: "#cfe0ea", skin: "#c98c5f", hair: "#2b1d14" }, scale: 1 });
-      if (esFiesta(e)) for (const g of genteDeFiesta()) agregar(g.x, g.z, g.yaw, g.hace, g.hace === "canta" ? levita() : randomVisitor());
-      else enFila(EMBAJADA, LARGO_LLEGAN, 1.7, BABILONIOS.map(({ lleva, colors }) => ({ lleva, look: { variant: "noble" as const, colors, scale: 1.04 } })));
+      if (esFiesta(e)) {
+        // la rueda del pueblo se abre hacia la escalinata; los de ese lado están al pie, de cara al rey
+        for (const g of genteDeFiesta()) if (g.hace === "canta" || g.x > 53) agregar(g.x, g.z, g.yaw, g.hace, g.hace === "canta" ? levita() : randomVisitor());
+        for (const [x, z] of AL_PIE) agregar(x, z, Math.atan2(P.REY_ORA[0] - x, P.REY_ORA[1] - z), "alaba", randomVisitor());
+      } else enFila(EMBAJADA, LARGO_LLEGAN, 1.7, BABILONIOS.map(({ lleva, colors }) => ({ lleva, look: { variant: "noble" as const, colors, scale: 1.04 } })));
     }
     // sin nadie a quien dibujar, `animar` ya no la refresca
     this.crowd.flush();
@@ -681,27 +711,30 @@ export class EscenaQuince implements EscenaDeHistoria {
     const pon = (texto: string, p: THREE.Vector3, r: number, ver?: () => boolean) => {
       const el = this.overlay.make("tpl-tag");
       rotular(el, texto);
-      el.style.display = "none";
+      // los largos, en dos renglones: entre los botones del teléfono no cabe más
+      el.style.cssText = "display:none;white-space:normal;max-width:180px;text-align:center;text-wrap:balance";
       this.etiquetas.push({ el, p, r, ver });
       return el;
     };
-    if (e.hoy === 1) pon(e.montones >= 1 ? "¡Las cámaras están llenas! (2 Crónicas 31:12)" : `Los montones de las primicias (${Math.floor(e.montones * 100)} %) (2 Crónicas 31:6)`, new THREE.Vector3(47.2, Y + 1.8, -11.9), 20);
+    const [mx, mz, cerca] = e.hoy === 1 ? [47.2, -11.9, 20] : [41.4, -4, 5];
+    pon(e.montones >= 1 ? "¡Las cámaras están llenas! (2 Crónicas 31:12)" : `Los montones de las primicias (${Math.floor(e.montones * 100)} %) (2 Crónicas 31:6)`, new THREE.Vector3(mx, Y + 1.8, mz), cerca);
     if (e.hoy === 2) {
-      pon("La ciudad ora por el rey (2 Reyes 20:2)", new THREE.Vector3(13.6, Y + 1.7, 17.2), 20);
-      pon("El profeta Isaías vuelve al palacio (2 Reyes 20:4)", this.sigue, 22, () => this.vuelve);
+      pon("La ciudad ora por el rey (2 Reyes 20:2)", new THREE.Vector3(13.6, Y + 2.1, 17.2), 20);
+      // al asomar en la toma y al salir por la puerta se vería partido en el teléfono
+      pon("El profeta Isaías vuelve al palacio (2 Reyes 20:4)", this.sigue, 22, () => this.vuelve && this.sigue.x < 22.3 && this.sigue.z < 17.8);
     }
-    pon(e.hoy === 3 ? `El reloj de Acaz: ${gradas} de 10 gradas encendidas` : "El reloj de Acaz (2 Reyes 20:11)", new THREE.Vector3(32.4, Y + 1.9, 24.6), e.hoy === 3 ? 20 : 9);
+    pon(e.hoy === 3 ? `El reloj de Acaz: ${gradas} de 10 gradas encendidas` : "El reloj de Acaz (2 Reyes 20:11)", new THREE.Vector3(31.9, Y + 2.9, 26.9), e.hoy === 3 ? 20 : 9);
     if (sano || esFiesta(e)) pon("El rey da gracias (Isaías 38:20)", new THREE.Vector3(P.REY_ORA[0], 1.7, P.REY_ORA[1]), 22, () => !this.burbuja.el);
     if (e.hoy !== 4) return;
     if (!esFiesta(e)) {
       pon("Los enviados de Babilonia (2 Reyes 20:12)", this.sigue, 22);
-      for (const s of [-1, 1]) pon(`Las luces del consuelo: ${luces} de ${LUCES.length}`, new THREE.Vector3(56, Y + 2.4, 12.7 * s), 11);
+      for (const s of [-1, 1]) pon(`Las luces del consuelo: ${luces} de ${LUCES.length}`, new THREE.Vector3(56, Y + 3.1, 13.2 * s), 11);
       return;
     }
-    const el = pon(e.fiesta === "vivo" ? "🕊 ¡La gran alabanza! Toca para dar gracias" : "🕊 La fiesta del consuelo: toca para dar gracias", new THREE.Vector3(P.PULPITO[0], Y + 4.2, P.PULPITO[1]), 28);
-    el.style.pointerEvents = "auto";
-    el.style.cursor = "pointer";
-    el.style.background = "rgba(200,90,20,.92)";
+    if (e.gracias) return;
+    const el = pon(e.fiesta === "vivo" ? "🕊 ¡La gran alabanza! Toca para dar gracias" : "🕊 La fiesta del consuelo: toca para dar gracias", this.sigue, 28);
+    // del tamaño del dedo y, en el teléfono, sin meterse debajo de los botones
+    el.style.cssText += "pointer-events:auto;cursor:pointer;background:rgba(200,90,20,.94);white-space:normal;max-width:190px;padding:7px 14px;border-radius:16px;font-size:13px;font-weight:700;line-height:1.25;text-align:center";
     el.addEventListener("click", () => this.alTocarFiesta());
   }
 
@@ -730,15 +763,15 @@ export class EscenaQuince implements EscenaDeHistoria {
 
   /** Isaías sale del palacio, llega a la mitad del patio, oye a Jehová y vuelve de prisa (2 Reyes 20:4-5). */
   private enElPatio(r: Rig): boolean {
-    const L = PATIO.total, ida = L / 1.15, oye = ida + 4.5, llega = oye + L / 1.9, t = r.t % (llega + 6);
-    this.vuelve = t > oye && t < llega;
-    const d = t < ida ? t * 1.15 : t < oye ? L : Math.max(0, L - (t - oye) * 1.9);
-    const q = enCamino(PATIO, Math.min(d, L - 1e-3)), anda = t < ida || this.vuelve;
+    const L = PATIO.total, t = r.t % (ENTRA + 6);
+    this.vuelve = t > OYE && t < ENTRA;
+    const d = t < SALE ? t * 1.15 : t < OYE ? L : Math.max(0, L - (t - OYE) * 1.9);
+    const q = enCamino(PATIO, Math.min(d, L - 1e-3)), anda = t < SALE || this.vuelve;
     r.phase += (Math.hypot(q.x - r.x, q.z - r.z) * 7.2) / r.scale;
-    Object.assign(r, { x: q.x, z: q.z, y: piso(q.x, q.z), yaw: t > oye ? q.yaw + Math.PI : q.yaw, moving: anda ? 1 : 0, pose: anda ? "walk" : t < ida + 1.4 ? "gasp" : "think" });
+    Object.assign(r, { x: q.x, z: q.z, y: piso(q.x, q.z), yaw: t > OYE ? q.yaw + Math.PI : q.yaw, moving: anda ? 1 : 0, pose: anda ? "walk" : t < SALE + 1.4 ? "gasp" : "think" });
     this.sigue.set(r.x, r.y + 1.75, r.z);
     // la palabra de Jehová se la da al rey adentro
-    return t < llega;
+    return t < ENTRA;
   }
 
   /** Cada cuadro: caminan los que llevan algo, oran los vecinos, la sombra baja y vuelve, y de noche alumbran las luces. */
@@ -785,9 +818,15 @@ export class EscenaQuince implements EscenaDeHistoria {
       // van de un lado a otro: se mide dónde están para dibujarlas solo si se ven
       m.computeBoundingSphere();
     }
-    if (e.hoy === 4 && !esFiesta(e)) {
-      const primero = this.gente.find((p) => p.camino)?.rig;
-      if (primero) this.sigue.set(primero.x, primero.y + 1.9, primero.z);
+    if (esFiesta(e)) {
+      // de lejos, la invitación está sobre el púlpito; en la plaza va con el jugador (en el teléfono, el púlpito no se alcanza a ver)
+      const { x, z, r } = QUINCE_ANIOS.fiesta.lugar;
+      if (Math.hypot(jx - x, jz - z) < r) this.sigue.set(jx, piso(jx, jz) + 1.55, jz);
+      else this.sigue.set(P.PULPITO[0], Y + 4.2, P.PULPITO[1]);
+    } else if (e.hoy === 4) {
+      // sobre el segundo: el letrero queda en medio de los cuatro
+      const r = this.gente.filter((p) => p.camino)[1]?.rig;
+      if (r) this.sigue.set(r.x, r.y + 1.9, r.z);
     }
     for (const [q, { fig, rig }] of this.figuras) {
       rig.t += dt;
