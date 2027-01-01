@@ -93,9 +93,13 @@ function versosDeEsgrima(azar: Azar, n: number, nivel: NivelBot, parte: string, 
   return baraja(azar, orden.slice(0, n));
 }
 
+/** En qué parte de la Biblia está: los comienzos, la poesía, los profetas, los evangelios o las cartas. */
+const grupoDe = (ref: string) => ["comienzos", "poesia", "profetas", "evangelios", "cartas"].find((g) => enLaParte(ref, g));
+
 /**
  * Las rondas de «Esgrima bíblica»: una cita y cuatro versículos, o un versículo y cuatro citas. Mientras más difícil, menos
- * son de los más conocidos y más opciones son del mismo libro. `biblia`: con la Biblia en la mano solo salen citas, sin opciones.
+ * son de los más conocidos y más opciones son del mismo libro; fuera de «Fácil», las demás son de la misma parte de la Biblia
+ * (Juan 3:16 entre tres profetas se descarta solo). `biblia`: con la Biblia en la mano solo salen citas, sin opciones.
  */
 export function rondasDeEsgrima(azar: Azar, n: number, { nivel = "normal", parte = "todo", vistas, biblia = false }: Como & { biblia?: boolean } = {}): RondaEsgrima[] {
   const delMismo = { facil: 0, normal: 1, dificil: 3 }[nivel];
@@ -104,7 +108,8 @@ export function rondasDeEsgrima(azar: Azar, n: number, { nivel = "normal", parte
     if (biblia) return { ...comun, muestra: v.ref, opciones: [], correcta: v.ref };
     const otros = baraja(azar, ESGRIMA_BANCO.filter((o) => o !== v)), suyo = nombreDelLibro(v.ref);
     const mismos = otros.filter((o) => nombreDelLibro(o.ref) === suyo).slice(0, modo === "verso" || nivel === "dificil" ? delMismo : 0);
-    const cuatro = baraja(azar, [v, ...mismos, ...otros.filter((o) => nombreDelLibro(o.ref) !== suyo)].slice(0, 4));
+    const lejos = otros.filter((o) => nombreDelLibro(o.ref) !== suyo), cerca = nivel === "facil" ? [] : lejos.filter((o) => grupoDe(o.ref) === grupoDe(v.ref));
+    const cuatro = baraja(azar, [v, ...mismos, ...cerca, ...lejos].slice(0, 4));
     if (modo === "verso") return { ...comun, muestra: v.texto, opciones: cuatro.map((o) => o.ref), correcta: v.ref };
     return { ...comun, muestra: v.ref, opciones: cuatro.map((o) => corto(o.texto)), correcta: corto(v.texto), enteras: cuatro.map((o) => o.texto) };
   });

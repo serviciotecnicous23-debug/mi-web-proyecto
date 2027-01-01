@@ -89,6 +89,20 @@ test("esgrima: en fácil salen más de los conocidos, ninguno está dos veces, y
   assert.deepEqual(cuantos, [16, 10, 5]);
 });
 
+test("esgrima: fuera de fácil, las cuatro opciones son de la misma parte de la Biblia, y ninguna sale dos veces", () => {
+  const citaDe = new Map(ESGRIMA_BANCO.map((v) => [v.texto, v.ref])), profetas = new Set<string>();
+  for (const v of ESGRIMA_BANCO) if (/^(Isaías|Jeremías|Lamentaciones|Ezequiel|Daniel|Joel|Amós|Jonás|Miqueas|Habacuc|Sofonías|Zacarías|Malaquías) /.test(v.ref)) profetas.add(v.ref);
+  for (const nivel of ["normal", "dificil"] as const) {
+    const r = repartir("esgrima", pide("esgrima", 9, { nivel, parte: "profetas", preguntas: 20 }));
+    assert.ok(r.juego === "esgrima");
+    for (const q of r.rondas) {
+      const citas = q.modo === "verso" ? q.opciones : q.enteras!.map((t) => citaDe.get(t)!);
+      assert.equal(new Set(citas).size, 4);
+      assert.ok(citas.every((c) => profetas.has(c)), citas.join(" · "));
+    }
+  }
+});
+
 // ------------------------------------------------------------ la historia
 /** Juega un capítulo como quien se lo sabe casi todo, y usa su ayuda en cuanto puede. */
 function capitulo(juego: "tribus" | "esgrima", k: number, semilla: number): PartidaLocal {
