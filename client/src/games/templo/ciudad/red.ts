@@ -4,7 +4,7 @@
  * vez), las frases rápidas y el resumen del barrio. Si se corta, vuelve a conectarse solo,
  * esperando cada vez un poco más; si la pantalla queda oculta un rato, se desconecta.
  */
-import { RED_RUTA, type CasaVista, type RedEntra, type RedSale, type VecinoInfo } from "@shared/ciudad";
+import { OTRO_SERVIDOR, RED_RUTA, type CasaVista, type RedEntra, type RedSale, type VecinoInfo } from "@shared/ciudad";
 import type { MensajeBarrio } from "@shared/barrio";
 import { vozRed } from "@/games/voz/voz-red";
 
@@ -52,6 +52,8 @@ export class RedCiudad {
   private fuera = false;
   private temporizador: ReturnType<typeof setTimeout> | null = null;
   private oculta: ReturnType<typeof setTimeout> | null = null;
+  private abierta: number | null = null;
+  private esperan: (() => void)[] = [];
   estado: EstadoRed = "conectando";
 
   constructor(private ev: RedEventos) {
@@ -72,7 +74,9 @@ export class RedCiudad {
     this.ws = ws;
     ws.onopen = () => {
       this.espera = 1000;
+      this.abierta = Date.now();
       this.cambiar("conectado");
+      for (const f of this.esperan.splice(0)) f();
     };
     ws.onmessage = (e) => {
       let m: RedEntra;
@@ -158,6 +162,9 @@ export class RedCiudad {
     };
     ws.onclose = (e) => {
       if (this.ws === ws) this.ws = null;
+      this.abierta = null;
+      // mi sala de juego pasó al servidor de la versión nueva: se entra con él enseguida
+      if (e.code === OTRO_SERVIDOR) this.espera = 200;
       this.ev.onVecinos([]);
       // 4000: se abrió en otra pantalla; 4003: la administración lo sacó de la ciudad
       if (e.code === 4000 || e.code === 4003) this.fuera = true;
@@ -196,6 +203,29 @@ export class RedCiudad {
         this.conectar();
       }
     }
+  };
+
+  /** Para las salas de juego (juegos-red.ts): desde cuándo está abierta, y abrir otra si el servidor dice que no la tiene. */
+  desde = () => this.abierta;
+  otraVez = (): Promise<void> => {
+    if (this.cerrado || this.fuera) return Promise.resolve();
+    const vieja = this.ws;
+    if (vieja?.readyState !== WebSocket.CONNECTING) {
+      if (vieja) {
+        vieja.onclose = vieja.onmessage = null;
+        vieja.close(1000);
+      }
+      this.ws = null;
+      this.abierta = null;
+      this.espera = 1000;
+      if (this.temporizador) clearTimeout(this.temporizador);
+      this.temporizador = null;
+      this.conectar();
+    }
+    return new Promise((listo) => {
+      this.esperan.push(listo);
+      setTimeout(listo, 4000);
+    });
   };
 
   enviar(m: RedSale) {

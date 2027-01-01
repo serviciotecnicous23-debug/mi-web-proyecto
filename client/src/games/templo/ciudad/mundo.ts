@@ -65,7 +65,7 @@ import { EscenaQuince } from "./quince3d";
 import { ArcaJoas } from "./arca3d";
 import { EscenaJuegos, construirPatio } from "./patio3d";
 import { ASIENTOS_PATIO, BANQUITO, MesasPatio } from "./mesas3d";
-import { juegosRed } from "../juegos-red";
+import { juegosRed, ponerConexion } from "../juegos-red";
 import { JUEGOS } from "@shared/juegos-grupo";
 import { arcoDeTemporada, type CapituloId, type CapitulosVista, type MomentoFiesta } from "@shared/capitulos";
 import { rotular } from "../iconos";
@@ -267,6 +267,7 @@ export class CiudadWorld {
   private juegos!: EscenaJuegos;
   private mesasPatio!: MesasPatio;
   private quitarJuegos: (() => void) | null = null;
+  private quitarConexion: (() => void) | null = null;
   private juegoAntes: { codigo: string; estado: string } | null = null;
   private historiaT = 0;
   private historiaVista: CapitulosVista | null = null;
@@ -579,6 +580,7 @@ export class CiudadWorld {
       },
     });
     this.red.conectar();
+    this.quitarConexion = ponerConexion(this.red);
     this.quitarJuegos = juegosRed.subscribe(() => this.alCambiarJuego());
     this.alCambiarJuego();
     void this.mirarHistoria();
@@ -3203,6 +3205,7 @@ export class CiudadWorld {
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.resizeObs.disconnect();
     this.red.cerrar();
+    this.quitarConexion?.();
     for (const h of this.historias) h.destroy();
     this.arca.destroy();
     this.quitarJuegos?.();

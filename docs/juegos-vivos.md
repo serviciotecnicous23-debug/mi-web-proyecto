@@ -36,6 +36,24 @@ mismo tiempo, y gana quien haga más puntos.
 - Con los mismos puntos, en los de mente va antes quien terminó antes; en los de acción se comparte el puesto.
 - **Un juego nuevo de mente o de acción** se agrega a `VIVOS`; una prueba (`shared/vivo.test.ts`) avisa si falta.
 
+## Publicar sin cortar las partidas (`server/salas-guardadas.ts`)
+El 1-ene-2027 una publicación le cortó a Luis una partida de ajedrez: las salas vivían solo en la memoria del servidor, y cada publicación
+enciende uno nuevo. Desde entonces:
+- **Cada cambio de una sala se guarda en la base** (`game_juegos_salas`) y se borra al cerrarla. Si alguien pregunta por una sala que este
+  servidor no tiene, `traer` la busca ahí y la partida sigue donde iba. **Toda ruta nueva de las salas llama a `traer` antes de `miSala`.**
+- **Al publicar hay dos servidores cerca de un minuto**: lo que la gente toca ya va al nuevo, pero su conexión en vivo sigue con el viejo.
+  La sala es del último que la pidió (`dueno`). El otro, al verlo, la suelta sin decir nada y cierra esas conexiones con el código
+  `OTRO_SERVIDOR`: el teléfono abre otra enseguida, sin aviso en la pantalla.
+- **El teléfono se da cuenta solo** (`juegos-red.ts`): el servidor contesta `enRed: false` cuando no tiene su conexión, o un 409 con
+  `conecta: true` al abrir una sala o entrar; el teléfono se conecta otra vez y repite lo que pidió.
+- Los premios se dan una sola vez: antes de darlos, el servidor escribe que la partida terminó, y solo sigue si la sala aún es suya.
+- **Lo que se agrega a una sala o al estado de un juego tiene que poder guardarse**: números, textos, listas, objetos, `Map` y `Set` (lo
+  juega entero `server/salas-guardadas.test.ts`, con los juegos de mesa de `ORDEN_MESAS`). Los relojes y el azar se hacen de nuevo al traerla.
+- «Las siete columnas» de «¿Quién es sabio?» (`server/sabio-columnas.ts`) hace lo mismo con cada lámpara. Los duelos y las noches ya vivían
+  en la base.
+- Si cambia la forma del estado de un juego, una partida empezada con la versión anterior puede no entenderse: se cierra esa sala, con su
+  aviso, y no el servidor (`cuidando`). Si se puede, que el campo nuevo sea opcional.
+
 ## Al probar salas
-Las salas viven en la memoria del servidor: si se reinicia, se cierran (la página lo dice y ofrece abrir otra). Para probar con varias
-personas está `herramientas-vivos/dos.mjs`, y una copia quieta de la carpeta con `herramientas-vivos/fija.py`.
+Para probar con varias personas está `herramientas-vivos/dos.mjs`. `herramientas-vivos/copia.mjs` enciende una copia y sabe publicar de
+mentira (dos servidores a la vez) o apagarse de golpe; `todo-publicar.sh` hace todas esas pruebas.

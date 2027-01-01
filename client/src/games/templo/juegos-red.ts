@@ -32,7 +32,7 @@ let ultimoDeLaRed = 0;
 
 export type Respuesta<T> = { ok: boolean; status: number; data: (T & { message?: string }) | null };
 
-export async function pedirJuegos<T>(ruta: string, body?: unknown, metodo?: "GET" | "POST"): Promise<Respuesta<T>> {
+async function pide<T>(ruta: string, body?: unknown, metodo?: "GET" | "POST"): Promise<Respuesta<T>> {
   try {
     const r = await fetch(`/api/jerusalen/juegos${ruta}`, {
       method: metodo ?? (body === undefined ? "GET" : "POST"),
@@ -51,6 +51,45 @@ export async function pedirJuegos<T>(ruta: string, body?: unknown, metodo?: "GET
   } catch {
     return { ok: false, status: 0, data: null };
   }
+}
+
+/** Quien tiene abierta la conexión en vivo: la ciudad (ciudad/red.ts) o los juegos de afuera (mesa/conexion.ts). */
+export type ConexionJuegos = {
+  /** Desde cuándo está abierta (null: no lo está, y ya se está volviendo a conectar sola). */
+  desde: () => number | null;
+  /** Abre otra. Termina cuando está lista, o a los pocos segundos si no se pudo. */
+  otraVez: () => Promise<void>;
+};
+let conexion: ConexionJuegos | null = null;
+/** Cuándo se abrió otra por última vez, y cuánto se espera para insistir (cada vez más, hasta que el servidor diga que ya la tiene). */
+let vuelta = 0, pausa = 3000;
+export function ponerConexion(c: ConexionJuegos): () => void {
+  conexion = c;
+  return () => void (conexion === c && (conexion = null));
+}
+
+/**
+ * Le pide algo al patio. Cuando se publica una versión nueva hay otro servidor, y este teléfono puede seguir conectado al
+ * de antes (o su conexión se durmió con la pantalla apagada). Si el servidor dice que no la tiene (`enRed`), se abre otra;
+ * y lo que no salió por eso (`conecta`) se pide otra vez solo.
+ */
+export async function pedirJuegos<T>(ruta: string, body?: unknown, metodo?: "GET" | "POST"): Promise<Respuesta<T>> {
+  type DeLaRed = { enRed?: boolean; conecta?: boolean };
+  const salio = Date.now();
+  let r = await pide<T & DeLaRed>(ruta, body, metodo);
+  for (let i = 0; i < 3 && r.status === 409 && r.data?.conecta; i++) {
+    if (i || !conexion) await new Promise((x) => setTimeout(x, 1200 * (i || 1)));
+    await conexion?.otraVez();
+    r = await pide<T & DeLaRed>(ruta, body, metodo);
+  }
+  const abierta = conexion?.desde();
+  if (r.data?.enRed) pausa = 3000;
+  else if (conexion && r.data?.enRed === false && abierta != null && abierta < salio && Date.now() - vuelta > pausa) {
+    vuelta = Date.now();
+    pausa = Math.min(60_000, pausa * 2);
+    void conexion.otraVez();
+  }
+  return r;
 }
 
 /** En los tableros donde se camina, le dice a la sala con qué figura juego (una vez por cada cambio). */

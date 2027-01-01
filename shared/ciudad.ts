@@ -287,6 +287,8 @@ export const GESTO_DURA_MS = 3200;
 // ---------------------------------------------------------------- la presencia (WebSocket)
 /** Dirección del WebSocket de la ciudad (la presencia viaja solo en memoria, nunca en la base). */
 export const RED_RUTA = "/api/jerusalen/ciudad/red";
+/** Con este código el servidor cierra una conexión cuando su sala de juego pasó a otro (al publicar): se abre otra enseguida. */
+export const OTRO_SERVIDOR = 1012;
 /** Cada cuánto manda el servidor las posiciones de los vecinos (y el teléfono la suya, si se movió). */
 export const RED_TICK_MS = 250;
 

@@ -137,6 +137,33 @@ test("los implementos: cada uno hace lo suyo, una vez", () => {
   assert.ok(x.ultima!.fin!.h.lamparas === 1 && !x.ultima!.fin!.h.sinFallo && !x.ultima!.fin!.h.sinAyuda);
 });
 
+test("una lámpara que se guarda y se trae a cada paso (se publicó una versión nueva a mitad de camino) sigue igual", () => {
+  const llevo: Implemento[] = ["ventana", "cimbalos", "granero"];
+  for (const k of [0, 5, FINAL]) {
+    const azar = [azarConSemilla(9), azarConSemilla(9)];
+    const [a, b] = azar.map((z) => encender("a", k, llevo, new Set(), 0, z));
+    let otra = b, fin = false;
+    /** Lo mismo en las dos: una sigue en la memoria y la otra pasa por la base. */
+    const igual = (haz: (x: Lampara, z: () => number) => unknown) => {
+      otra = JSON.parse(JSON.stringify(otra)) as Lampara;
+      assert.deepEqual(haz(otra, azar[1]), haz(a, azar[0]));
+      assert.deepEqual(otra, a);
+    };
+    for (let n = 0; !fin; n++) {
+      const t = n * 60_000;
+      if (n) igual((x, z) => seguir(x, n, t, z));
+      if (n === 1) igual((x, z) => usar(x, "cimbalos", t + 500, z));
+      if (n === 2) {
+        igual((x, z) => usar(x, "ventana", t + 500, z));
+        igual((x) => contestar(x, n, mala(x), t + 4000));
+      }
+      igual((x) => contestar(x, n, n === 3 ? mala(x) : buena(x), t + 9000));
+      fin = !!a.ultima!.fin;
+    }
+    assert.ok(a.ultima!.fin!.encendida && a.errores === 1, `la ${k}`);
+  }
+});
+
 test("el sello solo lo escribe el servidor", () => {
   const s = sellar({ j: "sabio", h: { gano: 1 }, n: "facil", c: 0 }), y = abrirSello(s)!;
   assert.ok(y.j === "sabio" && y.c === 0 && y.x.length > 20);
