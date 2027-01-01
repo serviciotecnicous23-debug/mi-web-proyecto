@@ -7,9 +7,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { Traductor } from "../client/src/idioma/traductor";
 import { confirmaEliminar } from "../client/src/lib/palabra-eliminar";
+import { ARCOS } from "./capitulos";
 import { IDIOMAS, IDIOMA_ORIGINAL } from "./idioma";
 import { expresionDe, problemaDe } from "./idioma-texto";
+import { ARTICULOS } from "./mercado";
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../client/src/idioma/catalogos");
 const PARTES = ["sitio", "academia", "juego", "juego-banco"];
@@ -52,6 +55,26 @@ test("cada traducción conserva los huecos y no trae vacíos ni saltos de línea
     }
   }
   assert.deepEqual(malas.slice(0, 20), []);
+});
+
+test("lo que el juego arma con un nombre en medio sale en todas las lenguas: las prendas y la historia de cada temporada", () => {
+  const frases = [
+    ...ARTICULOS.flatMap((a) => [a.nombre, a.detalle]),
+    ...ARCOS.flatMap((a) =>
+      a.capitulos.flatMap((c) => [
+        `Esta semana toda Jerusalén se une para ${c.tarea}. ¡Cada deber cuenta!`,
+        `Para ${c.tarea}, la ciudad ya lleva 120 de 1.400 ${c.unidad[1]}. ¡Hoy es el último día!`,
+        `La anunciadora de Sion: «${c.verso.text}» (${c.verso.ref})`,
+      ]),
+    ),
+  ];
+  for (const n of archivos.filter((a) => a.endsWith(".juego.json"))) {
+    const cat: Record<string, string> = JSON.parse(fs.readFileSync(path.join(DIR, n), "utf8"));
+    const t = new Traductor();
+    t.lengua = n.split(".")[0];
+    t.cargar(cat, true);
+    assert.deepEqual(frases.filter((x) => t.traducir(x) === x && cat[x] !== x), [], `${n}: salen en español`);
+  }
 });
 
 test("cada lengua pide para eliminar la cuenta una palabra que el botón acepta", () => {

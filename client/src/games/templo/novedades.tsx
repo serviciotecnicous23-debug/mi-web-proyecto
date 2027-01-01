@@ -14,6 +14,64 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2027-01-01-jubileo",
+    fecha: "1 de enero de 2027",
+    titulo: "Nuevo juego de mesa: «Jubileo»",
+    puntos: [
+      "🏘 Da la vuelta a Jerusalén comprando casas, puertas y caminos. Con las tres de un color levantas casas y hasta un palacio, y quien caiga ahí te paga.",
+      "🤝 Haz tratos, gana subastas, empeña una tierra si te falta dinero y sal de la cárcel con dobles.",
+      "🎺 Cada vuelta enciende una lámpara. Con siete suena la bocina del jubileo: las tierras empeñadas vuelven a su dueño y por una ronda nadie cobra.",
+      "👥 De dos a seis: contra la computadora, en el mismo teléfono o en línea. Está en Juegos, en Clásicos.",
+    ],
+  },
+  {
+    id: "2027-01-01-con-otros",
+    fecha: "1 de enero de 2027",
+    titulo: "Juega con otros, y hablen mientras juegan",
+    puntos: [
+      "🏁 «Jugar con otros»: en 28 juegos, hasta ocho personas reciben el mismo tablero al mismo tiempo, cada una en su teléfono. Ves por dónde va cada quien y al final sale el podio.",
+      "🎙 En las salas en línea pueden hablar con la voz. Es gratis, va directa de un teléfono a otro y no se graba.",
+      "👏 También hay caritas y frases cortas, que salen en un globo junto a tu cara.",
+      "✨ Los botones se hunden, sueltan chispas y suenan, y lo que sale bien se celebra.",
+    ],
+  },
+  {
+    id: "2027-01-01-hechos-de-nuevo",
+    fecha: "1 de enero de 2027",
+    titulo: "Ocho juegos, hechos de nuevo",
+    puntos: [
+      "🪜 «Escaleras de Jacob»: una escalinata de piedra con sus serpientes en 3D. Tu persona camina, trepa y se resbala.",
+      "🔵 «Damas chinas»: una estrella de madera con canicas de vidrio que saltan de hoyo en hoyo.",
+      "🎲 «Generala»: agita el vaso y suelta los dados sobre la bandeja. Y en la «Lotería bíblica», tu tabla entera a la vista y frijoles que caen.",
+      "🌳 En «De generación en generación», el olivo florece al completar la familia. En «El cordón de grana», cuelgas las láminas con el dedo. En «El trigo y la cizaña», cada gavilla va a su cesta.",
+      "🍞 En «Cinco panes y dos peces», la gente se sienta en la hierba y come con cada palabra que armas.",
+    ],
+  },
+  {
+    id: "2027-01-01-atrapa-el-fuego",
+    fecha: "1 de enero de 2027",
+    titulo: "«Atrapa el fuego», hecho de nuevo",
+    puntos: [
+      "🔥 Es de noche y del cielo cae fuego en arcos, hélices y escaleras. Corre con tu lámpara en alto y recógelo. Está en Juegos, en Arcade.",
+      "🪔 Con lo que juntas se encienden las lámparas de los vecinos, hasta que todo el lugar queda lleno de luz.",
+      "🏛 Cinco lugares: las calles de Jerusalén, el campamento en el desierto, el templo de Salomón, el monte Carmelo y el aposento alto.",
+      "🌧 El agua y las ráfagas se llevan tu luz. Con la llama llena, aviva el fuego: todo viene hacia ti y nada te apaga.",
+      "🏆 Cinco capítulos contados por Caleb, Salomón, Elías, Nehemías y Pedro, con sus misiones, sus medallas y su tabla de récords.",
+    ],
+  },
+  {
+    id: "2026-12-31-temporada-3",
+    fecha: "31 de diciembre de 2026",
+    titulo: "Ya está lista la historia de la temporada 3: los quince años de Ezequías",
+    puntos: [
+      "🌾 Desde el lunes 4 de enero, una historia nueva (2 Crónicas 31–32; 2 Reyes 20; Isaías 38–40): el pueblo llena de ofrendas las cámaras de la casa de Jehová, el rey enferma y Jehová le añade quince años, la sombra vuelve atrás diez grados en el reloj de Acaz y llegan los enviados de Babilonia.",
+      "🕊 Al final, del 29 al 31 de enero: la fiesta del consuelo en la plaza, con la gran alabanza el domingo 31 de 6 a 7 de la tarde (hora de Texas).",
+      "👀 En la ciudad verás los montones junto a la cámara de los sacerdotes, las lámparas de los que oran delante del palacio, el reloj de Acaz con sus diez gradas y las luces del consuelo en la plaza.",
+      "🧱 Lo que la ciudad levantó en la temporada 1 se queda: las torres nuevas y el conducto de Siloé siguen en pie.",
+      "📚 Tu álbum tiene una colección más: junta las cinco prendas de esta historia y gana «Alas como las águilas».",
+    ],
+  },
+  {
     id: "2026-12-28-minigolf",
     fecha: "28 de diciembre de 2026",
     titulo: "Nuevo juego arcade: «Rumbo a la tierra prometida»",

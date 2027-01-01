@@ -1,4 +1,4 @@
-# Vigilancia, respaldos, mapa del sitio y la RV1909 (21-nov-2026)
+# Vigilancia, fallos, respaldos, mapa del sitio y la RV1909 (21-nov-2026)
 
 Esto es lo que se hizo sin abrir cuentas nuevas, a partir del informe de servicios gratis del 20-nov. Lo que falta
 depende de cuentas que abre Luis.
@@ -16,84 +16,57 @@ El código está en `server/salud.ts` y sus pruebas en `server/salud.test.ts`.
 
 `/api/hello` sigue igual: es la que usa Render para saber si el servidor arrancó, y no debe depender de la base.
 
-### Los vigilantes que conviene crear (UptimeRobot, plan gratis)
+### Quién vigila (desde el 1-ene-2027)
 
-| Qué vigila | Tipo | Dirección | Palabra |
-|---|---|---|---|
-| La web y la base | Palabra clave | `https://ministerioavivandoelfuego.com/api/salud` | `"ok":true` |
-| La radio | Palabra clave | `https://radio.ministerioavivandoelfuego.com/api/nowplaying/avivando_el_fuego` | `"is_online":true` |
+La tarea `.github/workflows/vigilancia.yml`, cada cuarto de hora y sin cuentas nuevas, mira que contesten:
 
-En las dos, el vigilante avisa cuando la palabra **no** aparece. La página de la radio la da AzuraCast. El 21-nov
-respondía `"is_online":true`.
+| Qué | Dirección | Lo que tiene que decir |
+|---|---|---|
+| La web y la base | `https://ministerioavivandoelfuego.com/api/salud` | `"ok":true` |
+| La radio | `https://radio.ministerioavivandoelfuego.com/api/nowplaying/avivando_el_fuego` | `"is_online":true` |
 
-## 2. El respaldo diario: `.github/workflows/respaldo-base.yml`
+Si una no contesta en tres intentos seguidos, abre un aviso en *Issues* y GitHub le escribe al correo de la cuenta. Cuando
+vuelve, lo cierra. Para probar que el correo llega: *Actions → Vigilancia → Run workflow*. GitHub corre estas tareas cuando
+tiene lugar, así que a veces pasan más de quince minutos entre una y otra. Si algún día se quiere algo más puntual, sirve
+UptimeRobot (plan gratis, con una cuenta de Luis) mirando las mismas dos direcciones y palabras.
 
-Es una tarea diaria de GitHub que corre a las 9:17 UTC (madrugada en Texas). Hace esto:
+### Los fallos que nadie cuenta (desde el 1-ene-2027)
 
-1. **Copia la base** con `pg_dump` de PostgreSQL 18, la misma versión de la base de Render. El módulo
-   `server/backup.ts` (`BACKUP_ENABLED`) **no debe encenderse**: corre en el servidor de Render, que trae un
-   `pg_dump` más viejo, y no puede copiar una base PostgreSQL 18.
-2. **La cifra** con la clave `RESPALDO_CLAVE` (gpg, AES256). Sin esa clave, la copia no se puede abrir.
-3. **Prueba que se puede restaurar.** La carga en una base PostgreSQL 18 vacía dentro de la misma tarea y revisa que
-   estén todas las tablas y que haya cuentas.
-4. **La guarda en R2**, en una carpeta privada (bucket):
-   - cada día en `diario/AAAA-MM-DD.dump.gpg`;
-   - el día 1 de cada mes, también en `mensual/AAAA-MM.dump.gpg`.
-5. **Avisa a Healthchecks.io** al empezar, al terminar bien y si falla.
+Cuando algo se rompe en la página de alguien, o el servidor no puede responder, queda anotado en **Administración → Sitio →
+Fallos**: qué fue, en qué página, cuántas veces y en qué clase de equipo. Antes de arreglar algo, mirar ahí primero.
 
-**Hasta que se pongan los secretos, no hace nada**: solo deja un aviso. Las órdenes están en `script/respaldo-base.sh`.
+- **No se guarda a quién le pasó**: ni la cuenta, ni la conexión, ni lo que escribió. La página avisa sin la cuenta, y los
+  números, los códigos y los correos se tapan (`shared/fallos.ts`). Lo dice `/privacidad`.
+- **Lo avisan solos**: la página que se cae (`ErrorBoundary`), la actividad de una práctica que no se pudo mostrar
+  (`BarreraPieza`), lo que falla sin que nadie lo atrape (`client/src/lib/fallos.ts`), la web que no llega a abrir (el
+  arranque de `client/index.html`) y toda respuesta 500 (`vigilarRespuestas` en `server/fallos.ts`, que toma el error de lo
+  que la ruta escribe con `console.error`). Una ruta nueva no tiene que hacer nada.
+- **No son fallos**: la señal que se va, lo que la persona cancela, las extensiones del navegador y los 503.
+- Los iguales se juntan en una línea. Si uno arreglado vuelve a pasar más de un día después, se abre otra vez. Se borran a
+  los 90 días.
+- Reemplaza a Sentry, que nunca se encendió: sus dos variables de `render.yaml` ya no hacen nada.
 
-Cada solicitud de cambio que toque el flujo o su script corre un **simulacro**. Arma una base de prueba con tildes y
-eñes, la copia, la cifra, comprueba que no abre con otra clave, la restaura y compara tabla por tabla. No usa secretos
-ni sube nada.
+## 2. La copia diaria de la base (encendida el 31-dic-2026)
 
-### Lo que hace Luis (una sola vez)
+Vive aparte, en el repositorio **privado** `avivando-respaldos` de la misma cuenta de GitHub, para que ni las copias ni sus
+registros queden a la vista en este, que es público. Allí están la tarea (`copiar.yml`), las órdenes (`copia.sh`) y la guía
+para recuperar una copia (`LEEME.md`).
 
-1. **En Cloudflare R2**, crear una carpeta privada para las copias, separada de la de los audios. Por ejemplo,
-   `avivando-respaldos`, sin acceso público.
-2. Crear un **token de API de R2** con permiso «Object Read & Write» **solo para esa carpeta**. Anotar el «Access Key
-   ID», el «Secret Access Key» y la dirección S3, `https://<ID de la cuenta>.r2.cloudflarestorage.com`.
-3. En la carpeta, poner dos **reglas de ciclo de vida** que borren las copias viejas:
-   - `diario/` a los 35 días;
-   - `mensual/` a los 395 días (13 meses: lo prometen `/eliminar-cuenta` y `/privacidad`).
+- **Cada día a las 9:17 UTC** (3:17 a. m. en Texas en invierno) copia la base con el `pg_dump` de PostgreSQL 18, la cifra, la
+  recupera en una base vacía, cuenta que estén todas las tablas y filas, y la guarda.
+- **Cuánto duran:** las diarias, 36 días; la de cada mes, un año. Es lo que prometen `/eliminar-cuenta` y `/privacidad` (13
+  meses como mucho).
+- **Se abren con un código** que solo tiene Luis. No está en ningún repositorio.
+- **Si un día falla**, GitHub le escribe al correo de la cuenta.
+- **Para probar un cambio** en la tarea: *Actions → Copia de la base → Run workflow* con «ensayo». Usa una base de mentira.
+- **Si cambia la contraseña de la base**, cambia su dirección: hay que poner la nueva en el secreto `BASE_URL` de ese
+  repositorio.
+- La base de Render tiene que aceptar conexiones de afuera para que GitHub pueda copiarla.
 
-   La tarea diaria también borra las vencidas (paso «Borrar las copias vencidas»), por si faltara una regla.
-4. **En Render**, abrir la base y copiar la **External Database URL**. Si en «Access Control» la base solo acepta
-   ciertas direcciones IP, GitHub no podrá entrar, porque sus máquinas cambian de IP.
-5. Inventar una **clave larga** para cifrar y guardarla en un gestor de contraseñas. **Si se pierde, ninguna copia se
-   podrá abrir.**
-6. (Opcional) En **Healthchecks.io**, crear un chequeo diario con 2 horas de gracia y conectar Telegram. Así avisa si
-   un día no llega la copia, o si GitHub apaga la tarea: lo hace en repositorios públicos tras 60 días sin cambios.
-7. **En GitHub**, entrar en *Settings → Secrets and variables → Actions → New repository secret* y crear estos
-   secretos:
+El módulo `server/backup.ts` (`BACKUP_ENABLED`) **no debe encenderse**: corre en el servidor de Render, que trae un `pg_dump`
+más viejo y no puede copiar una base PostgreSQL 18.
 
-| Secreto | Qué va |
-|---|---|
-| `RESPALDO_DATABASE_URL` | La External Database URL de Render |
-| `RESPALDO_CLAVE` | La clave larga del paso 5 |
-| `RESPALDO_R2_ENDPOINT` | `https://<ID de la cuenta>.r2.cloudflarestorage.com` |
-| `RESPALDO_R2_BUCKET` | El nombre de la carpeta privada |
-| `RESPALDO_R2_ACCESS_KEY_ID` | El Access Key ID del token |
-| `RESPALDO_R2_SECRET_ACCESS_KEY` | El Secret Access Key del token |
-| `RESPALDO_HEALTHCHECKS_URL` | (Opcional) La dirección de ping del chequeo |
-
-Las llaves van **solo** en los secretos de GitHub, nunca en un archivo: el repositorio es público.
-
-Después, para probarlo a mano: *Actions → Respaldo de la base → Run workflow*.
-
-### Cómo restaurar una copia
-
-En una computadora con Docker y gpg:
-
-```bash
-# 1. bajar la copia desde el panel de R2 (por ejemplo diario/2026-12-01.dump.gpg)
-# 2. cargarla en una base vacía (la clave se pide por la variable, no queda en el historial con «read -s»)
-read -s RESPALDO_CLAVE; export RESPALDO_CLAVE
-bash script/respaldo-base.sh restaurar 2026-12-01.dump.gpg "postgresql://usuario:clave@servidor:5432/base_nueva"
-```
-
-Conviene ensayarla una vez al año en una base nueva de Render. **Nunca sobre la base en uso.** La tarea diaria ya prueba
-cada copia en una base temporal.
+Render guarda además, por su cuenta, los últimos 3 días (en la base → *Recovery*): para algo de hoy o de ayer es lo más rápido.
 
 ## 3. El mapa del sitio y las respuestas 404
 
@@ -146,7 +119,7 @@ gente»), el principio cortado de cinco versículos (Jueces 5:7-11), signos que 
 - Un versículo sin texto sale de la RV1909 y lo dice al final: «(Reina-Valera 1909)».
 - Dos reglas van en toda la Biblia: los signos (un espacio antes del punto, dos frases pegadas) y las tildes que ya no se
   usan («vió», «fué», «prohibe», «destruído»), que llegaban en unos versículos sí y en otros no.
-- **Se revisaron los 1.189 capítulos.** Hay 138 correcciones en 134 versículos (63 son de 2 Crónicas, que se leyó
+- **Se revisaron los 1.189 capítulos.** Hay 139 correcciones en 135 versículos (64 son de 2 Crónicas, que se leyó
   entero), y las dos reglas tocan otros 85.
 - **Cómo se buscaron:** se compararon con la RV1909 y con las citas de la academia: las palabras raras, las que no
   concuerdan con la de al lado, las que cambian solo en la tilde, los versículos más cortos o más largos de lo debido y

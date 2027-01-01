@@ -75,11 +75,9 @@ export default function OracionPage() {
       roomTitle="Sala de oración en vivo"
       canManage={lider}
       userName={user.displayName || user.username}
-      userEmail={user.email ?? undefined}
       startLabel="Iniciar sala de oración"
       joinLabel="Unirse a la sala de oración"
       startDescription="Se creará una sala de video para la reunión de oración. Todos los usuarios recibirán una notificación."
-      compact
     />
   );
 

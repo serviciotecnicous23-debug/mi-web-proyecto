@@ -29,8 +29,11 @@ const SOLO_ADMIN = [
   // los correos listos: los elige y los envía la Administración, y salen en español
   /^(shared|server)\/correos?(-html)?\.ts$/,
   // el inicio del panel general, las visitas que cuenta la web y cómo llegó cada persona
-  /^(shared|server)\/(account-deletion|admin-(resumen|miembros)|visitas|ratos|actividad|miembros|miembros-origen|de-donde-viene|historial|textos-panel|app-panel|avisos-panel|eventos-panel|cursos-panel|alianzas-panel|radio-ahora|contacto|excel|informe|finanzas|suscripciones)\.ts$/,
+  /^(shared|server)\/(account-deletion|admin-(resumen|miembros)|visitas|ratos|actividad|miembros|miembros-origen|de-donde-viene|historial|fallos|textos-panel|app-panel|avisos-panel|eventos-panel|cursos-panel|alianzas-panel|radio|radio-ahora|contacto|excel|informe|finanzas|suscripciones)\.ts$/,
   /^client\/src\/lib\/buscar-panel\.ts$/,
+  // la Cabina de la radio: el guion y los mensajes que lee quien transmite
+  /^client\/src\/(pages\/cabina-[\w-]+\.tsx$|components\/cabina\/)/,
+  /^(shared|server)\/cabina-[\w-]+\.ts$/,
 ];
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.
 const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.ts$/];
@@ -39,7 +42,7 @@ const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.
 // uniforme, que va en español como el de verdad. Los datos de los personajes ilustrados (actor/datos.ts) los escribe el
 // taller y solo traen medidas y versiones de las imágenes. Las costas y los ríos del atlas (tierra.ts) son dibujo, y
 // las erratas de la RV1960 (biblia-erratas.ts), trozos de versículos.
-const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^client\/src\/components\/academia\/atlas\/(tierra|dibujo)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email|parecido|biblia-erratas)\.ts$/, /^shared\/schema\.ts$/];
+const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^client\/src\/components\/academia\/atlas\/(tierra|dibujo)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|seo-juegos|sitemap|backup|vite|static|db|email|parecido|biblia-erratas)\.ts$/, /^shared\/schema\.ts$/];
 
 const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-columnas sabio-noche taller".split(" ");
 const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-columnas sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
@@ -97,6 +100,10 @@ const esTrazoSvg = (n: string) =>
 const esEstilo = (n: string) => /^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url|min|max|clamp)\(|^\(?\d+(?:\.\d+)?% [-+] /i.test(n);
 /** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
+/** Cómo se mueve o se pinta una pieza desde el código («y 90deg», «brightness(1.16) saturate(1.14)», «40px {0}px», «left:{0}px;top:…»,
+ *  «translate3d(…)», «mn6-brota .5s {0}ms cubic-bezier(…)») y el nombre de una falla del navegador («NotSupportedError»). */
+const esMovimiento = (n: string) =>
+  /^(?:[xyz] )?-?[\d.{}]+deg$|^(?:brightness|saturate|contrast|grayscale|blur|drop-shadow|translate3d|translate[XYZ]|rotate[XYZ]|rotate3d|perspective)\(|^-?[\d.{}]+(?:px)? -?[\d.{}]+px$|^[a-z-]+:[^ ]*\{\d+\}[a-z%]*;|\bcubic-bezier\(|^[A-Z][A-Za-z]+Error$/.test(n);
 /** Un pedazo de una consulta a la base. */
 const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,|= \$\d+\)?$/.test(n);
 /** Un pedazo de un programa de la tarjeta de video (GLSL) o el nombre de una figura de three. */
@@ -119,7 +126,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (esEstilo(n)) return false;
-  if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
+  if (esTrazoSvg(n) || esDibujo(n) || esMovimiento(n)) return false; // un dibujo
   if (esConsulta(n) || esLetra(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
   if (/\S\|\S/.test(n)) return false; // una lista para comparar («Mateo|Marcos|Lucas»)
@@ -139,7 +146,7 @@ const ATRIB_NO = new Set(
   "className class href src srcSet id key type name role variant size to path style htmlFor target rel method action autoComplete inputMode lang dir accept pattern form viewBox d fill stroke transform points xmlns side align orientation mode as loading decoding fetchPriority crossOrigin preload sizes media value defaultValue icon tono color clase ruta slug motivo".split(" "),
 );
 const LLAMADAS_NO = new Set(
-  "cn clsx cva twMerge classNames matchMedia write require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString addListener nativo sabe".split(" "),
+  "cn clsx cva twMerge classNames matchMedia defineProperty write require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString addListener nativo sabe".split(" "),
 );
 const CLAVES_NO = new Set("className href src icon id key path url color testid slug ruta clase tono codigo valor tipo estado rol modo variant size to name value audio imagen video archivo sonido fondo emoji rootMargin".split(" "));
 
@@ -193,6 +200,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
     if (sola && !UTILIDADES.has(sola[1])) agregar(cat, sola[1], donde, "palabra");
     return;
   }
+  if (esMovimiento(patron)) return;
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (esEstilo(patron)) return;
   if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esLetra(patron) || esSombreador(patron)) return; // un dibujo, una letra, una consulta o la tarjeta de video

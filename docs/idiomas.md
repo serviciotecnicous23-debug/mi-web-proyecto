@@ -81,6 +81,12 @@ El catálogo se busca por la frase en español, así que la frase tiene que lleg
 - Las palabras de un plural (`plural(n, "ofrenda", "ofrendas")` o `n === 1 ? "vecino" : "vecinos"`) entran solas al
   catálogo aunque sean una palabra en minúscula: así «Presenta 5 ofrendas en el altar» se traduce entera. Una palabra
   que no se entiende sola («le», «les») no sirve: escribe las dos frases enteras.
+- Un final que a veces va y a veces no (`${hito}`), o una palabra partida para bajarle la mayúscula
+  (`${x.charAt(0).toLowerCase()}${x.slice(1)}`), dejan una frase que no calza: escribe las dos frases enteras, y la
+  minúscula con una función. Donde el código sigue así, la frase entera se sumó a mano («{0} Terminaron tu obra: {1}»).
+- Una frase sin letras no la saca el extractor: `{0}: «{1}» ({2})`, `«{0}» ({1})` y `«{0}» {1}` se sumaron a mano, y con
+  ellas sale en cada lengua un versículo con su cita, o con quién lo dice. Ojo: `lotes.ts juntar` deja solo lo que saca
+  el extractor; después de usarlo hay que volver a sumar lo que iba a mano.
 - Una letra sola no se puede buscar (la «M» de lunes o de martes): las iniciales de los días salen de Intl con
   `useIdioma().info.locale` (`weekday: "narrow"`).
 - En las actividades, los contadores van como «1/6»: «{0} de {1}» calzaría con cualquier frase del contenido.
@@ -138,7 +144,9 @@ se elimina la cuenta en `client/src/lib/palabra-eliminar.ts`.
 | criollo haitiano | completo | completo | completo |
 
 Francés, italiano, alemán y criollo haitiano salieron el 28-dic-2026, y los juegos por dentro el 31-dic-2026. En esas
-cuatro, los juegos que se arman con palabras, versículos o pistas (`shared/mente/datos`, que está en español, inglés y
-portugués) se juegan en español, y su portada lo avisa. La Biblia que citan: francés, Louis Segond 1910; italiano, Riveduta 1927;
+cuatro, los siete juegos que se arman con letras (sopa, crucigrama, lámparas, rollo, pared, panes y piedras) se juegan en
+español, y su portada lo avisa: sus tableros dependen de cada palabra. Los siete de pistas (la red, el cordón, ¿quién
+soy?, ¿dónde fue?, el trigo, los libros y las familias) están en las siete lenguas: `CON_PISTAS_EN_TODAS` en
+`shared/mente/base.ts` y `shared/mente/datos/<juego>-<lengua>.json`. La Biblia que citan: francés, Louis Segond 1910; italiano, Riveduta 1927;
 alemán, Lutero 1912; criollo haitiano, Bib La 1985. No se traducen las lecciones, las prácticas, los exámenes, la Biblia
 ni lo que solo ve la Administración. Para cualquier otra lengua, el selector explica cómo usar el traductor del navegador.

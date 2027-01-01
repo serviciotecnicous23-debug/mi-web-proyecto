@@ -90,6 +90,12 @@ export const juegosRed = {
     ultimoDeLaRed = Date.now();
     poner(v, motivo);
   },
+  /** Los puntos de «Todos a la vez», que llegan aparte de la sala. */
+  van(l: [pj: number, puntos: number][]) {
+    const s = estado.sala, p = s?.partida;
+    if (!s || p?.juego !== "vivo") return;
+    cambiar({ sala: { ...s, partida: { ...p, van: p.van.map((x) => ({ ...x, puntos: l.find(([pj]) => pj === x.pj)?.[1] ?? x.puntos })) } } });
+  },
   invitacion(i: InvitacionSala) {
     cambiar({ invitacion: { ...i, hasta: Date.now() + i.restantes * 1000 } });
   },

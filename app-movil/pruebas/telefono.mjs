@@ -12,6 +12,8 @@ const APP = "com.ministerioavivandoelfuego.app";
 const SITIO = "https://ministerioavivandoelfuego.com";
 const [APK, SALIDA, PARTE] = process.argv.slice(2);
 const parte = (n) => !PARTE || PARTE === String(n);
+/** Con `AVISO=1` se espera además un aviso de verdad (.github/workflows/app-movil.yml, trabajo «aviso»). */
+const AVISO = process.env.AVISO === "1";
 mkdirSync(SALIDA, { recursive: true });
 
 // ---------------------------------------------------------------- el teléfono
@@ -266,6 +268,61 @@ await paso("comparte con las aplicaciones del teléfono", async () => {
   await hasta("volver a la app", () => alFrente().includes(APP));
 });
 
+const avisos = () => tel("dumpsys notification --noredact");
+/** Como lo entrega Android cuando la persona toca un aviso de Firebase: abre la app con los datos del aviso. */
+const tocarAviso = (adonde) => tel(`am start -n ${APP}/.MainActivity --es google.message_id prueba-${Date.now()} --es ruta '${adonde}'`);
+
+await paso("se registra en Firebase y tocar un aviso abre su página", async () => {
+  cierto("la app no trae los avisos", await haz("return Capacitor.isPluginAvailable('PushNotifications')"));
+  await haz("window.__codigo = null; window.__toque = null; Capacitor.addListener('PushNotifications', 'registration', (d) => (window.__codigo = d.value)); Capacitor.addListener('PushNotifications', 'registrationError', (d) => (window.__codigo = 'error: ' + d.error)); Capacitor.addListener('PushNotifications', 'pushNotificationActionPerformed', (d) => (window.__toque = d.notification.data.ruta));");
+  // el permiso, como lo da la persona al tocar «Permitir»
+  void haz("window.__permiso = null; Capacitor.nativePromise('PushNotifications', 'requestPermissions', {}).then((r) => (window.__permiso = r.receive));");
+  await hasta("la pregunta del teléfono", () => /permissioncontroller/i.test(alFrente()));
+  await espera(800);
+  foto("05-permiso-avisos");
+  tel("uiautomator dump /sdcard/pantalla.xml >/dev/null");
+  const [, x0, y0, x1, y1] = tel("cat /sdcard/pantalla.xml").match(/permission_allow_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/).map(Number);
+  tel(`input tap ${(x0 + x1) >> 1} ${(y0 + y1) >> 1}`);
+  cierto("no quedó permitido", (await hasta("la respuesta", () => haz("return window.__permiso"))) === "granted");
+  await haz("return Capacitor.nativePromise('PushNotifications', 'createChannel', { id: 'avisos', name: 'Avisos', importance: 4, visibility: 0, vibration: true })");
+  await haz("return Capacitor.nativePromise('PushNotifications', 'register', {})");
+  const codigo = await hasta("el código de Firebase", () => haz("return window.__codigo"), 60_000);
+  cierto(codigo, !codigo.startsWith("error"));
+  tocarAviso("/eventos");
+  cierto("el toque no trajo su página", (await hasta("el toque", () => haz("return window.__toque"))) === "/eventos");
+  // la página que ya trae app-avisos.ts, además, la abre
+  if (await haz("return 'PushManager' in window")) await hasta("los eventos", async () => (await ruta()) === "/eventos");
+  if (AVISO) await avisoDeVerdad(codigo);
+  // se vuelve con «atrás», sin dejar páginas de más para el paso del botón
+  await hasta("la portada", async () => (await ruta()) === "/" || (tecla("BACK"), false));
+});
+
+/** `AVISO=1` (a mano, trabajo «aviso»): dice el código en el commit, espera el aviso que se le manda desde fuera, y lo toca. */
+async function avisoDeVerdad(codigo) {
+  const { GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_TOKEN } = process.env;
+  tecla("HOME");
+  await hasta("el inicio del teléfono", () => !alFrente().includes(APP));
+  const r = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${GITHUB_TOKEN}`, accept: "application/vnd.github+json" },
+    body: JSON.stringify({ state: "success", context: "aviso de prueba", description: "Teléfono simulado esperando un aviso", target_url: `https://example.com/?codigo=${encodeURIComponent(codigo)}` }),
+  });
+  cierto(`no se pudo decir el código (${r.status})`, r.ok);
+  await hasta("el aviso de verdad", () => new RegExp(`pkg=${APP}[\\s\\S]*?Aviso de prueba`).test(avisos()), 420_000);
+  tel("cmd statusbar expand-notifications");
+  await espera(2500);
+  foto("05-aviso-de-verdad");
+  tel("uiautomator dump /sdcard/pantalla.xml >/dev/null");
+  const zona = tel("cat /sdcard/pantalla.xml").match(/text="Aviso de prueba"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/)?.map(Number);
+  cierto("el aviso no se ve", zona);
+  await haz("window.__toque = null").catch(() => {});
+  tel(`input tap ${(zona[1] + zona[3]) >> 1} ${(zona[2] + zona[4]) >> 1}`);
+  await hasta("volver a la app", () => alFrente().includes(APP));
+  cierto("el toque no trajo su página", (await hasta("el toque del aviso", () => haz("return window.__toque"), 30_000)) === "/radio");
+  await espera(1500);
+  foto("05-aviso-abierto");
+}
+
 await paso("imprime la página", async () => {
   await haz("window.__listo = 0; Capacitor.nativePromise('Telefono', 'imprimir', { nombre: 'Prueba' }).then(() => (window.__listo = 1), (e) => (window.__listo = String(e)));");
   await hasta("la ventana de imprimir", () => alFrente().includes("printspooler"), 30_000);
@@ -307,6 +364,17 @@ await paso("un enlace, con la app cerrada, también abre su página", async () =
   abrir(`${SITIO}/oracion`);
   await conectar();
   await hasta("la oración", async () => (await ruta()) === "/oracion" && (await enPantalla()), 40_000);
+  abrir(`${SITIO}/academia`);
+  await hasta("la academia", async () => (await ruta()) === "/academia");
+});
+
+await paso("un aviso, con la app cerrada, también abre su página", async () => {
+  web.cerrar();
+  tel(`am force-stop ${APP}`);
+  tocarAviso("/eventos");
+  await conectar();
+  await hasta("los eventos", async () => (await ruta()) === "/eventos" && (await enPantalla()), 40_000);
+  foto("07-aviso-app-cerrada");
   abrir(`${SITIO}/academia`);
   await hasta("la academia", async () => (await ruta()) === "/academia");
 });

@@ -299,6 +299,11 @@ export function aplicarBloqueo(a: number, b: number, bloqueado: boolean) {
   }
 }
 
+/** Se cerraron las sesiones de una cuenta: su personaje sale de la ciudad, y ella de los juegos de afuera. */
+export function sacarCuentaDeLaCiudad(cuenta: number) {
+  for (const { personajeId } of enLineaDe([cuenta]).values()) sacarDeLaCiudad(personajeId, "Tu sesión se cerró. Entra otra vez para seguir jugando.");
+}
+
 /** La administración saca a un personaje de la ciudad: se cierra su conexión. */
 export function sacarDeLaCiudad(personajeId: number, motivo: string) {
   for (const a of afuera.values()) if (a.pj === personajeId) for (const ws of a.ws) ws.close(4003, "fuera");
@@ -431,6 +436,24 @@ function avisarAfuera(cuenta: number, msg: RedEntra): number {
   return n;
 }
 
+/** Lo único que se oye de afuera: cuántos puntos lleva alguien en «Todos a la vez» (`{t:"voy",n}`), y no más de cuatro por segundo. */
+let alIr: (cuenta: number, puntos: number) => void = () => {};
+export const observarPuntos = (fn: typeof alIr) => void (alIr = fn);
+function oirPuntos(ws: WebSocket, cuenta: number) {
+  let antes = 0;
+  ws.on("message", (b) => {
+    const ya = Date.now();
+    if (ya - antes < 250) return;
+    antes = ya;
+    try {
+      const m = JSON.parse(String(b));
+      if (m?.t === "voy" && Number.isInteger(m.n) && m.n >= 0 && m.n < 1e7) alIr(cuenta, m.n);
+    } catch {
+      /* no era nada */
+    }
+  });
+}
+
 function conectarAfuera(ws: WebSocket, cuenta: number, info: VecinoInfo) {
   const mias = afuera.get(cuenta) ?? { pj: info.id, info, ws: new Set<WebSocket>() };
   mias.pj = info.id;
@@ -438,6 +461,7 @@ function conectarAfuera(ws: WebSocket, cuenta: number, info: VecinoInfo) {
   afuera.set(cuenta, mias);
   if (mias.ws.size >= MAX_AFUERA) [...mias.ws][0].close(4000, "otra");
   mias.ws.add(ws);
+  oirPuntos(ws, cuenta);
   let vivo = true;
   ws.on("pong", () => (vivo = true));
   const latido = setInterval(() => {

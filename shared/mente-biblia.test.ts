@@ -5,19 +5,19 @@ import { existsSync } from "node:fs";
 import type { NivelBot } from "./mesa";
 import { kilometros } from "./academia-atlas";
 import { MENTE } from "./mente/todos";
-import { empieza, juega, type InicioMente, type Lengua } from "./mente/base";
+import { empieza, juega, type InicioMente, type LenguaPistas } from "./mente/base";
 import { MAPAS_DONDE, VIAJE, lugarDe, sucesosDe } from "./mente/donde";
 import { arbolesDe, cabe } from "./mente/familias";
 import { ESTANTE, PARTES, librosDe } from "./mente/libros";
 import { VELO, personasDe } from "./mente/soy";
 import { SIEGA, siembrasDe } from "./mente/trigo";
 
-const LENGUAS: Lengua[] = ["es", "en", "pt"], NIVELES: NivelBot[] = ["facil", "normal", "dificil"];
+const LENGUAS: LenguaPistas[] = ["es", "en", "pt", "fr", "ht", "it", "de"], NIVELES: NivelBot[] = ["facil", "normal", "dificil"];
 const cara = (id: string) => existsSync(new URL(`../client/public/arte-juegos/v1/retratos/${id}.webp`, import.meta.url)) && existsSync(new URL(`../client/public/arte-juegos/v1/retratos/cara/${id}.webp`, import.meta.url));
 const pon = (id: string, semilla: number, nivel: NivelBot, opciones: Record<string, string> = {}): any => empieza(MENTE[id], { semilla, nivel, opciones: { l: "es", ...opciones } } as InicioMente);
 const sinRepetir = (l: string[], que: string) => assert.equal(new Set(l).size, l.length, `${que}: ${l.filter((x, i) => l.indexOf(x) !== i)}`);
 
-test("¿quién soy?: cada uno con su retrato y sus cinco pistas, los mismos en las tres lenguas", () => {
+test("¿quién soy?: cada uno con su retrato y sus cinco pistas, los mismos en las siete lenguas", () => {
   for (const l of LENGUAS) {
     const v = personasDe(l);
     assert.deepEqual(v.map((x) => [x.id, x.s, x.g]), personasDe("es").map((x) => [x.id, x.s, x.g]));
@@ -111,7 +111,7 @@ test("los sesenta y seis: están todos, y los tres estantes nunca se pisan", () 
   }
 });
 
-test("las familias: cada árbol bien armado, con sus retratos, igual en las tres lenguas", () => {
+test("las familias: cada árbol bien armado, con sus retratos, igual en las siete lenguas", () => {
   for (const l of LENGUAS) {
     const v = arbolesDe(l);
     assert.deepEqual(v.map((a) => [a.id, a.n, a.casas]), arbolesDe("es").map((a) => [a.id, a.n, a.casas]));

@@ -46,6 +46,9 @@ versión 2 del 12-dic.
 | Acompañamiento con IA | 4 | 2 | 0 | 5 | 3 | 2 | 0 | 0 |
 | **Promedio** | **4,4** | **2,7** | **2,2** | **3,2** | **3,7** | **2,1** | **3,5** | **3,6** |
 
+Con la versión 3 (31-dic), «Lo fallado vuelve en la misma práctica» sube de 3 a 5 y el promedio, a 3,8. Lo demás no se
+volvió a medir.
+
 En lo que más pesa para aprender estamos a la altura o por encima:
 
 - el contenido propio de cada lección;
@@ -58,12 +61,12 @@ En lo que más pesa para aprender estamos a la altura o por encima:
 1. **El personaje solo salía al final.** Duolingo y Brilliant tienen un personaje que vive la práctica contigo. El
    nuestro solo celebraba en el resultado. → Hecho en la versión 2: el compañero de práctica.
 2. **No hay metas cortas para hoy.** Las misiones diarias de Duolingo dan una razón para volver cada día. Nosotros solo
-   tenemos metas largas: los logros, el nivel de fuego y la racha. → Fase A.
+   tenemos metas largas: los logros, el nivel de fuego y la racha. → Se hizo (fase A) y se retiró: Luis no las quiere.
 3. **Lo fallado no vuelve en la misma vuelta.** En Duolingo y en Quizlet lo que fallas reaparece antes de terminar,
    hasta que lo aciertas. Nosotros lo repasamos con tarjetas en el resultado y lo traemos en la práctica del día, pero
-   no se vuelve a intentar enseguida. → Fase B.
-4. **La adaptación no tiene un modelo de dificultad.** Hoy los escalones de cada objetivo deciden la forma difícil y la
-   práctica del día. Falta saber qué tan difícil es cada actividad para todos. → Fase D.
+   no se vuelve a intentar enseguida. → Hecho en la versión 3: la segunda oportunidad.
+4. **La adaptación no tiene un modelo de dificultad.** Los escalones de cada objetivo decidían la forma difícil y la
+   práctica del día (retirada el 24-dic). Falta saber qué tan difícil es cada actividad para todos. → Fase D.
 5. **Una forma que no enseñaba:** los globos. Las frases subían y no daba tiempo de leerlas. → Retirada en la versión 2
    (#321).
 
@@ -106,6 +109,17 @@ En lo que más pesa para aprender estamos a la altura o por encima:
     - el servidor da el aspecto con `GET /api/academia/aspecto`, que solo lee: no cuenta logros ni gasta la bienvenida.
   - **Sin figura viva:** si el teléfono no puede con la figura viva, queda su retrato con los globos y un saltito.
 
+### Versión 3 (31-dic): lo que se hizo
+
+Cómo funciona cada cosa está en docs/academia-practicas.md, sección 1.
+
+- **La segunda oportunidad** (`segunda.tsx`): lo que salió mal o a medias vuelve al final de la misma práctica, en otra
+  forma o en otro orden si se puede, y como mucho dos vueltas. En Duolingo la lección no termina hasta acertarlo todo; aquí hay tope
+  para que nadie quede atrapado, y se puede saltar. No cambia la nota ni da puntos: se le dice antes y después.
+- **El compañero explica «Así se juega»**: una frase corta por cada forma, sin tapar los pasos.
+- **Los personajes reaccionan al tocar** (gesto `asoma`): el compañero se inclina a mirar lo que se toca, y en los alfabetos
+  griego y hebreo de las lecciones lo hace quien enseña. Callado, con freno y siempre igual: no dice si es la correcta.
+
 ## 5. Lo que se descartó y por qué
 
 - **Vidas o energía.** Aquí vale la mejor y se practica sin límite. Cobrar los errores va contra eso, y Duolingo mismo
@@ -116,7 +130,8 @@ En lo que más pesa para aprender estamos a la altura o por encima:
 
 ## 6. Lo que sigue, por fases
 
-- **A. Misiones del día.** Tres metas cortas por día, por ejemplo:
+- **A. Misiones del día.** (Retiradas: Luis quitó las metas y el repaso del día en #369. No volver a ponerlas.) Tres metas
+  cortas por día, por ejemplo:
   - termina una práctica;
   - acierta 5 seguidas;
   - saca 80 o más;
@@ -124,12 +139,13 @@ En lo que más pesa para aprender estamos a la altura o por encima:
 
   Las elige y las cuenta el servidor con lo de hoy, y dan chispas para el nivel de fuego. Completar las tres abre un
   cofre con un premio extra, y el compañero lo celebra. Solo cambios aditivos en la base.
-- **B. Segunda oportunidad.** Lo fallado vuelve al final de la misma práctica en otra forma, hasta acertarlo. No cambia
-  la nota: solo enseña, y da sus chispas.
-- **C. El compañero en más lugares:** explica "Así se juega" y aparece como el alumno en las conversaciones (la forma
-  "Conversación").
-- **D. Dificultad medida.** Con lo que contestan todos se estima qué tan difícil es cada actividad para cada nivel, y la
-  práctica del día elige lo que está "ni muy fácil ni muy difícil", como Birdbrain pero sin IA de pago.
+- **B. Segunda oportunidad.** (Hecha el 31-dic, en la versión 3: solo enseña, no da nota ni puntos.)
+- **C. El compañero en más lugares.** Ya explica "Así se juega" (31-dic). Falta que aparezca como el alumno en las
+  conversaciones (la forma "Conversación").
+- **D. Dificultad medida.** Con lo que contestan todos se estima qué tan difícil es cada actividad para cada nivel, para
+  escoger lo que está "ni muy fácil ni muy difícil", como Birdbrain pero sin IA de pago. Lo iba a usar la práctica del día,
+  que se retiró: habría que decidir dónde (la práctica de la lección las trae todas), y con pocos alumnos hay pocas
+  respuestas para medir.
 - **Fase 6 (IA): "explícame mi respuesta".** Solo con permiso de Luis, por su costo mensual.
 
 ## Fuentes

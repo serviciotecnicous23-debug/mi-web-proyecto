@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
 // Cambiar el número cuando cambie este archivo: así se borran las cachés viejas.
-const CACHE_NAME = "avivando-app-v11";
+const CACHE_NAME = "avivando-app-v12";
 const OFFLINE_URL = "/offline.html"; // (28-dic-2026: en la lengua y el tema de cada quien; al cambiar este archivo se vuelve a guardar)
 const STATIC_ASSETS = [
   "/manifest.json",
@@ -37,13 +37,15 @@ self.addEventListener("fetch", (event) => {
 
   // El tiempo real de Mensajes (una conexión que queda abierta): directo, sin pasar por aquí.
   // Si pasara, el navegador podría cortarla al dormir este archivo y habría reconexiones.
-  if (url.pathname === "/api/dm/stream") return;
+  if (url.pathname === "/api/dm/stream" || url.pathname === "/api/radio/cabina/en-vivo") return;
 
   // La banda sonora del juego (/musica/*.m4a): el reproductor la pide por partes (Range) y la caché no guarda
   // respuestas parciales; el navegador la maneja solo, con su caché de siempre.
   if (url.pathname.startsWith("/musica/")) return;
   // La voz grabada de las lecciones (/voz/academia/*.m4a): igual, por partes y sin pasar por la caché.
   if (url.pathname.startsWith("/voz/")) return;
+  // Los efectos de la Cabina de la radio: los guarda el navegador (un año).
+  if (url.pathname.startsWith("/radio-sonidos/")) return;
 
   // API, archivos subidos e íconos: siempre de la red (la caché solo si no hay conexión).
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/uploads/") || url.pathname.startsWith("/icons/")) {

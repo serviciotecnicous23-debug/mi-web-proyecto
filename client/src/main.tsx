@@ -4,51 +4,16 @@ import "./idioma/proteccion";
 import "./lib/navegacion";
 // de dónde llegó la persona (un anuncio, una red social), antes de que nada cambie la dirección
 import { anotarLlegada } from "./lib/de-donde-viene";
-import * as Sentry from "@sentry/react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { preparar } from "./idioma/contexto";
 import { enLaApp } from "./lib/en-la-app";
+import { escucharFallos } from "./lib/fallos";
 import "./styles.css";
 import "./media.css";
 
 anotarLlegada();
-
-// ========== SENTRY ERROR MONITORING ==========
-const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
-if (SENTRY_DSN) {
-  Sentry.init({
-    dsn: SENTRY_DSN,
-    environment: import.meta.env.MODE,
-    integrations: [
-      Sentry.browserTracingIntegration(),
-      // Los mensajes, las notas y las fotos son de la gente: la repetición de un error sale tapada.
-      Sentry.replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true }),
-    ],
-    // Performance monitoring: 20% of transactions in production
-    tracesSampleRate: import.meta.env.PROD ? 0.2 : 1.0,
-    // Session replay: only on error
-    replaysSessionSampleRate: 0,
-    replaysOnErrorSampleRate: 1.0,
-    // Sentry 11 recoge por defecto cookies, cuerpos de peticiones y datos de
-    // usuario; esto mantiene lo que enviaba Sentry 10 sin `sendDefaultPii`.
-    dataCollection: {
-      userInfo: false,
-      cookies: false,
-      httpHeaders: {
-        request: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
-        response: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
-      },
-      httpBodies: [],
-      urlQueryParams: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
-      genAI: { inputs: false, outputs: false },
-      databaseQueryData: false,
-      queues: false,
-      graphQL: { document: false, variables: false },
-    },
-  });
-  console.log("[sentry] Client monitoring initialized");
-}
+escucharFallos();
 
 // Register PWA service worker for offline support and fast loading
 if ("serviceWorker" in navigator && window.location.protocol !== "file:") {

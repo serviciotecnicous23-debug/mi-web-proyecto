@@ -4,7 +4,7 @@
  */
 import type { Camino } from "../mesa/avance";
 
-const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) }), parra = (n: number) => ({ parra: String(n) }), himno = (id: string) => ({ himno: id }), tramo = (n: number) => ({ tramo: String(n) });
+const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) }), parra = (n: number) => ({ parra: String(n) }), himno = (id: string) => ({ himno: id }), tramo = (n: number) => ({ tramo: String(n) }), calle = (n: number) => ({ calle: String(n) });
 
 export const CAMINOS_DE_ACCION: Record<string, Camino> = {
   jerico: {
@@ -232,6 +232,45 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       { id: "frases", nombre: "Como una sola voz", metas: [5, 200, 1000] },
       { id: "limpio", nombre: "Hacedlo bien", metas: [1, 10, 40] },
       { id: "marca", nombre: "El arpa de David", metas: [6000, 16000, 28000] },
+    ],
+  },
+  fuego: {
+    gana: "Enciende todas las lámparas",
+    historia: {
+      titulo: "El fuego que bajó del cielo",
+      texto: "Cinco veces en que Dios alumbró a su pueblo, contadas por quienes estuvieron allí. Lleva tu lámpara en alto y deja cada lugar lleno de luz.",
+      capitulos: [
+        { titulo: "La columna de fuego", quien: "caleb", nivel: "facil", opciones: calle(2), metas: [["figuras", 8], ["racha", 120]], ref: "Éxodo 13:21", texto: "Salimos de Egipto de noche, con los niños de la mano. Nadie sabía el camino. Pero delante iba una columna de fuego, y donde ella se detenía, acampábamos. Hoy la lámpara la llevas tú: recoge el fuego que cae, y que no quede una sola tienda a oscuras." },
+        { titulo: "La gloria llenó la casa", quien: "salomon", nivel: "facil", opciones: calle(3), metas: [["avivadas", 3], ["figuras", 12]], ref: "2 Crónicas 7:1", texto: "Siete años tardamos en edificarla. Aquel día me arrodillé delante de todo el pueblo, extendí mis manos al cielo y oré. Y entonces bajó fuego. Cuando tu llama esté llena, toca «Aviva el fuego»: todo lo que cae vendrá hacia ti." },
+        { titulo: "Fuego en el Carmelo", quien: "elias", nivel: "normal", opciones: calle(4), metas: [["secas", 40], ["racha", 150]], ref: "1 Reyes 18:38", texto: "Tres veces mandé echar agua sobre la leña, hasta que se llenó la zanja. Que nadie dudara de quién era el fuego. Oré, y cayó. Aquí también hay agua: esquiva las gotas. Y si te cercan, aviva el fuego, que entonces el agua no puede con él." },
+        { titulo: "De noche por Jerusalén", quien: "nehemias", nivel: "normal", opciones: calle(1), metas: [["aceite", 2], ["mojadas", 3]], ref: "Nehemías 2:12", texto: "A los tres días de llegar me levanté de noche, con unos pocos. La ciudad estaba caída y a oscuras. No le dije a nadie lo que Dios había puesto en mi corazón. Después la levantamos entre todos, cada quien frente a su casa. Así se alumbra una calle: lámpara por lámpara." },
+        { titulo: "Como lenguas de fuego", quien: "pedro", nivel: "dificil", opciones: calle(5), metas: [["figuras", 16], ["racha", 200]], ref: "Hechos 2:3", texto: "Era de mañana y estábamos todos juntos, esperando lo que Jesús nos había prometido. De repente vino del cielo un estruendo como de un viento recio, y llenó toda la casa. Aquí el viento empuja las llamas: síguelas, no las sueltes. Este fuego no es para guardarlo." },
+      ],
+    },
+    rangos: ["Lámpara pequeña", "Luz de la casa", "Guarda de la noche", "Atalaya de la ciudad", "Antorcha que arde"],
+    hechos: {
+      llamas: { t: "Recoge {0} llamas" },
+      doradas: { t: "Recoge {0} llamas doradas", uno: "Recoge una llama dorada" },
+      figuras: { t: "Recoge enteras {0} figuras de fuego", uno: "Recoge entera una figura de fuego" },
+      racha: { t: "Llega a una racha de {0} llamas", tipo: "mayor" },
+      avivadas: { t: "Aviva el fuego {0} veces", uno: "Aviva el fuego" },
+      aceite: { t: "Recoge {0} vasijas de aceite", uno: "Recoge una vasija de aceite" },
+      lamparas: { t: "Enciende {0} lámparas", uno: "Enciende una lámpara" },
+      calles: { t: "Deja {0} lugares llenos de luz", uno: "Deja un lugar lleno de luz" },
+      secas: { t: "Seca {0} gotas con el fuego avivado", uno: "Seca una gota con el fuego avivado" },
+      salvadas: { t: "Salva tu lámpara {0} veces cuando solo le queda humo", uno: "Salva tu lámpara cuando solo le queda humo" },
+      mojadas: { t: "Gana, y que el agua o el viento te alcancen {0} veces o menos", uno: "Gana, y que el agua o el viento te alcancen una vez o ninguna", tipo: "menor" },
+      seco: { t: "Gana {0} veces sin que te alcancen el agua ni el viento", uno: "Gana sin que te alcancen el agua ni el viento" },
+      marca: { t: "Llega a {0} puntos en una partida", tipo: "mayor" },
+    },
+    misiones: [["partidas", 2], ["llamas", 600], ["figuras", 20], ["lamparas", 50], ["doradas", 100], ["avivadas", 5], ["aceite", 5], ["racha", 180], ["secas", 50]],
+    logros: [
+      { id: "llamas", nombre: "Lluvia de fuego", metas: [300, 8000, 40000] },
+      { id: "lamparas", nombre: "Casa por casa, luz por luz", metas: [18, 500, 2500] },
+      { id: "figuras", nombre: "De principio a fin", metas: [10, 300, 1500] },
+      { id: "racha", nombre: "Que no se apague", metas: [80, 250, 600] },
+      { id: "avivadas", nombre: "Aviva el don", metas: [1, 60, 300] },
+      { id: "marca", nombre: "Noche clara", metas: [30000, 90000, 150000] },
     ],
   },
   carros: {

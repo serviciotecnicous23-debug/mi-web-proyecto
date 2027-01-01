@@ -82,6 +82,13 @@ test("las tablas se crean al arrancar, solo suman y se borran con la cuenta", ()
   assert.match(readFileSync(new URL("./ensure-schema.ts", import.meta.url), "utf8"), /pool\.query\(CORREOS_SQL\)/);
 });
 
+test("lo que va a un grupo deja sitio en el cupo del día, y las invitaciones generales se miran por correo", () => {
+  assert.match(fuente, /personas\.length > 1 && "grupo",/, "a una sola persona se le escribe siempre");
+  assert.match(fuente, /JOIN users u ON \$\{BUZON\("u"\)\} = \$\{BUZON\("d"\)\}/, "ya lo recibió, aunque fuera con otra cuenta del mismo correo");
+  assert.match(fuente, /u\.id = d\.id OR \(c\.plantilla IN \(\$\{UNA_POR_BUZON\}\)/, "solo las invitaciones: lo de cada alumno va por cuenta");
+  assert.match(fuente, /invitaciones: !r\.baja_del_buzon,/);
+});
+
 test("nada se envía de fondo", () => {
   assert.doesNotMatch(fuente, /setInterval|cron|schedule/i);
 });

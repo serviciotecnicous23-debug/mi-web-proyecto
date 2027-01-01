@@ -4,14 +4,14 @@
  * `datos/cordon-<lengua>.json`: todos los hechos, por orden. Nunca salen dos demasiado cercanos.
  */
 import type { NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type Lengua } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, enLengua, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type LenguaPistas } from "./base";
 
 type Hecho = { t: string; ref: string };
-const TODOS: Partial<Record<Lengua, Hecho[]>> = {};
-export function ponCordon(l: Lengua, crudo: unknown) {
+const TODOS: Partial<Record<LenguaPistas, Hecho[]>> = {};
+export function ponCordon(l: LenguaPistas, crudo: unknown) {
   TODOS[l] ??= (crudo as [string, string][]).map(([t, ref]) => ({ t, ref }));
 }
-export const hechosDelCordon = (l: string | undefined): Hecho[] => ((l === "en" || l === "pt") && TODOS[l]) || TODOS.es || [];
+export const hechosDelCordon = (l: string | undefined): Hecho[] => enLengua(TODOS, l) ?? [];
 
 /** Cuántos hechos, a cuántos lugares uno de otro por lo menos, y cuántas veces se puede fallar. */
 export const LARGO: Record<NivelBot, { n: number; lejos: number; fallas: number; segundos: number }> = {

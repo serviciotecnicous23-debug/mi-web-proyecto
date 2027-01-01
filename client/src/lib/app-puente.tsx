@@ -1,5 +1,7 @@
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { t } from "@/idioma/contexto";
+import { prepararAvisos } from "./app-avisos";
 
 /**
  * La web dentro de la aplicación de Android. La vista web del teléfono no trae varias cosas que el navegador sí:
@@ -172,6 +174,32 @@ function seguirElTema() {
   new MutationObserver(poner).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 }
 
+// ---------- Los avisos al teléfono ----------
+
+/** Abre una página de la web sin recargarla (lo mismo que hace main.tsx al tocar un aviso del navegador). */
+function ir(ruta: string) {
+  window.history.pushState({}, "", ruta);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+const avisosDeLaApp = () =>
+  prepararAvisos({
+    nativo: (metodo, datos) => nativo("PushNotifications", metodo, datos),
+    oir: (evento, aviso) => void puente()!.addListener("PushNotifications", evento, aviso),
+    canal: () => ({ name: t("Avisos"), description: t("Mensajes, academia, eventos y juegos") }),
+    ir,
+    mostrar: ({ titulo, texto, ruta }) =>
+      void toast({
+        title: titulo,
+        description: texto,
+        action: ruta ? (
+          <ToastAction altText="Ver" onClick={() => ir(ruta)}>
+            Ver
+          </ToastAction>
+        ) : undefined,
+      }),
+  });
+
 /** El emblema del inicio se quita cuando ya hay una página que ver, no mientras carga. */
 function avisarLista() {
   const lista = () => {
@@ -183,7 +211,7 @@ function avisarLista() {
   ojo.observe(document.getElementById("root")!, { childList: true, subtree: true });
 }
 
-export function prepararApp() {
+export async function prepararApp(): Promise<void> {
   if (!puente()) return;
   if (sabe("Telefono", "lista")) avisarLista();
   if (sabe("Telefono", "guardar")) prepararDescargas();
@@ -193,4 +221,5 @@ export function prepararApp() {
   }
   if (sabe("Telefono", "imprimir")) window.print = () => void imprimir();
   if (sabe("SystemBars", "setStyle")) seguirElTema();
+  if (sabe("PushNotifications", "register")) await avisosDeLaApp();
 }

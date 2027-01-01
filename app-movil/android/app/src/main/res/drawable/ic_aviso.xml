@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El ícono de los avisos, junto a la hora: la llama de client/public/icons/flame.svg. Android solo usa la silueta, en blanco. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="440"
+    android:viewportHeight="440">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M220,18 C220,18 304,98 319,158 C334,218 344,268 334,308 C324,348 304,378 274,398 C244,418 220,423 220,423 C220,423 196,418 166,398 C136,378 116,348 106,308 C96,268 106,218 121,158 C136,98 220,18 220,18 Z M220,236 C220,236 176,284 172,320 C168,356 192,378 220,378 C248,378 272,356 268,320 C264,284 220,236 220,236 Z" />
+</vector>

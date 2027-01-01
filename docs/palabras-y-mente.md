@@ -69,7 +69,8 @@ una partida jugada más rápido de lo que una persona puede tocar.
 | La portada de cada juego | `client/src/pages/juegos-de-mente.tsx` |
 | La mesa: reloj, pausa, pista, guardado, resultado | `client/src/games/mente/partida.tsx` |
 | Cada pantalla | `client/src/games/mente/<Juego>.tsx` (contrato en `tipos.ts`) |
-| El estilo (clases `mn-`) | `client/src/games/mente/mente.css` (lo común y la portada) `mente-2.css` (de `panes` en adelante) `mente-3.css` (los de la Biblia) y `mente-4.css` y `mente-5.css` (los de Aventura); la portada solo carga el primero |
+| El estilo (clases `mn-`) | `client/src/games/mente/mente.css` (lo común y la portada) `mente-2.css` (de `piedras` en adelante) `mente-3.css` (los de la Biblia) y `mente-4.css` y `mente-5.css` (los de Aventura); `mente-6.css`, las escenas nuevas de Familias, Cordón y Trigo (31-dic-2026); la portada solo carga el primero. `mente-7.css`, el de `panes` (clases `mp-`) |
+| Cómo se mueven las cosas en Familias, Cordón y Trigo | `client/src/games/mente/mueve.ts` (llegan volando, cuelgan del dedo, se corren para hacer lugar); el olivo, `olivo.ts`; el cordón y sus láminas, `cordon-hilo.ts` y `cordon-dibujos.ts`; el campo que se mece, `trigal.ts` |
 | Las pruebas | `shared/mente.test.ts`, `shared/mente-biblia.test.ts` (los datos: que ninguna pista valga para dos) y `client/src/games/catalogo.test.ts` |
 
 Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de la lengua de quien juega.
@@ -79,7 +80,8 @@ Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de
 2. Su historia, misiones, medallas y rangos en `caminos-mente.ts`. Los narradores son solo personas con retrato.
    Las metas de cada capítulo se tienen que poder cumplir siempre, y no pueden castigar a quien juega mejor.
 3. Su pantalla y su ficha en `client/src/games/mente/juegos.ts`; su tarjeta en `client/src/games/catalogo.ts`; su línea en `server/sitemap.ts`.
-4. Su portada `mente-<id>.webp` y su fondo `mente/f-<id>-alto.webp` y `-ancho.webp` (nunca encima de uno ya publicado).
+4. Su portada `mente-<id>.webp` y su fondo `mente/f-<id>-alto.webp` y `-ancho.webp` (nunca encima de uno ya publicado: el nuevo
+   lleva otro nombre, que se anota en `games/mente/portadas.ts` o en `fondo`).
 5. En `shared/mente.test.ts`, en `SIGUE`, cuál es la jugada correcta que sigue: con eso la prueba lo juega entero en los tres niveles y las
    tres lenguas, y comprueba que el servidor da lo mismo.
 6. Los textos nuevos, a los catálogos de inglés y portugués (`docs/idiomas.md`).

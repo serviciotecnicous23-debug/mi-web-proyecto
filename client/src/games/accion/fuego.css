@@ -1,0 +1,48 @@
+/* «Atrapa el fuego»: el aceite de la lámpara, las lucecitas de la calle y el botón que aviva el fuego (lo demás, en accion.css). */
+.ac .m3[data-juego=fuego]{background-color:#05070f}
+.ac .m3[data-juego=fuego]::after{background:linear-gradient(#0009,transparent 21%,transparent 90%,#0006)}
+.fu-aceite{display:flex;align-items:center;gap:9px;flex:1;min-width:0;height:34px;padding:0 14px 0 11px;border-radius:99px;background:#15100cc9}
+.fu-aceite img{flex:none;width:15px;height:24px;object-fit:contain}
+.fu-aceite i{flex:1;height:11px;border-radius:99px;background:linear-gradient(#fff0b8,#ffb52e 55%,#e07a14) 0/var(--va) 100% no-repeat #ffffff21;box-shadow:inset 0 1px 2px #0008;transition:background-size .22s}
+.fu-aceite[data-poca]{background:#5a1a10e6;animation:fu-poca .7s ease-in-out infinite}
+.fu-aceite[data-poca] i{background-image:linear-gradient(#ffd0a8,#ff6a3a 55%,#c23a14)}
+@keyframes fu-poca{50%{box-shadow:0 0 0 4px #ff6a3a66}}
+.fu-por{flex:none;transform-origin:50%;animation:fu-salta .32s cubic-bezier(.2,1.8,.4,1)}
+@keyframes fu-salta{from{transform:scale(1.5)}}
+.fu-por[data-calor="2"][data-si]{background:#ffe08a}
+.fu-por[data-calor="3"][data-si]{background:#ffc2c6}
+.fu-por[data-calor="4"][data-si]{background:#eccbff}
+.fu-calle{gap:8px;min-height:30px}
+.fu-lamparas{display:flex;flex:1;align-items:center;justify-content:space-between;gap:3px;min-width:0;height:30px;padding:0 13px;border-radius:99px;background:#15100cb3}
+/* cada lámpara es una llamita: redonda abajo y en punta arriba */
+.fu-lamparas i{width:10px;height:10px;border-radius:0 50% 50%;background:#ffffff2b;transform:rotate(45deg);transition:background .3s .45s}
+.fu-lamparas i[data-si]{background:radial-gradient(circle at 66% 66%,#fffbe0 12%,#ffc345 48%,#ff8420);box-shadow:0 0 9px #ffa32ecc;animation:fu-prende .5s .45s cubic-bezier(.2,1.8,.4,1) backwards}
+@keyframes fu-prende{from{background:#ffffff2b;box-shadow:none;transform:rotate(45deg) scale(.4)}50%{transform:rotate(45deg) scale(2)}}
+.fu-calle .ac-dato{padding:5px 12px;font-size:13.5px}
+.ac .fu-abajo{display:flex;justify-content:flex-end;pointer-events:none}
+.fu-aviva{position:relative;display:flex;align-items:center;margin-right:-2px;border-radius:99px;pointer-events:none;touch-action:none}
+.fu-aviva .ac-toma{width:74px;height:74px;background:radial-gradient(#241610d9 60%,transparent 62%),conic-gradient(#ffb43d var(--q),#ffffff26 0);transition:transform .12s}
+.fu-aviva .ac-toma img{width:44px;height:44px;margin:0}
+.fu-aviva[data-lista]{pointer-events:auto;animation:fu-llama 1s ease-in-out infinite}
+.fu-aviva[data-lista] .ac-toma{background:radial-gradient(#6a2206 60%,transparent 62%),conic-gradient(#ffd36e 100%,#0000 0);box-shadow:0 0 34px #ff9a2ecc}
+.fu-aviva[data-lista] .ac-toma img,.fu-aviva[data-arde] .ac-toma img{filter:none;opacity:1}
+.fu-aviva[data-lista]:active .ac-toma{transform:scale(.9)}
+.fu-aviva[data-arde] .ac-toma{background:radial-gradient(#5a1c06 60%,transparent 62%),conic-gradient(#ff8a2a var(--q),#ffffff26 0);box-shadow:0 0 22px #ff8a2a99}
+.fu-aviva b{margin-right:-22px;padding:12px 32px 12px 20px;border-radius:99px 0 0 99px;background:linear-gradient(#ffdf97,#f0a52e);color:#33190a;font-size:17px;font-weight:900;line-height:1.1;white-space:nowrap;box-shadow:0 0 26px #ffac3080;animation:ac-sale .25s both}
+@keyframes fu-llama{50%{transform:scale(1.05)}}
+.fu-tibio{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;overflow:hidden;opacity:.01;pointer-events:none}
+/* las pistas van arriba, donde el dedo no tapa: debajo del marcador, sobre lo que apenas empieza a caer */
+.ac .fu-pista{inset:calc(max(10px,var(--app-safe-top)) + 138px) 20px auto;max-width:310px;padding:9px 18px;background:#15100ce0;text-wrap:balance}
+.ac .fu-pista[data-prisa]{background:linear-gradient(#ffdf97,#f0a52e);color:#33190a;font-size:17px;font-weight:900}
+.ac .fu-cartel{inset:27% 0 auto;padding:34px 16px;background:radial-gradient(closest-side,#0b0714a6,#0b071466 55%,transparent);font-size:min(38px,9.2vw);text-wrap:balance}
+@media(min-width:900px) and (orientation:landscape),(max-height:560px) and (orientation:landscape){
+.ac [data-juego=fuego] .ac-fila{flex-wrap:nowrap}
+.ac .fu-pista{inset:max(14px,var(--app-safe-top)) 30% auto;width:fit-content;max-width:40vw}
+/* entre el marcador y su hueco del otro lado: nunca le cae encima */
+.ac .fu-cartel{inset:18% calc(min(300px,27vw) + 34px) auto;padding:28px 0;font-size:clamp(26px,7vh,46px)}
+}
+@media(max-height:560px) and (orientation:landscape){
+.fu-lamparas{gap:2px;padding:0 11px}
+.fu-lamparas i{width:8px;height:8px}
+}
+@media(prefers-reduced-motion:reduce){.fu-cartel,.fu-aceite,.fu-por,.fu-lamparas i,.fu-aviva,.fu-aviva b{animation:none!important;transition:none!important}}

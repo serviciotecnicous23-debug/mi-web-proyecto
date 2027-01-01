@@ -21,11 +21,14 @@ import { PARTES, type Parte } from "@/components/admin/partes-panel";
 import type { CuentaPanel } from "@/components/admin/personas-piezas";
 import { ReportsAdmin, usePendingReportsCount } from "@/components/admin/ReportsAdmin";
 import { SolicitudesDeCuentas } from "@/components/admin/solicitudes-cuentas";
+import { NoLlego, Pagina } from "@/components/pagina/pagina";
 import { useAuth } from "@/hooks/use-auth";
 import {
   useAdminMessages, useAdminUsers, useCourses, useDeleteEvent, useDeleteMemberPost, useDeleteUser, useEvents, useMemberPosts, useTeacherRequests, useToggleUserActive, useUpdateUserInfo, useUpdateUserRole,
 } from "@/hooks/use-users";
 import type { ClaseResultado } from "@/lib/buscar-panel";
+import { loginUrl } from "@/lib/login-redirect";
+import { puertaDe } from "@/lib/puerta";
 import { isAdminRole } from "@/lib/utils";
 import { rolAcademia } from "@shared/academia-permisos";
 import type { Hecho } from "@shared/admin-resumen";
@@ -37,6 +40,7 @@ import { diaDeLaSede } from "@shared/visitas";
 const PanelActividad = lazy(() => import("@/components/admin/actividad/panel-actividad").then((m) => ({ default: m.PanelActividad })));
 const PanelMiembros = lazy(() => import("@/components/admin/miembros/panel-miembros").then((m) => ({ default: m.PanelMiembros })));
 const HistorialAdmin = lazy(() => import("@/components/admin/historial").then((m) => ({ default: m.HistorialAdmin })));
+const PanelFallos = lazy(() => import("@/components/admin/sitio/fallos").then((m) => ({ default: m.PanelFallos })));
 const VentanaMiembro = lazy(() => import("@/components/admin/ventana-miembro").then((m) => ({ default: m.VentanaMiembro })));
 const PanelMensajes = lazy(() => import("@/components/admin/comunidad/mensajes").then((m) => ({ default: m.PanelMensajes })));
 const PanelPublicaciones = lazy(() => import("@/components/admin/comunidad/publicaciones").then((m) => ({ default: m.PanelPublicaciones })));
@@ -54,7 +58,7 @@ const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos
 const CARGANDO = <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Cargando" /></div>;
 
 export default function AdminDashboard() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, preguntarOtraVez } = useAuth();
   const [, setLocation] = useLocation();
   const { data: users, isLoading: isLoadingUsers } = useAdminUsers();
   const toggleActive = useToggleUserActive();
@@ -111,13 +115,14 @@ export default function AdminDashboard() {
 
   const encontrables = useEncontrables({ personas: users as CuentaPanel[] | undefined, cursos: allCourses, eventos: allEvents, mensajes: contactMessages });
 
+  const puerta = puertaDe({ user, isLoading, puede: isAdminRole(user?.role) });
   useEffect(() => {
-    if (!isLoading && (!user || !isAdminRole(user.role))) {
-      setLocation("/");
-    }
-  }, [user, isLoading, setLocation]);
+    if (puerta === "entrar") setLocation(loginUrl(), { replace: true });
+    else if (puerta === "no-es-suya") setLocation("/");
+  }, [puerta, setLocation]);
 
-  if (isLoading || !isAdminRole(user?.role)) {
+  if (puerta === "no-llego") return <Pagina><NoLlego alIntentar={preguntarOtraVez} /></Pagina>;
+  if (puerta !== "pasa") {
     return (
       <Layout>
         <div className="flex-1 flex items-center justify-center py-20">
@@ -371,6 +376,11 @@ export default function AdminDashboard() {
           {/* Lo que hace la Administración, quién y cuándo */}
           <TabsContent value="historial">
             <Suspense fallback={CARGANDO}><HistorialAdmin yo={user?.id} academia={rolAcademia(user?.role) === "direccion"} alVer={setSelectedUserId} /></Suspense>
+          </TabsContent>
+
+          {/* Lo que se rompió en la web, para arreglarlo */}
+          <TabsContent value="fallos">
+            <Suspense fallback={CARGANDO}><PanelFallos /></Suspense>
           </TabsContent>
         </Tabs>
 

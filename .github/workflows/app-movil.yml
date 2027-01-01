@@ -19,7 +19,7 @@ on:
       trabajo:
         description: Qué correr
         type: choice
-        options: [todo, android, telefono]
+        options: [todo, android, telefono, aviso]
         default: todo
       equipos:
         description: Los teléfonos simulados (JSON)
@@ -36,7 +36,7 @@ defaults:
 jobs:
   android:
     name: Android y Android Auto
-    if: github.event_name != 'workflow_dispatch' || inputs.trabajo != 'telefono'
+    if: github.event_name != 'workflow_dispatch' || inputs.trabajo == 'todo' || inputs.trabajo == 'android'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -49,6 +49,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx cap sync android
+      # El archivo de Firebase (los avisos). No es una clave, viaja dentro de la app, pero no hace falta en el repositorio.
+      - name: Poner el archivo de Firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; else echo "::warning::Sin el archivo de Firebase, esta app no recibe avisos"; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -94,6 +99,9 @@ jobs:
   telefono:
     name: La app en un teléfono simulado
     if: github.event_name != 'workflow_dispatch' || inputs.trabajo != 'android'
+    permissions:
+      contents: read
+      statuses: write # «aviso»: el teléfono simulado dice aquí su código, para mandarle un aviso de verdad
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -109,6 +117,11 @@ jobs:
           cache-dependency-path: app-movil/package-lock.json
       - run: npm ci
       - run: npx cap sync android
+      # El archivo de Firebase (los avisos). No es una clave, viaja dentro de la app, pero no hace falta en el repositorio.
+      - name: Poner el archivo de Firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; else echo "::warning::Sin el archivo de Firebase, esta app no recibe avisos"; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -129,6 +142,8 @@ jobs:
       - name: Usar la app como una persona
         id: primera
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ inputs.trabajo == 'aviso' && github.token || '' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.equipo.api }}
@@ -145,7 +160,7 @@ jobs:
           # Sin animaciones: la web también quita las suyas (prefers-reduced-motion) y el teléfono simulado aguanta.
           disable-animations: true
           working-directory: app-movil
-          script: node pruebas/telefono.mjs android/app/build/outputs/apk/debug/app-debug.apk salida ${{ matrix.equipo.parte }}
+          script: ${{ inputs.trabajo == 'aviso' && 'AVISO=1 ' || '' }}node pruebas/telefono.mjs android/app/build/outputs/apk/debug/app-debug.apk salida ${{ matrix.equipo.parte }}
       - name: Otra vez, con un teléfono nuevo, si el primero falló
         if: steps.primera.outcome == 'failure'
         uses: reactivecircus/android-emulator-runner@v2
@@ -164,7 +179,7 @@ jobs:
           # Sin animaciones: la web también quita las suyas (prefers-reduced-motion) y el teléfono simulado aguanta.
           disable-animations: true
           working-directory: app-movil
-          script: node pruebas/telefono.mjs android/app/build/outputs/apk/debug/app-debug.apk salida-otra-vez ${{ matrix.equipo.parte }}
+          script: ${{ inputs.trabajo == 'aviso' && 'AVISO=1 ' || '' }}node pruebas/telefono.mjs android/app/build/outputs/apk/debug/app-debug.apk salida-otra-vez ${{ matrix.equipo.parte }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

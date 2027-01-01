@@ -93,6 +93,7 @@ export function ObjetivosLeccion({ objetivos, escena }: { objetivos: string[]; e
 export const LecturaLeccion = memo(function LecturaLeccion({ l, tamano, marcas, alVerVideo, videoQueCuenta }: {
   l: LeccionVista; tamano: number; marcas: Map<number, Marca[]>; alVerVideo: (segundos: number) => void; /** El bloque del video que cuenta para abrir el repaso. */ videoQueCuenta: number;
 }) {
+  const guia = l.conSesion && !l.docente ? l.materia : undefined;
   return (
     <div id="lectura" className="mt-parte le-texto" style={tamano !== 1 ? { zoom: tamano } : undefined} data-testid="leccion-lectura">
       <div className="le-empezar">
@@ -100,13 +101,13 @@ export const LecturaLeccion = memo(function LecturaLeccion({ l, tamano, marcas, 
         <p data-bloque={-1} data-no-traducir>{conMarcas(l.paraEmpezar, marcas.get(-1))}</p>
       </div>
       <section data-no-traducir>
-        <Apoyos apoyos={l.apoyos} tras={-1} />
+        <Apoyos apoyos={l.apoyos} tras={-1} guia={guia} />
         {l.bloques.map((b, i) => (
           <Fragment key={i}>
             <div data-bloque={i}>
               <BloqueLeccion b={b} alVerVideo={i === videoQueCuenta ? alVerVideo : undefined} marcas={marcas.get(i)} />
             </div>
-            <Apoyos apoyos={l.apoyos} tras={i} />
+            <Apoyos apoyos={l.apoyos} tras={i} guia={guia} />
           </Fragment>
         ))}
       </section>

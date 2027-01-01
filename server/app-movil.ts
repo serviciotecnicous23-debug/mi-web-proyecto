@@ -8,6 +8,8 @@
  *   Administración también se entera: con menos de doce, los catorce días vuelven a empezar.
  * - Estar en la lista no alcanza: nadie la puede instalar hasta que Google apruebe la prueba, y Google no se lo cuenta a la
  *   web. Lo marca la Administración, y hasta entonces no sale el correo «Ya puedes instalar».
+ * - Tampoco le cuenta cuándo contó a las doce: también se marca, el panel lleva los catorce días, y al cumplirse la
+ *   Administración recibe un aviso para pedir la publicación.
  * - El día que Google la publica, la web lo nota sola: con las visitas, como mucho una vez por hora, mira si su página de
  *   Google Play ya se abre. Desde ahí «Descarga nuestra aplicación» lleva directo allí. Nada corre de fondo.
  * - `/descargar` es el enlace corto de los correos, WhatsApp y el código QR: el servidor decide adónde va.
@@ -15,9 +17,9 @@
  * - De quien usa la aplicación con su cuenta se guarda el último día y cuántos días la ha abierto: así no se le invita otra
  *   vez y se sabe si las pruebas van bien. Se borra con la cuenta (server/account-deletion.ts).
  */
-import type { Express, Request } from "express";
+import type { Express, Request, Response } from "express";
 import {
-  ENLACES_DE_LA_APP, ENLACE_TIENDA, ESTADO_INICIAL, RUTA_APP, RUTA_DESCARGAR, aparatoDe, destinoDeDescarga, esLaAplicacion, leerCorreoGoogle, leerEstadoApp,
+  DIAS_QUE_PIDE_GOOGLE, ENLACES_DE_LA_APP, ENLACE_TIENDA, ESTADO_INICIAL, RUTA_APP, RUTA_DESCARGAR, aparatoDe, destinoDeDescarga, esLaAplicacion, leerCorreoGoogle, leerEstadoApp,
   type AppDelPanel, type EstadoApp, type MiPrueba, type Probador,
 } from "@shared/app-movil";
 import { MAXIMO_POR_SUMAR, MOTIVO_SIN_CUENTA, SUMAR_A_DEMASIADOS, SUMAR_A_NADIE, SUMAR_MAL_ESCRITO, quienesEntran, type NoSumada } from "@shared/app-panel";
@@ -48,6 +50,8 @@ CREATE TABLE IF NOT EXISTS "app_usos" (
 export const CLAVE_APP = "app_movil";
 /** Y que Google ya aprobó la prueba («si» o «no»). */
 export const CLAVE_PRUEBA_ABIERTA = "app_prueba_abierta";
+/** Y que Google ya contó a las doce («si», «avisado» cuando se cumplieron los catorce días, o «no»). */
+export const CLAVE_DOCE = "app_prueba_doce";
 const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && administraWeb(req.user!.role);
 
 // ---------------------------------------------------------------- en qué va
@@ -56,6 +60,8 @@ const HORA = 3_600_000;
 let guardado: { hasta: number; estado: EstadoApp } | null = null;
 let aprobada: { hasta: number; cuando: string | null } | null = null;
 let tienda: { cuando: number; esta: boolean | null } | null = null;
+type Avisar = (tipo: string, titulo: string, contenido: string, enlace: string) => Promise<void>;
+let avisar: Avisar = async () => {};
 
 /** ¿Google Play ya se la muestra a cualquiera? Mientras no, su página responde 404. null: no contestó. */
 async function mirarLaTienda(): Promise<boolean | null> {
@@ -91,6 +97,15 @@ export async function pruebaAbierta(): Promise<string | null> {
   return aprobada.cuando;
 }
 
+/** Con la primera visita después de los catorce días, y una sola vez: ya se puede pedir que la publiquen. */
+export async function avisarSiSeCumplieron(): Promise<void> {
+  const { rowCount } = await pool.query(
+    `UPDATE site_content SET content = 'avisado' WHERE section_key = $1 AND content = 'si' AND updated_at <= now() - make_interval(days => $2)`,
+    [CLAVE_DOCE, DIAS_QUE_PIDE_GOOGLE],
+  );
+  if (rowCount) await avisar("app_prueba", `Ya van ${DIAS_QUE_PIDE_GOOGLE} días de prueba`, "Entra a Google Play y pide que publiquen la aplicación.", "/admin?tab=app");
+}
+
 /** En qué va la aplicación. Mientras está en prueba, una vez por hora y sin hacer esperar a nadie mira si Google la publicó. */
 export async function estadoDeLaApp(): Promise<EstadoApp> {
   if (guardado && guardado.hasta > Date.now()) return guardado.estado;
@@ -100,6 +115,7 @@ export async function estadoDeLaApp(): Promise<EstadoApp> {
   if (estado === "prueba" && process.env.NODE_ENV === "production" && Date.now() - (tienda?.cuando ?? 0) > HORA) {
     tienda = { cuando: Date.now(), esta: tienda?.esta ?? null }; // que otra visita no pregunte a la vez
     void mirarLaTienda().then((esta) => (esta ? ponerEstado("publicada", null) : undefined)).catch((err) => console.error("[aplicacion] anotar que se publicó:", err));
+    void avisarSiSeCumplieron().catch((err) => console.error("[aplicacion] avisar de los catorce días:", err));
   }
   return estado;
 }
@@ -118,9 +134,8 @@ export async function anotarUsoDeLaApp(userId: number, ahora = new Date()): Prom
 
 // ---------------------------------------------------------------- las rutas
 
-type Avisar = (tipo: string, titulo: string, contenido: string, enlace: string) => Promise<void>;
-
 export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisar) {
+  avisar = avisarAdministracion;
   app.get(RUTA_DESCARGAR, async (req, res) => {
     const estado = await estadoDeLaApp().catch(() => ESTADO_INICIAL);
     res.setHeader("Cache-Control", "no-store");
@@ -170,12 +185,12 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
   // ---- el panel (Sitio → Aplicación)
   app.get("/api/admin/app", async (req, res) => {
     if (!administra(req)) return res.sendStatus(403);
-    const [estado, marcas, probadores, usan] = await Promise.all([
+    const [estado, marcas, probadores, directas, usan] = await Promise.all([
       estadoDeLaApp(),
       pool.query(
         `SELECT s.section_key AS llave, s.content, ${SEGUNDOS("s.updated_at")} AS seg, COALESCE(NULLIF(u.display_name, ''), u.username) AS quien
            FROM site_content s LEFT JOIN users u ON u.id = s.updated_by WHERE s.section_key = ANY($1::text[])`,
-        [[CLAVE_APP, CLAVE_PRUEBA_ABIERTA]],
+        [[CLAVE_APP, CLAVE_PRUEBA_ABIERTA, CLAVE_DOCE]],
       ),
       // quien tiene dos cuentas con el mismo correo está una sola vez en la lista: cuenta que la abriera con cualquiera de las dos
       pool.query(
@@ -189,6 +204,14 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
            ) x ON true
           ORDER BY p.agregado_at IS NOT NULL, p.created_at`,
       ),
+      // y quien ya la abrió sin estar en esa lista: la agregaron directo en Google Play (31-dic-2026)
+      pool.query(
+        `SELECT u.id, COALESCE(NULLIF(u.display_name, ''), u.username) AS nombre, u.avatar_url, lower(trim(u.email)) AS correo, a.dias,
+                ${SEGUNDOS("a.primera_at")} AS primera, ${SEGUNDOS("a.ultima_at")} AS abierta
+           FROM app_usos a JOIN users u ON u.id = a.user_id
+          WHERE NOT EXISTS (SELECT 1 FROM app_probadores p WHERE p.user_id = a.user_id OR p.correo = lower(trim(u.email)))
+          ORDER BY a.ultima_at DESC LIMIT 100`,
+      ),
       pool.query(`SELECT count(*)::int AS n FROM app_usos`),
     ]);
     // lo que dice Google Play se recuerda unos minutos: abrir el panel no puede quedarse esperándolo cada vez
@@ -198,15 +221,23 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
     const marca = (llave: string) => marcas.rows.find((r: any) => r.llave === llave);
     const quienYCuando = (r: any) => (r ? { quien: r.quien, cuando: isoDe(r.seg) } : null);
     const abierta = marca(CLAVE_PRUEBA_ABIERTA);
+    const doce = marca(CLAVE_DOCE);
     const datos: AppDelPanel = {
       estado: enLaTienda && estado === "prueba" ? "publicada" : estado,
       cambiado: quienYCuando(marca(CLAVE_APP)),
       abierta: abierta?.content === "si" ? quienYCuando(abierta) : null,
+      doce: doce && doce.content !== "no" ? quienYCuando(doce) : null,
       enLaTienda,
-      probadores: probadores.rows.map((r: any): Probador => ({
-        id: Number(r.id), nombre: r.nombre, avatar: r.avatar_url, correo: r.correo,
-        anotada: isoDe(r.anotada), agregada: cuando(r.agregada), abierta: cuando(r.abierta), dias: Number(r.dias ?? 0),
-      })),
+      probadores: [
+        ...probadores.rows.map((r: any): Probador => ({
+          id: Number(r.id), nombre: r.nombre, avatar: r.avatar_url, correo: r.correo,
+          anotada: isoDe(r.anotada), agregada: cuando(r.agregada), abierta: cuando(r.abierta), dias: Number(r.dias ?? 0), directa: false,
+        })),
+        ...directas.rows.map((r: any): Probador => ({
+          id: Number(r.id), nombre: r.nombre, avatar: r.avatar_url, correo: r.correo ?? "",
+          anotada: isoDe(r.primera), agregada: isoDe(r.primera), abierta: isoDe(r.abierta), dias: Number(r.dias), directa: true,
+        })),
+      ],
       laUsan: usan.rows[0].n,
     };
     res.setHeader("Cache-Control", "no-store");
@@ -221,14 +252,17 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
     res.json({ estado });
   });
 
-  // Google ya aprobó la prueba (o todavía no, si se marcó por error). Google no se lo dice a la web: lo marca la Administración.
-  app.put("/api/admin/app/abierta", async (req, res) => {
+  // Lo que Google no le dice a la web y marca la Administración (o deshace, si fue por error): que ya aprobó la prueba y
+  // que ya contó a las doce.
+  const marcar = (llave: string, nombre: "abierta" | "doce") => async (req: Request, res: Response) => {
     if (!administra(req)) return res.sendStatus(403);
     const si = req.body?.si === true;
-    await guardar(CLAVE_PRUEBA_ABIERTA, si ? "si" : "no", req.user!.id);
+    await guardar(llave, si ? "si" : "no", req.user!.id);
     aprobada = null;
-    res.json({ abierta: si });
-  });
+    res.json({ [nombre]: si });
+  };
+  app.put("/api/admin/app/abierta", marcar(CLAVE_PRUEBA_ABIERTA, "abierta"));
+  app.put("/api/admin/app/doce", marcar(CLAVE_DOCE, "doce"));
 
   // Sumar a la prueba a quienes tienen cuenta, con el Gmail de ella. Quedan «por agregar»: falta ponerlos en Google Play.
   app.post("/api/admin/app/sumar", async (req, res) => {

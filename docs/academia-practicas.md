@@ -8,7 +8,7 @@ evidencia de cada decisión, está en el documento «Motor de prácticas de la A
 
 - **La práctica de cada lección** (una sola desde el 26-nov, pedido de Luis: «que solamente dejes una sola, la que
   vale, y que sea completa»): se abre al completar la lección (la página de la lección lleva directo a ella, con
-  `?tras=1`). Empieza con un **Relámpago** (las preguntas de las tarjetas, cada una con tres respuestas) y sigue con las
+  `?tras=1`). Trae un **Relámpago** (las preguntas de las tarjetas, cada una con tres respuestas) y las demás
   actividades en muchas formas. **Cuenta para la nota** y se repite **sin límite** (vale la mejor): con 80 o más los
   objetivos quedan **dominados** (2 estrellas); con 100, las 3; al hacerla, la primera. Si se traba, puede pedir **una
   pista** (la frase de la lección): esa actividad vale la mitad. Cada intento trae otras versiones. Se corrige en el
@@ -29,6 +29,20 @@ evidencia de cada decisión, está en el documento «Motor de prácticas de la A
   la frase resaltada y el subtítulo de su sección (`parteDeLeccion`, server/academia-parte-leccion.ts). Si la frase es
   toda la parte (casi siempre el «Para la vida»), no se ofrece: ya la ve en «Lo dice la lección». En el reto de dominio
   tampoco. La actividad vuelve con el tutor, que la corrige con el alumno.
+- **La segunda oportunidad** (31-dic, `segunda.tsx`): lo que salió con menos del 80 % vuelve al final de la misma
+  práctica, en otra de sus formas o, si su pieza no tiene otra, con todo en otro orden (un pasaje o un viaje en el mapa
+  no tienen nada que mezclar y vuelven iguales: por eso la portada no lo promete). Lo que se vuelve a fallar tiene una
+  vuelta más, y ahí termina (`PRACTICAS.vueltasSegunda`: 2): la corrección lo explica, como siempre, y queda para el
+  tutor. Antes sale «Vamos a repasar lo que faltó», y el resultado dice cuántas corrigió.
+  - **No cambia nada de lo que cuenta**: ni la nota, ni los puntos, ni las estrellas, ni la racha, ni lo que espera con el
+    tutor (que da sus puntos al corregirlo con él). Vale la primera respuesta, y se le dice antes y después.
+  - **La nota se guarda antes**: puede saltarla («Ver mi resultado») o salir cuando quiera. Si cierra la página, ya no
+    vuelve a salir.
+  - **Solo en la práctica de la lección.** La práctica final y el reto de dominio miden lo que ya se sabe, sin ayudas, y
+    los exámenes también; el repaso con el tutor ya es para corregir. «Explícalo» no vuelve: acaba de ver la respuesta
+    modelo.
+  - **El tiempo de estudio** es el de siempre (el que pasa de verdad en la página, `useEstudioAuto`). El «Tiempo» del
+    resultado es el de la práctica, sin esta parte.
 - **La práctica final de la materia** (`mision` por dentro, al final del camino): se abre con todas las lecciones completadas; un reto con historia
   (`mision` del archivo de la materia) que junta actividades de todas las lecciones, lo más flojo primero.
 - **Medallas** solo por aprender: 7 y 30 días de racha, 50 respuestas escritas con 80 o más, 10 lecciones perfectas,
@@ -67,7 +81,10 @@ también se arrastra), sonidos cortos que se apagan con un toque y respeto por �
   (una forma no se repite mientras haya otras). El orden de las actividades también cambia (sin dos piezas iguales
   seguidas; «explícalo» al final). Todas se califican de 0 a 1 y cuentan igual para el dominio, las estrellas y la nota.
 - **La primera vez** que el alumno se encuentra con una forma, «Así se juega» se la explica paso a paso (se guarda en el
-  teléfono); después la vuelve a ver tocando la etiqueta de la actividad.
+  teléfono); después la vuelve a ver tocando la etiqueta de la actividad. Desde el 31-dic la presenta su compañero (la
+  llama, si practica sin él, o su tutor en el repaso) con una frase propia de esa forma (`dice` en `FORMAS`,
+  `asi-se-juega.tsx`), en su propio renglón: no tapa los pasos. Con el teléfono acostado solo van los pasos. El botón
+  «atrás» del teléfono cierra solo la explicación, no la práctica.
 - **Las modalidades** (`MODALIDADES`, una por intento, al azar; `modalidadesPara`): el camino de la llama; la escalera
   de fuego (cada acierto sube un escalón y cada error baja uno; arriba, 25 puntos); la racha encendida (×2 desde 3
   seguidas y ×3 desde 6); contra el reloj (5 puntos de más si responde bien en menos de 20 segundos; nunca en la que
@@ -80,15 +97,21 @@ también se arrastra), sonidos cortos que se apagan con un toque y respeto por �
 
 ### El compañero de práctica (12-dic)
 
-El personaje de estudio del alumno acompaña cada práctica de pie en la esquina de abajo. Reacciona con gestos y globos
-cortos:
+El compañero que eligió el alumno lo acompaña en cada práctica, arriba, en la escena con la llama (desde el 18-dic,
+`escena-actores.tsx`). Reacciona con gestos y globos cortos:
 
 - saluda al empezar;
 - asiente al acertar;
 - celebra las rachas: a las 3 con su propio gesto de fiesta, a las 5 salta y a las 10 baila;
 - explica con calma los errores;
 - anima antes de la última;
-- recuerda la pista tras 45 s sin responder.
+- recuerda la pista tras 45 s sin responder;
+- se asoma a mirar cuando el alumno toca una ficha, una letra o una palabra (31-dic).
+
+**Asomarse no da pistas**: es el mismo gesto, corto y callado, esté bien o mal lo que se tocó (el toque no sabe si es la
+buena), y no corta otro gesto. Tiene freno para no marear (`frenoAlTocar`): enseguida la primera vez y después cada 3, 6,
+12 y 20 segundos; con otra actividad empieza de nuevo. No sale en las formas que se responden con un solo toque (ahí
+enseguida reacciona a cómo salió), al escribir una respuesta larga, con la escena escondida ni con «reducir movimiento».
 
 No da ni quita nada. Se quita desde la portada ("Practicar sin mi compañero"). Las reglas y la comparativa con Duolingo
 están en docs/academia-practicas-comparativa.md, y el código en `client/src/components/practicas/companero.tsx`.
@@ -97,7 +120,7 @@ están en docs/academia-practicas-comparativa.md, y el código en `client/src/co
 
 | Pieza | Formas (la primera es la de siempre) | Desde |
 | --- | --- | --- |
-| `tarjetas` | Relámpago: la pregunta de cada tarjeta con su respuesta y dos de otras tarjetas (no entra en la que cuenta) | Nivel 1 |
+| `tarjetas` | Relámpago: la pregunta de cada tarjeta con su respuesta y dos de otras tarjetas | Nivel 1 |
 | `completa` | Completa la idea (banco de palabras), Elige la palabra (dos por hueco), Escríbela (con la primera letra y cuántas letras; solo en el reto), Anagrama (las letras de cada palabra revueltas, de a una), Sopa de letras (con las palabras que no van escondidas también), Crucigrama (la frase arriba con el número de cada palabra), Arma la frase (una oración en trozos revueltos), Adivina la palabra (letra por letra, con la lámpara de aceite) | Nivel 1 |
 | `relaciona` | Relaciona (las dos columnas), Elige la pareja (una idea y tres opciones, de a una), Carrera de asociaciones (las ideas salen de a una a la pista y abajo están las que quedan) | Nivel 1 |
 | `clasifica` | Clasifica (recuadros de colores), Desliza (dos grupos, de a una frase), ¿Cuál no va? (tres del mismo grupo y una que no), ¡Atrápalas! (una cesta con el nombre del grupo: se tocan las que van en ella y se dejan fuera las demás) | Nivel 1 |
@@ -310,7 +333,7 @@ La revisión doctrinal de cada materia (`/admin/academia/contenido/<id>`) tiene 
 | Armar, mostrar y calificar cada pieza en cada forma | `server/academia-practicas-calificar.ts` |
 | Rutas, intentos, formas y modalidad de cada intento, calendario, medallas, panel | `server/academia-practicas.ts` |
 | La nota y si la práctica es obligatoria | `server/academia-practicas-nota.ts` |
-| Reproductor (modalidades), piezas, formas, «Así se juega», resultado, camino, panel | `client/src/components/practicas/` (las modalidades del catálogo, en `modalidades.tsx`; sus dinámicas, en `dinamicas.tsx`; el mapa, en `mapa-para-tocar.tsx`, que se baja aparte, y el lugar de cada letrero, en `sitios.ts`) |
+| Reproductor (modalidades), piezas, formas, «Así se juega», segunda oportunidad, resultado, camino, panel | `client/src/components/practicas/` (las modalidades del catálogo, en `modalidades.tsx`; sus dinámicas, en `dinamicas.tsx`; la segunda oportunidad, en `segunda.tsx`; el mapa, en `mapa-para-tocar.tsx`, que se baja aparte, y el lugar de cada letrero, en `sitios.ts`) |
 | Insignias y vitrina | `client/src/components/academia/insignias.tsx` |
 | El cuadro de honor (clasificación, comunidad y perfiles) | `shared/academia-honor.ts`, `server/academia-honor.ts`, `academia-honor.tsx`, `academia-honor-alumno.tsx` |
 | Páginas | `academia-practica.tsx`, `academia-practicar.tsx`, `academia-practicar-sesion.tsx`, `academia-juego.tsx` |
@@ -323,9 +346,9 @@ decidió en cada práctica final), `academia_practicas_marcas`, `academia_practi
 `academia_practicas_config` y `academia_practicas_pesos`.
 
 Rutas del alumno (`/api/academia/practicas/…`): `leccion/:id`, `leccion/:id/empezar`, `intento/:id/responder`,
-`intento/:id/pista`, `intento/:id/terminar`, `dia`, `dia/resumen`, `materia/:id`, `materia/:id/mision`, `juego`,
-`juego/marca`, `medallas`. Del panel (`/api/academia/direccion/practicas…`): la lista, `materia/:id`, `pesos`,
-`materia/:id/cuenta`, `materia/:id/resultados.csv` y `alumno/:userId/:materiaId`.
+`intento/:id/pista`, `intento/:id/terminar`, `intento/:id/segunda`, `dia`, `dia/resumen`, `materia/:id`,
+`materia/:id/mision`, `juego`, `juego/marca`, `medallas`. Del panel (`/api/academia/direccion/practicas…`): la lista,
+`materia/:id`, `pesos`, `materia/:id/cuenta`, `materia/:id/resultados.csv` y `alumno/:userId/:materiaId`.
 
 Un intento a medias se retoma durante un día (en el teléfono se corta a veces); los intentos empezados de la que cuenta
 también cuentan para el límite del día. Un intento de antes de las formas se sigue jugando: sus actividades toman la
@@ -342,6 +365,14 @@ agregar una forma o modalidad que el reproductor de antes no sabría dibujar, se
 que se le cambiaron las palabras de sus huecos se arma otra vez (`bancoViejo`), porque el intento guarda las palabras para
 elegir; la que iba en una forma que se retiró se arma, desde el comienzo, en la que sigue en su lugar (`rearmada`); y a la
 página abierta desde antes que no conoce una de las que faltan se le pide abrirse otra vez.
+
+**La segunda oportunidad por dentro** (31-dic): al terminar, el servidor califica y guarda como siempre y, además, manda lo
+que se falló ya armado para sus dos vueltas (`segunda`, de `paraSegunda`), sin las respuestas. Cada respuesta va a
+`intento/:id/segunda` con todas las que lleva esa actividad en esa vuelta; el servidor la arma otra vez (`otraVez`, con una
+semilla fija por intento y actividad), la corrige y devuelve la corrección de la última (`responderSegunda`). **No escribe
+nada en la base**, y por eso no puede mover la nota. En el teléfono la juega el mismo reproductor, montado aparte
+(`segunda`), y entre una vuelta y otra solo queda lo que falta (`vueltaDe`). Una página abierta desde antes no lee `segunda`
+y va directo al resultado; y si no se pudo armar, también.
 
 ## 7. El cuadro de honor
 

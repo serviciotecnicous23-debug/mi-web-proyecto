@@ -43,19 +43,30 @@ export function audio(): AudioContext | null {
     if (!C) return null;
     ctx = new C();
     master = ctx.createGain();
-    master.gain.value = 0.5;
+    master.gain.value = bajito ? 0.17 : 0.5;
     master.connect(ctx.destination);
   }
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;
 }
 
+/** Mientras se habla en la sala (games/voz), el juego suena más bajito para que se oiga a la gente. */
+let bajito = false;
+export function hablando(si: boolean) {
+  bajito = si;
+  if (ctx && master) master.gain.setTargetAtTime(si ? 0.17 : 0.5, ctx.currentTime, 0.25);
+}
+
 /** Por donde salen todos (los juegos de acción ponen ahí su música y sus ruidos). */
 export const salida = () => master;
+/** Cuándo sonó algo por última vez: así un botón sin sonido propio sabe si poner el suyo (games/chispa.ts). */
+let sono = 0;
+export const ultimoSonido = () => sono;
 
 export function nota(freq: number, inicio: number, dur: number, tipo: OscillatorType = "sine", vol = 0.25, hasta?: number) {
   const c = audio();
   if (!c || !master) return;
+  sono = performance.now();
   const o = c.createOscillator();
   const g = c.createGain();
   o.type = tipo;
@@ -75,6 +86,7 @@ export function nota(freq: number, inicio: number, dur: number, tipo: Oscillator
 export function golpe(inicio: number, dur: number, frec: number, vol = 0.3, q = 1.2) {
   const c = audio();
   if (!c || !master) return;
+  sono = performance.now();
   const n = Math.max(1, Math.floor(c.sampleRate * dur));
   const b = c.createBuffer(1, n, c.sampleRate);
   const d = b.getChannelData(0);
@@ -152,6 +164,75 @@ export const mesaSonido = {
   campana() {
     [880, 1320, 1760].forEach((f, i) => nota(f, 0, 1.4 - i * 0.3, "sine", 0.18 - i * 0.04));
     nota(660, 0.25, 1.2, "sine", 0.12);
+  },
+  /** Monedas que caen una sobre otra (cobrar, pagar). */
+  monedas(n = 4) {
+    for (let i = 0; i < n; i++) {
+      const t = i * 0.075 + azar(0, 0.03);
+      nota(azar(2100, 2900), t, 0.17, "triangle", 0.085);
+      nota(azar(3700, 4700), t + 0.004, 0.11, "sine", 0.05);
+    }
+  },
+  /** El martillo de la subasta. */
+  martillo() {
+    for (const t of [0, 0.17]) {
+      golpe(t, 0.07, 620, 0.5, 2.4);
+      golpe(t + 0.008, 0.04, 1500, 0.2, 3);
+    }
+  },
+  /** El sello sobre la carta de venta. */
+  sello() {
+    golpe(0, 0.1, 240, 0.65, 1.3);
+    golpe(0.012, 0.05, 900, 0.2, 2);
+    nota(392, 0.1, 0.18, "triangle", 0.1);
+    nota(587, 0.18, 0.3, "triangle", 0.1);
+  },
+  /** Una puerta de hierro que se cierra. */
+  reja() {
+    golpe(0, 0.16, 180, 0.6, 1.1);
+    for (const [f, v] of [[311, 0.1], [523, 0.06], [842, 0.04]] as const) nota(f, 0.02, 0.9, "triangle", v);
+  },
+  /** Una lámpara que se enciende: cada una canta un poco más alto. */
+  lampara(n = 1) {
+    golpe(0, 0.24, 1300, 0.1, 0.6);
+    nota([523, 587, 659, 698, 784, 880, 1047][(Math.max(1, n) - 1) % 7], 0.05, 0.8, "sine", 0.17);
+  },
+  /** La bocina de cuerno: un toque largo que sube, tres cortos y el último, larguísimo. */
+  bocina() {
+    const c = audio();
+    if (!c || !master) return;
+    const toque = (t0: number, dur: number, vol = 0.2) => {
+      const t = c.currentTime + t0, filtro = c.createBiquadFilter(), g = c.createGain(), tiembla = c.createOscillator(), hondo = c.createGain();
+      filtro.type = "lowpass";
+      filtro.Q.value = 2.2;
+      filtro.frequency.setValueAtTime(500, t);
+      filtro.frequency.exponentialRampToValueAtTime(1900, t + Math.min(0.28, dur * 0.5));
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.07);
+      g.gain.setValueAtTime(vol, t + dur * 0.75);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      tiembla.frequency.value = 5.5;
+      hondo.gain.value = 3.5;
+      tiembla.connect(hondo);
+      for (const d of [0, 1.7]) {
+        const o = c.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(196 + d, t);
+        o.frequency.setValueAtTime(196 + d, t + 0.08);
+        o.frequency.exponentialRampToValueAtTime(293.7 + d, t + 0.16);
+        hondo.connect(o.frequency);
+        o.connect(filtro);
+        o.start(t);
+        o.stop(t + dur + 0.05);
+      }
+      filtro.connect(g);
+      g.connect(master!);
+      tiembla.start(t);
+      tiembla.stop(t + dur);
+    };
+    toque(0, 1.15);
+    for (let i = 0; i < 3; i++) toque(1.3 + i * 0.34, 0.27, 0.18);
+    toque(2.45, 2.4, 0.22);
   },
   /** El tic del reloj cuando queda poco. */
   tic() {

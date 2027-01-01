@@ -31,8 +31,23 @@ import { rotular } from "../iconos";
 
 const Y = P.SUELO;
 
-/** A dónde va la cámara de cine para mostrar un capítulo: el lugar, hacia dónde mira, cuánto dura y cuánto se inclina. */
-export type TomaDeCine = { x: number; z: number; mx: number; mz: number; segundos?: number; alto?: number };
+/** A dónde va la cámara de cine para mostrar un capítulo: el lugar, hacia dónde mira, cuánto dura, cuánto se inclina y a cuántos metros se queda. */
+export type TomaDeCine = { x: number; z: number; mx: number; mz: number; segundos?: number; alto?: number; lejos?: number };
+
+/** Si ya dio gracias en la fiesta (en la gran alabanza se puede otra vez). */
+export const yaDioGracias = (v: CapitulosVista) => v.fiesta.yo.fui && (v.fiesta.momento !== "vivo" || v.fiesta.yo.enVivo);
+
+/** La invitación a dar gracias: del tamaño del dedo y, en el teléfono, sin meterse debajo de los botones. */
+export function vestirInvitacion(el: HTMLElement, alTocar: () => void) {
+  el.style.cssText += "pointer-events:auto;cursor:pointer;background:rgba(200,90,20,.94);white-space:normal;max-width:190px;padding:7px 14px;border-radius:16px;font-size:13px;font-weight:700;line-height:1.25;text-align:center";
+  el.addEventListener("click", alTocar);
+}
+
+/** Dónde va esa invitación: de lejos, sobre el púlpito; en la plaza, con el jugador (en el teléfono, el púlpito no se alcanza a ver). */
+export function seguirInvitacion(p: THREE.Vector3, lugar: { x: number; z: number; r: number }, jx: number, jz: number) {
+  if (Math.hypot(jx - lugar.x, jz - lugar.z) < lugar.r) p.set(jx, P.alturaCiudad(jx, jz) + 1.55, jz);
+  else p.set(P.PULPITO[0], P.SUELO + 4.2, P.PULPITO[1]);
+}
 
 /** Lo que la ciudad (ciudad/mundo.ts) le pide a la escena de cada historia de la temporada. */
 export interface EscenaDeHistoria {
@@ -67,13 +82,15 @@ export type EstadoHistoria = {
   /** Avance de la oración de la ciudad (capítulo 3), o -1 si no es esa semana. */
   oracion: number;
   fiesta: "no" | "semana" | "fiesta" | "vivo";
+  /** Ya dio gracias en la fiesta. */
+  gracias: boolean;
 };
 
 const avance = (c: { meta: number | null; puntos: number; cumplido: boolean } | undefined) =>
   !c ? 0 : c.cumplido ? 1 : c.meta ? Math.max(0, Math.min(1, c.puntos / c.meta)) : 0;
 
 export function estadoDeHistoria(v: CapitulosVista | null): EstadoHistoria {
-  const nada: EstadoHistoria = { actual: true, torres: 0, canal: 0, canalLleno: false, canalAbierto: false, amenaza: "no", oracion: -1, fiesta: "no" };
+  const nada: EstadoHistoria = { actual: true, torres: 0, canal: 0, canalLleno: false, canalAbierto: false, amenaza: "no", oracion: -1, fiesta: "no", gracias: false };
   if (!v) return nada;
   const c = (n: number) => v.capitulos.find((x) => x.n === n);
   const hoy = v.hoy?.n ?? 0;
@@ -86,13 +103,14 @@ export function estadoDeHistoria(v: CapitulosVista | null): EstadoHistoria {
     amenaza: hoy === 3 ? "acampa" : hoy === 4 ? "vacio" : "no",
     oracion: hoy === 3 ? avance(c(3)) : -1,
     fiesta: hoy === 4 ? (v.fiesta.momento === "vivo" ? "vivo" : v.fiesta.momento === "fiesta" ? "fiesta" : "semana") : "no",
+    gracias: yaDioGracias(v),
   };
 }
 
 /** Cuando la temporada cuenta otra historia: solo lo que la ciudad terminó la última vez (shared/capitulos.ts, «hechos»). */
 export function estadoDeLoHecho(hechos: readonly string[]): EstadoHistoria {
   const hecho = (n: number) => hechos.includes(`${SENAQUERIB.id}:${n}`);
-  return { actual: false, torres: hecho(1) ? 1 : 0, canal: hecho(2) ? 1 : 0, canalLleno: hecho(2), canalAbierto: hecho(2), amenaza: "no", oracion: -1, fiesta: "no" };
+  return { actual: false, torres: hecho(1) ? 1 : 0, canal: hecho(2) ? 1 : 0, canalLleno: hecho(2), canalAbierto: hecho(2), amenaza: "no", oracion: -1, fiesta: "no", gracias: false };
 }
 
 // ---------------------------------------------------------------- utilidades
@@ -408,7 +426,8 @@ export class EscenaHistoria implements EscenaDeHistoria {
   private etiquetas: Etiqueta[] = [];
   private etiquetaRabsaces: Etiqueta | null = null;
   private etiquetaRey: Etiqueta | null = null;
-  private etiquetaFiesta: Etiqueta | null = null;
+  /** Dónde va la invitación a dar gracias. */
+  private readonly invitacion = new THREE.Vector3();
   private grito: { el: HTMLDivElement | null; hasta: number; siguiente: number; i: number } = { el: null, hasta: 0, siguiente: 0, i: 0 };
   private estado: EstadoHistoria | null = null;
   private vista: CapitulosVista | null = null;
@@ -591,14 +610,9 @@ export class EscenaHistoria implements EscenaDeHistoria {
     }
     this.etiquetaRabsaces = e.amenaza === "acampa" ? pon("El Rabsaces, enviado de Senaquerib", new THREE.Vector3(P.RABSACES[0], alturaTerreno(P.RABSACES[0], P.RABSACES[1]) + 2.6, P.RABSACES[1]), 30) : null;
     this.etiquetaRey = e.amenaza === "acampa" ? pon("El rey Ezequías ora ante Jehová", new THREE.Vector3(P.REY_ORA[0], 2.1, P.REY_ORA[1]), 34) : null;
-    this.etiquetaFiesta = null;
-    if (e.fiesta === "fiesta" || e.fiesta === "vivo") {
-      const t = pon(e.fiesta === "vivo" ? "🎺 ¡La gran alabanza! Toca para dar gracias" : "🎺 La fiesta de la liberación: toca para dar gracias", new THREE.Vector3(P.PULPITO[0], Y + 4.2, P.PULPITO[1]), 28);
-      t.el.style.pointerEvents = "auto";
-      t.el.style.cursor = "pointer";
-      t.el.style.background = "rgba(200,90,20,.92)";
-      t.el.addEventListener("click", () => this.alTocarFiesta());
-      this.etiquetaFiesta = t;
+    if ((e.fiesta === "fiesta" || e.fiesta === "vivo") && !e.gracias) {
+      const t = pon(e.fiesta === "vivo" ? "🎺 ¡La gran alabanza! Toca para dar gracias" : "🎺 La fiesta de la liberación: toca para dar gracias", this.invitacion, 28);
+      vestirInvitacion(t.el, () => this.alTocarFiesta());
     }
   }
 
@@ -649,6 +663,7 @@ export class EscenaHistoria implements EscenaDeHistoria {
         if (!this.overlay.place(this.grito.el, new THREE.Vector3(rx, alturaTerreno(rx, rz) + 2.4, rz))) this.overlay.place(this.grito.el, new THREE.Vector3(P.MURO_ORIENTE - 1.6, Y + 3.4, 0));
       }
     }
+    seguirInvitacion(this.invitacion, SENAQUERIB.fiesta.lugar, jx, jz);
     for (const t of this.etiquetas) {
       if (t === this.etiquetaRabsaces && this.grito.el) {
         t.el.style.display = "none";

@@ -22,7 +22,7 @@ export type ContextoFrases = {
   fiestaFinal?: MomentoFiesta | null;
 };
 
-/** Lo que dice la gente de cada capítulo de la historia de la temporada (la amenaza de Senaquerib y la gran Pascua). */
+/** Lo que dice la gente de cada capítulo de la historia de la temporada (Senaquerib, la gran Pascua y los quince años). */
 const FRASES_CAPITULO: Record<CapituloId, Partial<Record<GenteQueHabla, string[]>> & { todos: string[] }> = {
   muro: {
     todos: ["Dicen que el rey habló al corazón del pueblo en la plaza de la puerta.", "Cada encargo que cumples pone cinco piedras en el muro, dicen.", "¿Ya viste las torres nuevas del muro del oriente? ¡Suben cada día!"],
@@ -112,6 +112,50 @@ const FRASES_CAPITULO: Record<CapituloId, Partial<Record<GenteQueHabla, string[]
     peregrino: ["Vine de Zabulón y me recibieron como a un hermano. ¡Un solo corazón!"],
     siervo: ["La asamblea pidió siete días más de fiesta, y el rey dijo que sí."],
   },
+  montones: {
+    todos: ["Los montones junto a la cámara de los sacerdotes crecen cada día. ¡Ve a verlos!", "Cada encargo que cumples trae cinco gavillas, dicen.", "El rey dio de lo suyo para las ofrendas. ¡Nosotros también!"],
+    nino: ["¡Traje higos de nuestra higuera para las primicias!", "¿Viste el montón de trigo? ¡Es más alto que yo!"],
+    guardia: ["Desde temprano entran cargas de grano. ¡Esta puerta no descansa!"],
+    anciano: ["En los días de Acaz nadie traía nada al templo. ¡Mira ahora esos montones!", "Primero lo de Jehová, decía mi padre."],
+    levita: ["Comimos, nos saciamos y todavía sobra. ¡Hay que preparar más cámaras!"],
+    mercader: ["¡Todos buscan cestas y sacos para llevar sus diezmos!"],
+    alumno: ["El maestro dice que Jehová mira el corazón del que trae la ofrenda."],
+    peregrino: ["Traje el diezmo de mis ovejas desde Hebrón. ¡Qué bien me recibieron!"],
+    siervo: ["Conanías anota hasta la última gavilla, y su hermano Simei le ayuda."],
+  },
+  enfermo: {
+    todos: ["El rey está enfermo. Toda la ciudad ora por él.", "¿Viste las lámparas delante del palacio? Ven a orar con nosotros.", "Dicen que Isaías volvió al palacio antes de salir del patio. ¿Qué le habrá dicho Jehová?"],
+    nino: ["Mi mamá y yo oramos por el rey antes de dormir.", "¿El rey se va a poner bien? Yo se lo pedí a Jehová."],
+    guardia: ["Cuidamos el palacio en silencio: el rey necesita descansar."],
+    anciano: ["Yo también estuve muy enfermo. Saber que Jehová oye me sostuvo.", "El rey todavía es joven. Que Jehová le dé muchos años."],
+    levita: ["Esta semana cantamos cerca del palacio, para que el rey oiga el salmo desde su cama."],
+    mercader: ["Hoy cierro temprano: voy al palacio a orar con los demás."],
+    alumno: ["El maestro dice que orar no es convencer a Dios, sino confiar en él."],
+    peregrino: ["En mi pueblo también oramos por el rey Ezequías."],
+    siervo: ["El rey volvió su rostro a la pared y lloró. Jehová vio sus lágrimas."],
+  },
+  sombra: {
+    todos: ["¡La sombra volvió atrás diez grados en el reloj de Acaz!", "¿Ya viste las gradas del reloj? Cada día hay más lámparas encendidas.", "¡El rey está sano! Vamos a dar gracias."],
+    nino: ["¡Conté las gradas del reloj: son diez!", "¿Y si la sombra vuelve atrás otra vez? ¡Tendríamos más rato para jugar!"],
+    guardia: ["Yo estaba de guardia cuando la sombra volvió atrás. ¡Nunca vi nada igual!"],
+    anciano: ["Muchos piden, y pocos vuelven a dar gracias. El rey sí volvió.", "He visto muchas tardes, pero ninguna que volviera atrás."],
+    levita: ["Ensayamos el cántico del rey con las arpas. ¡Lo cantaremos en la casa de Jehová!"],
+    mercader: ["Se me acabó el aceite: ¡todos quieren encender su lámpara de gratitud!"],
+    alumno: ["El rey pidió lo más difícil, y para Jehová fue fácil."],
+    peregrino: ["En mi tierra todos hablan de la sombra que volvió. ¡Vine a saber qué pasó!"],
+    siervo: ["Eliaquim guarda con cuidado lo que el rey escribió cuando sanó."],
+  },
+  enviados: {
+    todos: ["¿Viste a los enviados de Babilonia? Vinieron de muy lejos con presentes para el rey.", "El rey se humilló, y nosotros con él. Jehová es misericordioso.", "El viernes empieza la fiesta del consuelo en la plaza. ¿Vas a ir?"],
+    nino: ["¡Los enviados traían cofres! Yo quería ver qué había adentro.", "Le llevé una palabra de consuelo a mi vecina, y me dio un higo."],
+    guardia: ["Hombres de Babilonia en nuestra puerta… Traen regalos, pero lo miran todo."],
+    anciano: ["Lo que uno presume, un día se va. La palabra de Jehová se queda.", "Isaías habló de días difíciles, pero también trajo consuelo."],
+    levita: ["Cantamos de los que esperan a Jehová: corren y no se cansan."],
+    mercader: ["Los de Babilonia preguntan el precio de todo. ¡Y todo les gusta!"],
+    alumno: ["El maestro nos hizo escribir que la hierba se seca, pero la palabra de Dios permanece."],
+    peregrino: ["Llegué triste a Jerusalén, y alguien me consoló en la puerta."],
+    siervo: ["Isaías fue a preguntarle al rey qué habían visto esos hombres en su casa."],
+  },
 };
 
 /** Lo que dice la gente en la fiesta final de cada historia (y en su gran alabanza). */
@@ -123,6 +167,10 @@ const FRASES_FIESTA_DE: Record<string, { fiesta: string[]; alabanza: string[] }>
   "pascua-ezequias": {
     fiesta: ["¡Es el gran regocijo! Ve a la plaza a dar gracias.", "Toda la ciudad está en la plaza. ¡Desde los días de Salomón no hubo fiesta igual!", "¡Siete días más de fiesta! Vamos a la plaza."],
     alabanza: ["¡Ya empezó la gran alabanza en la plaza! ¿Oyes los címbalos?", "¡Corre a la plaza: los sacerdotes bendicen al pueblo!"],
+  },
+  "quince-anios": {
+    fiesta: ["¡Es la fiesta del consuelo! Ve a la plaza a dar gracias.", "Toda la ciudad está en la plaza. ¡El rey está sano!", "¡Jehová consoló a su pueblo! Vamos a la plaza."],
+    alabanza: ["¡Ya empezó la gran alabanza en la plaza! ¿Oyes las trompetas?", "¡Corre a la plaza: el rey da gracias con todo su pueblo!"],
   },
 };
 
@@ -229,10 +277,10 @@ const FRASES_EVENTO: Record<string, string> = {
 export function fraseDeGente(kind: GenteQueHabla, ctx: ContextoFrases, azar: () => number = Math.random): string {
   const r = azar();
   const elegir = (l: string[]) => l[Math.floor(azar() * l.length)];
-  // la fiesta final de la historia de la temporada: casi todos hablan de ella
-  const ff = FRASES_FIESTA_DE[arcoDeCapitulo(ctx.capitulo)?.id ?? "senaquerib"] ?? FRASES_FIESTA_DE.senaquerib;
-  if (ctx.fiestaFinal === "vivo" && r < 0.5) return elegir(ff.alabanza);
-  if (ctx.fiestaFinal === "fiesta" && r < 0.4) return elegir(ff.fiesta);
+  // la fiesta final de la historia de la temporada: se habla de ella y ya no del capítulo («El viernes empieza…»)
+  const ff = FRASES_FIESTA_DE[arcoDeCapitulo(ctx.capitulo)?.id ?? ""];
+  if (ff && ctx.fiestaFinal === "vivo" && r < 0.5) return elegir(ff.alabanza);
+  if (ff && ctx.fiestaFinal === "fiesta" && r < 0.5) return elegir(ff.fiesta);
   if (ctx.fiesta && r < 0.18) return `¡Hoy es ${ctx.fiesta}! Toda la ciudad sube al templo.`;
   if (ctx.noche && r < 0.26) return elegir(NOCHE);
   // el año de Jerusalén: lo que se celebra hoy, la lluvia y la estación (con su propio sorteo)
@@ -245,9 +293,9 @@ export function fraseDeGente(kind: GenteQueHabla, ctx: ContextoFrases, azar: () 
     if (!dj.llueve && ra < 0.3 && mananaEnJerusalen(dj).llueve) return elegir(FRASES_MANANA_LLUEVE);
     if (ra < 0.38) return elegir(FRASES_ESTACION[dj.estacion.id]);
   }
-  // el capítulo de la semana: de eso habla la ciudad
-  if (ctx.capitulo && r < 0.5) {
-    const f = FRASES_CAPITULO[ctx.capitulo];
+  // el capítulo de la semana: de eso habla la ciudad (un juego abierto desde antes de publicarse no conoce los nuevos)
+  const f = ctx.capitulo && r < 0.5 ? FRASES_CAPITULO[ctx.capitulo] : undefined;
+  if (f) {
     const propias = f[kind] ?? [];
     return elegir(propias.length && azar() < 0.65 ? propias : f.todos);
   }

@@ -3,19 +3,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ARCOS, PASCUA_EZEQUIAS, PRENDAS_CAPITULOS, PROGRAMA, SENAQUERIB, arcoDeCapitulo, arcoDeTemporada, capituloDelDia, diaDeTemporada, enLaTemporada,
-  fechaEnPalabras, momentoDeFiesta, prendasDeArco,
+  ARCOS, PASCUA_EZEQUIAS, PRENDAS_CAPITULOS, PROGRAMA, QUINCE_ANIOS, SENAQUERIB, arcoDeCapitulo, arcoDeTemporada, capituloDelDia, diaDeTemporada,
+  enLaTemporada, fechaEnPalabras, momentoDeFiesta, prendasDeArco,
 } from "./capitulos";
 import { PERSONAJES_CIUDAD, RECADOS, recadoDelDia } from "./personajes";
 import { ARTICULOS, ofertasDelDia } from "./mercado";
 import { COLECCIONES, EN_EL_ALBUM, nombreDeTitulo, titulosGanados } from "./album";
 
-test("las historias se turnan: Senaquerib, la Pascua, y otra vez desde la primera", () => {
+test("las historias se turnan: Senaquerib, la Pascua, los quince años, y otra vez desde la primera", () => {
   assert.equal(arcoDeTemporada(1)?.id, SENAQUERIB.id);
   assert.equal(arcoDeTemporada(2)?.id, PASCUA_EZEQUIAS.id);
-  assert.equal(arcoDeTemporada(3)?.id, SENAQUERIB.id);
-  assert.equal(arcoDeTemporada(4)?.id, PASCUA_EZEQUIAS.id);
-  assert.equal(arcoDeTemporada(5)?.id, SENAQUERIB.id);
+  assert.equal(arcoDeTemporada(3)?.id, QUINCE_ANIOS.id);
+  assert.equal(arcoDeTemporada(4)?.id, SENAQUERIB.id);
+  assert.equal(arcoDeTemporada(5)?.id, PASCUA_EZEQUIAS.id);
+  assert.equal(arcoDeTemporada(6)?.id, QUINCE_ANIOS.id);
+  assert.equal(arcoDeTemporada(7)?.id, SENAQUERIB.id);
   assert.equal(arcoDeTemporada(2.7)?.id, PASCUA_EZEQUIAS.id);
   assert.equal(arcoDeTemporada(0), null);
   assert.equal(arcoDeTemporada(Number.NaN), null);
@@ -51,10 +53,10 @@ test("la temporada 2: del lunes 7 de diciembre al domingo 3 de enero, un capítu
     assert.equal(c.capitulo.id, id, dia);
     assert.equal(c.diaDelCapitulo, d, dia);
   }
-  // la temporada 1 sigue igual, y la 3 vuelve a contar la primera historia
+  // la temporada 1 sigue igual, y la 3 cuenta una historia nueva (temporada3.test.ts)
   assert.equal(capituloDelDia("2026-11-12")?.capitulo.id, "muro");
   assert.equal(capituloDelDia("2026-12-06")?.capitulo.id, "liberacion");
-  assert.equal(capituloDelDia("2027-01-04")?.capitulo.id, "muro");
+  assert.equal(capituloDelDia("2027-01-04")?.capitulo.id, "montones");
 });
 
 test("el gran regocijo: del viernes 1 al domingo 3 de enero, con la gran alabanza el domingo de 6 a 7 de la tarde", () => {
@@ -106,8 +108,8 @@ test("en la temporada 2, cerca de la mitad tiene el recado del capítulo de la s
   }
 });
 
-test("las prendas de las dos historias: exclusivas, que no se venden ni salen en las ofertas, con colores propios", () => {
-  assert.equal(PRENDAS_CAPITULOS.length, 10);
+test("las prendas de las historias: exclusivas, que no se venden ni salen en las ofertas, con colores propios", () => {
+  assert.equal(PRENDAS_CAPITULOS.length, 15);
   for (const p of PRENDAS_CAPITULOS) {
     const a = ARTICULOS.find((x) => x.id === p.id);
     assert.ok(a, p.id);

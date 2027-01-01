@@ -11,6 +11,7 @@ import type { Confirmacion } from "@/components/confirmar";
 import { useToast } from "@/hooks/use-toast";
 import { paraWhatsapp } from "@/lib/whatsapp";
 import { enlaceLimpio } from "@shared/en-vivo";
+import { withAccents } from "@shared/labels";
 import { hacePocoMas, haceTanto } from "@shared/miembros";
 import "@/components/admin/comunidad/comunidad.css";
 import "@/components/admin/sitio/sitio.css";
@@ -85,7 +86,7 @@ function UnaAlianza({ a, abierta, alAbrir, confirmar }: { a: Alianza; abierta: b
   });
   const ocupado = cambiar.isPending || aprobar.isPending;
   const espera = a.status === "pendiente" || a.status === "en_revision";
-  const lugar = [a.city, a.country].filter(Boolean).join(", ");
+  const lugar = [a.city, withAccents(a.country)].filter(Boolean).join(", ");
   const wa = a.pastorPhone ? paraWhatsapp(a.pastorPhone, a.country) : null;
   const web = a.website ? enlaceLimpio(a.website) : null;
   const saludo = `Dios le bendiga, ${a.pastorName}. Le escribimos del Ministerio Avivando el Fuego por la solicitud de alianza de «${a.churchName}».`;

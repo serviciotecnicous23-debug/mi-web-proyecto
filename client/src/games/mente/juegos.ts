@@ -1,5 +1,5 @@
 /** Los juegos de «Palabras y mente» (/juegos/mente/…): lo que dice su portada. Las reglas están en shared/mente; la pantalla y sus datos se bajan al jugar. */
-import type { Lengua } from "@shared/mente/base";
+import type { Lengua, LenguaPistas } from "@shared/mente/base";
 import { ponBanco } from "@shared/mente/banco";
 import { ponVersos, versoDe } from "@shared/mente/versos";
 import { citaDe, ponCitas } from "@shared/mente/citas";
@@ -30,18 +30,24 @@ import { CIERRES } from "@shared/mente/caminos-mente-3";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
 import type { DefMente } from "./tipos";
 
-const palabras = async (l: Lengua) => ponBanco(l, (await (l === "en" ? import("@shared/mente/datos/palabras-en.json") : l === "pt" ? import("@shared/mente/datos/palabras-pt.json") : import("@shared/mente/datos/palabras-es.json"))).default);
-const versos = async (l: Lengua) => ponVersos(l, (await (l === "en" ? import("@shared/mente/datos/versos-en.json") : l === "pt" ? import("@shared/mente/datos/versos-pt.json") : import("@shared/mente/datos/versos-es.json"))).default);
-const panes = async (l: Lengua) => ponPanes(l, (await (l === "en" ? import("@shared/mente/datos/panes-en.json") : l === "pt" ? import("@shared/mente/datos/panes-pt.json") : import("@shared/mente/datos/panes-es.json"))).default);
-const piedras = async (l: Lengua) => ponPiedras(l, (await (l === "en" ? import("@shared/mente/datos/piedras-en.json") : l === "pt" ? import("@shared/mente/datos/piedras-pt.json") : import("@shared/mente/datos/piedras-es.json"))).default);
-const redes = async (l: Lengua) => ponRedes(l, (await (l === "en" ? import("@shared/mente/datos/redes-en.json") : l === "pt" ? import("@shared/mente/datos/redes-pt.json") : import("@shared/mente/datos/redes-es.json"))).default);
-const cordon = async (l: Lengua) => ponCordon(l, (await (l === "en" ? import("@shared/mente/datos/cordon-en.json") : l === "pt" ? import("@shared/mente/datos/cordon-pt.json") : import("@shared/mente/datos/cordon-es.json"))).default);
-const citas = async (l: Lengua) => ponCitas(l, (await (l === "en" ? import("@shared/mente/datos/citas-en.json") : l === "pt" ? import("@shared/mente/datos/citas-pt.json") : import("@shared/mente/datos/citas-es.json"))).default);
-const soy = async (l: Lengua) => ponSoy(l, (await (l === "en" ? import("@shared/mente/datos/soy-en.json") : l === "pt" ? import("@shared/mente/datos/soy-pt.json") : import("@shared/mente/datos/soy-es.json"))).default);
-const donde = async (l: Lengua) => ponDonde(l, (await (l === "en" ? import("@shared/mente/datos/donde-en.json") : l === "pt" ? import("@shared/mente/datos/donde-pt.json") : import("@shared/mente/datos/donde-es.json"))).default);
-const trigo = async (l: Lengua) => ponTrigo(l, (await (l === "en" ? import("@shared/mente/datos/trigo-en.json") : l === "pt" ? import("@shared/mente/datos/trigo-pt.json") : import("@shared/mente/datos/trigo-es.json"))).default);
-const libros = async (l: Lengua) => ponLibros(l, (await (l === "en" ? import("@shared/mente/datos/libros-en.json") : l === "pt" ? import("@shared/mente/datos/libros-pt.json") : import("@shared/mente/datos/libros-es.json"))).default);
-const familias = async (l: Lengua) => ponFamilias(l, (await (l === "en" ? import("@shared/mente/datos/familias-en.json") : l === "pt" ? import("@shared/mente/datos/familias-pt.json") : import("@shared/mente/datos/familias-es.json"))).default);
+/** Baja las palabras o las pistas de un juego, en la lengua que le toca (`lenguaParaJugar`): solo ese archivo. */
+const baja = (que: string, l: LenguaPistas) => {
+  const hay = import.meta.glob("../../../../shared/mente/datos/*.json", { import: "default" });
+  return hay[`../../../../shared/mente/datos/${que}-${l}.json`]();
+};
+// los de letras llegan en español, inglés o portugués; los que solo tienen pistas, en cualquiera de las siete
+const palabras = async (l: LenguaPistas) => ponBanco(l as Lengua, await baja("palabras", l));
+const versos = async (l: LenguaPistas) => ponVersos(l as Lengua, await baja("versos", l));
+const panes = async (l: LenguaPistas) => ponPanes(l as Lengua, await baja("panes", l));
+const piedras = async (l: LenguaPistas) => ponPiedras(l as Lengua, await baja("piedras", l));
+const citas = async (l: LenguaPistas) => ponCitas(l as Lengua, await baja("citas", l));
+const redes = async (l: LenguaPistas) => ponRedes(l, await baja("redes", l));
+const cordon = async (l: LenguaPistas) => ponCordon(l, await baja("cordon", l));
+const soy = async (l: LenguaPistas) => ponSoy(l, await baja("soy", l));
+const donde = async (l: LenguaPistas) => ponDonde(l, await baja("donde", l));
+const trigo = async (l: LenguaPistas) => ponTrigo(l, await baja("trigo", l));
+const libros = async (l: LenguaPistas) => ponLibros(l, await baja("libros", l));
+const familias = async (l: LenguaPistas) => ponFamilias(l, await baja("familias", l));
 /** Uno de sus versículos para cerrar la partida: va cambiando con los puntos. */
 const cierra = (id: string) => (e: { puntos: number }) => {
   const r = CIERRES[id][e.puntos % CIERRES[id].length];
@@ -171,11 +177,12 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
   panes: {
     id: "panes",
     nombre: "Cinco panes y dos peces",
+    fondo: "panes-2",
     corto: "Con siete letras, arma palabras y da de comer a cinco mil",
     grupo: "palabras",
     niveles: { facil: "Unas 9 palabras", normal: "Unas 15 palabras", dificil: "Más, y hay menos" },
     como: [
-      "Toca las letras y arma palabras de cuatro letras o más. Cada letra se puede repetir.",
+      "Desliza el dedo de letra en letra y suelta, o tócalas una por una. Las palabras son de cuatro letras o más, y cada letra se puede repetir.",
       "Con cada palabra come más gente: mientras más larga, más pan alcanza.",
       "Las de seis letras o más llenan una cesta. Hay por lo menos una palabra que usa las siete letras: esa llena las doce.",
       "Valen las palabras de nuestra lista: corrientes, y sin nombres propios.",
@@ -231,11 +238,12 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
   cordon: {
     id: "cordon",
     nombre: "El cordón de grana",
+    fondo: "cordon-2",
     corto: "¿Qué pasó primero? Cuelga los hechos de la Biblia en su orden",
     grupo: "mente",
     niveles: { facil: "8 hechos, muy separados", normal: "10 hechos", dificil: "12, más seguidos" },
     como: [
-      "Arriba sale un hecho de la Biblia. Toca el lugar del cordón donde va: antes, después o entre dos.",
+      "Abajo sale un hecho de la Biblia. Llévalo con el dedo al lugar del cordón donde va, o toca el aro: antes, después o entre dos.",
       "Si aciertas, queda colgado con su cita. Varios seguidos valen más.",
       "Si fallas, se pone solo en su lugar, pero pierdes una oportunidad.",
       "El orden es el de los hechos, no el de los libros de la Biblia.",
@@ -402,8 +410,8 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     carpeta: "biblia",
     niveles: { facil: "Familias pequeñas", normal: "Más nombres, y uno que no es", dificil: "Las doce tribus, los reyes…" },
     como: [
-      "Cada árbol es una familia de la Biblia: los padres arriba y los hijos abajo. Toca un nombre y luego su lugar, o llévalo con el dedo.",
-      "Los dos nombres que van juntos en un mismo lugar son esposo y esposa.",
+      "Cada árbol es una familia de la Biblia: los padres junto al tronco y los hijos en las ramas. Lleva cada nombre a su lugar con el dedo, o toca el nombre y luego el lugar.",
+      "Los dos que van unidos por unos anillos son esposo y esposa.",
       "Dos hermanos que en el árbol no tienen hijos pueden ir uno en el lugar del otro.",
       "En «Normal» y «Difícil» sobran nombres que no son de esa familia: déjalos fuera.",
       "«Pista» pone un nombre en su lugar, sin puntos.",

@@ -124,12 +124,17 @@ export class Escena {
     this.raf = requestAnimationFrame(this.cuadro);
   }
   private cuadro = (t: number) => {
-    this.raf = 0;
     if (this.muerta) return;
     const dt = Math.min(50, Math.max(0, t - this.antes));
     this.antes = t;
-    this.avanza(dt);
-    if (this.vivas.size || this.sucio || this.alPaso) this.raf = requestAnimationFrame(this.cuadro);
+    let sigue = false;
+    try {
+      // `raf` sigue puesto mientras se avanza: lo que se pida adentro no abre un segundo reloj (se acumulaban y trababan la mesa)
+      this.avanza(dt);
+      sigue = !this.muerta && (this.vivas.size > 0 || this.sucio || !!this.alPaso);
+    } finally {
+      this.raf = sigue ? requestAnimationFrame(this.cuadro) : 0;
+    }
   };
   /** Un paso de `dt` milisegundos (las pruebas lo llaman a mano, con la página escondida). */
   avanza(dt: number) {
@@ -220,6 +225,14 @@ export class Escena {
       this.ponCamara();
     }, () => (this.camaraViva = null));
     if (ms <= 0) this.avanza(0);
+  }
+  /** Se acerca de a poco a ese encuadre, cuadro por cuadro, para seguir a alguien que camina (`k`: cuánto se acerca ahora, de 0 a 1). */
+  sigue(puntos: Vector3[], m: Mirada, o: Orillas, k: number) {
+    if (this.camaraViva) this.vivas.delete(this.camaraViva);
+    this.camaraViva = null;
+    const a = this.pose, b = this.resuelve(puntos, m, o);
+    this.pose = { alto: mezcla(a.alto, b.alto, k), giro: mezcla(a.giro, b.giro, k), dist: mezcla(a.dist, b.dist, k), dx: mezcla(a.dx, b.dx, k), dy: mezcla(a.dy, b.dy, k), mira: new Vector3().lerpVectors(a.mira, b.mira, k) };
+    this.ponCamara();
   }
   /** Gira la vista con el dedo (sin cambiar el encuadre). */
   gira(dGiro: number, dAlto: number, tope: { alto: [number, number]; giro: [number, number] }) {

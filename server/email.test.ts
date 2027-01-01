@@ -22,12 +22,12 @@ process.env.RESEND_BASE_URL = `http://127.0.0.1:${(servicio.address() as Address
 const { enviarCorreo } = await import("./email");
 after(() => servicio.close());
 
-const manda = (quien: string, deGrupo = false) =>
-  new Promise<string | null>((listo) => enviarCorreo({ to: `${quien}@ejemplo.test`, subject: "Prueba", html: "<p>Hola</p>" }, listo, deGrupo));
+const manda = (quien: string, cede: "grupo" | false = false) =>
+  new Promise<string | null>((listo) => enviarCorreo({ to: `${quien}@ejemplo.test`, subject: "Prueba", html: "<p>Hola</p>" }, listo, cede));
 
 test("el correo de una persona no espera detrás de los de un grupo", async () => {
   llegaron.length = 0;
-  const fines = await Promise.all([manda("grupo-1", true), manda("grupo-2", true), manda("grupo-3", true), manda("clave"), manda("cuenta")]);
+  const fines = await Promise.all([manda("grupo-1", "grupo"), manda("grupo-2", "grupo"), manda("grupo-3", "grupo"), manda("clave"), manda("cuenta")]);
   assert.deepEqual(fines, [null, null, null, null, null]);
   // el primero ya había salido; después van las personas, en el orden en que lo pidieron
   assert.deepEqual(llegaron, ["grupo-1", "clave", "cuenta", "grupo-2", "grupo-3"]);
@@ -35,7 +35,7 @@ test("el correo de una persona no espera detrás de los de un grupo", async () =
 
 test("si se acaba el cupo del día, el grupo no insiste y una persona sí lo intenta", async () => {
   llegaron.length = 0;
-  const [mala, cupo, resto, sola] = await Promise.all([manda("mala", true), manda("cupo", true), manda("resto", true), manda("sola")]);
+  const [mala, cupo, resto, sola] = await Promise.all([manda("mala", "grupo"), manda("cupo", "grupo"), manda("resto", "grupo"), manda("sola")]);
   assert.match(mala ?? "", /^validation_error/);
   assert.match(cupo ?? "", /^daily_quota_exceeded/);
   assert.match(resto ?? "", /^daily_quota_exceeded/);

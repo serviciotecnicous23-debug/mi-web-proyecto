@@ -19,13 +19,16 @@ import { pool } from "./db";
 import { diaClave, enFila, nombreDe, personajeDe, type PersonajeFila } from "./jerusalen";
 import { sumarGozo } from "./gozo";
 import { sumarALaCopa } from "./barrio-juntos";
-import { avisarA, conectadoDe, enLineaDe, juegaAfuera, observarBloqueos, observarPosiciones, presenciaDe, ubicacionDe } from "./ciudad-red";
+import { avisarA, conectadoDe, enLineaDe, juegaAfuera, observarBloqueos, observarPosiciones, observarPuntos, presenciaDe, ubicacionDe } from "./ciudad-red";
 import { relacionesDe } from "./sabio";
 import { dondeEsta } from "./barrio";
 import { ganarEnLinea, registerMesaVitrinaRoutes } from "./mesa-vitrina";
 import { anotarAvance, registerJuegoAvanceRoutes } from "./juego-avance";
 import { cierra, cuadernos, observa } from "@shared/mesa/hechos";
 import type { Hechos } from "@shared/mesa/avance";
+import type { Inicio } from "@shared/arcade/base";
+import { VIVO, VIVOS, esVivo } from "@shared/vivo";
+import { inicioVivo, opcionesVivo, repiteVivo, type Corte } from "@shared/vivo-reglas";
 import { BANCO } from "./jerusalen-banco";
 import { BANCO_SABIO } from "./sabio-banco";
 import { ESGRIMA_BANCO, QUIEN_BANCO } from "./juegos-grupo-banco";
@@ -37,13 +40,14 @@ import { JERUSALEN_JUEGO } from "@shared/jerusalen";
 import { VERSICULOS_RAPIDOS } from "@shared/ciudad";
 import type { Camino } from "@shared/caminos";
 import {
-  CANTERA, CARRERA, CODIGO_LARGO, CODIGO_LETRAS, ESGRIMA, FRASES_SALA, FRASES_SALA_POR_MINUTO, FRASES_SALA_VISTAS, FRASE_SALA_CADA_MS, GOZO_JUEGOS_DIA,
+  CANTERA, CARITAS, CARRERA, CODIGO_LARGO, CODIGO_LETRAS, ESGRIMA, FRASES_SALA, FRASES_SALA_POR_MINUTO, FRASES_SALA_VISTAS, FRASE_SALA_CADA_MS, GOZO_JUEGOS_DIA,
   GOZO_JUGAR, GOZO_MURO, GOZO_PUESTOS, GOZO_TRIBU, GRACIA_MS, INVITACIONES_SALA_POR_MINUTO, INVITACION_SALA_S, INVITAR_SALA_CADA_MS, JUEGOS, MURO,
   MURO_APORTE_MIN, ORDEN_JUEGOS, PATIO_SALIDA, PRACTICA_GOZO_DIA, PREPARAR_MS, QUIEN, QUIEN_RONDA_MS, REVELAR_MS, SALA_MAX, SALA_MIN, SALA_QUIETA_MS, AUSENTE_SALA_MS,
   TRAMO, TRAMO_CENTRO, TRIBUS, TRIBUS_EQUIPOS, enElPatio, esJuego, limpiarCodigo, margenDespues, metaDelMuro, pistasVistas, puntosQuien, recorridoDeCarrera,
   type EstadoSala, type FraseVista, type InvitableSala, type JuegoId, type LugarCarrera, type MiembroVista, type PartidaVista, type PatioEstado,
   type ResultadoVista, type SalaAbierta, type SalaVista, type TribuVista,
 } from "@shared/juegos-grupo";
+import { SENALES_POR_MINUTO, VOZ_MAX, leeSenal, leeVoz, type VozVista } from "@shared/voz";
 
 export const JUEGOS_GRUPO_SQL = `
 CREATE TABLE IF NOT EXISTS "game_juegos_grupo" (
@@ -101,8 +105,10 @@ type Miembro = {
    * siempre está a punto y conectado, y nunca se le manda nada por la red.
    */
   bot: NivelBot | null;
+  /** Si está en la voz de la sala (shared/voz.ts). */
+  voz?: VozVista | null;
 };
-type Frase = { n: number; nombre: string; texto: string; ref?: string; u: number };
+type Frase = { n: number; nombre: string; texto: string; ref?: string; u: number; cara?: boolean };
 type Resp = { u: number; o: string; ms: number };
 
 type ItemEsgrima = { i: number; modo: "cita" | "verso"; muestra: string; opciones: string[]; correcta: string };
@@ -180,7 +186,24 @@ type PartidaMesa = {
   n: number;
   fin: ResultadoMesa | null;
 };
-type Partida = (PartidaEsgrima | PartidaTribus | PartidaQuien | PartidaCarrera | PartidaMuro | PartidaMesa) & {
+/** Todos a la vez en el mismo tablero (shared/vivo.ts). Lo que dice cada uno mientras juega es solo para mirar: cuenta lo que entrega. */
+type PartidaVivo = {
+  juego: "vivo";
+  id: string;
+  inicio: Inicio;
+  salida: number;
+  hasta: number;
+  van: Map<number, number>;
+  /** Lo mejor de cada uno. En los de acción se puede intentar otra vez mientras quede tiempo. */
+  entregas: Map<number, Corte>;
+  /** Quiénes ya no están jugando. */
+  listos: Set<number>;
+  /** Cuándo sale el podio, si ya terminaron todos. */
+  cierra?: number | null;
+  /** El aviso de por dónde va cada uno, que sale junto (no uno por punto). */
+  aviso?: ReturnType<typeof setTimeout> | null;
+};
+type Partida = (PartidaEsgrima | PartidaTribus | PartidaQuien | PartidaCarrera | PartidaMuro | PartidaMesa | PartidaVivo) & {
   empezo: number;
   /** Quiénes jugaron de verdad (respondieron, corrieron o pusieron piedras): solo ellos cuentan para los premios. */
   participo: Set<number>;
@@ -220,6 +243,8 @@ type Sala = {
     filas: FilaFinal[];
     premios: Map<number, Premio>;
     anotando: boolean;
+    /** En «Todos a la vez», la dificultad (para quien se quedó solo). */
+    nivel?: NivelBot;
     /** De quién era cada asiento del juego de mesa (para marcar «yo» en el tablero final). */
     cuentasMesa?: number[];
   } | null;
@@ -234,6 +259,8 @@ const salaDe = new Map<number, string>();
 const MAX_SALAS = 300;
 /** Cuándo escribió una frase cada persona (ritmo) y cuándo invitó a quién. */
 const frasesDe = new Map<number, number[]>();
+/** Cuándo mandó cada persona un recado de la voz. */
+const senalesDe = new Map<number, number[]>();
 const invitadas = new Map<string, number>();
 const invitacionesDe = new Map<number, number[]>();
 const creadasDe = new Map<number, number[]>();
@@ -258,10 +285,12 @@ function nuevoCodigo(): string {
   }
 }
 
-/** Las frases que valen en la sala: las del patio y los versículos rápidos de la ciudad. */
-function fraseDeSala(id: string): { texto: string; ref?: string } | null {
+/** Las frases que valen en la sala: las del patio, las caritas y los versículos rápidos de la ciudad. */
+function fraseDeSala(id: string): { texto: string; ref?: string; cara?: boolean } | null {
   const f = FRASES_SALA.find((x) => x.id === id);
   if (f) return { texto: f.texto };
+  const c = CARITAS.find((x) => x.id === id);
+  if (c) return { texto: c.cara, cara: true };
   const v = VERSICULOS_RAPIDOS.find((x) => x.id === id);
   return v ? { texto: v.texto, ref: v.ref } : null;
 }
@@ -281,6 +310,7 @@ function limites(s: Sala): { min: number; max: number; nombre: string } {
     const j = MESAS[s.mesa ?? ""];
     if (j) return { min: Math.max(1, j.min), max: Math.min(SALA_MAX, j.max), nombre: j.nombre };
   }
+  if (s.juego === "vivo" && s.mesa) return { min: JUEGOS.vivo.min, max: VIVO.max, nombre: VIVOS[s.mesa].nombre };
   const def = JUEGOS[s.juego];
   return { min: Math.max(SALA_MIN, def.min), max: Math.min(SALA_MAX, def.max), nombre: def.nombre };
 }
@@ -629,6 +659,20 @@ function empezarPartida(s: Sala, ahora: number, rapido: boolean): Partida {
       prepararTurnos(p, ahora);
       return p;
     }
+    case "vivo": {
+      const id = s.mesa!, elegidas = opcionesVivo(id, s.opcionesMesa), salida = ahora + (rapido ? 1500 : VIVO.prepararMs);
+      return {
+        juego: "vivo",
+        id,
+        inicio: inicioVivo(id, elegidas, Math.floor(Math.random() * 2 ** 32)),
+        salida,
+        hasta: salida + (rapido ? 8000 : Number(elegidas.min) * 60_000),
+        van: new Map(),
+        entregas: new Map(),
+        listos: new Set(),
+        ...base,
+      };
+    }
     case "muro":
       return {
         juego: "muro",
@@ -698,6 +742,8 @@ function cambioDelJuego(s: Sala, p: Partida, ahora: number): number | null {
     case "muro":
       if (ahora < p.salida) return quedan(p.salida);
       return quedan(p.salida + MURO.ms);
+    case "vivo":
+      return ahora < p.salida ? quedan(p.salida) : quedan(finDeVivo(s, p, ahora));
     case "mesa": {
       const juego = MESAS[p.id];
       if (!juego) return 0;
@@ -710,6 +756,13 @@ function cambioDelJuego(s: Sala, p: Partida, ahora: number): number | null {
       return t === Infinity ? null : quedan(t);
     }
   }
+}
+
+/** Cuándo se acaba: con el tiempo, o cuando ya terminaron todos (en los de acción, unos segundos después: alguien puede querer otro intento). */
+function finDeVivo(s: Sala, p: PartidaVivo, ahora: number) {
+  if (s.miembros.every((m) => p.listos.has(m.u))) return (p.cierra ??= VIVOS[p.id].clase === "accion" && ahora < p.hasta - 2 * VIVO.otroMs ? ahora + VIVO.otroMs : ahora);
+  p.cierra = null;
+  return p.hasta + VIVO.graciaMs;
 }
 
 /** Las pistas que se ven ahora en «¿Quién soy?» (en las pruebas salen más seguido). */
@@ -735,8 +788,8 @@ function avanzar(s: Sala, ahora: number): boolean {
   const p = s.partida;
   if (s.estado !== "jugando" || !p) return cambio;
   const dentro = new Set(s.miembros.map((m) => m.u));
-  // con menos de dos que juegan no hay partida
-  if (dentro.size < SALA_MIN) {
+  // con menos de dos que juegan no hay partida (a quien se queda solo en «Todos a la vez» se le deja terminar su tablero)
+  if (dentro.size < SALA_MIN && p.juego !== "vivo") {
     terminar(s, ahora, "Quedó una sola persona en la sala: la partida terminó.");
     return true;
   }
@@ -934,7 +987,28 @@ function avanzarUnPaso(s: Sala, p: Partida, ahora: number, dentro: Set<number>):
       terminar(s, ahora);
       return true;
     }
+    case "vivo":
+      if (ahora < p.salida || ahora < finDeVivo(s, p, ahora)) return false;
+      terminar(s, ahora);
+      return true;
   }
+}
+
+// ================================================================ todos a la vez: los puntos que va diciendo cada teléfono
+function alSumar(u: number, puntos: number) {
+  const s = salas.get(salaDe.get(u) ?? ""), p = s?.partida;
+  if (!s || p?.juego !== "vivo" || p.listos.has(u) || Date.now() < p.salida) return;
+  // en otro intento no se baja de lo que ya hizo
+  const van = Math.max(puntos, p.entregas.get(u)?.puntos ?? 0);
+  if (p.van.get(u) === van) return;
+  p.van.set(u, van);
+  p.aviso ??= setTimeout(() => {
+    p.aviso = null;
+    if (s.partida !== p) return;
+    const l = s.miembros.map((m): [number, number] => [m.pj, p.van.get(m.u) ?? 0]);
+    for (const m of s.miembros) avisarA(m.u, { t: "sala-van", l });
+  }, 600);
+  p.aviso.unref?.();
 }
 
 // ================================================================ la carrera y el muro: las posiciones reales
@@ -1052,6 +1126,7 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
   let tribus: TribuVista[] | null = null;
   let cumplido: boolean | undefined;
   let mesaFinal: ResultadoVista["mesaFinal"] = null;
+  let vivo: ResultadoVista["vivo"];
   let cuentasMesa: number[] | undefined;
   const fila = (m: Miembro, puesto: number, puntos: number, detalle: string, gano: boolean, tribu: number | null, quiere: number): FilaFinal => ({
     u: m.u, t: m.t, pj: m.pj, nombre: m.nombre, puesto, puntos, detalle, gano, tribu, participo: p.participo.has(m.u), quiere,
@@ -1126,6 +1201,29 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
       titulo = r.titulo;
       break;
     }
+    case "vivo": {
+      const entera = p.hasta - p.salida, accion = VIVOS[p.id].clase === "accion";
+      const l = s.miembros
+        .map((m) => {
+          const e = p.entregas.get(m.u);
+          // (en los de acción, durar menos no es ir mejor)
+          return { m, e, puntos: e?.puntos ?? 0, ms: !accion && e && e.fin !== null ? Math.min(entera, e.ms) : entera };
+        })
+        .sort((a, b) => Number(!!b.e) - Number(!!a.e) || b.puntos - a.puntos || a.ms - b.ms || a.m.entro - b.m.entro);
+      let puesto = 0;
+      l.forEach((x, k) => {
+        const y = l[k - 1];
+        // con los mismos puntos va antes quien terminó antes; si en todo van iguales, comparten el puesto
+        if (!y || !!y.e !== !!x.e || y.puntos !== x.puntos || y.ms !== x.ms) puesto = k + 1;
+        const f = fila(x.m, puesto, x.puntos, `${x.puntos} ${x.puntos === 1 ? "punto" : "puntos"}`, puesto === 1 && x.puntos > 0, null, gozoPorPuesto(puesto, x.puntos));
+        if (x.e && f.participo) f.hechos = x.e.h;
+        filas.push(f);
+      });
+      const primeros = filas.filter((f) => f.gano);
+      titulo = !primeros.length ? "Nadie sumó puntos esta vez." : primeros.length > 1 ? "¡Empate!" : `¡Ganó ${primeros[0].nombre}!`;
+      vivo = l.map((x) => ({ pj: x.m.pj, ms: x.ms, fin: x.e?.fin ?? null, entrego: !!x.e }));
+      break;
+    }
     case "muro": {
       cumplido = p.cumplido;
       const l = [...s.miembros].sort((a, b) => (p.aportes.get(b.u) ?? 0) - (p.aportes.get(a.u) ?? 0) || a.entro - b.entro);
@@ -1143,9 +1241,10 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
   s.temporizador = null;
   s.estado = "fin";
   s.resultado = {
-    vista: { juego: p.juego, mesa: p.juego === "mesa" ? p.id : null, mesaFinal, titulo, puestos: filas.map((f) => ({ puesto: f.puesto, pj: f.pj, nombre: f.nombre, puntos: f.puntos, detalle: f.detalle, gano: f.gano, yo: false, tribu: f.tribu })), tribus, cumplido },
+    vista: { juego: p.juego, mesa: p.juego === "mesa" || p.juego === "vivo" ? p.id : null, mesaFinal, ...(vivo ? { vivo } : {}), titulo, puestos: filas.map((f) => ({ puesto: f.puesto, pj: f.pj, nombre: f.nombre, puntos: f.puntos, detalle: f.detalle, gano: f.gano, yo: false, tribu: f.tribu })), tribus, cumplido },
     filas,
     cuentasMesa,
+    nivel: p.juego === "vivo" ? p.inicio.nivel : undefined,
     premios: new Map(),
     anotando: true,
   };
@@ -1162,12 +1261,12 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
     });
 }
 
-/** Los puntos, misiones y logros del juego de mesa: con dos personas o más cuenta como en línea; si no, según la computadora. */
+/** Los puntos, misiones y logros del juego: con dos personas o más cuenta como en línea; si no, según la computadora (o la dificultad). */
 async function anotarAvances(r: NonNullable<Sala["resultado"]>) {
   const juego = r.vista.mesa, gente = r.filas.filter((f) => f.u > 0 && f.participo && f.hechos);
   if (!juego || !gente.length) return;
   const bots = r.vista.mesaFinal?.asientos.flatMap((a) => (a.bot ? [a.bot] : [])) ?? [];
-  const nivel = gente.length > 1 || !bots.length ? null : bots.includes("facil") ? "facil" : bots.includes("normal") ? "normal" : "dificil";
+  const nivel = gente.length > 1 ? null : r.nivel ? r.nivel : !bots.length ? null : bots.includes("facil") ? "facil" : bots.includes("normal") ? "normal" : "dificil";
   for (const f of gente) await anotarAvance(f.u, juego, f.hechos!, nivel);
 }
 
@@ -1279,7 +1378,7 @@ function puedeEmpezar(s: Sala, pres: Set<number>): { ok: boolean; motivo: string
   if (s.estado !== "espera") return { ok: false, motivo: null };
   const def = JUEGOS[s.juego];
   const lim = limites(s);
-  if (s.miembros.length < lim.min) return { ok: false, motivo: `Hacen falta al menos ${lim.min} jugadores. Invita a alguien o agrega compañeros de la computadora.` };
+  if (s.miembros.length < lim.min) return { ok: false, motivo: s.juego === "vivo" ? "Hace falta alguien más: invita a una persona." : `Hacen falta al menos ${lim.min} jugadores. Invita a alguien o agrega compañeros de la computadora.` };
   if (s.miembros.length > lim.max) return { ok: false, motivo: `En «${lim.nombre}» juegan hasta ${lim.max}: ${s.miembros.length - lim.max === 1 ? "sobra uno" : `sobran ${s.miembros.length - lim.max}`}.` };
   const fuera = humanos(s).filter((m) => !pres.has(m.u));
   if (fuera.length) return { ok: false, motivo: `${fuera.map((m) => m.nombre).join(", ")} no ${fuera.length === 1 ? "está" : "están"} en la ciudad.` };
@@ -1320,6 +1419,19 @@ function partidaVista(s: Sala, u: number, ahora: number): PartidaVista | null {
       resultado: p.fin,
     };
     return { juego: "mesa", restanteMs: proximoCambio(s, ahora) ?? 0, mesa };
+  }
+  if (p.juego === "vivo") {
+    finDeVivo(s, p, ahora);
+    return {
+      juego: "vivo",
+      id: p.id,
+      inicio: p.inicio,
+      faltanMs: Math.max(0, p.salida - ahora),
+      restanteMs: Math.max(0, p.hasta - ahora),
+      duraMs: p.hasta - p.salida,
+      cierraMs: p.cierra == null ? null : Math.max(0, p.cierra - ahora),
+      van: s.miembros.map((m) => ({ pj: m.pj, nombre: m.nombre, puntos: p.van.get(m.u) ?? 0, entrego: p.listos.has(m.u), yo: m.u === u })),
+    };
   }
   const nombre = (x: number) => s.miembros.find((m) => m.u === x)?.nombre ?? "Alguien";
   // el reloj que ve la gente es el del juego: lo que va a tardar un compañero de la computadora no se cuenta aquí
@@ -1472,9 +1584,10 @@ function vistaPara(s: Sala, u: number, ahora: number, pres = conectados(s)): Sal
       conectado: pres.has(m.u),
       enPatio: m.bot ? true : !!pos && pos.canal !== "templo" && enElPatio(pos.x, pos.z),
       bot: m.bot,
+      ...(m.voz ? { voz: m.voz } : {}),
     };
   });
-  const frases: FraseVista[] = s.frases.slice(-FRASES_SALA_VISTAS).map((f) => ({ n: f.n, de: f.nombre, texto: f.texto, ...(f.ref ? { ref: f.ref } : {}) }));
+  const frases: FraseVista[] = s.frases.slice(-FRASES_SALA_VISTAS).map((f) => ({ n: f.n, de: f.nombre, texto: f.texto, ...(f.ref ? { ref: f.ref } : {}), ...(f.cara ? { cara: true } : {}), pj: s.miembros.find((m) => m.u === f.u)?.pj }));
   const r = s.resultado;
   return {
     codigo: s.codigo,
@@ -1641,6 +1754,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
   registerMesaVitrinaRoutes(app);
   registerJuegoAvanceRoutes(app);
   observarPosiciones(alMoverse);
+  observarPuntos(alSumar);
   // si alguien bloquea a otro de su sala, el bloqueado sale (sin decirle por qué)
   observarBloqueos((a, b, bloqueado) => {
     if (!bloqueado) return;
@@ -1769,7 +1883,8 @@ export function registerJuegosGrupoRoutes(app: Express) {
       const u = pr.ch.user_id;
       const ahora = Date.now();
       const juego = esJuego(req.body?.juego) ? req.body.juego : "esgrima";
-      const mesa = juego === "mesa" ? (esMesa(req.body?.mesa) ? req.body.mesa : ORDEN_MESAS[0]) : null;
+      if (juego === "vivo" && !esVivo(req.body?.mesa)) return res.status(400).json({ message: "Ese juego no existe." });
+      const mesa = juego === "mesa" ? (esMesa(req.body?.mesa) ? req.body.mesa : ORDEN_MESAS[0]) : juego === "vivo" ? req.body.mesa : null;
       const ya = miSala(u, ahora);
       if (ya) return res.status(409).json({ message: "Ya estás en una sala: sal de ella para crear otra.", sala: vista(ya, u) });
       if (!enLaCiudad(u)) return res.status(409).json({ message: "Para jugar en el patio, entra a la ciudad de Jerusalén." });
@@ -1888,21 +2003,28 @@ export function registerJuegosGrupoRoutes(app: Express) {
     if (s.estado === "jugando") return { error: 409, message: "Espera a que termine la partida." };
     if (body.juego !== undefined) {
       if (!esJuego(body.juego)) return { error: 400, message: "Ese juego no existe." };
-      if (body.juego !== s.juego) for (const x of s.miembros) x.listo = !!x.bot;
+      if (body.juego === "vivo" && !esVivo(body.mesa)) return { error: 400, message: "Ese juego no existe." };
+      if (body.juego !== s.juego) {
+        for (const x of s.miembros) x.listo = !!x.bot;
+        s.mesa = null;
+        s.opcionesMesa = {};
+      }
       s.juego = body.juego;
-      if (s.juego !== "mesa") s.mesa = null;
-      else if (!s.mesa) s.mesa = ORDEN_MESAS[0];
+      if (s.juego === "mesa" && !s.mesa) s.mesa = ORDEN_MESAS[0];
+      // todos a la vez se juega solo entre personas
+      if (s.juego === "vivo") for (const x of s.miembros.filter((b) => b.bot)) quitarMiembro(s, x.u, null);
     }
-    if (body.mesa !== undefined && s.juego === "mesa") {
-      if (!esMesa(body.mesa)) return { error: 400, message: "Ese juego de mesa no existe." };
+    if (body.mesa !== undefined && (s.juego === "mesa" || s.juego === "vivo")) {
+      if (s.juego === "vivo" ? !esVivo(body.mesa) : !esMesa(body.mesa)) return { error: 400, message: "Ese juego no existe." };
       if (body.mesa !== s.mesa) {
         for (const x of s.miembros) x.listo = !!x.bot;
         s.opcionesMesa = {};
       }
-      s.mesa = body.mesa;
+      s.mesa = body.mesa as string;
     }
-    // lo que se elige de ese juego de mesa (solo lo que existe)
+    // lo que se elige de ese juego (solo lo que existe)
     if (body.opciones !== undefined && s.juego === "mesa" && s.mesa && MESAS[s.mesa]) s.opcionesMesa = opcionesElegidas(MESAS[s.mesa], body.opciones);
+    if (body.opciones !== undefined && s.juego === "vivo" && s.mesa) s.opcionesMesa = opcionesVivo(s.mesa, body.opciones);
     if (body.tribus !== undefined) {
       const n = Math.floor(Number(body.tribus));
       if (!Number.isFinite(n) || n < TRIBUS.minEquipos || n > TRIBUS.maxEquipos) return { error: 400, message: `Pueden ser de ${TRIBUS.minEquipos} a ${TRIBUS.maxEquipos} tribus.` };
@@ -1947,6 +2069,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
       quitarMiembro(s, b.u, null);
       return;
     }
+    if (s.juego === "vivo") return { error: 409, message: "Este juego es solo entre personas." };
     const nivel: NivelBot = esNivelBot(body.nivel) ? body.nivel : "normal";
     const lim = limites(s);
     if (s.miembros.length >= lim.max) return { error: 409, message: `En «${lim.nombre}» juegan hasta ${lim.max}: ya están todos los asientos.` };
@@ -1983,6 +2106,31 @@ export function registerJuegosGrupoRoutes(app: Express) {
     emitir(s, true);
   });
 
+  // «Todos a la vez»: lo que hizo cada uno en su teléfono, al terminar o al acabarse el tiempo. El servidor lo repite y cuenta los puntos él mismo.
+  accion("entrega", (s, m, body, ahora) => {
+    const p = s.partida;
+    if (s.estado !== "jugando" || p?.juego !== "vivo" || ahora < p.salida) return { error: 409, message: "Esa partida ya se cerró." };
+    if (body.otro === true) {
+      // otro intento: vale el mejor
+      if (VIVOS[p.id].clase !== "accion" || ahora > p.hasta - 5000) return { error: 409, message: "Ya casi no queda tiempo." };
+      if (p.listos.delete(m.u)) emitir(s, true);
+      return;
+    }
+    if (p.listos.has(m.u)) return;
+    const r = repiteVivo(p.id, p.inicio, body.partida, ahora - p.salida), antes = p.entregas.get(m.u);
+    if (!r) {
+      console.warn(`[juegos] no se pudo repetir una carrera de «${p.id}»`);
+      return { error: 400, message: "Esa partida no se pudo comprobar." };
+    }
+    if (!antes || r.puntos > antes.puntos || (r.puntos === antes.puntos && r.ms < antes.ms)) p.entregas.set(m.u, r);
+    // (`sigue`: salió un momento de la página y puede volver; lo que llevaba ya quedó)
+    if (body.sigue !== true) p.listos.add(m.u);
+    p.van.set(m.u, p.entregas.get(m.u)!.puntos);
+    if (r.puntos > 0 || r.fin !== null) p.participo.add(m.u);
+    avanzar(s, ahora);
+    emitir(s, true);
+  });
+
   // Una frase fija o un versículo (no hay texto libre en la sala).
   accion("frase", (s, m, body, ahora) => {
     const id = typeof body.id === "string" ? body.id : "";
@@ -1993,9 +2141,30 @@ export function registerJuegosGrupoRoutes(app: Express) {
     if (mias.length >= FRASES_SALA_POR_MINUTO) return { error: 429, message: "Muchas frases seguidas. Espera un minuto." };
     frasesDe.set(m.u, [...mias, ahora]);
     if (frasesDe.size > 5000) frasesDe.clear();
-    s.frases.push({ n: ++s.fraseN, nombre: m.nombre, texto: f.texto, ref: f.ref, u: m.u });
+    s.frases.push({ n: ++s.fraseN, nombre: m.nombre, texto: f.texto, ref: f.ref, u: m.u, cara: f.cara });
     if (s.frases.length > 40) s.frases.splice(0, s.frases.length - 40);
     emitir(s);
+  });
+
+  // La voz entre quienes están en la sala (shared/voz.ts): se dice quién entró, y se lleva el recado de un teléfono a otro. El sonido no pasa por aquí.
+  accion("voz", (s, m, body, ahora) => {
+    if (body.senal !== undefined) {
+      const x = leeSenal(body.senal);
+      const otro = x && m.voz?.id === x.de ? s.miembros.find((o) => o !== m && o.voz?.id === x.para) : null;
+      if (!x || !otro) return { error: 409, message: "Esa persona ya no está en la voz." };
+      const mias = (senalesDe.get(m.u) ?? []).filter((t) => ahora - t < 60_000);
+      if (mias.length >= SENALES_POR_MINUTO) return { error: 429, message: "Muchos intentos seguidos. Espera un minuto." };
+      if (senalesDe.size > 5000) senalesDe.clear();
+      senalesDe.set(m.u, [...mias, ahora]);
+      avisarA(otro.u, { t: "sala-voz", s: x });
+      return;
+    }
+    const v = leeVoz(body);
+    if (v && process.env.VOZ_EN_JUEGOS === "no") return { error: 403, message: "La voz está apagada por ahora. Usa las frases rápidas." };
+    if (v && !m.voz && s.miembros.filter((o) => o.voz).length >= VOZ_MAX) return { error: 409, message: `En la voz caben ${VOZ_MAX} personas.` };
+    if (!v && !m.voz) return;
+    m.voz = v;
+    emitir(s, true);
   });
 
   // Empezar la partida (el anfitrión, cuando todos están a punto).

@@ -120,6 +120,39 @@ export const CAMINOS: Record<string, Camino> = {
       { id: "enLinea", nombre: "Mesa de hermanos", metas: [1, 10, 40] },
     ],
   },
+  jubileo: {
+    historia: {
+      titulo: "Cada uno a su heredad",
+      texto: "Cinco personas de la Biblia que compraron, rescataron o devolvieron una tierra. Juega con ellas hasta que suene la bocina.",
+      capitulos: [
+        { titulo: "Libertad en toda la tierra", quien: "moises", nivel: "facil", rivales: 1, opciones: { dura: "2", reparto: "3" }, metas: [["compras", 4], ["casas", 1]], ref: "Levítico 25:10", texto: "Dios nos dio una ley que ningún otro pueblo tenía: cada cincuenta años sonaba la bocina y todos volvían a su tierra. Nadie se quedaba pobre para siempre. Aquí también va a sonar: prepárate." },
+        { titulo: "La parcela de Noemí", quien: "booz", nivel: "facil", rivales: 2, opciones: { dura: "2" }, metas: [["rentas", 4], ["lamparas", 3]], ref: "Rut 4:9", texto: "Noemí volvió de Moab sin nada, y la tierra de su esposo estaba por perderse. Yo la compré delante de los ancianos, y Rut fue mi esposa. Compra con paciencia: una tierra lleva a la otra." },
+        { titulo: "Algo que me cueste", quien: "david", nivel: "normal", rivales: 2, metas: [["casas", 4], ["rentas", 6]], ref: "2 Samuel 24:24", texto: "Arauna me quería regalar su era, y los bueyes también. Le dije que no: yo no iba a darle a Dios algo que no me costara nada. Junta las tres tierras de un color y levanta tus casas." },
+        { titulo: "Un campo en plena guerra", quien: "jeremias", nivel: "normal", rivales: 3, metas: [["compras", 8], ["colores", 1]], ref: "Jeremías 32:15", texto: "La ciudad estaba rodeada y yo, preso. Justo entonces compré un campo, y muchos pensaron que estaba loco. Pero Dios había dicho que el pueblo volvería. A veces la mejor compra es la que nadie entiende." },
+        { titulo: "Devuélvanles sus tierras", quien: "nehemias", nivel: "normal", rivales: 3, metas: [["palacios", 1], ["rentas", 10]], ref: "Nehemías 5:11", texto: "Mientras levantábamos el muro, unos se hacían ricos con la necesidad de sus hermanos. Me enojé mucho. Les pedí que devolvieran las tierras ese mismo día, y dijeron que sí. Juega esta última, y cuando suene la bocina, alégrate con todos." },
+      ],
+    },
+    rangos: ["Jornalero", "Vecino", "Dueño de casa", "Anciano de la puerta", "Príncipe de la ciudad"],
+    hechos: {
+      compras: { t: "Compra {0} tierras", uno: "Compra una tierra" },
+      casas: { t: "Levanta {0} casas", uno: "Levanta una casa" },
+      palacios: { t: "Levanta {0} palacios", uno: "Levanta un palacio" },
+      rentas: { t: "Cobra renta {0} veces", uno: "Cobra renta una vez" },
+      colores: { t: "Termina con {0} colores completos", uno: "Termina con un color completo" },
+      tratos: { t: "Haz {0} tratos", uno: "Haz un trato" },
+      subastas: { t: "Gana {0} subastas", uno: "Gana una subasta" },
+      lamparas: { t: "Enciende {0} lámparas", uno: "Enciende una lámpara" },
+    },
+    misiones: [["partidas", 1], ["compras", 5], ["rentas", 4], ["casas", 3], ["subastas", 1], ["rentas", 10], ["casas", 8], ["ganadas", 1], ["enLinea", 1]],
+    logros: [
+      { id: "compras", nombre: "Muchas heredades", metas: [10, 100, 400] },
+      { id: "casas", nombre: "Manos a la obra", metas: [5, 60, 250] },
+      { id: "palacios", nombre: "Casa de rey", metas: [1, 15, 60] },
+      { id: "rentas", nombre: "Buen hospedaje", metas: [10, 120, 500] },
+      { id: "tratos", nombre: "Palabra dada", metas: [1, 15, 60] },
+      { id: "ganadas", nombre: "El último toque", metas: [2, 12, 40] },
+    ],
+  },
   ludo: {
     historia: {
       titulo: "De vuelta a casa",

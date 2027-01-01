@@ -4,19 +4,19 @@
  * `datos/familias-<lengua>.json`: los árboles. Cada casa: de quién sale, y su gente (el nombre y, si tiene, su retrato).
  */
 import type { NivelBot } from "../mesa";
-import { NADA_HECHO, POR_NIVEL, baraja, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type Lengua } from "./base";
+import { NADA_HECHO, POR_NIVEL, baraja, enLengua, porRapido, porSuParte, registraMente, sinErrores, type EstadoMente, type LenguaPistas } from "./base";
 
 /** `de`: el número de la casa de sus padres (-1: la primera). `g`: quiénes son, por su número. `esposa`: es una de las esposas del de arriba, no su hija. */
 export type Casa = { de: number; g: number[]; esposa?: boolean };
 export type Arbol = { id: string; n: number; t: string; ref: string; gente: string[]; retratos: string[]; casas: Casa[] };
-const TODOS: Partial<Record<Lengua, Arbol[]>> = {};
-export function ponFamilias(l: Lengua, crudo: unknown) {
+const TODOS: Partial<Record<LenguaPistas, Arbol[]>> = {};
+export function ponFamilias(l: LenguaPistas, crudo: unknown) {
   TODOS[l] ??= (crudo as [string, number, string, string, [number, [string, string][], 1?][]][]).map(([id, n, t, ref, casas]) => {
     const gente: string[] = [], retratos: string[] = [];
     return { id, n, t, ref, gente, retratos, casas: casas.map(([de, g, esposa]) => ({ de, g: g.map(([nombre, r]) => (retratos.push(r), gente.push(nombre) - 1)), ...(esposa && { esposa: true }) })) };
   });
 }
-export const arbolesDe = (l: string | undefined): Arbol[] => ((l === "en" || l === "pt") && TODOS[l]) || TODOS.es || [];
+export const arbolesDe = (l: string | undefined): Arbol[] => enLengua(TODOS, l) ?? [];
 
 export const HUECOS: Record<NivelBot, { de: number[]; parte: number; tope: number; ajenos: number; fallas: number; segundos: number }> = {
   facil: { de: [1, 1, 2], parte: 0.55, tope: 4, ajenos: 0, fallas: 4, segundos: 90 },

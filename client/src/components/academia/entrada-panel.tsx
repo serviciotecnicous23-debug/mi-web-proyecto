@@ -4,7 +4,10 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowRight, Eye, GraduationCap, ShieldCheck } from "lucide-react";
+import { NoLlego, Pagina } from "@/components/pagina/pagina";
 import { useAuth } from "@/hooks/use-auth";
+import { loginUrl } from "@/lib/login-redirect";
+import { puertaDe } from "@/lib/puerta";
 import { rolAcademia } from "@shared/academia-permisos";
 import { baseDelRol } from "./area";
 
@@ -52,13 +55,16 @@ export function TarjetaAcademiaPanel({ base, pendientes = 0 }: { base: string; p
 
 /** Los enlaces viejos (/academia/direccion…) llevan al panel del rol, con el resto de la ruta y sus parámetros. */
 export function RedirigirPanelAcademia() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, preguntarOtraVez } = useAuth();
   const [ruta, navegar] = useLocation();
+  const puerta = puertaDe({ user, isLoading });
   useEffect(() => {
-    if (isLoading) return;
+    if (puerta === "entrar") return navegar(loginUrl(), { replace: true });
+    if (puerta !== "pasa") return;
     const resto = ruta.replace(/^\/academia\/direccion/, "");
     navegar(`${baseDelRol(user?.role)}${resto}${window.location.search}`, { replace: true });
-  }, [isLoading, user?.role]);
+  }, [puerta, user?.role]);
+  if (puerta === "no-llego") return <Pagina><NoLlego alIntentar={preguntarOtraVez} /></Pagina>;
   return (
     <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-label="Cargando">
       <div className="w-8 h-8 rounded-full border-2 border-ac-pri border-t-transparent animate-spin" />

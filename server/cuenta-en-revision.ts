@@ -63,6 +63,7 @@ export const PERMITIDO_EN_REVISION: readonly Permiso[] = [
   // lo mismo que un visitante, o que no le da ninguna función
   { ruta: /^\/api\/contact$/, porque: "escribir al ministerio" },
   { ruta: /^\/api\/visita(\/rato)?$/, porque: "contar que abrió una página y cuánto tiempo está (server/visitas.ts)" },
+  { ruta: /^\/api\/fallos$/, porque: "que la página avise si algo se rompió (server/fallos.ts)" },
   { ruta: /^\/api\/app\/mia$/, porque: "anotarse para probar la aplicación del teléfono" },
   { ruta: /^\/api\/link-previews$/, porque: "ver la vista previa de un enlace (solo lee)" },
   { ruta: /^\/api\/reports$/, porque: "denunciar un contenido" },

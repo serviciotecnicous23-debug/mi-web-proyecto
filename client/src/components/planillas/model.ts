@@ -5,6 +5,7 @@
  */
 import { COURSE_CATEGORIES, DAYS_OF_WEEK, ENROLLMENT_STATUSES } from "@shared/schema";
 import { textoAvance, type AcademiaEnPlanilla } from "@shared/academia-escuela";
+import { withAccents } from "@shared/labels";
 
 export type GradeItem = { key: string; label: string; weight?: number | null };
 export type AttendanceStatus = "presente" | "ausente" | "tardanza" | "excusado";
@@ -356,7 +357,7 @@ export function sheetRows(key: SheetKey, data: PlanillaData, options: SheetOptio
     case "inscritos":
       return [
         ["N°", "Nombre", "Usuario", "Correo", "Teléfono", "País", "Iglesia", "Cargo", "Estado", "Fecha de inscripción"],
-        ...students.map((s, i) => [i + 1, s.name, s.username, s.email, s.phone, s.country, s.church, s.cargo, statusLabel(s.status), fmtDate(s.enrolledAt)]),
+        ...students.map((s, i) => [i + 1, s.name, s.username, s.email, s.phone, withAccents(s.country), s.church, withAccents(s.cargo), statusLabel(s.status), fmtDate(s.enrolledAt)]),
       ];
     case "asistencia": {
       const sessions = data.sessions;

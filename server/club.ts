@@ -6,7 +6,7 @@ import { storage } from "./storage";
 import { getBibleChapter } from "./bible";
 import { prayedForOthersToday } from "./prayer-wall";
 import {
-  BIBLE_BOOKS, users, bibleNotes, bibleReadingLog, clubChallenges, clubChallengeMembers, clubMemoryVerses,
+  BIBLE_BOOKS, users, bibleReadingLog, clubChallenges, clubChallengeMembers, clubMemoryVerses,
   memberProgress, notifications, readingClubPosts, readingClubComments, readingPlans, readingPlanItems,
   type ClubChallenge,
 } from "@shared/schema";
@@ -14,7 +14,7 @@ import { BIBLE_BOOK_CHAPTERS, bibleBookLabel, isBibleVersion } from "@shared/bib
 import {
   CHALLENGE_PRESETS, CLUB_BADGES, addDays, chaptersOfBooks, daysBetween, isDateString, isoWeek, localDate,
   memoryVerseForWeek, minReadingSeconds, normalizeWord, ultimoDelDia,
-  type ChapterRef, type ClubBadgeType, type ClubChallengeSummary, type ClubDailyChallenge, type ClubSummary,
+  type ChapterRef, type ClubBadgeType, type ClubChallengeSummary, type ClubSummary,
   type ReadingRecordResult,
 } from "@shared/club";
 
@@ -192,10 +192,9 @@ async function buildSummary(req: Request, tz: string, canLead: boolean): Promise
   const today = localDate(tz);
   const week = isoWeek(today);
 
-  const [dates, totals, noteToday, postToday, commentToday, memoryDone, badgeRows, community, prayedToday] = await Promise.all([
+  const [dates, totals, postToday, commentToday, memoryDone, badgeRows, community, prayedToday] = await Promise.all([
     readingDates(userId),
     db.execute(sql`SELECT COUNT(DISTINCT (book, chapter))::int AS n FROM bible_reading_log WHERE user_id = ${userId}`),
-    db.select({ id: bibleNotes.id }).from(bibleNotes).where(and(eq(bibleNotes.userId, userId), sql`${localDay(bibleNotes.createdAt, tz)} = ${today}`)).limit(1),
     db.select({ id: readingClubPosts.id }).from(readingClubPosts).where(and(eq(readingClubPosts.userId, userId), sql`${localDay(readingClubPosts.createdAt, tz)} = ${today}`)).limit(1),
     db.select({ id: readingClubComments.id }).from(readingClubComments).where(and(eq(readingClubComments.userId, userId), sql`${localDay(readingClubComments.createdAt, tz)} = ${today}`)).limit(1),
     db.select({ id: clubMemoryVerses.id }).from(clubMemoryVerses).where(and(eq(clubMemoryVerses.userId, userId), eq(clubMemoryVerses.week, week))).limit(1),
@@ -266,28 +265,6 @@ async function buildSummary(req: Request, tz: string, canLead: boolean): Promise
     };
   });
 
-  // Los «Desafíos de hoy» de antes: solo para las pestañas abiertas con la versión anterior (su página se rompe si faltan).
-  // Se quitan en la entrega siguiente, junto con la consulta de las notas de hoy (`noteToday`).
-  const joinedActive = challenges.filter((c) => c.joined && c.status === "activo");
-  const daily: ClubDailyChallenge[] = [
-    { id: "leer", title: "Lee un capítulo", desc: "En la pestaña Biblia, hasta el final del capítulo.", done: streak.readToday },
-  ];
-  if (joinedActive.length > 0) {
-    const pending = joinedActive.flatMap((c) => c.todayReading);
-    daily.push({
-      id: "desafio",
-      title: "Lectura del desafío",
-      desc: `Hoy toca ${pending.map((r) => `${bibleBookLabel(r.book)} ${r.chapter}`).join(", ") || "descanso"}.`,
-      done: pending.length > 0 && pending.every((r) => r.read),
-    });
-  }
-  daily.push(
-    { id: "reflexion", title: "Escribe una reflexión", desc: "Toca un versículo en la Biblia y agrega una nota.", done: noteToday.length > 0 },
-    { id: "compartir", title: "Comparte con el club", desc: "Publica o comenta una reflexión en el club.", done: postToday.length > 0 || commentToday.length > 0 },
-    { id: "orar", title: "Ora por alguien", desc: "Toca «Oré por esto» en una petición del muro de oración.", done: prayedToday },
-    { id: "versiculo", title: "Versículo de la semana", desc: "Complétalo de memoria (una vez por semana).", done: memoryDone.length > 0 },
-  );
-
   const verse = memoryVerseForWeek(week);
   const total = (totals.rows[0] as { n?: number } | undefined)?.n ?? 0;
   const comm = community.rows[0] as { chapters?: number; readers?: number } | undefined;
@@ -296,7 +273,8 @@ async function buildSummary(req: Request, tz: string, canLead: boolean): Promise
     today,
     streak,
     totalChapters: total,
-    daily,
+    // los «Desafíos de hoy» ya no se muestran: la lista va vacía para que no se rompa una pestaña abierta con la versión anterior
+    daily: [],
     // «Hoy con los hermanos» (Inicio): con las mismas reglas de siempre, sin consultas nuevas
     comunidadHoy: { oro: prayedToday, compartio: postToday.length > 0 || commentToday.length > 0 },
     leidoHoy,

@@ -74,7 +74,9 @@ export async function noticiaDelArca(): Promise<string | null> {
   if (v.llena) return "¡La ciudad llenó el arca de Joás! Sube a ver las lámparas de oro en la escalinata del templo.";
   if (v.aportado <= 0) return "Pusieron un arca a la puerta del templo: cada uno echa su gozo hasta llenarla, como en los días del rey Joás.";
   const quedan = temporadaDe().diasRestantes;
-  return `El arca de Joás, arriba de la escalinata, ya lleva ${v.aportado.toLocaleString("es")} de ${v.meta.toLocaleString("es")} de gozo. ¡Faltan ${quedan} ${quedan === 1 ? "día" : "días"}!`;
+  return quedan === 1
+    ? `El arca de Joás, arriba de la escalinata, ya lleva ${v.aportado.toLocaleString("es")} de ${v.meta.toLocaleString("es")} de gozo. ¡Hoy es el último día!`
+    : `El arca de Joás, arriba de la escalinata, ya lleva ${v.aportado.toLocaleString("es")} de ${v.meta.toLocaleString("es")} de gozo. ¡Faltan ${quedan} días!`;
 }
 
 async function estadoArca(ch: PersonajeFila, admin: boolean): Promise<ArcaEstado> {

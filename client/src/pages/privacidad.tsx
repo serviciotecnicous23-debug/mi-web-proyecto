@@ -27,6 +27,12 @@ const SECCIONES: LegalSection[] = [
           la radio cuenta cuántas personas escuchan.
         </p>
         <p>
+          <b className="text-foreground">Si le escribes a la radio:</b> tu mensaje y, si quieres, tu nombre y tu ciudad. No
+          hace falta cuenta: tu navegador guarda una clave para mostrarte la respuesta. Solo lo lee el equipo de la radio, y lo
+          dice al aire solo si tú lo permites. Se borra a los 30 días del último mensaje, o antes si tocas «Borrar mi
+          conversación».
+        </p>
+        <p>
           <b className="text-foreground">Si creas una cuenta:</b> tu nombre, nombre de usuario, correo, teléfono, país y
           tu contraseña (guardada cifrada: nadie puede leerla). Si quieres, también foto, biografía, cargo, iglesia y
           redes sociales.
@@ -48,6 +54,10 @@ const SECCIONES: LegalSection[] = [
           saber qué le sirve a cada persona y a quién le hace falta una mano.
         </p>
         <p>
+          <b className="text-foreground">Los fallos de la web:</b> si algo se rompe, anotamos qué falló, en qué página y en qué
+          clase de teléfono o computadora, para arreglarlo. No guardamos a quién le pasó, y se borra a los 90 días.
+        </p>
+        <p>
           <b className="text-foreground">Cómo nos conociste:</b> si llegaste desde una red social o un anuncio, tu
           navegador lo recuerda durante 60 días y, si creas tu cuenta, guardamos de cuál fue (por ejemplo, «un anuncio de
           Instagram»). La administración también puede anotar si te invitó alguien. Solo lo ve la administración del
@@ -58,6 +68,10 @@ const SECCIONES: LegalSection[] = [
           abriste por última vez y cuántos días la has usado, para no invitarte otra vez a descargarla. Si te anotas para
           probarla, o si la Administración te suma con el Gmail de tu cuenta, guardamos ese correo de Google y lo ponemos
           en la lista de prueba de Google Play, que es lo que te deja instalarla. Puedes salirte cuando quieras.
+        </p>
+        <p>
+          <b className="text-foreground">Los avisos de la aplicación:</b> si los activas, guardamos el código que Google
+          le da a tu teléfono, para poder mandártelos. Se borra al apagarlos, al salir de tu cuenta o al eliminarla.
         </p>
         <p>
           <b className="text-foreground">Ofrendas y diezmos:</b> los pagos con tarjeta los procesa Stripe; nosotros no
@@ -131,8 +145,8 @@ const SECCIONES: LegalSection[] = [
           <li>Render: aloja la web y la base de datos.</li>
           <li>Resend: envía los correos (verificación y avisos).</li>
           <li>Stripe: procesa las ofrendas con tarjeta.</li>
-          <li>Sentry: nos avisa de errores técnicos para corregirlos.</li>
           <li>El servicio de notificaciones de tu navegador, si las activas.</li>
+          <li>Firebase, de Google: entrega los avisos en la aplicación para Android, si los activas.</li>
           <li>Google Play: reparte la aplicación para Android y recibe tu correo de Google si estás en la lista de prueba.</li>
           <li>
             YouTube, Facebook o TikTok, solo si ves una transmisión incrustada: esas plataformas reciben datos según sus
@@ -211,8 +225,11 @@ const SECCIONES: LegalSection[] = [
           dice esta política vale también ahí. No tiene anuncios ni rastreadores.
         </p>
         <p>
-          Solo te pide permiso para usar el micrófono, y nada más cuando grabas una nota de voz. Las fotos y los archivos
-          los eliges tú: no ve los demás.
+          Te pide permiso para usar el micrófono solo cuando grabas una nota de voz o hablas mientras juegas en línea, y para
+          mandarte avisos solo cuando los activas. Las fotos y los archivos los eliges tú: no ve los demás.
+        </p>
+        <p>
+          Lo que hablas en los juegos va directo de un teléfono a otro, cifrado: no pasa por nuestro servidor y no se graba.
         </p>
       </>
     ),
@@ -239,7 +256,7 @@ export default function Privacidad() {
   return (
     <LegalPage
       title="Política de privacidad"
-      updated="30 de diciembre de 2026"
+      updated="1 de enero de 2027"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
     />

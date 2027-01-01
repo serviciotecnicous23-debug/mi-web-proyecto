@@ -1,36 +1,10 @@
-export type RadioCategoryId =
-  | "adoracion"
-  | "alabanza"
-  | "predicas"
-  | "palabras"
-  | "devocionales"
-  | "testimonios"
-  | "jingles";
-
 export type RadioProgram = {
   id: string;
   title: string;
-  category: RadioCategoryId;
   days: number[];
   start: string;
   end: string;
-  host: string;
   summary: string;
-  mood: string;
-};
-
-export type RadioCategory = {
-  id: RadioCategoryId;
-  name: string;
-  role: string;
-  rotationTarget: string;
-  folder: string;
-};
-
-export type RotationSlot = {
-  minute: string;
-  category: RadioCategoryId;
-  purpose: string;
 };
 
 export type RadioStationPayload = {
@@ -63,8 +37,6 @@ export type RadioStationPayload = {
     next: RadioProgram | null;
   };
   schedule: RadioProgram[];
-  categories: RadioCategory[];
-  rotationClock: RotationSlot[];
 };
 
 export const RADIO_TIMEZONE = "America/Chicago";
@@ -105,156 +77,29 @@ export const LEGACY_PUBLIC_RADIO_STREAM =
 export const DEFAULT_PUBLIC_RADIO_STREAM =
   DEFAULT_AZURACAST_STREAM_URL;
 
-export const RADIO_CATEGORIES: RadioCategory[] = [
-  {
-    id: "adoracion",
-    name: "Adoración",
-    role: "Adoración actual, ministración, oración cantada y momentos de altar.",
-    rotationTarget: "Base principal 24/7",
-    folder: "02_Adoracion_y_Ministracion_Continua",
-  },
-  {
-    id: "alabanza",
-    name: "Alabanza",
-    role: "Cantos nuevos de gozo, coros, celebración y apertura de bloques.",
-    rotationTarget: "Bloques de mañana y tarde",
-    folder: "01_Alabanza_Nueva_Coros_y_Gozo",
-  },
-  {
-    id: "predicas",
-    name: "Prédicas",
-    role: "Prédicas nuevas y enseñanzas integradas sin juntarse una tras otra.",
-    rotationTarget: "5:00, 13:00 y 21:00",
-    folder: "04_Predicas_Programadas_Separadas",
-  },
-  {
-    id: "palabras",
-    name: "Palabras",
-    role: "Cápsulas cortas de Escritura, reflexiones y exhortaciones.",
-    rotationTarget: "10%",
-    folder: "media/palabras",
-  },
-  {
-    id: "devocionales",
-    name: "Devocionales",
-    role: "Lecturas guiadas, oraciones pastorales y meditaciones diarias.",
-    rotationTarget: "7%",
-    folder: "media/devocionales",
-  },
-  {
-    id: "testimonios",
-    name: "Especiales",
-    role: "Audios propios, WhatsApp ministerial y material para revisión pastoral.",
-    rotationTarget: "Cada 9 canciones",
-    folder: "08_Audios_del_Ministerio_y_Especiales",
-  },
-  {
-    id: "jingles",
-    name: "Jingles",
-    role: "Identidad sonora, separadores IA, proverbios, IDs de emisora y avisos breves.",
-    rotationTarget: "Cada 4 canciones",
-    folder: "07_Separadores_IA/voz_ia_2026_04",
-  },
-];
+// Las listas con horario en AzuraCast, con su nombre bien escrito y para qué son.
+const ADORACION = { title: "Adoración y ministración continua", summary: "Para orar, descansar y buscar a Dios." };
+const ALABANZA = { title: "Alabanza y coros renovados", summary: "Coros de gozo y celebración para levantar la fe." };
+const PREDICAS = { title: "Prédicas programadas", summary: "Un bloque de enseñanza, separado de los demás." };
+const LISTAS: Record<string, { title: string; summary: string }> = {
+  "Adoracion y ministracion continua": ADORACION,
+  "Alabanza y coros renovados": ALABANZA,
+  "Predicas programadas separadas": PREDICAS,
+};
 
-const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+const todosLosDias = (start: string, end: string, lista: { title: string; summary: string }): RadioProgram => ({ id: start, days: [0, 1, 2, 3, 4, 5, 6], start, end, ...lista });
+/** Copia del horario de AzuraCast (31-dic-2026), para cuando la radio no contesta. */
 export const RADIO_WEEKLY_SCHEDULE: RadioProgram[] = [
-  {
-    id: "adoracion-madrugada",
-    title: "Adoración y Ministración Continua",
-    category: "adoracion",
-    days: EVERY_DAY,
-    start: "00:00",
-    end: "05:00",
-    host: "AzuraCast AutoDJ",
-    summary: "Adoración y ministración para orar, descansar y comenzar el día.",
-    mood: "adoracion",
-  },
-  {
-    id: "predica-madrugada",
-    title: "Prédica Programada",
-    category: "predicas",
-    days: EVERY_DAY,
-    start: "05:00",
-    end: "06:00",
-    host: "Archivo de prédicas",
-    summary: "Mensaje de enseñanza separado de los demás bloques para evitar prédicas consecutivas.",
-    mood: "ensenanza",
-  },
-  {
-    id: "alabanza-manana",
-    title: "Alabanza Nueva, Coros y Gozo",
-    category: "alabanza",
-    days: EVERY_DAY,
-    start: "06:00",
-    end: "10:00",
-    host: "AzuraCast AutoDJ",
-    summary: "Alabanza nueva, coros y celebración para levantar la fe.",
-    mood: "gozo",
-  },
-  {
-    id: "adoracion-mediodia",
-    title: "Adoración y Ministración",
-    category: "adoracion",
-    days: EVERY_DAY,
-    start: "10:00",
-    end: "14:00",
-    host: "AzuraCast AutoDJ",
-    summary: "Bloque de adoración con prédica prioritaria alrededor de la 1:00 PM.",
-    mood: "ministracion",
-  },
-  {
-    id: "alabanza-tarde-temprana",
-    title: "Alabanza y Gozo",
-    category: "alabanza",
-    days: EVERY_DAY,
-    start: "14:00",
-    end: "16:00",
-    host: "AzuraCast AutoDJ",
-    summary: "Cantos de celebración y acompañamiento para la tarde.",
-    mood: "gozo",
-  },
-  {
-    id: "adoracion-atardecer",
-    title: "Adoración y Ministración",
-    category: "adoracion",
-    days: EVERY_DAY,
-    start: "16:00",
-    end: "18:00",
-    host: "AzuraCast AutoDJ",
-    summary: "Adoración, oración y ministración antes del bloque familiar.",
-    mood: "ministracion",
-  },
-  {
-    id: "alabanza-tarde",
-    title: "Alabanza Nueva, Coros y Gozo",
-    category: "alabanza",
-    days: EVERY_DAY,
-    start: "18:00",
-    end: "20:00",
-    host: "AzuraCast AutoDJ",
-    summary: "Rotación de gozo para acompañamiento familiar y evangelismo digital.",
-    mood: "acompanamiento",
-  },
-  {
-    id: "cierre-adoracion",
-    title: "Cierre en Adoración",
-    category: "adoracion",
-    days: EVERY_DAY,
-    start: "20:00",
-    end: "00:00",
-    host: "AzuraCast AutoDJ",
-    summary: "Cierre del día con adoración y prédica prioritaria alrededor de las 9:00 PM.",
-    mood: "reposo",
-  },
-];
-
-export const RADIO_ROTATION_CLOCK: RotationSlot[] = [
-  { minute: "00", category: "jingles", purpose: "Identificación, proverbio o separador de Avivando el Fuego Radio" },
-  { minute: "04", category: "adoracion", purpose: "Adoración y ministración como base principal" },
-  { minute: "18", category: "alabanza", purpose: "Alabanza, coros y gozo" },
-  { minute: "32", category: "testimonios", purpose: "Audio especial del ministerio o aviso pastoral" },
-  { minute: "45", category: "predicas", purpose: "Prédica solo en bloques separados y horarios definidos" },
+  todosLosDias("00:00", "05:00", ADORACION),
+  todosLosDias("05:00", "06:00", PREDICAS),
+  todosLosDias("06:00", "10:00", ALABANZA),
+  todosLosDias("10:00", "13:00", ADORACION),
+  todosLosDias("13:00", "14:00", PREDICAS),
+  todosLosDias("14:00", "16:00", ALABANZA),
+  todosLosDias("16:00", "18:00", ADORACION),
+  todosLosDias("18:00", "21:00", ALABANZA),
+  todosLosDias("21:00", "22:00", PREDICAS),
+  todosLosDias("22:00", "00:00", ADORACION),
 ];
 
 function timeToMinutes(time: string): number {
@@ -289,6 +134,32 @@ function getTimeInZone(date: Date, timezone: string) {
     weekday: weekdayMap[weekdayText] ?? 0,
     minutes: hour * 60 + Number(minuteText),
   };
+}
+
+const formatoDia = new Intl.DateTimeFormat("en-CA", { timeZone: RADIO_TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+/** El día que es en la radio (hora de Texas), como AAAA-MM-DD. */
+export const diaDeRadio = (date = new Date()) => formatoDia.format(date);
+
+/** La programación de un día, de la respuesta pública de AzuraCast (`/schedule?now=AAAA-MM-DD`, que trae ese día y el siguiente). */
+export function leerHorario(d: any, dia: string): RadioProgram[] {
+  if (!Array.isArray(d)) throw new Error("La radio no dio su programación.");
+  const hora = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  return d
+    // (uno que empezó anoche y sigue de madrugada también es de hoy)
+    .filter((x) => diaDeRadio(new Date(x.start_timestamp * 1000)) <= dia)
+    .map((x) => {
+      const start = getTimeInZone(new Date(x.start_timestamp * 1000), RADIO_TIMEZONE);
+      const end = getTimeInZone(new Date(x.end_timestamp * 1000), RADIO_TIMEZONE).minutes;
+      const nombre = String(x.title || x.name || "").trim();
+      return {
+        id: `${x.id}-${x.start_timestamp}`,
+        ...(LISTAS[nombre] ?? { title: nombre, summary: "" }),
+        days: [start.weekday],
+        start: hora(start.minutes),
+        // AzuraCast acaba cada bloque un minuto antes de la hora (15:59)
+        end: hora(end % 60 === 59 ? (end + 1) % 1440 : end),
+      };
+    });
 }
 
 function programIsActive(program: RadioProgram, weekday: number, minutes: number): boolean {

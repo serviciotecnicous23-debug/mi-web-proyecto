@@ -3,25 +3,29 @@ import { Suspense, lazy, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
+import { NoLlego, Pagina } from "@/components/pagina/pagina";
 import { PublicDonationSection } from "@/components/PublicDonationSection";
 import { Volver } from "@/components/volver";
 import { useAuth } from "@/hooks/use-auth";
 import { enLaApp } from "@/lib/en-la-app";
+import { puertaDe } from "@/lib/puerta";
 import { isAdminRole } from "@/lib/utils";
 
 const PanelFinanzas = lazy(() => import("@/components/admin/finanzas/panel-finanzas").then((m) => ({ default: m.PanelFinanzas })));
 const CARGANDO = <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Cargando" /></div>;
 
 export default function FinanzasPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, preguntarOtraVez } = useAuth();
   const [, setLocation] = useLocation();
-  const administra = isAdminRole(user?.role);
-  const nada = !isLoading && !administra && enLaApp();
+  const puerta = puertaDe({ user, isLoading, puede: isAdminRole(user?.role) });
+  const visita = puerta === "entrar" || puerta === "no-es-suya";
+  const nada = visita && enLaApp();
   useEffect(() => {
     if (nada) setLocation("/");
   }, [nada, setLocation]);
-  if (isLoading || nada) return <Layout>{CARGANDO}</Layout>;
-  if (!administra) return <Layout><PublicDonationSection pagina /></Layout>;
+  if (puerta === "cargando" || nada) return <Layout>{CARGANDO}</Layout>;
+  if (puerta === "no-llego") return <Pagina><NoLlego alIntentar={preguntarOtraVez} /></Pagina>;
+  if (visita) return <Layout><PublicDonationSection pagina /></Layout>;
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 pt-4 pb-28 sm:py-8">

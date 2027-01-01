@@ -1,21 +1,19 @@
 // Radio → La radio (25-dic-2026): lo que suena ahora mismo, cuántas personas escuchan, lo que sigue, lo que acaba de sonar y la
 // programación de hoy. La música y las cuñas se cambian en el panel propio de la radio (AzuraCast), a un toque.
 import { useEffect, useState } from "react";
-import { CalendarClock, ExternalLink, Headphones, History, Mic, Music, Radio, Share2, SkipForward, SlidersHorizontal } from "lucide-react";
+import { CalendarClock, ExternalLink, Headphones, History, MessageCircle, Mic, Music, NotebookPen, Radio, Share2, SkipForward, SlidersHorizontal } from "lucide-react";
 import { Link } from "wouter";
 import { Cargando } from "@/components/admin/campos";
 import { TituloCuenta } from "@/components/admin/personas-piezas";
 import { useToast } from "@/hooks/use-toast";
-import { LEGACY_AZURACAST_BASE_URL, RADIO_OFFICIAL_URL, RADIO_TIMEZONE, RADIO_WEEKLY_SCHEDULE, getRadioNow } from "@shared/radio";
+import { DEFAULT_AZURACAST_STATION_URL, LEGACY_AZURACAST_BASE_URL, RADIO_OFFICIAL_URL, RADIO_TIMEZONE, RADIO_WEEKLY_SCHEDULE, diaDeRadio, getRadioNow } from "@shared/radio";
 import { reloj, type RadioAhora, type Sono } from "@shared/radio-ahora";
 import { horaFuncion } from "@shared/en-vivo";
-import { useRadioAhora } from "./api-radio";
+import { useHorarioDeRadio, useRadioAhora } from "./api-radio";
 import "./radio.css";
 
 /** «6:41 PM», como están escritas las horas de la programación. */
 const HORA = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-/** Qué día es en la radio (hora de Texas): la programación va con ese reloj. */
-const diaDeRadio = () => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: RADIO_TIMEZONE }).format(new Date()));
 
 export function PanelLaRadio() {
   const { data, error, isLoading, refetch, isFetching } = useRadioAhora();
@@ -47,6 +45,15 @@ export function PanelLaRadio() {
           <button type="button" className="ps-suave" disabled={isFetching} onClick={() => void refetch()}>Probar otra vez</button>
         </div>
       ) : <Sonando radio={data} />}
+
+      <div className="ps-tarjeta" data-testid="radio-programa">
+        <TituloCuenta icono={Mic}>Tu programa en vivo</TituloCuenta>
+        <div className="grid grid-cols-3 gap-2">
+          <a href={`${DEFAULT_AZURACAST_STATION_URL}/dj`} target="_blank" rel="noopener noreferrer" className="ps-boton px-2!" data-testid="radio-cabina"><Mic aria-hidden="true" className="max-sm:hidden" /> La Cabina</a>
+          <Link href="/cabina/guion" className="ps-suave px-2!" data-testid="radio-guion"><NotebookPen aria-hidden="true" className="max-sm:hidden" /> Guion</Link>
+          <Link href="/cabina/mensajes" className="ps-suave px-2!" data-testid="radio-mensajes"><MessageCircle aria-hidden="true" className="max-sm:hidden" /> Mensajes</Link>
+        </div>
+      </div>
 
       <div className="rd-dos">
         {data?.sonaron.length ? <Sonaron canciones={data.sonaron} /> : null}
@@ -115,15 +122,16 @@ function Sonaron({ canciones }: { canciones: Sono[] }) {
   );
 }
 
-/** Lo que toca hoy en la radio, con lo de ahora marcado. */
+/** Lo que toca hoy en la radio, con lo de ahora marcado: el horario de AzuraCast o, si no contesta, la copia que guarda la web. */
 function Programacion() {
-  const hoy = diaDeRadio();
-  const { current } = getRadioNow();
-  const programas = RADIO_WEEKLY_SCHEDULE.filter((p) => p.days.includes(hoy)).sort((a, b) => a.start.localeCompare(b.start));
+  const { data, isLoading } = useHorarioDeRadio(diaDeRadio());
+  if (isLoading) return null;
+  const programas = data ?? RADIO_WEEKLY_SCHEDULE;
+  const { current } = getRadioNow(new Date(), RADIO_TIMEZONE, programas);
   if (!programas.length) return null;
   return (
     <div className="ps-tarjeta" data-testid="radio-programacion">
-      <TituloCuenta icono={CalendarClock} nota="Hora de Texas">La programación de hoy</TituloCuenta>
+      <TituloCuenta icono={CalendarClock} nota={data ? "Hora de Texas" : "La de costumbre, hora de Texas"}>La programación de hoy</TituloCuenta>
       <ul className="rd-lista">
         {programas.map((p) => (
           <li key={p.id} data-ahora={p.id === current?.id || undefined}>

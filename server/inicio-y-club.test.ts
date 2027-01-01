@@ -207,11 +207,11 @@ test("al guardar una nota se dice que quedó guardada y dónde", () => {
   assert.ok(nota.includes("if (texto) toast("), "al borrarla (texto vacío) no dice «Nota guardada»");
 });
 
-test("el servidor: «Hoy con los hermanos» con las reglas de siempre, y todavía manda `daily` a las pestañas viejas", () => {
+test("el servidor: «Hoy con los hermanos» con las reglas de siempre, y `daily` va vacío para las pestañas viejas", () => {
   const f = leerServidor("club.ts");
   assert.match(f, /comunidadHoy: \{ oro: prayedToday, compartio: postToday\.length > 0 \|\| commentToday\.length > 0 \}/);
   assert.match(f, /const leidoHoy = ultimoDelDia\(reads\.filter\(\(r\) => r\.userId === userId\), today\);/);
-  assert.match(f, /\n {4}daily,\r?\n/, "las pestañas abiertas con la versión anterior leen club.daily: se quita en la entrega siguiente");
+  assert.match(f, /\n {4}daily: \[\],\r?\n/, "las pestañas abiertas con la versión anterior recorren club.daily: sin la lista se rompen");
   assert.ok(cuerpoDe(leerServidor("prayer-wall.ts"), "prayedForOthersToday").includes("ne(prayerRequests.userId, userId)"), "cuenta orar por la petición de otro, no por la propia");
 });
 

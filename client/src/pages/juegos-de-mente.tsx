@@ -6,20 +6,24 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Redirect, useRoute } from "wouter";
 import { ArrowLeft, BookOpen, CalendarCheck, Check, ChevronRight, Languages, Medal, Play, Swords, Trophy } from "lucide-react";
 import { idiomaActual, t, tf, useIdioma, usarCatalogo } from "@/idioma/contexto";
-import type { InicioMente } from "@shared/mente/base";
+import { lenguaParaJugar, type InicioMente } from "@shared/mente/base";
 import { CON_CUADRO, CON_TEMA, OPCIONES_MENTE, TEMAS, TODO, elDeHoy, textosDeOpciones } from "@shared/mente/temas";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import { CAMINOS } from "@shared/mesa/caminos";
 import { hoy, useAvance } from "@/games/camino/avance-red";
 import { Historia, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
 import { EligeCuadro, EligeTema } from "@/games/mente/ajustes";
+import { portadaMente } from "@/games/mente/portadas";
 import { elDiaHecho, elegido, leeReto, partidasGuardadas, temasHechos, type Guardada } from "@/games/mente/guardado";
 import { JUEGOS_DE_MENTE } from "@/games/mente/juegos";
+import { ConOtros } from "@/games/vivo/ConOtros";
 import { Partida, type Ronda } from "@/games/mente/partida";
 import { num, reloj } from "@/games/mente/piezas";
 import type { DefMente } from "@/games/mente/tipos";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
+import { useChispa } from "@/games/chispa";
 import "./juegos.css";
+import "@/games/vivos.css";
 import "./juegos-de-mesa.css";
 import "@/games/accion/accion.css";
 import "@/games/mente/mente.css";
@@ -34,9 +38,9 @@ const PESTANAS: { id: Ver; nombre: string; Icono: typeof Play }[] = [
   { id: "tabla", nombre: "Récords", Icono: Trophy },
 ];
 const consulta = () => new URLSearchParams(location.search);
-const lengua = () => (["en", "pt"].includes(idiomaActual().codigo) ? idiomaActual().codigo : "es");
-/** Los que se juegan con palabras, versículos o pistas de `shared/mente/datos`, que están en español, inglés y portugués. */
-const DE_PALABRAS = ["sopa", "crucigrama", "lamparas", "rollo", "pared", "panes", "piedras", "redes", "cordon", "soy", "donde", "trigo", "libros", "familias"];
+const lengua = (juego: string) => lenguaParaJugar(juego, idiomaActual().codigo);
+/** Los que se juegan con letras, palabras o versículos partidos de `shared/mente/datos`: están en español, inglés y portugués. */
+const DE_PALABRAS = ["sopa", "crucigrama", "lamparas", "rollo", "pared", "panes", "piedras"];
 
 /** Uno al azar de los que faltan; si ya están todos, cualquiera. */
 const unoNuevo = (todos: string[], hechos: string[]) => {
@@ -67,11 +71,11 @@ function Juego({ d }: { d: DefMente }) {
     if (cap) setVer("historia");
     const suyas: Record<string, string> = cap?.opciones ?? Object.fromEntries([...(conTema ? ["tema"] : []), ...ops.map((o) => o.id)].map((x) => [x, opcion(x)]));
     if (cuadros && !cap) suyas.cuadro = unoNuevo(cuadros(mio.nivel).map((x) => x.id), temasHechos(d.id));
-    empieza({ semilla: semilla(), nivel: cap?.nivel ?? mio.nivel, opciones: { l: lengua(), ...suyas } }, { capitulo });
+    empieza({ semilla: semilla(), nivel: cap?.nivel ?? mio.nivel, opciones: { l: lengua(d.id), ...suyas } }, { capitulo });
   };
   const acepta = () => (setReto(null), empieza(reto!.inicio, { reto: reto! }));
-  const guardadas = ronda ? [] : partidasGuardadas(d.id), deHoy = guardadas.find((g) => g.inicio.opciones.dia === dia && g.inicio.opciones.l === lengua());
-  const hecho = d.deHoy ? elDiaHecho(d.id, dia) : null, delDia = d.deHoy ? elDeHoy(d.id, dia, lengua()) : null;
+  const guardadas = ronda ? [] : partidasGuardadas(d.id), deHoy = guardadas.find((g) => g.inicio.opciones.dia === dia && g.inicio.opciones.l === lengua(d.id));
+  const hecho = d.deHoy ? elDiaHecho(d.id, dia) : null, delDia = d.deHoy ? elDeHoy(d.id, dia, lengua(d.id)) : null;
   const jugarHoy = () => {
     if (deHoy) return sigue(deHoy);
     const { dia: _, ...o } = delDia!.opciones;
@@ -99,7 +103,7 @@ function Juego({ d }: { d: DefMente }) {
       <div className="jm-preparar">
         <div className="jm-lado">
           <div className="jm-cubierta">
-            <img src={`${ARTE}mente-${d.id}.webp`} alt="" width={960} height={960} />
+            <img src={`${ARTE}${portadaMente(d.id)}.webp`} alt="" width={960} height={960} />
             <div><h1 className="font-serif italic">{d.nombre}</h1><p>{d.corto}</p></div>
           </div>
           <Progreso juego={d.id} />
@@ -136,7 +140,7 @@ function Juego({ d }: { d: DefMente }) {
                 )}
                 {cuadros && (
                   <button type="button" className="mn-tema" data-cuadros onClick={() => setCual(true)} data-testid="mente-cuadro">
-                    <img src={`${ARTE}mente-${d.id}.webp`} alt="" width={52} height={52} /><span><small>{d.id === "mosaico" ? "Elegir un mosaico" : "Elegir la pintura"}</small><b>{tf("{0} de {1} terminados", cuadros(mio.nivel).filter((x) => temasHechos(d.id).includes(x.id)).length, cuadros(mio.nivel).length)}</b></span><ChevronRight aria-hidden="true" />
+                    <img src={`${ARTE}${portadaMente(d.id)}.webp`} alt="" width={52} height={52} /><span><small>{d.id === "mosaico" ? "Elegir un mosaico" : "Elegir la pintura"}</small><b>{tf("{0} de {1} terminados", cuadros(mio.nivel).filter((x) => temasHechos(d.id).includes(x.id)).length, cuadros(mio.nivel).length)}</b></span><ChevronRight aria-hidden="true" />
                   </button>
                 )}
                 {ops.map((o) => (
@@ -150,6 +154,7 @@ function Juego({ d }: { d: DefMente }) {
                   {(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => <button key={n} type="button" role="radio" aria-checked={n === mio.nivel} onClick={() => cambia({ nivel: n })}>{NIVELES_BOT[n].nombre}<small>{d.niveles[n]}</small></button>)}
                 </div>
                 <div className="jm-pega"><button type="button" className="jg-jugar jm-ya" onClick={() => (porReto ? acepta() : jugar())} data-testid="mente-jugar"><Play aria-hidden="true" /> {porReto ? "Aceptar el reto" : "Jugar"}</button></div>
+                <ConOtros juego={d.id} />
                 <details className="jm-como"><summary>Cómo se juega</summary><ul>{d.como.map((l) => <li key={l}>{l}</li>)}</ul></details>
               </>
             )}
@@ -157,7 +162,7 @@ function Juego({ d }: { d: DefMente }) {
         </div>
       </div>
       {temas && <EligeTema juego={d.id} elegido={opcion("tema")} cerrar={() => setTemas(false)} elegir={(x) => (cambia({ opciones: { ...mio.opciones, tema: x } }), setTemas(false))} />}
-      {cual && <EligeCuadro juego={d.id} nivel={mio.nivel} cerrar={() => setCual(false)} elegir={(cuadro) => (setCual(false), empieza({ semilla: semilla(), nivel: mio.nivel, opciones: { l: lengua(), cuadro } }))} />}
+      {cual && <EligeCuadro juego={d.id} nivel={mio.nivel} cerrar={() => setCual(false)} elegir={(cuadro) => (setCual(false), empieza({ semilla: semilla(), nivel: mio.nivel, opciones: { l: lengua(d.id), cuadro } }))} />}
       {abierto !== null && <VentanaDeCapitulo juego={d.id} k={abierto} cerrar={() => setAbierto(null)} jugar={jugar} />}
     </div>
   );
@@ -165,6 +170,7 @@ function Juego({ d }: { d: DefMente }) {
 
 export default function JuegosDeMente() {
   usarCatalogo("juego");
+  useChispa();
   const [, r] = useRoute("/juegos/:carpeta/:juego");
   const d = r?.juego && Object.hasOwn(JUEGOS_DE_MENTE, r.juego) ? JUEGOS_DE_MENTE[r.juego] : null;
   useEffect(() => {

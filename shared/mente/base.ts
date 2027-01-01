@@ -11,6 +11,14 @@ import type { DefHecho, Hechos } from "../mesa/avance";
 import type { PartidaJugada } from "../mesa/repetir";
 
 export type Lengua = "es" | "en" | "pt";
+/** Los juegos que van de letras (sopa, crucigrama, lámparas…) están en esas tres. Los que solo tienen pistas, en las siete de la web. */
+export type LenguaPistas = Lengua | "fr" | "ht" | "it" | "de";
+export const CON_PISTAS_EN_TODAS: readonly string[] = ["redes", "cordon", "soy", "donde", "trigo", "libros", "familias"];
+const TRES: readonly string[] = ["es", "en", "pt"], SIETE: readonly string[] = [...TRES, "fr", "ht", "it", "de"];
+/** En qué lengua sale ese juego para quien tiene la web en `codigo`. */
+export const lenguaParaJugar = (juego: string, codigo: string | undefined) => ((CON_PISTAS_EN_TODAS.includes(juego) ? SIETE : TRES).includes(codigo!) ? codigo : "es") as LenguaPistas;
+/** Las pistas en esa lengua o, si no están, en español. */
+export const enLengua = <T>(todas: Partial<Record<LenguaPistas, T>>, l: string | undefined): T | undefined => (SIETE.includes(l!) && todas[l as LenguaPistas]) || todas.es;
 /** `opciones.l`: la lengua de las palabras. `opciones.dia`: es el del día (2026-12-27), el mismo para todos. */
 export type InicioMente = { semilla: number; nivel: NivelBot; opciones: Record<string, string> };
 export const lenguaDeOpciones = (o: Pick<InicioMente, "opciones">): Lengua => (o.opciones.l === "en" || o.opciones.l === "pt" ? o.opciones.l : "es");
@@ -73,24 +81,34 @@ export function juega<E extends EstadoMente, J>(g: JuegoDeMente<E, J>, e: E, j: 
   e.t = antes;
   return false;
 }
-/** Repite la partida entera. Null si alguna jugada no vale o no terminó. */
-export function rejuegaDeMente(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
+/** Hace otra vez todas sus jugadas. Null si alguna no vale. */
+function repite(juego: string, p: PartidaJugada): { g: JuegoDeMente<any, any>; e: EstadoMente; o: InicioMente } | null {
   const g = MENTE[juego];
   if (!g) return null;
-  const opciones: Record<string, string> = {}, todas = Object.entries(p.opciones ?? {}), ultima = p.jugadas.at(-1);
+  const opciones: Record<string, string> = {}, todas = Object.entries(p.opciones ?? {});
   // nadie hace una jugada cada décima de segundo, ni trae más opciones de las que hay
-  if (todas.length > 8 || !ultima || (ultima[2] ?? 0) < p.jugadas.length * 100) return null;
+  if (todas.length > 8 || (p.jugadas.at(-1)?.[2] ?? 0) < p.jugadas.length * 100) return null;
   for (const [k, v] of todas) if (typeof v === "string" && v.length < 24) opciones[k] = v;
   const o: InicioMente = { semilla: p.semilla, nivel: p.nivel, opciones };
   if (opciones.dia && p.semilla !== semillaDelDia(juego, opciones.dia, opciones.l)) return null;
   try {
     const e = empieza(g, o);
     for (const [a, j, t = 0] of p.jugadas) if (a !== 0 || !juega(g, e, j, t)) return null;
-    // quien pide la solución sin haber hecho nada no jugó
-    return e.fin === null || (ultima[1] === ME_RINDO && !e.puntos) ? null : { h: hechosDe(g, e, o), mias: p.jugadas.length };
+    return { g, e, o };
   } catch {
     return null; // una jugada inventada
   }
+}
+/** Repite la partida entera. Null si alguna jugada no vale o no terminó. */
+export function rejuegaDeMente(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
+  const r = repite(juego, p);
+  // quien pide la solución sin haber hecho nada no jugó
+  return !r || r.e.fin === null || (p.jugadas.at(-1)![1] === ME_RINDO && !r.e.puntos) ? null : { h: hechosDe(r.g, r.e, r.o), mias: p.jugadas.length };
+}
+/** Hasta dónde llegó alguien en una carrera (shared/vivo-reglas.ts), termine o no: ahí no se pide la solución. */
+export function corteDeMente(juego: string, p: PartidaJugada): { puntos: number; ms: number; fin: number | null; h: Hechos } | null {
+  const r = p.jugadas.some((j) => j[1] === ME_RINDO) ? null : repite(juego, p);
+  return r && { puntos: Math.max(0, Math.round(r.e.puntos)), ms: r.e.t, fin: r.e.fin, h: hechosDe(r.g, r.e, r.o) };
 }
 /** La semilla del día: la misma para todos los que juegan en esa lengua. */
 export function semillaDelDia(juego: string, dia: string, l = "es"): number {

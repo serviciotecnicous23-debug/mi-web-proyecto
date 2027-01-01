@@ -125,8 +125,8 @@ export function leeDeAccion(x: any): PartidaJugada | null {
   for (const [k, v] of Object.entries(x.opciones ?? {}).slice(0, 6)) if (typeof v === "string" && v.length < 20) op[k] = v;
   return partidaDe({ semilla: x.semilla >>> 0, nivel: x.nivel, opciones: op }, x.cinta);
 }
-/** Repite la partida entera. Null si no terminó o la cinta no sirve. */
-export function rejuegaDeAccion(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
+/** Pasa la cinta entera. Null si no sirve. */
+function pasa(juego: string, p: PartidaJugada): { g: JuegoDeAccion<any>; e: Estado } | null {
   const g = ACCION[juego];
   if (!g || p.cinta === undefined) return null;
   const e: Estado = g.empezar({ semilla: p.semilla, nivel: p.nivel, opciones: p.opciones as Record<string, string> });
@@ -138,5 +138,15 @@ export function rejuegaDeAccion(juego: string, p: PartidaJugada): { h: Hechos; m
     }
     return e.fin === null;
   });
-  return bien && e.fin !== null ? { h: g.hechos(e), mias: e.n } : null;
+  return bien ? { g, e } : null;
+}
+/** Repite la partida entera. Null si no terminó o la cinta no sirve. */
+export function rejuegaDeAccion(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
+  const r = pasa(juego, p);
+  return r && r.e.fin !== null ? { h: r.g.hechos(r.e), mias: r.e.n } : null;
+}
+/** Hasta dónde llegó alguien en una carrera (shared/vivo-reglas.ts). De lo que se cortó a la mitad solo cuenta la marca. */
+export function corteDeAccion(juego: string, p: PartidaJugada): { puntos: number; ms: number; fin: number | null; h: Hechos } | null {
+  const r = pasa(juego, p), puntos = Math.max(0, Math.round(r?.e.puntos ?? 0));
+  return r && { puntos, ms: Math.round((r.e.n * 1000) / CUADROS), fin: r.e.fin, h: r.e.fin === null ? { gano: 0, marca: puntos } : r.g.hechos(r.e) };
 }

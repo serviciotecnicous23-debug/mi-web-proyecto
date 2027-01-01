@@ -22,11 +22,14 @@ import { METAS_SQL } from "./academia-metas";
 import { TUTOR_SQL } from "./academia-tutor";
 import { CORREOS_SQL } from "./correos";
 import { APP_MOVIL_SQL } from "./app-movil";
+import { FALLOS_SQL } from "./fallos";
 import { VISITAS_SQL } from "./visitas";
 import { GASTOS_SQL } from "./finanzas";
 import { MIEMBROS_SQL } from "./admin-miembros";
 import { COMUNIDAD_SQL } from "./comunidad";
 import { CONTACTO_SQL } from "./contacto";
+import { CABINA_GUIONES_SQL } from "./cabina-guiones";
+import { CABINA_MENSAJES_SQL } from "./cabina-mensajes";
 import { BIBLIA_SQL } from "./bible";
 import { LECTURA_SQL } from "./lectura";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
@@ -1206,6 +1209,7 @@ export async function ensureDatabaseSchema(): Promise<void> {
     try {
       // Las visitas de la web por día y parte, y el día en que entró cada persona con cuenta
       await pool.query(VISITAS_SQL);
+      await pool.query(FALLOS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (visitas): ${err?.message}`);
     }
@@ -1244,6 +1248,13 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(CONTACTO_SQL);
     } catch (err: any) {
       console.log(`  Migration note (contacto): ${err?.message}`);
+    }
+    try {
+      // La Cabina de la radio: los mensajes de los oyentes y los guiones de los programas
+      await pool.query(CABINA_MENSAJES_SQL);
+      await pool.query(CABINA_GUIONES_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (cabina): ${err?.message}`);
     }
     // Puntajes de los juegos (una fila por persona y juego).
     try {

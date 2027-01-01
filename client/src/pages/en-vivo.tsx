@@ -7,6 +7,8 @@ import { useTexto } from "@/hooks/use-textos-web";
 import { Button } from "@/components/ui/button";
 import { useLiveRoom, useLiveStreamConfig } from "@/hooks/use-users";
 import { useAuth } from "@/hooks/use-auth";
+import { useRadioEnVivo } from "@/hooks/use-radio-en-vivo";
+import { ConQuien, Programa } from "@/components/radio-vivo";
 import LiveRoom from "@/components/LiveRoom";
 import { FUNCIONES, enOrden, horaFuncion } from "@shared/en-vivo";
 import { isTeacherOrAdminRole } from "@/lib/utils";
@@ -118,6 +120,7 @@ function getSourceLabel(type: string) {
 // La radio de la web es la ORIGINAL (página pública de AzuraCast, ver RadioDock):
 // aquí solo se invita a abrirla. Antes había un reproductor propio con otro diseño.
 function RadioOnAir({ compact = false }: { compact?: boolean }) {
+  const vivo = useRadioEnVivo();
   const button = (
     <Link href="/radio" className={compact ? "pg-suave" : "pg-boton"} data-testid="button-open-radio">
       <Radio aria-hidden="true" />
@@ -127,7 +130,7 @@ function RadioOnAir({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div className="pg-parte" data-testid="radio-on-air">
-        <p className="pg-texto">¿Prefieres solo audio? La radio sigue al aire.</p>
+        <p className="pg-texto">{vivo ? <><span className="sello-vivo">EN VIVO</span> <Programa vivo={vivo} /></> : "¿Prefieres solo audio? La radio sigue al aire."}</p>
         {button}
       </div>
     );
@@ -135,8 +138,8 @@ function RadioOnAir({ compact = false }: { compact?: boolean }) {
   return (
     <div className="pg-vacio" data-testid="radio-on-air">
       <i aria-hidden="true"><Radio /></i>
-      <b>Avivando el Fuego Radio</b>
-      <p>Ahora no hay transmisión de video. La radio está al aire las 24 horas.</p>
+      <b>{vivo ? <><span className="sello-vivo">EN VIVO</span> <Programa vivo={vivo} /></> : "Avivando el Fuego Radio"}</b>
+      <p>{vivo ? <ConQuien vivo={vivo} /> : "Ahora no hay transmisión de video. La radio está al aire las 24 horas."}</p>
       {button}
     </div>
   );
@@ -745,6 +748,7 @@ export default function EnVivo() {
   const { data: sala } = useLiveRoom("live", "main");
   const salaAbierta = !isLive && !!sala?.isLive;
   const alAire = isLive || salaAbierta;
+  const radioEnVivo = !!useRadioEnVivo();
   const radioAparte = (
     <section className="pg-tarjeta" data-testid="card-radio-fallback">
       <h2 className="pg-h2"><Radio aria-hidden="true" /> Mientras tanto, la radio sigue sonando</h2>
@@ -763,8 +767,8 @@ export default function EnVivo() {
         {!noLlego && !isLoading && (
           <>
             <span className="vv-estado">
-              <span className="vv-punto" data-vivo={alAire ? "" : undefined} aria-hidden="true" />
-              <span data-testid="badge-live-status">{alAire ? "En vivo ahora" : "Radio 24/7 activa"}</span>
+              <span className="vv-punto" data-vivo={alAire || radioEnVivo ? "" : undefined} aria-hidden="true" />
+              <span data-testid="badge-live-status">{alAire || radioEnVivo ? "En vivo ahora" : "Radio 24/7 activa"}</span>
             </span>
             {isLive && <span className="vv-estado">{getSourceIcon(activeSource)}<span>{getSourceLabel(activeSource)}</span></span>}
           </>
@@ -808,7 +812,6 @@ export default function EnVivo() {
               roomTitle="Transmisión en Vivo - Culto"
               canManage={isTeacherOrAdminRole(user.role)}
               userName={user.displayName || user.username}
-              userEmail={user.email}
               startLabel="Iniciar transmisión en vivo"
               joinLabel="Unirse a la transmisión"
               startDescription="Se creará una sala de video para transmitir un culto, reunión o evento en vivo. Todos los usuarios recibirán una notificación automática."

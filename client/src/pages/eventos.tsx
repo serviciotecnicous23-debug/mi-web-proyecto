@@ -64,11 +64,9 @@ export default function Eventos() {
       roomTitle="Transmisión en vivo"
       canManage={admin}
       userName={user.displayName || user.username}
-      userEmail={user.email ?? undefined}
       startLabel="Iniciar transmisión del evento"
       joinLabel="Unirse a la transmisión"
       startDescription="Se creará una sala de video para transmitir el evento. Todos los usuarios recibirán una notificación."
-      compact
     />
   );
 

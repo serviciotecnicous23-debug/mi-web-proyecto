@@ -1749,7 +1749,7 @@ html.radio-immersive, html.radio-immersive body { overflow: hidden; overscroll-b
   animation: radio-mini-pulse 2.4s ease-in-out infinite;
 }
 .radio-mini__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.radio-mini__title { font-size: 0.8rem; font-weight: 700; }
+.radio-mini__title { font-size: 0.8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .radio-mini__song {
   font-size: 0.72rem;
   color: rgba(255, 237, 213, 0.75);
@@ -1757,6 +1757,12 @@ html.radio-immersive, html.radio-immersive body { overflow: hidden; overscroll-b
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* El letrero de que alguien transmite en la radio ahora mismo (hooks/use-radio-en-vivo.ts): en las barras, la bolita y la portada. */
+.sello-vivo { display: inline-flex; flex: none; align-items: center; gap: 4px; border-radius: 99px; background: #c4271a; padding: 1px 6px 1px 5px; font: 800 9px/14px var(--font-sans); letter-spacing: 0.03em; white-space: nowrap; vertical-align: 1px; color: #fff; }
+.sello-vivo::before { content: ""; width: 5px; height: 5px; border-radius: 99px; background: #fff; animation: sello-vivo 1.6s ease-in-out infinite; }
+.sello-vivo--esquina { position: absolute; top: -8px; right: -7px; box-shadow: 0 0 0 2px hsl(var(--background)); pointer-events: none; }
+@keyframes sello-vivo { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .sello-vivo::before { animation: none; } }
 .radio-mini__close {
   display: grid;
   place-items: center;
@@ -1950,6 +1956,8 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     box-shadow: 0 0 0 2px var(--tb-fondo);
   }
   .tabbar__live { display: none; animation: tabbar-live 1.6s ease-in-out infinite; }
+  /* alguien transmite: el letrero, por encima del icono */
+  .tabbar__vivo { position: absolute; top: -6px; left: 50%; translate: -50% 0; box-shadow: 0 0 0 2px var(--tb-fondo); }
   html.radio-alive .tabbar__live { display: block; }
   @keyframes tabbar-live { 50% { opacity: 0.45; } }
 

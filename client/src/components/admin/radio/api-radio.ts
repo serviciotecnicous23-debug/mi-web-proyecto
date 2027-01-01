@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { leer, pedir } from "@/components/admin/miembros/api-miembros";
 import type { EnVivo, Funcion } from "@shared/en-vivo";
-import { AZURACAST_STATION_SHORTCODE, DEFAULT_AZURACAST_BASE_URL } from "@shared/radio";
+import { AZURACAST_STATION_SHORTCODE, DEFAULT_AZURACAST_BASE_URL, leerHorario, type RadioProgram } from "@shared/radio";
 import { leerRadio, type RadioAhora } from "@shared/radio-ahora";
 import { api } from "@shared/routes";
 
@@ -16,6 +16,18 @@ export const useRadioAhora = () =>
       return leerRadio(await r.json());
     },
     refetchInterval: 15_000, staleTime: 10_000, retry: 1,
+  });
+
+/** La programación de un día (AAAA-MM-DD, hora de Texas), también directo de la radio. */
+export const useHorarioDeRadio = (dia: string) =>
+  useQuery<RadioProgram[], Error>({
+    queryKey: ["admin", "radio", "horario", dia],
+    queryFn: async () => {
+      const r = await fetch(`${DEFAULT_AZURACAST_BASE_URL}/api/station/${AZURACAST_STATION_SHORTCODE}/schedule?rows=100&now=${dia}`, { cache: "no-store" });
+      if (!r.ok) throw new Error("La radio no contesta.");
+      return leerHorario(await r.json(), dia);
+    },
+    staleTime: 5 * 60_000, retry: 1,
   });
 
 const EN_VIVO = api.admin.getLiveStream.path;

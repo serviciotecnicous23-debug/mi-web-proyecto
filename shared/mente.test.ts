@@ -8,7 +8,7 @@ import type { NivelBot } from "./mesa";
 import { misionesDe, sumar } from "./mesa/avance";
 import { CAMINOS } from "./mesa/caminos";
 import { leePartida, rejuega } from "./mesa/hechos";
-import { ABECEDARIO, empieza, juega, letrasDe, partidaDeMente, semillaDelDia, type InicioMente, type Lengua } from "./mente/base";
+import { ABECEDARIO, CON_PISTAS_EN_TODAS, empieza, juega, lenguaParaJugar, letrasDe, partidaDeMente, semillaDelDia, type InicioMente, type Lengua, type LenguaPistas } from "./mente/base";
 import { temasDe } from "./mente/banco";
 import { INVITADOS, cumple, maneras } from "./mente/asientos";
 import { citaDe, ponCitas } from "./mente/citas";
@@ -30,7 +30,9 @@ import { OPCIONES_MENTE, TEMAS, TODO, elDeHoy } from "./mente/temas";
 import { MENTE } from "./mente/todos";
 import { versosDe } from "./mente/versos";
 
-const LENGUAS: Lengua[] = ["es", "en", "pt"], NIVELES: NivelBot[] = ["facil", "normal", "dificil"];
+const LENGUAS: Lengua[] = ["es", "en", "pt"], SIETE: LenguaPistas[] = [...LENGUAS, "fr", "ht", "it", "de"], NIVELES: NivelBot[] = ["facil", "normal", "dificil"];
+/** Los que van de letras están en tres lenguas; los que solo tienen pistas, en las siete. */
+const lenguasDe = (id: string) => (CON_PISTAS_EN_TODAS.includes(id) ? SIETE : LENGUAS);
 /** La jugada correcta que sigue en cada juego. */
 const SIGUE: Record<string, (e: any) => unknown> = {
   sopa: (e) => { const p = e.palabras.find((x: any) => !x.hallada); return { a: p.c[0], b: p.c.at(-1) }; },
@@ -62,7 +64,7 @@ const SIGUE: Record<string, (e: any) => unknown> = {
   familias: (e) => { const r = e.ramas[e.k], d = r.puesto.indexOf(null); return { d, g: r.mano.find((g: number) => g < r.gente.length && cabe(r, r.puesto.map((y: number | null, i: number) => (i === d ? g : y)))) }; },
 };
 const semillas = (n: number) => Array.from({ length: n }, (_, i) => (i + 1) * 7919);
-const inicio = (id: string, semilla: number, nivel: NivelBot, l: Lengua): InicioMente => ({ semilla, nivel, opciones: { l, ...Object.fromEntries((OPCIONES_MENTE[id] ?? []).map((o) => [o.id, o.valores[semilla % o.valores.length].id])) } });
+const inicio = (id: string, semilla: number, nivel: NivelBot, l: LenguaPistas): InicioMente => ({ semilla, nivel, opciones: { l, ...Object.fromEntries((OPCIONES_MENTE[id] ?? []).map((o) => [o.id, o.valores[semilla % o.valores.length].id])) } });
 function resuelve(id: string, o: InicioMente, cada = 2500) {
   const e = empieza(MENTE[id], o), jugadas: [unknown, number][] = [];
   for (let t = cada; e.fin === null; t += cada) {
@@ -79,10 +81,10 @@ test("de cada juego se sabe jugar aquí, y tiene su camino", () => {
 });
 
 for (const id of Object.keys(MENTE))
-  test(`${id}: siempre se puede resolver, en los tres niveles y las tres lenguas, y el servidor saca los mismos hechos`, () => {
+  test(`${id}: siempre se puede resolver, en los tres niveles y todas sus lenguas, y el servidor saca los mismos hechos`, () => {
     const c = CAMINOS[id];
     for (const nivel of NIVELES)
-      for (const l of LENGUAS)
+      for (const l of lenguasDe(id))
         for (const s of semillas(id === "crucigrama" ? 2 : 8)) {
           const o = inicio(id, s, nivel, l), { e, jugadas } = resuelve(id, o);
           assert.equal(e.fin, 1);
@@ -96,6 +98,21 @@ for (const id of Object.keys(MENTE))
           assert.equal(rejuega(id, partidaDeMente(o, [...jugadas, jugadas[0]])), null);
         }
   });
+
+test("cada quien juega en su lengua: los de letras, en tres; los de pistas, en las siete y sin nada olvidado en español", () => {
+  for (const id of Object.keys(MENTE)) for (const l of SIETE) assert.equal(lenguaParaJugar(id, l), lenguasDe(id).includes(l) ? l : "es", `${id} ${l}`);
+  for (const l of ["zz", "constructor", "", undefined]) assert.equal(lenguaParaJugar("soy", l), "es");
+  const textos = (x: unknown): string[] => (typeof x === "string" ? [x] : Array.isArray(x) ? x.flatMap(textos) : []);
+  const lee = (id: string, l: string) => textos(JSON.parse(readFileSync(`shared/mente/datos/${id}-${l}.json`, "utf8")));
+  for (const id of CON_PISTAS_EN_TODAS) for (const l of SIETE.slice(1)) {
+    const es = lee(id, "es"), otra = lee(id, l);
+    assert.equal(otra.length, es.length, `${id} ${l}`);
+    // una frase de tres palabras o más que quedó igual es que nadie la tradujo (en portugués hay algunas que se dicen igual)
+    const iguales = otra.filter((t, i) => l !== "pt" && t === es[i] && t.split(" ").length > 2 && !/\d:\d/.test(t));
+    assert.deepEqual(iguales, [], `${id} ${l}`);
+    for (const t of otra) assert.ok(t === t.trim() && !/ {2}|[[\]{}<>\t]/.test(t), `${id} ${l}: «${t}»`);
+  }
+});
 
 test("lo que no vale no se juega, ni cambia nada", () => {
   const malas: unknown[] = [null, 0, "x", [], {}, { i: -1 }, { i: 999 }, { l: "É" }, { l: -7 }, { l: "AB" }, { p: 1e9 }, { p: -1 }, { c: -1 }, { a: 0, b: 0 }, { r: 2 }, { g: [0, 0, 0, 0] }, { o: [1, 1] }, { w: "" }, { d: 99 }];
@@ -256,7 +273,7 @@ const RITMO: Record<string, number> = { sopa: 8, crucigrama: 12, lamparas: 3, ro
 test("la medalla de oro por puntos se gana jugando muy bien, y no solo a toda carrera", () => {
   for (const id of Object.keys(MENTE)) {
     const oro = CAMINOS[id].logros.find((x) => x.id === "marca")!.metas[2];
-    for (const l of LENGUAS) {
+    for (const l of lenguasDe(id)) {
       const v = semillas(id === "crucigrama" ? 3 : 15).map((s) => resuelve(id, inicio(id, s, "dificil", l), RITMO[id] * 1000).e.puntos).sort((a, b) => a - b), medio = v[v.length >> 1];
       assert.ok(medio >= oro, `${id} (${l}): el oro pide ${oro}, y jugando muy bien salen ${medio}`);
     }
@@ -326,7 +343,7 @@ test("doce piedras: de una orilla a la otra se llega por palabras corrientes, en
 });
 
 test("la red: ningún pez cabe en dos cestas", () => {
-  for (const l of LENGUAS) {
+  for (const l of SIETE) {
     const g = gruposDe(l);
     assert.deepEqual(g.map((x) => [x.id, x.clase]), gruposDe("es").map((x) => [x.id, x.clase]), l);
     for (const [i, x] of g.entries()) {
@@ -344,7 +361,7 @@ test("la red: ningún pez cabe en dos cestas", () => {
 });
 
 test("el cordón: nunca salen dos hechos demasiado cercanos", () => {
-  for (const l of LENGUAS) {
+  for (const l of SIETE) {
     assert.deepEqual(hechosDelCordon(l).map((x) => x.ref.match(/\d+:.*$/)![0]), hechosDelCordon("es").map((x) => x.ref.match(/\d+:.*$/)![0]), l);
     assert.equal(new Set(hechosDelCordon(l).map((x) => x.t)).size, hechosDelCordon(l).length, l);
     for (const nivel of NIVELES)

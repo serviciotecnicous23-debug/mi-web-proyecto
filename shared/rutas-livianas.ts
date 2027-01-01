@@ -5,7 +5,7 @@
  */
 export const RUTAS = {
   auth: { me: "/api/user", login: "/api/login", register: "/api/register", logout: "/api/logout" },
-  radio: { station: "/api/radio/station" },
+  radio: { station: "/api/radio/station", enVivo: "/api/radio/en-vivo" },
   /** Lo que muestra la portada: los eventos, las inscripciones del miembro y el resumen del club de lectura. */
   events: { list: "/api/events" },
   enrollments: { list: "/api/enrollments" },

@@ -663,6 +663,7 @@ export function Resultado({
   logro = null,
   marca = null,
   fallos = [],
+  corregido,
   alEstallar,
   alSalir,
   alOtraVez,
@@ -677,6 +678,8 @@ export function Resultado({
   marca?: Marca | null;
   /** (6-dic) Lo que salió mal o a medias en esta vuelta, para repasarlo. */
   fallos?: FalloRepaso[];
+  /** (31-dic) Lo que corrigió en la segunda oportunidad (./segunda): va junto a la nota, que es la de antes. */
+  corregido?: React.ReactNode;
   /** Las chispas del reproductor (llueven si domina). */
   alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void;
   alSalir: () => void;
@@ -823,6 +826,7 @@ export function Resultado({
             {r.estrellas >= 2 ? "La tercera estrella: la práctica con todo bien (100)." : `La segunda estrella: ${PRACTICAS.domina} o más.`}
           </motion.p>
         )}
+        {corregido}
         {puntos != null && puntos > 0 && (
           <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-ac-oro/15 text-ac-casi-t  px-3 py-1 text-sm font-bold" data-testid="resultado-puntos">
             <Flame className="w-4 h-4" fill="currentColor" fillOpacity={0.35} /> {puntos} puntos · {NOMBRE_MODALIDAD[intento.modalidad ?? "camino"].nombre}

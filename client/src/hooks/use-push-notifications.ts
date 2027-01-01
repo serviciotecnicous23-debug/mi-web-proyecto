@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "./use-auth";
-import { devolverAvisosAlVolver, esDeEstaCuenta, guardarEnElServidor, navegadorConAvisos, quitarDelServidor } from "@/lib/avisos-telefono";
+import { devolverAvisosAlVolver, esDeEstaCuenta, guardarEnElServidor, navegadorConAvisos, quitarDelServidor, servidorConAvisos, type AvisosDelServidor } from "@/lib/avisos-telefono";
 
 /**
  * Los avisos al teléfono (Web Push) de este navegador: pedir el permiso, suscribirse y quitar la suscripción. Lo usan
@@ -60,8 +60,8 @@ export function usePushNotifications() {
     try {
       // Get VAPID key from server
       const keyRes = await fetch("/api/push/vapid-key");
-      const { key, configured } = await keyRes.json();
-      if (!configured || !key) {
+      const datos = (await keyRes.json()) as AvisosDelServidor;
+      if (!servidorConAvisos(datos)) {
         console.log("[push] Server push not configured");
         return false;
       }
@@ -76,7 +76,7 @@ export function usePushNotifications() {
       const antes = await reg.pushManager.getSubscription();
       const subscription = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(key),
+        applicationServerKey: urlBase64ToUint8Array(datos.key ?? ""),
       });
 
       // Siempre al servidor, para esta cuenta (aunque el navegador ya estuviera suscrito: podía ser de otra cuenta).

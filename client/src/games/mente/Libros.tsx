@@ -9,7 +9,7 @@ import "./mente-3.css";
 
 export const motor = LIBROS;
 /** Los nombres largos se pueden partir en dos renglones en su lomo, por donde se parte la palabra. */
-const enLomo = (n: string) => n.replace(/(tesaloni|tessaloni|thessa|lamenta|deutero|eccle)(?=[a-zôçã]{5})/i, "$1\u00ad");
+const enLomo = (n: string) => n.replace(/(tesaloni|tessaloni|thessa|lamenta|deutero|eccle)(?=[a-zôçã]{5})|tessalo(?=nicesi)|tesalo(?=nisyen)|apostel(?=geschichte)/i, "$&\u00ad");
 
 export default function Libros({ e, inicio, juega, quieta, lee, ponPista, vuela, di }: PropsDeMente<EstadoLibros>) {
   const acabo = e.fin !== null, [ve, leyendo, sigue] = useSeQueda(e.k, acabo, lee), todos = librosDe(inicio.opciones.l);

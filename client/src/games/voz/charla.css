@@ -1,0 +1,85 @@
+/* Hablar en una sala en línea (games/voz/Charla.tsx). Los colores vienen de .jm, .jm-mesa y .cj-hoja; en la ciudad, de aquí. */
+.jm-charla{--papel:#fffdf8;--tinta:#24160d;--suave:#6f5b4b;--hueso:#efe3d2}
+.dark .jm-charla{--papel:#191a22;--tinta:#f6efe6;--suave:#b9aea2;--hueso:#262733}
+.ch-arriba[data-abierto]{background:#1f7a4a}
+.jm-mesa[data-tres]>header .ch-arriba[data-abierto]{background:#1f7a4ae6}
+.ch-arriba[data-hablo],.ch-hablar[data-hablo]{animation:ch-late .7s ease-in-out infinite alternate}
+@keyframes ch-late{to{box-shadow:0 0 0 7px #58d68d59}}
+/* (los botones de arriba van juntos, a la derecha) */
+.jm-mesa>header>.ch-arriba{margin-left:0}
+.jm-mesa>header>.ch-arriba:not(.ch-arriba~.ch-arriba){margin-left:auto}
+.jm-mesa>header>.ch-arriba~button:last-child{margin-left:0}
+/* en el teléfono no cabe también el nombre del juego: se sabe cuál es */
+@media(max-width:560px){.jm-mesa>header:has(.ch-arriba) h1{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}}
+[data-habla]{animation:ch-aro .7s ease-in-out infinite alternate}
+@keyframes ch-aro{from{box-shadow:0 0 0 2px #58d68d}to{box-shadow:0 0 0 5px #58d68dbf,0 0 26px #58d68d80}}
+
+.ch-tapa{position:fixed;inset:0;z-index:90;background:#160a1e66;animation:cj-aclara .2s}
+.ch-hoja{max-height:min(620px,78dvh);padding:20px 0 0}
+.ch-hoja h2{padding:0 72px 0 20px;font-size:20px;line-height:1.3;font-weight:800}
+.ch-hoja .cj-cerrar{background:var(--hueso);color:var(--tinta)}
+.ch-rollo{display:grid;gap:14px;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px calc(20px + var(--app-safe-bottom))}
+.ch-voz{display:grid;gap:10px}
+.ch-entra{display:flex;flex-wrap:wrap;gap:9px}
+:is(.ch-entra,.ch-gente) button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--hueso);color:var(--tinta);font-size:15.5px;font-weight:800}
+.ch-entra svg,.ch-gente button svg{width:20px;height:20px;flex:none}
+.ch-entra .ch-hablar{flex:1;background:#1f7a4a;color:#fff}
+.ch-entra .ch-hablar[aria-pressed=false]{background:#8a3a2c}
+.ch-voz button:disabled,.ch-espera button:disabled,.ch-hoja button:disabled,.ch-final button:disabled{opacity:.72}
+.ch-nota{font-size:13.5px;line-height:1.4;color:var(--suave)}
+.ch-aviso{padding:10px 15px;border-radius:16px;background:#ffe3b0;color:#4a2604;font-size:14.5px;line-height:1.4}
+.ch-dentro{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.ch-dentro span{display:flex}.ch-dentro img+img{margin-left:-9px}
+.ch-cual summary{display:inline-flex;align-items:center;min-height:40px;font-size:13.5px;font-weight:700;color:var(--suave);cursor:pointer}
+.ch-cual select{width:100%;min-height:46px;padding:0 14px;border:0;border-radius:14px;background:var(--hueso);color:var(--tinta);font-size:16px}
+.ch-gente{display:grid;gap:7px;padding:0;list-style:none}
+.ch-gente li{display:flex;align-items:center;gap:11px;padding:7px 8px 7px 9px;border-radius:999px;background:color-mix(in srgb,var(--hueso) 55%,transparent)}
+.ch-gente li>span{display:grid;flex:1;min-width:0;line-height:1.25}
+.ch-gente b{overflow:hidden;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+.ch-gente small{font-size:13px;color:var(--suave)}
+.ch-gente li button{min-height:42px;padding:0 15px;font-size:13.5px}
+.ch-gente li .ch-redondo{width:44px;height:44px;padding:0;background:var(--papel)}
+.ch-gente .ch-redondo[aria-pressed=true]{background:#8a3a2c;color:#fff}
+
+.ch-caritas{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.ch-caritas button{display:grid;place-items:center;height:50px;border-radius:17px;background:var(--hueso);font-size:27px;line-height:1}
+.ch-frases{display:flex;flex-wrap:wrap;gap:7px}
+.ch-frases button{min-height:44px;padding:0 15px;border-radius:999px;background:var(--hueso);color:var(--tinta);font-size:15px;font-weight:700}
+.ch-frases[data-fila]{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px 3px;scrollbar-width:none;overscroll-behavior-x:contain}
+.ch-frases[data-fila]::-webkit-scrollbar{display:none}
+.ch-frases[data-fila] button{flex:none}
+.ch-versos summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+.ch-versos div{display:grid;gap:7px}
+.ch-versos button{padding:11px 16px;border-radius:18px;background:var(--hueso);color:var(--tinta);font-size:14.5px;line-height:1.4;text-align:left}
+.ch-versos small{font-weight:700;color:var(--suave)}
+
+.ch-espera{display:grid;gap:12px;margin-top:18px;padding:16px;border-radius:26px;background:var(--papel);box-shadow:var(--sombra)}
+.ch-espera h2{font-size:17px;font-weight:800}
+.ch-dichas{display:grid;gap:7px;max-height:190px;overflow-y:auto;padding:0;list-style:none}
+.ch-dichas li{display:flex;align-items:center;gap:9px;animation:ch-entra .34s cubic-bezier(.2,1.5,.4,1)}
+.ch-dichas li>span{padding:7px 14px;border-radius:6px 18px 18px;background:var(--hueso);font-size:15px;line-height:1.3}
+.ch-dichas b{display:block;font-size:12.5px;color:var(--suave)}
+.ch-dichas [data-cara]>span{background:none;padding-block:0}
+.ch-dichas [data-cara]>span>span{font-size:30px;line-height:1.1}
+
+.ch-final{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:2px 0 10px}
+.jm-final .ch-final button{min-height:44px;padding:0 15px;border-radius:999px;background:#ffffff24;color:#fff;font-size:14.5px;font-weight:700}
+.jm-final .ch-final .ch-sola{width:44px;padding:0;font-size:23px}
+
+/* por encima de la mesa y del resultado; no estorba lo que se toca */
+.ch-globos{position:fixed;inset:0;z-index:92;pointer-events:none}
+.ch-globo{position:absolute;display:flex;align-items:center;gap:9px;max-width:min(290px,calc(100vw - 24px));padding:7px 16px 7px 7px;border-radius:22px;background:#fffdf8;color:#24160d;box-shadow:0 12px 30px -8px #000a;font-size:16px;line-height:1.25;font-weight:700;transform-origin:var(--punta,24px) 50%;animation:ch-entra .36s cubic-bezier(.2,1.6,.4,1),ch-sale .26s calc(var(--dura) - 280ms) ease-in forwards}
+.ch-globo[data-punta]::after{content:"";position:absolute;left:calc(var(--punta) - 7px);width:14px;height:14px;background:inherit;rotate:45deg;border-radius:3px}
+.ch-globo[data-punta=arriba]::after{top:-5px}.ch-globo[data-punta=abajo]::after{bottom:-5px}
+.ch-globo[data-punta=arriba]{transform-origin:var(--punta) 0}.ch-globo[data-punta=abajo]{transform-origin:var(--punta) 100%}
+.ch-globo>span{display:grid}
+.ch-globo b{font-size:12.5px;color:#7a6350}
+.ch-globo small{margin-top:3px;font-size:12.5px;color:#7a6350}
+.ch-globo[data-cara]{padding:5px 11px;border-radius:26px;font-size:40px;line-height:1.15}
+.ch-globo[data-cara]>span>span{animation:ch-salta .62s .2s ease-in-out 3 alternate}
+@keyframes ch-entra{from{opacity:0;transform:scale(.3)}}
+@keyframes ch-sale{to{opacity:0;transform:translateY(-14px) scale(.8)}}
+@keyframes ch-salta{to{transform:translateY(-5px) rotate(7deg) scale(1.1)}}
+
+@media(min-width:760px){.ch-hoja{width:min(560px,94vw)}.ch-hoja .cj-cerrar{top:14px;right:14px}}
+@media(prefers-reduced-motion:reduce){.ch-globo,.ch-globo *,.ch-dichas li,[data-habla],.ch-arriba[data-hablo],.ch-hablar[data-hablo],.ch-tapa{animation:none}[data-habla]{box-shadow:0 0 0 3px #58d68d}}

@@ -7,7 +7,7 @@ import {
   DIAS_QUE_PIDE_GOOGLE, ENLACES_DE_LA_APP, ENLACE_PRUEBA, ENLACE_TIENDA, ESTADOS_APP, ESTADO_INICIAL, HUELLAS_APP, PAQUETE_APP, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, RUTA_DESCARGAR,
   aparatoDe, correosPorAgregar, cuantosProbadores, destinoDeDescarga, esLaAplicacion, leerCorreoGoogle, leerEstadoApp, mensajeParaCompartir, quisoDecirGmail,
 } from "./app-movil";
-import { MOTIVO_SIN_APROBAR, MOTIVO_SIN_GMAIL, avanceDeLaPrueba, cuantosLaAbrieron, quienesEntran } from "./app-panel";
+import { MOTIVO_SIN_APROBAR, MOTIVO_SIN_GMAIL, avanceDeLaPrueba, avanceDeLosDias, comoVaLaGente, cuantosLaAbrieron, diasDeLaPrueba, quienesEntran } from "./app-panel";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1";
@@ -112,4 +112,23 @@ test("los contadores avanzan con quienes ya la abrieron, en singular, en cero y 
   assert.equal(avanceDeLaPrueba(20, 11), "Hay 20 en la lista y la abrieron 11. Falta 1.");
   assert.equal(avanceDeLaPrueba(12, 12), "Hay 12 en la lista y la abrieron 12: ya alcanza.");
   assert.equal(avanceDeLaPrueba(20, 15), "Hay 20 en la lista y la abrieron 15: ya alcanza.");
+  assert.equal(cuantosLaAbrieron([{ id: 1, ...p("", "x") }, { id: 2, ...p("", "y") }]), 2, "dos cuentas sin correo son dos personas");
+});
+
+test("los catorce días se cuentan en días de Texas desde que Google contó a las doce", () => {
+  const desde = "2026-12-31T21:00:00.000Z"; // las tres de la tarde del 31 en Texas
+  const van = (iso: string) => diasDeLaPrueba(desde, new Date(iso)).van;
+  assert.deepEqual([van("2027-01-01T05:59:00Z"), van("2027-01-01T06:00:00Z"), van("2027-01-13T12:00:00Z"), van("2027-01-14T06:00:00Z"), van("2027-02-20T12:00:00Z")], [0, 1, 13, 14, 14]);
+  assert.equal(van("2026-12-30T12:00:00Z"), 0, "con el reloj del aparato atrasado, no van días de menos");
+  assert.equal(avanceDeLosDias(desde, new Date("2027-01-01T03:00:00Z")), "Empezaron hoy. Si nadie se sale, se cumplen el jueves 14 de enero.");
+  assert.equal(avanceDeLosDias(desde, new Date("2027-01-01T18:00:00Z")), "Va 1 día. Si nadie se sale, se cumplen el jueves 14 de enero.");
+  assert.equal(avanceDeLosDias(desde, new Date("2027-01-05T18:00:00Z")), "Van 5 días. Si nadie se sale, se cumplen el jueves 14 de enero.");
+  assert.equal(avanceDeLosDias(desde, new Date("2027-01-14T18:00:00Z")), "Ya se cumplieron.");
+});
+
+test("la gente de la prueba sale en dos partes: quien ya la abrió (la última que entró, primero) y quien todavía no", () => {
+  const p = (id: number, abierta: string | null) => ({ id, abierta });
+  const { yaLaAbrieron, todaviaNo } = comoVaLaGente([p(1, null), p(2, "2026-12-30T10:00:00.000Z"), p(3, null), p(4, "2026-12-31T09:00:00.000Z")]);
+  assert.deepEqual([yaLaAbrieron.map((x) => x.id), todaviaNo.map((x) => x.id)], [[4, 2], [1, 3]]);
+  assert.deepEqual(comoVaLaGente([]), { yaLaAbrieron: [], todaviaNo: [] });
 });

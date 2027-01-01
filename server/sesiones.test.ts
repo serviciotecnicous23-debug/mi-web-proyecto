@@ -1,6 +1,7 @@
 // Pruebas del cierre de sesiones (server/sesiones.ts): npx tsx --test server/sesiones.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { cerrarSesionesDe, consultaCerrarSesiones, esCuentaEliminada, type ConsultaSesiones, PATRON_CUENTA_ELIMINADA, abrirCuentasSinDesactivar } from "./sesiones";
 
 test("la consulta borra las sesiones de la cuenta por el id que guarda passport, con o sin la sesión que se queda", () => {
@@ -90,4 +91,11 @@ test("al arrancar se abren las cuentas que esperaban, nunca las que la Administr
   assert.deepEqual(valores, [PATRON_CUENTA_ELIMINADA]);
   // sin filas que tocar devuelve 0
   assert.equal(await abrirCuentasSinDesactivar({ query: async () => ({ rowCount: null }) }), 0);
+});
+
+test("una cuenta desactivada no conserva ninguna puerta abierta: ni la sesión, ni el chat, ni la ciudad", () => {
+  const rutas = readFileSync("server/routes.ts", "utf8").replace(/\r\n/g, "\n");
+  assert.match(rutas, /if \(!user \|\| esCuentaEliminada\(user\) \|\| estaDesactivada\(user\)\) return done\(null, false\);/);
+  const cerrar = rutas.slice(rutas.indexOf("const cerrarSesiones = async"), rutas.indexOf("return cerradas;"));
+  assert.match(cerrar, /cerrarChatDe\(userId\);\n\s+cerrarCabinaDe\(userId\);\n\s+if \(!salvo\) sacarCuentaDeLaCiudad\(userId\);/, "al cambiar la contraseña, el aparato que se queda sigue en la ciudad");
 });

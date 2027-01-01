@@ -1,4 +1,4 @@
-/** «El racimo de Escol», «El salterio», «En seco», «Rumbo a la tierra prometida» y «Los carros de Salomón»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
+/** «El racimo de Escol», «El salterio», «En seco», «Rumbo a la tierra prometida», «Atrapa el fuego» y «Los carros de Salomón»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { azarConSemilla, type NivelBot } from "./mesa";
@@ -8,6 +8,7 @@ import { BOLA, CANAAN, GOLPES, HOYOS, RETOS, camino, dentro, golpeDe, mojado, te
 import { CAMINOS_DE_ACCION } from "./arcade/caminos-accion";
 import { ANCHO, CARROS, HUELLA, LARGO, PISTAS, RETOS as CARRERAS, circuito, dif, lugar, orden, type EstadoCarros } from "./arcade/carros";
 import { ESCOL, LADOS, PARRAS, VID, juntas, quedan, type EstadoEscol } from "./arcade/escol";
+import { FUEGO, LUGARES, NOCHE, type EstadoFuego } from "./arcade/fuego";
 import { HIMNOS, leeNotas } from "./arcade/himnos";
 import { MAR, MARROJO, TRAMOS, type EstadoMar } from "./arcade/marrojo";
 import { SALTERIO, partitura } from "./arcade/salterio";
@@ -106,6 +107,31 @@ function juegaMar(o: Inicio, torpe = 0.4): Jugada {
       if (v > bv) (bv = v), (b = x);
     }
     return (m = Math.max(1, Math.min(201, Math.round(((b + (az() + az() - 1) * torpe) / MAR.medio) * 100 + 101))));
+  });
+}
+
+/** Va hacia donde cae más fuego y huye del agua; con la llama llena, aviva. */
+function juegaFuego(o: Inicio, torpe = 0.3): Jugada {
+  const az = azarConSemilla(o.semilla + 3);
+  let m = 101, falta = 0;
+  return cierra(FUEGO, FUEGO.empezar(o), (e: EstadoFuego) => {
+    const aviva = e.fervor >= 100 && !e.aviva ? 300 : 0;
+    if (--falta > 0) return m + aviva;
+    falta = 5;
+    let b = e.x, bv = -1e9;
+    for (let x = -NOCHE.medio; x <= NOCHE.medio + 0.01; x += 0.2) {
+      let v = -Math.abs(x - e.x) * 0.5;
+      for (const c of e.cosas) {
+        const t = (c.y - NOCHE.mano) / c.v, dx = Math.abs(c.x - x);
+        if (t < -4 || t > 75) continue;
+        if (c.k === 3) v -= !e.aviva && !e.humea && dx < 0.85 && t < 26 ? 40 * (1 - t / 40) * (dx < 0.6 ? 1 : 0.5) : 0;
+        else if (dx <= 0.8 && Math.abs(c.x - e.x) / 0.19 - t <= 3) v += ((c.k === 2 ? (e.luz < 75 ? 16 : 6) : c.k ? 6 : 4) * (1 - dx * 0.35)) / (1 + t * 0.06);
+      }
+      for (const r of e.rafagas) if (r.n > -40 && Math.abs(r.x - x) < NOCHE.rafaga + 0.25 && !e.aviva) v -= 60;
+      if (v > bv) (bv = v), (b = x);
+    }
+    m = Math.max(1, Math.min(201, Math.round(((b + (az() + az() - 1) * torpe) / NOCHE.medio) * 100 + 101)));
+    return m + aviva;
   });
 }
 
@@ -230,6 +256,60 @@ test("Rumbo a la tierra prometida: el Jordán se lleva la bola que se queda en s
     while (x.fase === "rueda") CANAAN.cuadro(x, 0);
     assert.deepEqual(camino(i, h.sale[0], h.sale[1], rumbo, fuerza, 1e9, "normal").at(-1), [x.b.x, x.b.z], h.nombre);
   }
+});
+
+test("Atrapa el fuego: cada lugar se llena de luz y sus estrellas se alcanzan", () => {
+  // la historia pasa por los cinco lugares, una vez por cada uno
+  assert.deepEqual(CAMINOS_DE_ACCION.fuego.historia!.capitulos.map((c) => c.opciones!.calle).sort(), LUGARES.map((_, i) => String(i + 1)));
+  recorre("fuego", juegaFuego);
+  // y la noche entera, del primero al último, sin pasarse de cuatro minutos
+  for (const nivel of ["facil", "normal"] as NivelBot[]) {
+    const { e, h } = juegaFuego({ semilla: 4, nivel, opciones: { calle: "0" } });
+    assert.deepEqual([h.gano, h.calles, h.lamparas], [1, 5, 60]);
+    assert.ok(e.n > CUADROS * 100 && e.n < CUADROS * 240, `${nivel}: ${Math.round(e.n / CUADROS)} s`);
+  }
+});
+
+test("Atrapa el fuego: lo que cae siempre se puede recoger, y el viento nunca baja sobre el camino", () => {
+  for (const nivel of ["facil", "normal", "dificil"] as NivelBot[]) {
+    let figuras = 0, enteras = 0, golpes = 0;
+    for (let s = 0; s < 8; s++) {
+      const e = FUEGO.empezar({ semilla: s, nivel, opciones: { calle: String(1 + (s % 5)) } });
+      let x = 0;
+      // solo sigue el camino de cada figura, sin mirar nada más
+      while (e.fin === null) {
+        const q = e.sendas.find((w) => e.n <= w.a + 2);
+        if (q) x = q.en(Math.max(0, e.n + 4 - q.de));
+        FUEGO.cuadro(e, Math.round((x / NOCHE.medio) * 100) + 101);
+        for (const w of e.sucesos.splice(0)) golpes += w.t === "sopla" ? 1 : 0;
+        for (const c of e.cosas) assert.ok(c.k === 3 || Math.abs(c.ax) < NOCHE.medio + 2.5, `${nivel} ${s}: una llama fuera de la calle`);
+      }
+      enteras += e.cuenta.figuras ?? 0;
+      figuras += e.vuelta - 3;
+    }
+    assert.ok(enteras > figuras * 0.8, `${nivel}: ${enteras} de ${figuras}`);
+    assert.ok(golpes <= 1, `${nivel}: ${golpes} ráfagas`);
+  }
+});
+
+test("Atrapa el fuego: quedarse quieto apaga la lámpara, el pábilo se salva con una llama y una mano rara no lo tumba", () => {
+  const quieta = cierra(FUEGO, FUEGO.empezar({ semilla: 2, nivel: "dificil", opciones: { calle: "0" } }), () => 0);
+  assert.equal(quieta.h.gano, 0);
+  assert.ok(quieta.e.n < CUADROS * 90);
+  const e = FUEGO.empezar({ semilla: 2, nivel: "facil", opciones: { calle: "77", otra: "x" } });
+  assert.deepEqual(e.lugares, [4]);
+  for (const m of [-9, 0, 1e9, 0.5, NaN, 300, 301, 501, 777]) FUEGO.cuadro(e, m);
+  assert.ok(Math.abs(e.x) <= NOCHE.medio);
+  // se acaba el aceite: queda humeando, y la llama que cae cerca la vuelve a encender
+  for (let k = 0; k < 400 && !e.cuenta.llamas; k++) FUEGO.cuadro(e, Math.round((e.sendas[0].en(0) / NOCHE.medio) * 100) + 101);
+  Object.assign(e, { luz: 0.01, cosas: [], cola: [] });
+  FUEGO.cuadro(e, 0);
+  assert.ok(e.humea > 0 && e.fin === null);
+  for (let k = 0; k < 300 && e.humea; k++) {
+    const c = [...e.cosas].sort((a, b) => a.y - b.y)[0];
+    FUEGO.cuadro(e, c ? Math.round((Math.max(-NOCHE.medio, Math.min(NOCHE.medio, c.x)) / NOCHE.medio) * 100) + 101 : 0);
+  }
+  assert.deepEqual([e.cuenta.salvadas, e.fin], [1, null]);
 });
 
 const NIVELES3 = ["facil", "normal", "dificil"] as NivelBot[], IDAS = Object.keys(PISTAS).flatMap((x) => [x, `${x}-r`]);

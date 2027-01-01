@@ -13,7 +13,7 @@ import { TituloCuenta } from "@/components/admin/personas-piezas";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
-  GRUPOS_APP, GRUPOS_CORREO, personasDelGrupo, plantillaDe, porEnvio, repartir,
+  CORREOS_POR_DIA, GRUPOS_APP, GRUPOS_CORREO, HASTA, horaDelCupo, personasDelGrupo, plantillaDe, porEnvio, repartir,
   type EnvioCorreos, type GrupoCorreo, type PersonaCorreo,
 } from "@shared/correos";
 import { useCorreos, useHistorialCorreos, useReintentar } from "./api-correos";
@@ -40,7 +40,7 @@ export function PanelCorreos() {
       </div>
     );
   }
-  const { personas, configurado } = q.data;
+  const { personas, configurado, salieronHoy } = q.data;
   return (
     <div className="pa pa-sitio space-y-4 pb-16" data-testid="panel-correos">
       <header className="ps-parte">
@@ -59,7 +59,7 @@ export function PanelCorreos() {
         </div>
         <div className="space-y-4">
           <UnaPersona personas={personas} escribir={escribir} />
-          <LoEnviado />
+          <LoEnviado salieronHoy={salieronHoy} />
         </div>
       </div>
       {ventana}
@@ -123,7 +123,7 @@ export function Grupo({ g, gente, escribir }: { g: GrupoCorreo; gente: PersonaCo
           {van ? <Mail aria-hidden="true" /> : <MailCheck aria-hidden="true" />} {van === 0 ? "Ya se les escribió" : van === 1 ? "Escribirle" : `Escribirles a ${van}`}
         </button>
       </div>
-      {van < gente.length && van > 0 && <p className="px-3 pb-2.5 text-xs text-muted-foreground">{gente.length - van === 1 ? "A 1 no se le envía ahora: ya lo recibió, no tiene correo o no quiere recordatorios." : `A ${gente.length - van} no se les envía ahora: ya lo recibieron, no tienen correo o no quieren recordatorios.`}</p>}
+      {van < gente.length && van > 0 && <p className="px-3 pb-2.5 text-xs text-muted-foreground">{gente.length - van === 1 ? "A 1 no se le envía ahora: ya lo recibió, no tiene correo, no quiere recordatorios o comparte el correo con otra cuenta." : `A ${gente.length - van} no se les envía ahora: ya lo recibieron, no tienen correo, no quieren recordatorios o comparten el correo con otra cuenta.`}</p>}
       {abierto && (
         <ul className="ps-gente">
           {gente.slice(0, cuantos).map((p) => {
@@ -179,11 +179,11 @@ function UnaPersona({ personas, escribir }: { personas: PersonaCorreo[]; escribi
   );
 }
 
-function LoEnviado() {
+function LoEnviado({ salieronHoy }: { salieronHoy: number | null }) {
   const h = useHistorialCorreos();
   const [cuantos, setCuantos] = useState(6);
   const envios = useMemo(() => porEnvio(h.data?.correos ?? []), [h.data]);
-  // el servicio de correo tiene un límite por día: conviene ver cuántos van
+  // el servicio de correo tiene un límite por día: conviene ver cuántos van. Mientras no lo diga, los que salieron de aquí
   const hoy = useMemo(() => (h.data?.correos ?? []).filter((c) => c.estado === "enviado" && Date.now() - Date.parse(c.cuando) < 86_400_000).length, [h.data]);
   const salieron = envios.reduce((s, e) => s + e.enviados, 0);
   const dieron = envios.reduce((s, e) => s + e.respondieron, 0);
@@ -191,8 +191,10 @@ function LoEnviado() {
     <section className="space-y-2" aria-label="Lo enviado" data-testid="correos-enviados">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-0.5">
         <h3 className="text-base font-bold">Lo enviado</h3>
-        {hoy > 0 && <span className="text-xs text-muted-foreground">{hoy === 1 ? "1 correo en las últimas 24 horas" : `${hoy} correos en las últimas 24 horas`}</span>}
+        {salieronHoy != null ? <span className="text-xs font-semibold text-muted-foreground" data-testid="correos-hoy">{`Hoy ${salieronHoy === 1 ? "ha" : "han"} salido ${salieronHoy} de ${CORREOS_POR_DIA}`}</span>
+          : hoy > 0 && <span className="text-xs text-muted-foreground">{hoy === 1 ? "1 correo en las últimas 24 horas" : `${hoy} correos en las últimas 24 horas`}</span>}
       </div>
+      {salieronHoy != null && <p className="px-0.5 text-xs leading-snug text-muted-foreground">{`Los de un grupo salen hasta llegar a ${HASTA.grupo}: los demás se guardan para contraseñas y cuentas nuevas. La cuenta vuelve a empezar a las ${horaDelCupo()}, hora de Texas.`}</p>}
       {h.isLoading ? <p className="text-sm text-muted-foreground">Cargando…</p> : h.error ? (
         <p className="text-sm text-ac-mal-t" role="alert">{h.error.message}</p>
       ) : !envios.length ? (
@@ -267,7 +269,9 @@ function Envio({ e }: { e: EnvioCorreos }) {
         </ul>
       )}
       {e.fallos > 0 && (
-        <div className="px-3 pb-3">
+        <div className="space-y-2 px-3 pb-3">
+          {/* el último que no salió: si el envío paró por el cupo del día, es el que lo dice */}
+          {!uno && <p className="text-xs leading-snug text-muted-foreground" data-testid="correos-porque">{e.personas.find((c) => c.estado === "fallo")?.error}</p>}
           <button type="button" className="ps-suave w-full" onClick={probar} disabled={reintentar.isPending} data-testid="correos-reintentar">
             {reintentar.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />} {e.fallos === 1 ? "Volver a intentarlo" : `Volver a intentar los ${e.fallos}`}
           </button>

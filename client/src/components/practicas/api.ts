@@ -89,4 +89,7 @@ export async function conReintentos<T>(hacer: () => Promise<T>, alEsperar: (esta
   }
 }
 export const pedirPista = (intento: number, n: number) => pedir<{ apoyo: string }>("POST", `/api/academia/practicas/intento/${intento}/pista`, { n });
-export const terminarIntento = (intento: number) => pedir<ResultadoPractica>("POST", `/api/academia/practicas/intento/${intento}/terminar`, {});
+export const terminarIntento = (intento: number) => pedir<ResultadoPractica>("POST", `/api/academia/practicas/intento/${intento}/terminar`, { reproductor: REPRODUCTOR });
+/** (31-dic) La segunda oportunidad: las respuestas que lleva esa actividad en esa vuelta; vuelve la devolución de la última. */
+export const responderSegunda = (intento: number, n: number, vuelta: number, respuestas: RespuestaPractica[]) =>
+  pedir<Devolucion>("POST", `/api/academia/practicas/intento/${intento}/segunda`, { n, vuelta, respuestas, reproductor: REPRODUCTOR });

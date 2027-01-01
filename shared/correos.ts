@@ -7,6 +7,7 @@
  * server/correos.ts, que arma y envía, y el panel, que muestra la vista previa con las mismas palabras.
  */
 import type { InicioAcademia } from "./academia-base";
+import { horaDe } from "./actividad";
 import { DIAS_QUE_PIDE_GOOGLE, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, RUTA_DESCARGAR, RUTA_INSTALAR, type EstadoApp, type PruebaDePersona } from "./app-movil";
 
 /** Días sin estudiar para escribirle «Te extrañamos» (los mismos de la tabla de alumnos). */
@@ -17,16 +18,21 @@ export const ERRORES_AVISAR = 3;
 export const DIAS_RECIENTE = 21;
 /** Al escribirle a un grupo no se le repite el mismo correo a quien lo recibió hace menos de estos días. */
 export const DIAS_SIN_REPETIR = 3;
-/** Cuántas personas, como mucho, en un solo envío. */
-export const MAXIMO_POR_ENVIO = 200;
+/** Los correos que el servicio gratis da cada día. */
+export const CORREOS_POR_DIA = 100;
 /**
- * Las invitaciones de la aplicación van a casi todos: de a menos por envío, para no gastar en ellas los 100 correos que el
- * servicio gratis da cada día (la contraseña nueva y el «Confirma tu correo» de otras personas salen del mismo cupo).
+ * Hasta cuántos correos del día salen los de un grupo y los avisos entre personas (un mensaje, un evento). Lo que queda es
+ * para la contraseña nueva y el «Confirma tu correo» de otras personas, que salen del mismo cupo.
  */
-export const MAXIMO_DE_INVITACIONES = 80;
+export const HASTA = { grupo: 70, aviso: 90 } as const;
+/** Cuántas personas, como mucho, en un solo envío: más no caben en un día. */
+export const MAXIMO_POR_ENVIO = HASTA.grupo;
+export const MAXIMO_DE_INVITACIONES = HASTA.grupo;
 export const LIMITES_CORREO = { asunto: 140, texto: 3000 } as const;
 
 const DIA = 86_400_000;
+/** A qué hora de Texas empieza otro día para el servicio, que lo cuenta en UTC: «6:00 p. m.» (7:00 en verano). */
+export const horaDelCupo = (ahora = Date.now()): string => horaDe(new Date((Math.floor(ahora / DIA) + 1) * DIA).toISOString());
 
 // ---------------------------------------------------------------- en qué parte del camino va cada persona
 
@@ -100,6 +106,8 @@ export interface PersonaCorreo {
   errores: number;
   /** Acepta los recordatorios por correo (los de su cuenta le llegan siempre). */
   recordatorios: boolean;
+  /** Acepta las invitaciones generales: ninguna cuenta con su mismo correo pidió dejar de recibirlas. */
+  invitaciones: boolean;
   /** Cuándo recibió cada correo, el más reciente de cada plantilla. */
   recibidos: Partial<Record<PlantillaId, string>>;
   /** La aplicación del teléfono: en qué va para todos, si esta persona la prueba y si ya la abrió. */
@@ -139,6 +147,8 @@ export interface Plantilla {
   imagen?: ImagenCorreo;
   /** Al escribirle a un grupo, cuántos días no se le repite a quien ya lo recibió (si no lo dice, DIAS_SIN_REPETIR). */
   sinRepetir?: number;
+  /** Una invitación general: a quien tiene dos cuentas con el mismo correo le llega una sola vez. */
+  unoPorCorreo?: true;
 }
 /** Una imagen de la web (`ruta`) con lo que dice, para quien no la carga. */
 export type ImagenCorreo = { ruta: string; ancho: number; alto: number; alt: string };
@@ -233,6 +243,7 @@ export const PLANTILLAS_CORREO: readonly Plantilla[] = [
     destino: "inscripcion",
     paso: 1,
     recordatorio: true,
+    unoPorCorreo: true,
   },
   {
     id: "primera-materia",
@@ -350,6 +361,7 @@ export const PLANTILLAS_CORREO: readonly Plantilla[] = [
     recordatorio: true,
     imagen: PORTADA_APP,
     sinRepetir: 14,
+    unoPorCorreo: true,
   },
   {
     id: "app-instalar",
@@ -366,6 +378,7 @@ export const PLANTILLAS_CORREO: readonly Plantilla[] = [
     destino: "instalar",
     recordatorio: false,
     imagen: PORTADA_APP,
+    unoPorCorreo: true,
   },
   {
     id: "app-descargar",
@@ -382,6 +395,7 @@ export const PLANTILLAS_CORREO: readonly Plantilla[] = [
     recordatorio: true,
     imagen: PORTADA_APP,
     sinRepetir: 30,
+    unoPorCorreo: true,
   },
   {
     id: "propio",
@@ -450,7 +464,8 @@ export function noLeSirve(id: PlantillaId, p: PersonaCorreo): string | null {
 /** Por qué no se le puede escribir por correo: no tiene, o pidió no recibir recordatorios. */
 export function noSePuedeEscribir(id: PlantillaId, p: PersonaCorreo): string | null {
   if (!p.correo) return "No tiene correo en su cuenta.";
-  if (!p.recordatorios && plantillaDe(id)?.recordatorio) return "Pidió no recibir recordatorios por correo.";
+  const t = plantillaDe(id);
+  if (t?.recordatorio && !(t.unoPorCorreo ? p.invitaciones : p.recordatorios)) return "Pidió no recibir recordatorios por correo.";
   return null;
 }
 
@@ -463,6 +478,12 @@ export function yaLoRecibio(id: PlantillaId, p: PersonaCorreo, dias = DIAS_SIN_R
 }
 
 export type QuedaFuera = { id: number; nombre: string; motivo: string };
+
+/** Dos cuentas con el mismo buzón reciben la misma invitación. «Ya puedes instalar» dice además con qué correo de Google entrar. */
+const buzonDe = (id: PlantillaId, p: PersonaCorreo) => `${p.correo?.trim().toLowerCase()} ${id === "app-instalar" ? p.app.gmail : ""}`;
+/** De las cuentas de un mismo correo recibe la invitación la inscrita; si no, la confirmada; si no, la más vieja. */
+const primeroLaSuya = (a: PersonaCorreo, b: PersonaCorreo) =>
+  Number(b.etapa !== "sin-inscribirse") - Number(a.etapa !== "sin-inscribirse") || Number(b.verificada) - Number(a.verificada) || a.desde.localeCompare(b.desde);
 
 /** A quién se le envía y quién queda fuera, con su porqué. A un grupo no se le repite lo que recibió hace poco. */
 export function repartir(plantilla: PlantillaId, personas: readonly PersonaCorreo[], ahora = Date.now()): { van: PersonaCorreo[]; fuera: QuedaFuera[] } {
@@ -479,13 +500,22 @@ export function repartir(plantilla: PlantillaId, personas: readonly PersonaCorre
     if (motivo) fuera.push({ id: p.id, nombre: p.nombre, motivo });
     else van.push(p);
   }
-  return { van, fuera };
+  if (!plantillaDe(plantilla)?.unoPorCorreo) return { van, fuera };
+  const elegida = new Map<string, PersonaCorreo>();
+  for (const p of [...van].sort(primeroLaSuya)) if (!elegida.has(buzonDe(plantilla, p))) elegida.set(buzonDe(plantilla, p), p);
+  const sobran = van.filter((p) => elegida.get(buzonDe(plantilla, p)) !== p);
+  return {
+    van: van.filter((p) => !sobran.includes(p)),
+    fuera: [...fuera, ...sobran.map((p) => ({ id: p.id, nombre: p.nombre, motivo: "Comparte el correo con otra cuenta de la lista." }))],
+  };
 }
 
 /** Lo que responde el servidor al pedir la lista y al enviar. */
 export interface CorreosVista {
   /** ¿La web puede enviar correos? (falta la clave del servicio si no). */
   configurado: boolean;
+  /** Los correos que han salido hoy, de los CORREOS_POR_DIA; null si el servicio todavía no lo ha dicho. */
+  salieronHoy: number | null;
   /** La dirección de la web en los enlaces de los correos. */
   base: string;
   personas: PersonaCorreo[];
@@ -884,7 +914,10 @@ export function resultadoDe(plantilla: PlantillaId, h: HechosDespues): string | 
 /** El error del servicio de correo, dicho para quien administra. */
 export function motivoDelFallo(error: string | null | undefined): string {
   const e = (error ?? "").toLowerCase();
-  if (/daily_quota|daily quota|daily email/.test(e)) return "Se acabaron los correos de hoy (el servicio tiene un límite por día). Mañana puedes intentarlo otra vez.";
+  // (se lee también días después: «cada día» sigue siendo verdad)
+  const vuelve = `El cupo vuelve cada día a las ${horaDelCupo()}, hora de Texas.`;
+  if (/reserva/.test(e)) return `Ya habían salido los correos de grupo que caben en un día: el resto del cupo se guarda para contraseñas y cuentas nuevas. ${vuelve}`;
+  if (/daily_quota|daily quota|daily email/.test(e)) return `Se acabaron los correos de hoy (el servicio tiene un límite por día). ${vuelve}`;
   if (/monthly_quota|monthly quota/.test(e)) return "Se acabaron los correos del mes en el servicio.";
   if (/rate_limit|too many requests/.test(e)) return "El servicio pidió esperar un momento. Inténtalo otra vez.";
   // (el dominio sin verificar también llega como «validation_error»: se mira antes)

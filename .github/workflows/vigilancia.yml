@@ -1,0 +1,64 @@
+name: Vigilancia (la web y la radio)
+
+# Cada cuarto de hora mira si la web (con su base) y la radio contestan. Si una falla tres veces seguidas, abre un aviso en
+# «Issues» a nombre de quien administra, y GitHub le escribe a su correo. Cuando vuelve, lo dice ahí mismo y lo cierra.
+# GitHub corre estas tareas cuando tiene lugar: a veces pasan más de quince minutos.
+# «Run workflow» → prueba: abre y cierra un aviso de prueba, para saber que el correo llega.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: Abrir y cerrar un aviso de prueba
+        type: boolean
+        default: true
+
+permissions:
+  issues: write
+
+concurrency:
+  group: vigilancia
+
+jobs:
+  mirar:
+    name: Mirar la web y la radio
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      QUIEN: ${{ github.repository_owner }}
+    steps:
+      - name: Mirar, y avisar si algo cambió
+        env:
+          PRUEBA: ${{ inputs.prueba }}
+        run: |
+          gh label create vigilancia --color B60205 --description "La web o la radio no contestaron" --force > /dev/null
+          abiertos=$(gh issue list --label vigilancia --state open --json number,title)
+          contesta() { # dirección, lo que tiene que decir
+            for vez in 1 2 3; do
+              if curl -sS -m 25 "$1" 2>/dev/null | grep -q "$2"; then return 0; fi
+              if [ $vez -lt 3 ]; then sleep 60; fi
+            done
+            return 1
+          }
+          avisar() { # título, qué se miró, ¿contesta?
+            numero=$(jq -r --arg t "$1" '[.[] | select(.title == $t)][0].number // empty' <<< "$abiertos")
+            if [ "$3" = no ] && [ -z "$numero" ]; then
+              gh issue create --title "$1" --label vigilancia --assignee "$QUIEN" \
+                --body "Desde las $(date -u +'%H:%M') UTC del $(date -u +%d-%m-%Y) no contesta $2, en tres intentos seguidos. Cuando vuelva, este aviso se cierra solo."
+            elif [ "$3" = si ] && [ -n "$numero" ]; then
+              gh issue close "$numero" --comment "Ya contesta otra vez ($(date -u +'%H:%M') UTC)."
+            fi
+            echo "$1: $([ "$3" = si ] && echo 'no, contesta bien' || echo 'sí')"
+          }
+          if [ "$PRUEBA" = true ]; then
+            n=$(gh issue create --title "Prueba de la vigilancia: todo está bien" --label vigilancia --assignee "$QUIEN" --body "Es solo una prueba: así llega el aviso cuando la web o la radio no contestan." | grep -oE '[0-9]+$')
+            gh issue close "$n" --comment "La prueba terminó."
+          fi
+          contesta https://ministerioavivandoelfuego.com/api/salud '"ok":true' && web=si || web=no
+          contesta https://radio.ministerioavivandoelfuego.com/api/nowplaying/avivando_el_fuego '"is_online":true' && radio=si || radio=no
+          avisar "La web no contesta" "https://ministerioavivandoelfuego.com/api/salud (la web o su base)" $web
+          avisar "La radio no contesta" "https://radio.ministerioavivandoelfuego.com (la radio)" $radio

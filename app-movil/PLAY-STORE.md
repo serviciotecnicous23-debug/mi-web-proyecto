@@ -7,7 +7,7 @@ carpeta.
 
 ## 1. En qué va
 
-| Paso | Quién | Estado (26-dic-2026) |
+| Paso | Quién | Estado (31-dic-2026) |
 |---|---|---|
 | Cuenta de desarrollador (25 USD, personal), identidad y teléfonos | Luis | Hecho: Google la verificó el 26-dic |
 | Lo que Google exige a la web: bloquear, denunciar, eliminar la cuenta, sin ofrendas dentro de la app | — | En vivo (#397, #398 y #399); revisado el 26-dic, después de la remodelación |
@@ -15,8 +15,8 @@ carpeta.
 | La app creada en Play Console, con su ficha en tres idiomas y los formularios (partes 3 a 6) | — | Hecho el 26-dic |
 | Prueba interna: para el equipo, sin esperar revisión | — | Publicada, con la versión 1.0.0 firmada |
 | El correo público de la ficha y la cuenta de quien revisa, aprobada en la web | Luis | Hecho el 26-dic; Luis entró con ella |
-| Prueba cerrada: la revisión de Google (unos 7 días) | Google | Enviada el 26-dic; pasó las comprobaciones automáticas |
-| **Prueba cerrada con 12 personas durante 14 días (parte 7)** | **Luis y el equipo** | **Lo que falta**: la web junta los correos (docs/aplicacion-en-la-web.md) |
+| Prueba cerrada: la revisión de Google (unos 7 días) | Google | Aprobada: la pueden instalar desde el 29-dic quienes están en la lista |
+| **Prueba cerrada con 12 personas durante 14 días (parte 7)** | **Luis y el equipo** | **En marcha**: aceptaron 11 de las 12. Los 14 días se cuentan desde que haya 12 (docs/aplicacion-en-la-web.md) |
 | Pedir la publicación | Luis | Después de la prueba |
 
 ## 2. Lo que solo puede hacer el dueño de la cuenta
@@ -180,6 +180,10 @@ SUA CONTA É SUA
 Alguma dúvida? Escreva para nós: https://ministerioavivandoelfuego.com/contacto
 ```
 
+**Novedades de la versión 1.1.0** (los avisos): `Ya puedes recibir avisos en tu teléfono: mensajes, academia, eventos y juegos. Actívalos en Mi perfil → Avisos.` ·
+`You can now get notifications on your phone: messages, academy, events and games. Turn them on in My profile → Notifications.` ·
+`Agora você pode receber notificações no celular: mensagens, academia, eventos e jogos. Ative em Meu perfil → Notificações.`
+
 **Novedades de la versión 1.0.0**: `La primera versión: la academia bíblica, la Biblia, la radio en vivo y la comunidad, en tu teléfono.` ·
 `The first version: the Bible academy, the Bible, live radio and the community, on your phone.` ·
 `A primeira versão: a academia bíblica, a Bíblia, a rádio ao vivo e a comunidade, no seu celular.`
@@ -253,8 +257,10 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 | Mensajes dentro de la app | No | Funciones de la app |
 | Fotos | No | Funciones de la app, administrar la cuenta |
 | Videos, notas de voz, archivos y lo que se publica en la comunidad | No | Funciones de la app |
+| Registros de fallos: qué se rompió, en qué página y en qué clase de equipo, sin decir a quién (desde el 1-ene-2027) | Sí | Análisis |
+| Identificadores del dispositivo: el código que Firebase le da al teléfono (desde la 1.1.0) | No: solo al activar los avisos | Funciones de la app |
 
-No recoge ubicación, contactos, calendario, pagos, salud, historial de navegación ni identificadores del dispositivo.
+No recoge ubicación, contactos, calendario, pagos, salud ni historial de navegación.
 
 ## 6. El acceso para quien revisa
 
@@ -296,6 +302,12 @@ No payment is needed and no part of the app is locked behind a purchase.
   con `jarsigner`, desde WSL. Con la firma de apps de Google Play, la llave definitiva la guarda Google: si la de subida se
   pierde, se pide otra.
 - Cada versión nueva sube `versionCode` y `versionName` en `android/app/build.gradle`.
+- Los **avisos** (desde la 1.1.0) salen por Firebase, proyecto «Avivando-el-fuego». `google-services.json` lo pone GitHub al
+  compilar (secreto `GOOGLE_SERVICES_JSON`) y la clave con que el servidor los manda está en Render (`FCM_CUENTA`). Cómo
+  funcionan: `server/push-app.ts` y `client/src/lib/app-avisos.ts`. Para probar uno de verdad en un teléfono simulado:
+  `gh workflow run app-movil.yml --ref <rama> -f trabajo=aviso -f 'equipos=[{"api":36,"parte":1}]'`; el teléfono dice su código
+  en el commit («aviso de prueba») y espera siete minutos a que se le mande un aviso con el título «Aviso de prueba» y la
+  página `/radio`.
 
 ### Qué llega solo y qué pide una versión nueva
 

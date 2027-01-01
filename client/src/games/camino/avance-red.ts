@@ -125,7 +125,10 @@ export function useAvance(juego: string): Avance {
 export async function anotarPartida(uid: number | null, juego: string, partida: Jugada | null, capitulo?: number): Promise<Ganancia | null> {
   await cargarAvance(uid);
   if (uid !== null) {
-    const r = await manda(partida ? `${juego}/partida` : `${juego}/en-linea`, partida ? { partida, capitulo } : {});
+    const pide = () => manda(partida ? `${juego}/partida` : `${juego}/en-linea`, partida ? { partida, capitulo } : {});
+    let r = await pide();
+    // lo de una sala lo tiene guardado el servidor: si no contestó, se le pregunta otra vez
+    if (!partida && typeof r === "number" && r !== NO_VALE) r = await new Promise((x) => setTimeout(x, 1500)).then(pide);
     if (r === NO_VALE) return null;
     if (typeof r !== "number") return pon(juego, r.avance), r.gana;
   }
