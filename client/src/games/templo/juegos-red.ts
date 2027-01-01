@@ -7,6 +7,8 @@
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CarreraVista, InvitacionSala, MuroVista, SalaVista } from "@shared/juegos-grupo";
+import { CON_FIGURA } from "@shared/mesa/figuras";
+import { alCambiarFigura, miFigura } from "../mesa/figuras";
 
 export type InvitacionEntranteSala = InvitacionSala & { hasta: number };
 type Estado = {
@@ -51,12 +53,23 @@ export async function pedirJuegos<T>(ruta: string, body?: unknown, metodo?: "GET
   }
 }
 
+/** En los tableros donde se camina, le dice a la sala con qué figura juego (una vez por cada cambio). */
+let dicha = "";
+function avisarFigura() {
+  const s = estado.sala, figura = miFigura(), yo = s?.miembros.find((m) => m.yo);
+  if (!s || !figura || !yo || s.estado !== "espera" || !CON_FIGURA.has(s.mesa ?? "") || yo.figura === figura || dicha === `${s.codigo} ${figura}`) return;
+  dicha = `${s.codigo} ${figura}`;
+  void juegosRed.accion("/sala/figura", { figura });
+}
+alCambiarFigura(avisarFigura);
+
 /** Pone la sala que llegó (si no es más vieja que la que ya tengo). */
 function poner(v: SalaVista | null, motivo?: string | null) {
   const s = estado.sala;
   if (v && s && v.codigo === s.codigo && v.ver < s.ver) return;
   cambiar({ sala: v, at: Date.now(), aviso: v ? null : motivo ?? estado.aviso });
   programar();
+  avisarFigura();
 }
 
 /** La pregunta de respaldo: al próximo cambio que espera el servidor (más un poco), o cada 15–20 s. */

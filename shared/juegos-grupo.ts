@@ -448,6 +448,8 @@ export type MiembroVista = {
   enPatio: boolean;
   /** Un compañero de la computadora (con su nivel); null si es una persona. */
   bot?: NivelBot | null;
+  /** La figura que eligió para los tableros donde se camina (shared/mesa/figuras.ts). */
+  figura?: string;
   /** Entró a la voz de la sala (shared/voz.ts). */
   voz?: VozVista;
 };

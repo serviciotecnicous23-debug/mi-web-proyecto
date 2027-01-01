@@ -32,7 +32,15 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-fichas>b,.jm-nombres>b{width:100%;font-size:15px}
 .jm-fichas button{min-width:48px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--hueso);font-size:15px;font-weight:700}
 .jm-fichas button[aria-checked=true]{background:#f2b33d;color:#2b1606}
-.jm-nombres{display:grid;gap:8px;margin-top:18px}
+.jm-figuras{display:flex;gap:8px;width:100%;margin:0 -4px;padding:4px 4px 10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.jm-figuras button{flex:none;min-width:0;min-height:0;width:72px;height:72px;padding:0;overflow:hidden;border-radius:20px;background:#f3dcae;scroll-snap-align:center;transition:transform .15s,box-shadow .15s}
+.jm-figuras img{display:block;width:100%;height:100%;object-fit:cover}
+.jm-figuras button[aria-checked=true]{background:#f3dcae;box-shadow:0 0 0 4px #f2b33d;transform:translateY(-2px)}
+.jm-figuras button:active{transform:scale(.94)}
+@media(min-width:900px){.jm-figuras{flex-wrap:wrap;overflow:visible}}
+.jm-su-figura{position:relative;flex:none;width:52px;height:52px;border-radius:16px;box-shadow:0 0 0 3px #f2b33d}
+.jm-su-figura img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.jm-nombres{display:grid;gap:8px;margin-top:18px;min-width:0}
 .jm-nombres label{display:flex;align-items:center;gap:12px}
 .jm-nombres input{flex:1;min-width:0;height:48px;padding:0 18px;border:0;border-radius:999px;background:var(--papel);color:inherit;font-size:16px;box-shadow:var(--sombra)}
 .jm-nombres p{display:flex;gap:8px}

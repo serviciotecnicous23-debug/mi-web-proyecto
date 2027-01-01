@@ -18,15 +18,36 @@ Está en Juegos → Clásicos, en `/juegos/mesa/jubileo`. De 2 a 6 personas: con
 ## Dónde está cada cosa
 - `shared/mesa/jubileo-tablero.ts`: las casillas, los precios, las rentas, las tarjetas y sus versículos.
 - `shared/mesa/jubileo.ts`: las reglas y cómo piensa la computadora. Es puro: lo usan igual la página y el servidor.
-- `client/src/games/mesa3d/jubileo-mesa.ts`: la mesa en 3D. `caminante.ts`: las personas que caminan por el tablero.
-  `jubileo-foto.ts`: lo que se ve mientras se cuenta lo que pasó, evento por evento. `Jubileo3D.tsx` y `jubileo.css`: los botones,
-  las hojas que salen de abajo, las tarjetas y la fiesta del jubileo.
-- `client/public/arte-juegos/v1/jubileo/`: las pinturas de cada lugar y el atlas del tablero (`tablero.webp`).
+- `client/src/games/mesa3d/jubileo-mesa.ts`: la mesa en 3D y su cámara. `jubileo-casillas.ts`: lo que va pintado en cada lugar (el
+  dibujo, el nombre y la placa del precio). `jubileo-formas.ts`: la ciudad, las casas, las banderas y la cárcel. `jubileo-mapa.tsx`: el
+  mapa pequeño del botón «Ver todo». `caminante.ts`: las personas que caminan por el tablero. `jubileo-foto.ts`: lo que se ve mientras
+  se cuenta lo que pasó, evento por evento. `Jubileo3D.tsx` y `jubileo.css`: los botones, las hojas que salen de abajo, las tarjetas y
+  la fiesta del jubileo.
+- `shared/mesa/figuras.ts`: qué persona camina por cada quien (también en «Escaleras de Jacob»). `client/src/games/mesa/figuras.tsx`:
+  la tira para elegirla.
+- `client/public/arte-juegos/v1/jubileo2/`: los dibujos del tablero (`dibujos.webp`, todos juntos; `d-<lugar>.webp`, uno por uno para
+  las hojas) y el campo (`suelo.webp`). `jubileo/c-*.webp`: las pinturas de las tarjetas. `jubileo/l-*.webp` son las pinturas del primer
+  tablero: las usan otros juegos.
 - Pruebas: `shared/mesa-jubileo.test.ts`. `herramientas-vivos/sim-jubileo.ts` juega cientos de partidas para medir cuánto duran y
   si los precios están parejos.
+
+## Cómo se ve (pedido de Luis, 1-ene-2027)
+El primer tablero tenía una pintura oscura en cada lugar y, encima, letras de dos milímetros: en un teléfono no se leía nada. Ahora:
+- **Cada lugar tiene un dibujo claro de una sola cosa sobre fondo blanco**, su nombre en letra blanca sobre el color del grupo y una
+  placa: crema con el precio si no tiene dueño; del color del dueño con lo que cuesta caer ahí; gris si está empeñado.
+- **La cámara va cerca de quien juega.** En un teléfono cada casilla mide unos 84 puntos de ancho (`PX_CASILLA`) y el nombre se lee sin
+  acercarse. Un dedo corre el tablero; dos dedos o «Ver todo» lo muestran entero, con dibujos y números grandes y sin nombres.
+- **Nada tapa un nombre:** se camina del lado del dibujo (`carril`), las banderas y las casas van en la orilla del campo y la jaula solo
+  baja cuando hay un preso. Al abrir la hoja de un lugar, el tablero se corre para que el lugar se vea (`ensena`).
+- La pintura del tablero da un poco de luz propia y no pasa por el tono de la escena (`toneMapped: false`): si no, salía lavada.
+- **Cada persona camina con una figura que va con ella.** Quien juega elige la suya (se recuerda en el teléfono y, en línea, la ven
+  todos); los compañeros de la computadora llevan la que se parece a su retrato, y a quien no ha elegido se le da una de hombre o de
+  mujer según su nombre. El color de la túnica es el de sus tierras.
 
 ## Reglas al cambiarlo
 - Los eventos (`EvJubileo`) llevan lo que dura cada cosa (`MS_J`): la computadora espera a que la pantalla termine de contarlo.
 - El dinero no se crea ni se pierde: lo que sale de uno entra en otro, en el rincón del campo o en la caja. Lo vigila una prueba.
 - Los nombres de los lugares van en `<lengua>.juego.json`; los versículos salen de la Biblia de cada lengua.
+- Un nombre nuevo tiene que caber en su casilla en las siete lenguas: `renglones` lo parte y lo achica, pero más de doce letras seguidas
+  ya sale pequeño. Mirarlo en 375×812 de cerca y entero.
 - Nada de apuestas: los dados mueven, no se juega dinero de verdad ni gozo.
