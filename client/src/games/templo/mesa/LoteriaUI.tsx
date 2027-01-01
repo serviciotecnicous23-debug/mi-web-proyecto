@@ -12,7 +12,7 @@ import { brasas, centro, chispasDe, quieto, vibra } from "../../chispa";
 import { DorsoCarta } from "./Carta";
 import { golpe, mesaSonido, nota, ponerSonidoMesa } from "./mesa-sonido";
 import { Figura, pintada } from "./pintado";
-import { idiomaActual, t as tr } from "@/idioma/contexto";
+import { idiomaActual, t as tr, tf } from "@/idioma/contexto";
 import { Cara, Confeti, RelojAnillo, Sello, conNombres, quedaMs, sinRobot, useAhora, useAvisoCorto, useEventosNuevos, useGolpeFinal, useMusicaDeJuego, useSonidoMesa, type PropsMesa } from "./vida";
 import "./loteria.css";
 
@@ -177,7 +177,7 @@ function Canto({ i, final, leer }: { i: number; final: boolean; leer: () => void
   }, [i]);
   return (
     <div className="lt-canta" data-corto={corto || undefined} onClick={corto ? leer : undefined}>
-      <h3 style={{ "--l": tr(c.nombre).length + 2 } as CSSProperties}>¡{c.nombre}!</h3>
+      <h3 style={{ "--l": tr(c.nombre).length + 2 } as CSSProperties}>{tf("¡{0}!", tr(c.nombre))}</h3>
       <p className="lt-copla">{final ? "Salieron todas: revisa tu tabla y canta" : <>«{c.copla}»</>}</p>
       <p className="lt-verso" ref={verso}><b>{c.verso.ref}</b> {c.verso.text}</p>
     </div>

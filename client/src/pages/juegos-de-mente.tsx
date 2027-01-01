@@ -13,6 +13,7 @@ import { CAMINOS } from "@shared/mesa/caminos";
 import { hoy, useAvance } from "@/games/camino/avance-red";
 import { Historia, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
 import { EligeCuadro, EligeTema } from "@/games/mente/ajustes";
+import { portadaMente } from "@/games/mente/portadas";
 import { elDiaHecho, elegido, leeReto, partidasGuardadas, temasHechos, type Guardada } from "@/games/mente/guardado";
 import { JUEGOS_DE_MENTE } from "@/games/mente/juegos";
 import { ConOtros } from "@/games/vivo/ConOtros";
@@ -102,7 +103,7 @@ function Juego({ d }: { d: DefMente }) {
       <div className="jm-preparar">
         <div className="jm-lado">
           <div className="jm-cubierta">
-            <img src={`${ARTE}mente-${d.id}.webp`} alt="" width={960} height={960} />
+            <img src={`${ARTE}${portadaMente(d.id)}.webp`} alt="" width={960} height={960} />
             <div><h1 className="font-serif italic">{d.nombre}</h1><p>{d.corto}</p></div>
           </div>
           <Progreso juego={d.id} />
@@ -139,7 +140,7 @@ function Juego({ d }: { d: DefMente }) {
                 )}
                 {cuadros && (
                   <button type="button" className="mn-tema" data-cuadros onClick={() => setCual(true)} data-testid="mente-cuadro">
-                    <img src={`${ARTE}mente-${d.id}.webp`} alt="" width={52} height={52} /><span><small>{d.id === "mosaico" ? "Elegir un mosaico" : "Elegir la pintura"}</small><b>{tf("{0} de {1} terminados", cuadros(mio.nivel).filter((x) => temasHechos(d.id).includes(x.id)).length, cuadros(mio.nivel).length)}</b></span><ChevronRight aria-hidden="true" />
+                    <img src={`${ARTE}${portadaMente(d.id)}.webp`} alt="" width={52} height={52} /><span><small>{d.id === "mosaico" ? "Elegir un mosaico" : "Elegir la pintura"}</small><b>{tf("{0} de {1} terminados", cuadros(mio.nivel).filter((x) => temasHechos(d.id).includes(x.id)).length, cuadros(mio.nivel).length)}</b></span><ChevronRight aria-hidden="true" />
                   </button>
                 )}
                 {ops.map((o) => (

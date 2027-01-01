@@ -2,6 +2,7 @@
  * Todos los juegos de /juegos, juntos y del mismo tamaño (pedido de Luis, 26-dic-2026): ninguno manda sobre los demás. Es una
  * lista liviana, sin las reglas, para que la página abra rápido; `catalogo.test.ts` vigila que diga lo mismo que cada juego.
  */
+import { portadaMente } from "./mente/portadas";
 import { portadaMesa } from "./mesa/portadas";
 
 export type Clase = "mesa" | "mente" | "arcade" | "preguntas" | "aventura";
@@ -22,11 +23,11 @@ const mesa = (id: string, nombre: string, texto: string, nuevo?: boolean): Tarje
 const accion = (id: string, nombre: string, texto: string): Tarjeta => ({ id, ir: `/juegos/accion/${id}`, nombre, texto, arte: `accion-${id}`, clase: "arcade", nuevo: true });
 
 /** Los que usan el motor de «Palabras y mente» pero viven en otra carpeta (`carpeta` en games/mente/juegos.ts). */
-const biblia = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/biblia/${id}`, nombre, texto, arte: `mente-${id}`, clase: "preguntas", nuevo: true, hoy });
+const biblia = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/biblia/${id}`, nombre, texto, arte: portadaMente(id), clase: "preguntas", nuevo: true, hoy });
 
-const aventura = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/aventura/${id}`, nombre, texto, arte: `mente-${id}`, clase: "aventura", nuevo: true, hoy });
+const aventura = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/aventura/${id}`, nombre, texto, arte: portadaMente(id), clase: "aventura", nuevo: true, hoy });
 
-const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: `mente-${id}`, clase: "mente", nuevo: true, hoy });
+const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: portadaMente(id), clase: "mente", nuevo: true, hoy });
 
 export const CATALOGO: Tarjeta[] = [
   mesa("jubileo", "Jubileo", "Compra tierras, levanta casas y cobra renta", true),

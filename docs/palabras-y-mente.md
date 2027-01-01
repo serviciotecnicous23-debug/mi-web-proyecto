@@ -80,7 +80,8 @@ Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de
 2. Su historia, misiones, medallas y rangos en `caminos-mente.ts`. Los narradores son solo personas con retrato.
    Las metas de cada capítulo se tienen que poder cumplir siempre, y no pueden castigar a quien juega mejor.
 3. Su pantalla y su ficha en `client/src/games/mente/juegos.ts`; su tarjeta en `client/src/games/catalogo.ts`; su línea en `server/sitemap.ts`.
-4. Su portada `mente-<id>.webp` y su fondo `mente/f-<id>-alto.webp` y `-ancho.webp` (nunca encima de uno ya publicado).
+4. Su portada `mente-<id>.webp` y su fondo `mente/f-<id>-alto.webp` y `-ancho.webp` (nunca encima de uno ya publicado: el nuevo
+   lleva otro nombre, que se anota en `games/mente/portadas.ts` o en `fondo`).
 5. En `shared/mente.test.ts`, en `SIGUE`, cuál es la jugada correcta que sigue: con eso la prueba lo juega entero en los tres niveles y las
    tres lenguas, y comprueba que el servidor da lo mismo.
 6. Los textos nuevos, a los catálogos de inglés y portugués (`docs/idiomas.md`).
