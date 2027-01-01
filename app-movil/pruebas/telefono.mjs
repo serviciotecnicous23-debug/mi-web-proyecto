@@ -368,6 +368,17 @@ await paso("un enlace, con la app cerrada, también abre su página", async () =
   await hasta("la academia", async () => (await ruta()) === "/academia");
 });
 
+await paso("un aviso, con la app cerrada, también abre su página", async () => {
+  web.cerrar();
+  tel(`am force-stop ${APP}`);
+  tocarAviso("/eventos");
+  await conectar();
+  await hasta("los eventos", async () => (await ruta()) === "/eventos" && (await enPantalla()), 40_000);
+  foto("07-aviso-app-cerrada");
+  abrir(`${SITIO}/academia`);
+  await hasta("la academia", async () => (await ruta()) === "/academia");
+});
+
 await paso("la pantalla completa se ve y «atrás» la cierra", async () => {
   await haz("const d = document.createElement('div'); d.id = 'cine'; d.style.background = '#123'; document.body.append(d); await d.requestFullscreen();");
   await hasta("la pantalla completa", () => haz("return document.fullscreenElement?.id === 'cine'"));

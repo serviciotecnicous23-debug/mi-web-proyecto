@@ -16,15 +16,19 @@ El código está en `server/salud.ts` y sus pruebas en `server/salud.test.ts`.
 
 `/api/hello` sigue igual: es la que usa Render para saber si el servidor arrancó, y no debe depender de la base.
 
-### Los vigilantes que conviene crear (UptimeRobot, plan gratis)
+### Quién vigila (desde el 1-ene-2027)
 
-| Qué vigila | Tipo | Dirección | Palabra |
-|---|---|---|---|
-| La web y la base | Palabra clave | `https://ministerioavivandoelfuego.com/api/salud` | `"ok":true` |
-| La radio | Palabra clave | `https://radio.ministerioavivandoelfuego.com/api/nowplaying/avivando_el_fuego` | `"is_online":true` |
+La tarea `.github/workflows/vigilancia.yml`, cada cuarto de hora y sin cuentas nuevas, mira que contesten:
 
-En las dos, el vigilante avisa cuando la palabra **no** aparece. La página de la radio la da AzuraCast. El 21-nov
-respondía `"is_online":true`.
+| Qué | Dirección | Lo que tiene que decir |
+|---|---|---|
+| La web y la base | `https://ministerioavivandoelfuego.com/api/salud` | `"ok":true` |
+| La radio | `https://radio.ministerioavivandoelfuego.com/api/nowplaying/avivando_el_fuego` | `"is_online":true` |
+
+Si una no contesta en tres intentos seguidos, abre un aviso en *Issues* y GitHub le escribe al correo de la cuenta. Cuando
+vuelve, lo cierra. Para probar que el correo llega: *Actions → Vigilancia → Run workflow*. GitHub corre estas tareas cuando
+tiene lugar, así que a veces pasan más de quince minutos entre una y otra. Si algún día se quiere algo más puntual, sirve
+UptimeRobot (plan gratis, con una cuenta de Luis) mirando las mismas dos direcciones y palabras.
 
 ## 2. La copia diaria de la base (encendida el 31-dic-2026)
 
