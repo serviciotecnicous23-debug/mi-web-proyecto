@@ -24,8 +24,9 @@ import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import { MesaFinal, MesaJuego, useMusicaDeJuego } from "./mesa";
 import { Confeti } from "./mesa/vida";
+import { VozDeLaSala, conQuien } from "@/games/voz/Charla";
 import {
-  FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, QUIEN, SALA_MAX, TRIBUS, TRIBUS_EQUIPOS, VERSO_PATIO,
+  CARITAS, FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, QUIEN, SALA_MAX, TRIBUS, TRIBUS_EQUIPOS, VERSO_PATIO,
   type EsgrimaVista, type InvitableSala, type JuegoId, type MuroVista, type CarreraVista, type PatioEstado, type QuienVista, type SalaVista, type TribusVista,
 } from "@shared/juegos-grupo";
 import { Ico, ConIcono } from "./iconos";
@@ -747,9 +748,10 @@ function Frases({ sala, compacto }: { sala: SalaVista; compacto?: boolean }) {
     const r = await juegosRed.accion("/sala/frase", { id });
     setAviso(r.ok ? null : r.message);
   }
-  const lista = verVersos ? VERSICULOS_RAPIDOS.map((v) => ({ id: v.id, texto: `${v.texto} (${v.ref})` })) : FRASES_SALA;
+  const lista = verVersos ? VERSICULOS_RAPIDOS.map((v) => ({ id: v.id, texto: `${v.texto} (${v.ref})` })) : FRASES_SALA.filter((f) => (f.id !== "s-corre" || sala.juego === "carrera") && (f.id !== "s-piedras" || sala.juego === "muro"));
   return (
-    <section aria-label="Frases de la sala" className="space-y-2 rounded-2xl bg-stone-100 p-2 dark:bg-stone-900/70" data-testid="juegos-frases">
+    <section aria-label="Frases de la sala" className="jm-charla space-y-2 rounded-2xl bg-stone-100 p-2 dark:bg-stone-900/70" data-testid="juegos-frases">
+      {conQuien(sala).length > 0 && <div className="px-1 pt-1"><VozDeLaSala sala={sala} /></div>}
       {!!sala.frases.length && (
         <div className={`${compacto ? "max-h-20" : "max-h-32"} space-y-1 overflow-y-auto px-1`}>
           {sala.frases.map((f) => (
@@ -761,7 +763,10 @@ function Frases({ sala, compacto }: { sala: SalaVista; compacto?: boolean }) {
           <div ref={fin} />
         </div>
       )}
-      <div className="flex flex-wrap gap-1">
+      <div className="flex gap-1 overflow-x-auto">
+        {CARITAS.map((c) => <button key={c.id} type="button" aria-label={c.nombre} onClick={() => void decir(c.id)} className="h-10 w-10 shrink-0 rounded-full bg-white text-xl active:scale-95 dark:bg-stone-800">{c.cara}</button>)}
+      </div>
+      <div className={`flex gap-1 ${verVersos ? "flex-wrap" : "overflow-x-auto pb-1 [&>button]:shrink-0"}`}>
         {lista.map((f) => (
           <button key={f.id} type="button" onClick={() => void decir(f.id)} className="rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-stone-700 shadow-sm hover:bg-amber-50 active:scale-95 dark:bg-stone-800 dark:text-stone-200" data-testid={`juegos-frase-${f.id}`}>
             {f.texto}

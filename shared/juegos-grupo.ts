@@ -17,6 +17,7 @@
 import type { Verso } from "./ciudad";
 import type { Camino } from "./caminos";
 import type { AsientoMesa, MesaVista, NivelBot } from "./mesa";
+import type { VozVista } from "./voz";
 
 // ---------------------------------------------------------------- los juegos
 /** «mesa»: un juego de mesa por turnos (ajedrez, damas, dominó, tres en raya…); cuál, lo dice `mesa` (shared/mesa/index.ts). */
@@ -198,24 +199,50 @@ export const INVITACIONES_SALA_POR_MINUTO = 6;
 
 /** Las frases fijas de la sala (y los versículos rápidos de la ciudad, que también valen aquí). */
 export const FRASES_SALA: { id: string; texto: string }[] = [
+  { id: "s-hola", texto: "¡Hola a todos!" },
   { id: "s-listo", texto: "¡Listo!" },
   { id: "s-vamos", texto: "¡Vamos!" },
+  { id: "s-toca", texto: "Te toca a ti" },
+  { id: "s-pienso", texto: "Déjame pensar" },
   { id: "s-espera", texto: "Espérenme un momento" },
+  { id: "s-volvi", texto: "Ya volví" },
   { id: "s-bien", texto: "¡Bien hecho!" },
+  { id: "s-jugada", texto: "¡Qué buena jugada!" },
   { id: "s-rapido", texto: "¡Qué rápido!" },
   { id: "s-casi", texto: "¡Casi!" },
+  { id: "s-uy", texto: "¡Uy, qué mala suerte!" },
+  { id: "s-suerte", texto: "¡Qué suerte tienes!" },
+  { id: "s-trato", texto: "¿Hacemos un trato?" },
+  { id: "s-si", texto: "Sí" },
+  { id: "s-no", texto: "No" },
   { id: "s-animo", texto: "¡Ánimo, equipo!" },
+  { id: "s-rindas", texto: "¡No te rindas!" },
+  { id: "s-perdon", texto: "Perdón, me distraje" },
+  { id: "s-ganaste", texto: "¡Me ganaste!" },
   { id: "s-otra", texto: "¡Otra partida!" },
   { id: "s-gusto", texto: "¡Qué gusto jugar juntos!" },
   { id: "s-gracias", texto: "¡Gracias por jugar!" },
+  { id: "s-voy", texto: "Ya me tengo que ir" },
   { id: "s-corre", texto: "¡A correr!" },
   { id: "s-piedras", texto: "¡Traigan piedras al muro!" },
   { id: "s-amen", texto: "¡Amén!" },
   { id: "s-gloria", texto: "¡Gloria a Dios!" },
+  { id: "s-bendice", texto: "¡Dios los bendiga!" },
 ];
-/** Una frase cada 2 s y como mucho 15 por minuto; se ven las últimas 12. */
-export const FRASE_SALA_CADA_MS = 2000;
-export const FRASES_SALA_POR_MINUTO = 15;
+/** Las caritas: se ven grandes, junto a quien las manda. */
+export const CARITAS: { id: string; cara: string; nombre: string }[] = [
+  { id: "c-aplauso", cara: "👏", nombre: "Aplauso" },
+  { id: "c-risa", cara: "😂", nombre: "Risa" },
+  { id: "c-asombro", cara: "😮", nombre: "Asombro" },
+  { id: "c-pienso", cara: "🤔", nombre: "Pensando" },
+  { id: "c-oracion", cara: "🙏", nombre: "Oración" },
+  { id: "c-fuego", cara: "🔥", nombre: "Fuego" },
+  { id: "c-corazon", cara: "❤️", nombre: "Corazón" },
+  { id: "c-llanto", cara: "😭", nombre: "Llanto" },
+];
+/** Una frase cada segundo y medio y como mucho 20 por minuto; se ven las últimas 12. */
+export const FRASE_SALA_CADA_MS = 1500;
+export const FRASES_SALA_POR_MINUTO = 20;
 export const FRASES_SALA_VISTAS = 12;
 
 // ---------------------------------------------------------------- los tiempos de cada juego
@@ -395,9 +422,12 @@ export type MiembroVista = {
   enPatio: boolean;
   /** Un compañero de la computadora (con su nivel); null si es una persona. */
   bot?: NivelBot | null;
+  /** Entró a la voz de la sala (shared/voz.ts). */
+  voz?: VozVista;
 };
 
-export type FraseVista = { n: number; de: string; texto: string; ref?: string };
+/** `pj`: quién la dijo. `cara`: es una carita (se ve grande). */
+export type FraseVista = { n: number; de: string; texto: string; ref?: string; pj?: number; cara?: boolean };
 
 export type EsgrimaVista = {
   juego: "esgrima";

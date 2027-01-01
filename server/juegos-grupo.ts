@@ -37,13 +37,14 @@ import { JERUSALEN_JUEGO } from "@shared/jerusalen";
 import { VERSICULOS_RAPIDOS } from "@shared/ciudad";
 import type { Camino } from "@shared/caminos";
 import {
-  CANTERA, CARRERA, CODIGO_LARGO, CODIGO_LETRAS, ESGRIMA, FRASES_SALA, FRASES_SALA_POR_MINUTO, FRASES_SALA_VISTAS, FRASE_SALA_CADA_MS, GOZO_JUEGOS_DIA,
+  CANTERA, CARITAS, CARRERA, CODIGO_LARGO, CODIGO_LETRAS, ESGRIMA, FRASES_SALA, FRASES_SALA_POR_MINUTO, FRASES_SALA_VISTAS, FRASE_SALA_CADA_MS, GOZO_JUEGOS_DIA,
   GOZO_JUGAR, GOZO_MURO, GOZO_PUESTOS, GOZO_TRIBU, GRACIA_MS, INVITACIONES_SALA_POR_MINUTO, INVITACION_SALA_S, INVITAR_SALA_CADA_MS, JUEGOS, MURO,
   MURO_APORTE_MIN, ORDEN_JUEGOS, PATIO_SALIDA, PRACTICA_GOZO_DIA, PREPARAR_MS, QUIEN, QUIEN_RONDA_MS, REVELAR_MS, SALA_MAX, SALA_MIN, SALA_QUIETA_MS, AUSENTE_SALA_MS,
   TRAMO, TRAMO_CENTRO, TRIBUS, TRIBUS_EQUIPOS, enElPatio, esJuego, limpiarCodigo, margenDespues, metaDelMuro, pistasVistas, puntosQuien, recorridoDeCarrera,
   type EstadoSala, type FraseVista, type InvitableSala, type JuegoId, type LugarCarrera, type MiembroVista, type PartidaVista, type PatioEstado,
   type ResultadoVista, type SalaAbierta, type SalaVista, type TribuVista,
 } from "@shared/juegos-grupo";
+import { SENALES_POR_MINUTO, VOZ_MAX, leeSenal, leeVoz, type VozVista } from "@shared/voz";
 
 export const JUEGOS_GRUPO_SQL = `
 CREATE TABLE IF NOT EXISTS "game_juegos_grupo" (
@@ -101,8 +102,10 @@ type Miembro = {
    * siempre está a punto y conectado, y nunca se le manda nada por la red.
    */
   bot: NivelBot | null;
+  /** Si está en la voz de la sala (shared/voz.ts). */
+  voz?: VozVista | null;
 };
-type Frase = { n: number; nombre: string; texto: string; ref?: string; u: number };
+type Frase = { n: number; nombre: string; texto: string; ref?: string; u: number; cara?: boolean };
 type Resp = { u: number; o: string; ms: number };
 
 type ItemEsgrima = { i: number; modo: "cita" | "verso"; muestra: string; opciones: string[]; correcta: string };
@@ -234,6 +237,8 @@ const salaDe = new Map<number, string>();
 const MAX_SALAS = 300;
 /** Cuándo escribió una frase cada persona (ritmo) y cuándo invitó a quién. */
 const frasesDe = new Map<number, number[]>();
+/** Cuándo mandó cada persona un recado de la voz. */
+const senalesDe = new Map<number, number[]>();
 const invitadas = new Map<string, number>();
 const invitacionesDe = new Map<number, number[]>();
 const creadasDe = new Map<number, number[]>();
@@ -258,10 +263,12 @@ function nuevoCodigo(): string {
   }
 }
 
-/** Las frases que valen en la sala: las del patio y los versículos rápidos de la ciudad. */
-function fraseDeSala(id: string): { texto: string; ref?: string } | null {
+/** Las frases que valen en la sala: las del patio, las caritas y los versículos rápidos de la ciudad. */
+function fraseDeSala(id: string): { texto: string; ref?: string; cara?: boolean } | null {
   const f = FRASES_SALA.find((x) => x.id === id);
   if (f) return { texto: f.texto };
+  const c = CARITAS.find((x) => x.id === id);
+  if (c) return { texto: c.cara, cara: true };
   const v = VERSICULOS_RAPIDOS.find((x) => x.id === id);
   return v ? { texto: v.texto, ref: v.ref } : null;
 }
@@ -1472,9 +1479,10 @@ function vistaPara(s: Sala, u: number, ahora: number, pres = conectados(s)): Sal
       conectado: pres.has(m.u),
       enPatio: m.bot ? true : !!pos && pos.canal !== "templo" && enElPatio(pos.x, pos.z),
       bot: m.bot,
+      ...(m.voz ? { voz: m.voz } : {}),
     };
   });
-  const frases: FraseVista[] = s.frases.slice(-FRASES_SALA_VISTAS).map((f) => ({ n: f.n, de: f.nombre, texto: f.texto, ...(f.ref ? { ref: f.ref } : {}) }));
+  const frases: FraseVista[] = s.frases.slice(-FRASES_SALA_VISTAS).map((f) => ({ n: f.n, de: f.nombre, texto: f.texto, ...(f.ref ? { ref: f.ref } : {}), ...(f.cara ? { cara: true } : {}), pj: s.miembros.find((m) => m.u === f.u)?.pj }));
   const r = s.resultado;
   return {
     codigo: s.codigo,
@@ -1993,9 +2001,30 @@ export function registerJuegosGrupoRoutes(app: Express) {
     if (mias.length >= FRASES_SALA_POR_MINUTO) return { error: 429, message: "Muchas frases seguidas. Espera un minuto." };
     frasesDe.set(m.u, [...mias, ahora]);
     if (frasesDe.size > 5000) frasesDe.clear();
-    s.frases.push({ n: ++s.fraseN, nombre: m.nombre, texto: f.texto, ref: f.ref, u: m.u });
+    s.frases.push({ n: ++s.fraseN, nombre: m.nombre, texto: f.texto, ref: f.ref, u: m.u, cara: f.cara });
     if (s.frases.length > 40) s.frases.splice(0, s.frases.length - 40);
     emitir(s);
+  });
+
+  // La voz entre quienes están en la sala (shared/voz.ts): se dice quién entró, y se lleva el recado de un teléfono a otro. El sonido no pasa por aquí.
+  accion("voz", (s, m, body, ahora) => {
+    if (body.senal !== undefined) {
+      const x = leeSenal(body.senal);
+      const otro = x && m.voz?.id === x.de ? s.miembros.find((o) => o !== m && o.voz?.id === x.para) : null;
+      if (!x || !otro) return { error: 409, message: "Esa persona ya no está en la voz." };
+      const mias = (senalesDe.get(m.u) ?? []).filter((t) => ahora - t < 60_000);
+      if (mias.length >= SENALES_POR_MINUTO) return { error: 429, message: "Muchos intentos seguidos. Espera un minuto." };
+      if (senalesDe.size > 5000) senalesDe.clear();
+      senalesDe.set(m.u, [...mias, ahora]);
+      avisarA(otro.u, { t: "sala-voz", s: x });
+      return;
+    }
+    const v = leeVoz(body);
+    if (v && process.env.VOZ_EN_JUEGOS === "no") return { error: 403, message: "La voz está apagada por ahora. Usa las frases rápidas." };
+    if (v && !m.voz && s.miembros.filter((o) => o.voz).length >= VOZ_MAX) return { error: 409, message: `En la voz caben ${VOZ_MAX} personas.` };
+    if (!v && !m.voz) return;
+    m.voz = v;
+    emitir(s, true);
   });
 
   // Empezar la partida (el anfitrión, cuando todos están a punto).

@@ -29,6 +29,7 @@ import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useConexionMesa, usePuerta } from "@/games/mesa/conexion";
 import { PuertaCerrada } from "@/games/mesa/puerta";
 import { useChispa } from "@/games/chispa";
+import { BotonCharla, CharlaDelFinal, CharlaEnSala } from "@/games/voz/Charla";
 import "./juegos.css";
 import "@/games/vivos.css";
 import "./juegos-de-mesa.css";
@@ -187,9 +188,11 @@ function Juego({ id }: { id: string }) {
 // ---------------------------------------------------------------- la mesa (la misma para este teléfono y para en línea)
 type PropsDeMesa = {
   id: string; vista: unknown; en: number; jugadas: unknown[]; silla: number | null; juegan: number[]; asientos: Asientos; ultima: MesaVista["ultima"];
-  jugar: (j: unknown) => Promise<string | null>; salir: () => void; termino?: boolean; restante?: number | null; children?: ReactNode;
+  jugar: (j: unknown) => Promise<string | null>; salir: () => void; termino?: boolean; restante?: number | null;
+  /** En línea: los botones para hablar con los demás. */
+  charla?: ReactNode; children?: ReactNode;
 };
-function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, salir, termino, restante, children }: PropsDeMesa) {
+function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, salir, termino, restante, charla, children }: PropsDeMesa) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
@@ -224,6 +227,7 @@ function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, 
         <button type="button" onClick={salir} aria-label="Salir de la mesa"><ArrowLeft aria-hidden="true" /></button>
         <h1>{MESAS[id].nombre}</h1>
         {restante != null && <Cuenta ms={restante} en={en} />}
+        {charla}
         {(id in DE_TURNOS || EN_3D.has(id)) && <BotonSonido />}
       </header>
       <div className="jm-tablero dark">
@@ -393,15 +397,15 @@ function Sala({ sala, red }: { sala: SalaVista; red: string }) {
     return <div className="jm-puerta"><h2>Aquí se juega otra cosa</h2><p>El juego de esta sala se juega dentro de la ciudad.</p><Link className="jg-jugar" href="/juegos/aprendiz-del-templo?ir=ciudad">Ir a Jerusalén en línea</Link><button type="button" onClick={() => void salir()}>Salir de la sala</button></div>;
   if (sala.estado === "jugando" && p?.juego === "mesa") {
     const m = p.mesa;
-    return <Mesa id={m.id} vista={m.vista} en={llegada.current.en} jugadas={m.jugadas} silla={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} restante={MESAS[m.id].relojPropio ? null : m.relojMs} salir={() => void salir()} jugar={async (j) => { const r = await juegosRed.accion("/sala/jugar", { jugada: j }); return r.ok ? null : (r.message ?? "No se pudo."); }} />;
+    return <Mesa id={m.id} vista={m.vista} en={llegada.current.en} jugadas={m.jugadas} silla={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} restante={MESAS[m.id].relojPropio ? null : m.relojMs} charla={<BotonCharla sala={sala} />} salir={() => void salir()} jugar={async (j) => { const r = await juegosRed.accion("/sala/jugar", { jugada: j }); return r.ok ? null : (r.message ?? "No se pudo."); }} />;
   }
   const r = sala.estado === "fin" ? sala.resultado : null;
   const f = r?.mesaFinal;
   if (r && f) {
     const gane = r.puestos.some((x) => x.yo && x.gano);
     return (
-      <Mesa id={id} vista={f.vista} en={llegada.current.en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino jugar={async () => null} salir={() => void salir()}>
-        <Final id={id} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<>{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}{r.mio && <LoGanado juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={() => void salir()} />
+      <Mesa id={id} vista={f.vista} en={llegada.current.en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino charla={<BotonCharla sala={sala} />} jugar={async () => null} salir={() => void salir()}>
+        <Final id={id} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<><CharlaDelFinal sala={sala} />{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}{r.mio && <LoGanado juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={() => void salir()} />
       </Mesa>
     );
   }
@@ -433,6 +437,7 @@ function Sala({ sala, red }: { sala: SalaVista; red: string }) {
         {sala.miembros.length < sala.max && <EnLineaAhora desde={sala.miembros.length} avisar={setAviso} />}
         {sala.soyAnfitrion && sala.miembros.length < sala.max && <Fichas titulo="Sentar a la computadora" valores={(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => ({ id: n as string, nombre: NIVELES_BOT[n].nombre }))} elegido="" elegir={(n) => void hacer("bot", { nivel: n })} />}
         {sala.soyAnfitrion && (MESAS[id].opciones ?? []).map((o) => { const x = opcionesElegidas(MESAS[id], sala.opcionesMesa); return <Fichas key={o.id} titulo={o.nombre} valores={o.valores} elegido={x[o.id]} elegir={(v) => void hacer("juego", { opciones: { ...x, [o.id]: v } })} />; })}
+        <CharlaEnSala sala={sala} />
         {aviso && <p className="jm-aviso" role="alert">{aviso}</p>}
         {red === "sin-red" && <p className="jm-aviso" role="status">Se cortó la conexión. Volviendo a entrar…</p>}
         {sala.soyAnfitrion ? (

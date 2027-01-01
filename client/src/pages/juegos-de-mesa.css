@@ -48,7 +48,7 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-mesa>*{width:100%;max-width:920px;margin-inline:auto}
 .jm-mesa>header{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px}
 .jm-mesa>header>button{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:#1d1012c7;color:#fff}
-.jm-mesa>header h1{flex:none;padding:9px 19px;border-radius:999px;background:#1d1012c7;font-size:17px;line-height:1.2;font-weight:800}
+.jm-mesa>header h1{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 19px;border-radius:999px;background:#1d1012c7;font-size:17px;line-height:1.2;font-weight:800}
 .jm-mesa>header>button:last-child{margin-left:auto}
 .jm-reloj{padding:9px 15px;border-radius:999px;background:#1d1012c7;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
 .jm-reloj[data-poco]{background:#c93a2c}

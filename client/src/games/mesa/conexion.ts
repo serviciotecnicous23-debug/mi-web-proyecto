@@ -7,6 +7,7 @@ import { RED_RUTA, type RedEntra } from "@shared/ciudad";
 import type { PatioEstado, SalaAbierta } from "@shared/juegos-grupo";
 import { juegosRed, pedirJuegos } from "@/games/templo/juegos-red";
 import { sabioRed } from "@/games/templo/sabio-red";
+import { vozRed } from "@/games/voz/voz-red";
 import { useAuth } from "@/hooks/use-auth";
 
 export type Puerta = "mirando" | "entrar" | "revision" | "personaje" | "lista" | "error";
@@ -85,6 +86,7 @@ function abrir() {
     }
     if (m.t === "sala") juegosRed.recibir(m.v, m.motivo);
     else if (m.t === "sala-invitacion") juegosRed.invitacion(m.i);
+    else if (m.t === "sala-voz") vozRed.senal(m.s);
     else sabioRed.recibir(m);
   };
   w.onclose = (ev) => {

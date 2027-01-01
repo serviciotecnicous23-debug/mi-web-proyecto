@@ -43,11 +43,18 @@ export function audio(): AudioContext | null {
     if (!C) return null;
     ctx = new C();
     master = ctx.createGain();
-    master.gain.value = 0.5;
+    master.gain.value = bajito ? 0.17 : 0.5;
     master.connect(ctx.destination);
   }
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;
+}
+
+/** Mientras se habla en la sala (games/voz), el juego suena más bajito para que se oiga a la gente. */
+let bajito = false;
+export function hablando(si: boolean) {
+  bajito = si;
+  if (ctx && master) master.gain.setTargetAtTime(si ? 0.17 : 0.5, ctx.currentTime, 0.25);
 }
 
 /** Por donde salen todos (los juegos de acción ponen ahí su música y sus ruidos). */

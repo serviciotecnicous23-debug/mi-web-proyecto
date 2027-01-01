@@ -6,6 +6,7 @@
  */
 import { RED_RUTA, type CasaVista, type RedEntra, type RedSale, type VecinoInfo } from "@shared/ciudad";
 import type { MensajeBarrio } from "@shared/barrio";
+import { vozRed } from "@/games/voz/voz-red";
 
 export type EstadoRed = "conectando" | "conectado" | "fuera";
 
@@ -143,6 +144,9 @@ export class RedCiudad {
           break;
         case "sala-invitacion":
           this.ev.onSalaInvitacion?.(m.i);
+          break;
+        case "sala-voz":
+          vozRed.senal(m.s);
           break;
         case "fuera":
           this.fuera = true;
