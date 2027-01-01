@@ -1,0 +1,145 @@
+/* La generala en 3D: la gente arriba, abajo la libreta y el botón de tirar, y la planilla como una hoja de cuaderno que sube desde abajo. */
+.m3[data-juego=generala]{--papel:#f8efdb;--letra:#3b2818;--tenue:#917a5c;--raya:#e0cfac;--barro:#a8482c;--anil:#2b5468}
+/* ---- quiénes juegan: la cara con su tiempo alrededor y los puntos (se tocan para comparar) */
+.gn-gente{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;width:100%;max-width:560px;margin-inline:auto}
+.gn-persona{display:flex;align-items:center;gap:8px;min-width:0;min-height:50px;padding:4px 12px 4px 4px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--suyo) 42%,#1b1613),#1b1613d0 72%);text-align:left;transition:box-shadow .3s}
+.gn-persona[data-juega]{box-shadow:0 0 0 2px var(--oro),0 0 22px -2px #e2bd8590}
+.gn-persona i{display:grid;flex:none;place-items:center;width:42px;height:42px;border-radius:50%;background:conic-gradient(#ffd87f calc(var(--queda)*1turn),#ffffff24 0)}
+.gn-persona i[data-poco]{background:conic-gradient(#ff7a50 calc(var(--queda)*1turn),#ffffff24 0);animation:gn-apura .5s ease-in-out infinite alternate}
+.gn-persona>span{display:grid;min-width:0;line-height:1.14}
+.gn-persona b{overflow:hidden;font-size:13.5px;text-overflow:ellipsis;white-space:nowrap}
+.gn-persona strong{font-size:18px;font-variant-numeric:tabular-nums;color:#ffe2a4}
+@keyframes gn-apura{to{filter:brightness(1.35)}}
+@media(max-width:620px) and (orientation:portrait){
+.gn-gente:is([data-son="4"],[data-son="5"],[data-son="6"],[data-son="7"],[data-son="8"]){gap:5px}
+.gn-gente:is([data-son="4"],[data-son="5"],[data-son="6"],[data-son="7"],[data-son="8"]) .gn-persona{flex-direction:column;gap:1px;padding:5px 2px 4px;border-radius:18px;background:linear-gradient(color-mix(in srgb,var(--suyo) 42%,#1b1613),#1b1613d9 78%);text-align:center}
+.gn-gente:is([data-son="4"],[data-son="5"],[data-son="6"],[data-son="7"],[data-son="8"]) .gn-persona>span{max-width:100%;justify-items:center}
+.gn-gente:is([data-son="4"],[data-son="5"],[data-son="6"]) b{max-width:100%;font-size:11.5px}
+.gn-gente:is([data-son="7"],[data-son="8"]) b{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.gn-gente:is([data-son="7"],[data-son="8"]){gap:3px}.gn-gente:is([data-son="7"],[data-son="8"]) .gn-persona i{width:38px;height:38px}
+}
+/* ---- lo que está pasando */
+.gn-abajo{display:grid;justify-items:center;gap:9px;width:100%}
+.gn-pista{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 5px;height:38px;max-width:100%;font-size:15px;line-height:1.25;animation:gn-brota .3s cubic-bezier(.3,1.4,.5,1)}
+@keyframes gn-brota{from{opacity:0;translate:0 10px;scale:.92}}
+.gn-carita{flex:none;overflow:visible}
+.gn-carita rect{fill:#fff8e8;stroke:#a98c62;stroke-width:1.2}
+.gn-carita circle{fill:#4a2c17}
+/* ---- abajo: la libreta y tirar */
+.gn-barra{display:flex;gap:9px;width:100%;max-width:520px}
+.gn-libreta{display:grid;flex:1 1 0;grid-template:auto auto/auto minmax(0,1fr);align-content:center;align-items:center;column-gap:9px;min-width:0;min-height:60px;padding:6px 11px;border-radius:20px;background:linear-gradient(#fdf6e6,#ecdcb9);box-shadow:inset 0 1px #fff,0 9px 20px -9px #000;color:#3b2818;text-align:left;line-height:1.2}
+.gn-libreta svg{grid-row:1/-1;width:23px;height:23px;color:#a8482c}
+.gn-libreta b{font-size:16px}
+.gn-libreta>span{grid-column:2;display:flex;flex-wrap:wrap;gap:0 10px;overflow:hidden;height:19px;min-width:0;font-size:13px;font-weight:650;white-space:nowrap}
+.gn-libreta em{display:flex;align-items:center;gap:5px;font-style:normal}
+.gn-libreta strong{min-width:21px;padding:0 5px;border-radius:7px;background:#a8482c;color:#fff;font-size:12.5px;line-height:18px;text-align:center}
+.gn-libreta small{color:#7b6548;font-size:12.5px}
+.gn-libreta[data-brilla]{animation:gn-llama 1.5s ease-in-out infinite}
+@keyframes gn-llama{50%{box-shadow:inset 0 1px #fff,0 0 0 6px #ffc45c40,0 12px 24px -8px #f0a02f}}
+.gn-barra .gn-tirar{position:relative;display:grid;flex:1.28 1 0;grid-template:auto auto/auto auto;justify-content:center;align-content:center;gap:4px 10px;min-height:60px;padding:0 12px;border-radius:20px;font-size:17px;font-weight:800;line-height:1.1;touch-action:none;-webkit-touch-callout:none}
+.gn-tirar svg{grid-row:1/-1;width:30px;height:30px}
+.gn-tirar>i{display:flex;gap:5px}
+.gn-tirar u{width:20px;height:5px;border-radius:9px;background:#33210d}
+.gn-tirar u[data-ya]{background:#33210d2b}
+.gn-tirar[data-agita]{animation:gn-agita .13s linear infinite!important}
+@keyframes gn-agita{25%{rotate:-1.6deg;translate:-2px 1px}75%{rotate:1.6deg;translate:2px -1px}}
+.gn-barra .gn-turno{position:relative;flex:1.28 1 0;justify-content:center;min-width:0;min-height:60px;padding:0 14px;border-radius:20px;font-size:15.5px;line-height:1.2;text-align:center}
+.gn-turno b{color:var(--tinta)}
+:is(.gn-tirar,.gn-turno)>em{position:absolute;right:-4px;top:-11px;display:grid;place-items:center;min-width:30px;height:30px;border-radius:99px;background:#b53c24;color:#fff;font-size:15.5px;font-style:normal;font-weight:850;font-variant-numeric:tabular-nums}
+/* ---- la planilla */
+.gn-hoja{position:absolute;inset:auto 0 0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;width:100%;max-width:520px;max-height:calc(100% - 128px);margin-inline:auto;padding:12px 12px max(13px,var(--app-safe-bottom));overflow-y:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;box-shadow:0 -18px 50px -12px #000;color:var(--letra);animation:gn-sube .36s cubic-bezier(.2,.9,.25,1.06) both}
+/* de papel también en modo oscuro (la web pinta de negro las ventanas) */
+.m3 .gn-hoja.gn-hoja{background:linear-gradient(#fdf7e8,#f2e4c6);backdrop-filter:none}
+@keyframes gn-sube{from{opacity:.4;transform:translateY(100%)}}
+@keyframes gn-entra{from{opacity:0;transform:translateX(70px)}}
+.gn-hoja header{display:flex;align-items:center;gap:8px;min-height:44px}
+.gn-hoja h3{flex:1;padding-left:4px;font-size:18px;font-weight:800;line-height:1.2}
+.gn-mano{display:flex;flex:1;gap:4px;padding-left:2px}
+.gn-modo{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:99px;background:#2b546818;color:var(--anil);font-size:14.5px;font-weight:750}
+.gn-modo svg{width:18px;height:18px}
+.gn-x{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#3b281814}
+.gn-x svg{width:20px;height:20px}
+.gn-jugadas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}
+.gn-jugadas button{display:grid;align-content:center;justify-items:center;min-height:58px;padding:4px 6px;border-radius:17px;background:linear-gradient(#35667d,#244959);box-shadow:inset 0 1px #ffffff33,0 7px 14px -8px #000a;color:#fff;line-height:1.12;animation:gn-brota .34s calc(var(--i)*55ms + .12s) cubic-bezier(.3,1.4,.5,1) backwards}
+.gn-jugadas button[data-mejor]{background:linear-gradient(#ffd984,#e8a23f);color:#3a2009}
+.gn-jugadas button:disabled:not([data-va]){opacity:.45}
+.gn-jugadas strong{font-size:23px;font-variant-numeric:tabular-nums}
+.gn-jugadas span{overflow:hidden;max-width:100%;font-size:13.5px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.gn-jugadas p{padding:8px 10px;border-radius:15px;background:#3b28180f;color:#6d5639;font-size:14.5px;line-height:1.3;text-align:center}
+.gn-planilla{display:grid;grid-auto-flow:column;grid-template:repeat(6,minmax(44px,auto))/repeat(2,minmax(0,1fr));gap:5px 7px}
+.gn-casa{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 11px 0 9px;border-radius:13px;background:#fffaf0;box-shadow:inset 0 0 0 1px var(--raya);text-align:left}
+.gn-casa span{font-size:14.5px;font-weight:700;line-height:1.06}
+.gn-casa b{color:#c9b48e;font-size:16px;font-variant-numeric:tabular-nums}
+.gn-casa[data-estado=anotada]{background:#2b54681a;box-shadow:none}
+.gn-casa[data-estado=anotada] b{color:var(--anil);font-size:19px}
+.gn-casa[data-estado=tachada]{background:#3b28180d;box-shadow:none;color:#a08b6d}
+.gn-casa[data-estado=tachada] span{text-decoration:line-through}
+.gn-casa[data-estado=tachada] .gn-signo,.gn-casa[data-estado=tachada] .gn-carita{opacity:.45}
+.gn-casa[data-estado=posible]{background:linear-gradient(#ffe5a8,#ffd277);box-shadow:inset 0 0 0 1.5px #d9962f,0 4px 10px -6px #7a4a12}
+.gn-casa[data-estado=posible] b{color:var(--barro);font-size:20px}
+.gn-casa[data-estado=duda]{background:#f4cdbd;box-shadow:inset 0 0 0 2px var(--barro);color:#7c2c14}
+.gn-casa[data-estado=duda] b{color:var(--barro)}
+.gn-casa[data-va]{animation:gn-recibe .5s .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes gn-recibe{45%{scale:1.08}}
+.gn-signo rect{fill:var(--anil)}.gn-signo rect[data-c]{fill:var(--barro)}
+.gn-doble{display:grid;place-items:center;width:25px;height:24px;border-radius:7px;background:var(--barro);color:#fff;font-size:12.5px;font-style:normal;font-weight:850}
+.gn-total{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 13px;border-radius:13px;background:linear-gradient(#35667d,#244959);color:#fff;font-size:15px;font-weight:800}
+.gn-total b{font-size:21px;font-variant-numeric:tabular-nums}
+/* ---- todos juntos */
+.gn-todos{overflow:auto;overscroll-behavior:contain;margin-inline:-4px;border-radius:16px;background:#fffaf0;box-shadow:inset 0 0 0 1px var(--raya)}
+.gn-todos th{font-family:inherit;letter-spacing:0;text-transform:none}
+.gn-todos table{width:100%;border-collapse:separate;border-spacing:0;font-size:15.5px;font-variant-numeric:tabular-nums;text-align:center}
+.gn-todos thead th{padding:8px 3px 5px;font-size:12px;line-height:1.1}
+.gn-todos thead img{margin-inline:auto}
+.gn-todos thead small{display:block;overflow:hidden;max-width:74px;margin:3px auto 0;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.gn-todos thead th[data-juega] img{box-shadow:0 0 0 3px #e8a23f}
+.gn-todos :is(tbody,tfoot) th{position:sticky;left:0;z-index:1;display:flex;align-items:center;gap:7px;height:31px;padding:0 8px;background:#fffaf0;font-size:13.5px;font-weight:700;text-align:left;white-space:nowrap}
+.gn-todos tbody tr>*{border-top:1px solid #efe3c8}
+.gn-todos tbody tr[data-grande]>*{border-top:2px solid #d8c399}
+.gn-todos :is(.gn-carita,.gn-signo){width:20px;height:20px}.gn-todos .gn-doble{width:21px;height:20px;border-radius:6px;font-size:11px}
+.gn-todos td{min-width:36px;height:31px;font-weight:700}
+.gn-todos td[data-cero]{color:#b9a482}
+.gn-todos [data-yo]{background:#ffdf9a8c}
+.gn-todos tfoot tr>:is(th,td),.gn-todos tfoot td[data-yo]{height:42px;background:#2b5468;color:#fff;font-size:17px;font-weight:800}
+.gn-todos tfoot td[data-yo]{background:#3f7892}
+.gn-todos tfoot td[data-mas]{color:#ffd984;font-size:20px}
+/* ---- el letrero de la jugada grande: arriba de la bandeja, para que no tape los dados */
+.m3[data-juego=generala] .mesa-sello{top:clamp(150px,25%,230px);width:max-content;max-width:94%;animation-duration:2s}
+.m3[data-juego=generala] .mesa-sello-placa{font-size:clamp(30px,8.6vw,52px);text-align:center;text-wrap:balance;white-space:normal}
+/* ---- los puntos que vuelan */
+.gn-vuela{position:absolute;left:0;top:0;z-index:9;color:#ffd66b;font-size:36px;font-weight:900;line-height:1;pointer-events:none;text-shadow:0 2px 0 #6a3209,0 0 2px #6a3209,0 5px 16px #000c;will-change:transform}
+.gn-aviso{position:absolute;inset:auto 0 150px;z-index:7;display:grid;justify-items:center;padding-inline:14px;pointer-events:none}
+
+/* ---- pantalla grande: la planilla siempre a la vista, a la derecha */
+@media(min-width:1100px) and (min-height:601px){
+.gn-gente{display:grid;grid-auto-flow:row;grid-auto-columns:auto;gap:8px;width:270px}
+.gn-persona{min-height:54px}.gn-persona b{font-size:15px}.gn-persona>span{flex:1;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}.gn-persona strong{font-size:22px}
+.gn-gente:is([data-son="6"],[data-son="7"],[data-son="8"]){gap:5px}.gn-gente:is([data-son="7"],[data-son="8"]) .gn-persona{min-height:46px;padding-block:2px}
+.gn-barra{justify-content:center}.gn-barra>*{flex:0 1 300px!important}
+.gn-hoja[data-fija]{inset:84px 22px auto auto;z-index:3;width:min(348px,26vw);max-height:calc(100% - 104px);margin:0;padding:14px;border-radius:24px;animation:none}
+.gn-hoja[data-que=todos][data-fija]{width:min(430px,30vw)}
+}
+/* ---- el teléfono acostado: la gente a la izquierda, los botones a la derecha y la planilla entra por ese lado */
+@media(min-aspect-ratio:1/1) and (max-height:600px){
+.gn-gente{display:flex;flex-direction:column;gap:5px;width:150px!important}
+.gn-persona{min-height:44px;padding-block:2px}.gn-persona i{width:38px;height:38px}.gn-persona b{font-size:13px}
+.gn-gente:is([data-son="5"],[data-son="6"],[data-son="7"],[data-son="8"]){display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.gn-gente:is([data-son="5"],[data-son="6"],[data-son="7"],[data-son="8"]) .gn-persona{gap:5px;padding-right:6px}
+.gn-gente:is([data-son="5"],[data-son="6"],[data-son="7"],[data-son="8"]) b{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.gn-abajo{position:absolute;right:max(12px,var(--app-safe-right));bottom:10px;gap:8px;width:clamp(168px,23vw,230px)}
+.gn-barra{flex-direction:column-reverse;gap:8px}
+.gn-barra>*{flex:none!important;width:100%}
+.gn-barra .gn-tirar{min-height:64px}
+.gn-pista{width:100%;height:auto;min-height:38px;border-radius:18px;font-size:14px}
+.gn-hoja{inset:8px max(8px,var(--app-safe-right)) 8px auto;gap:7px;width:min(430px,56vw);max-height:none;height:max-content;margin-block:auto;padding:8px 10px 10px;border-radius:24px;animation-name:gn-entra}
+.gn-planilla{grid-template:repeat(4,minmax(44px,auto))/repeat(3,minmax(0,1fr));gap:5px}
+.gn-casa{gap:6px;padding-inline:8px}.gn-casa span{font-size:13.5px}
+.gn-jugadas button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px}
+.gn-hoja[data-que=todos]{max-height:calc(100% - 16px)}
+/* arriba a la derecha está el botón del sonido de la página */
+.jm-mesa[data-tres] .gn-hoja header{padding-right:54px}
+.gn-todos tbody :is(th,td){height:20px;font-size:13px}.gn-todos thead small{display:none}.gn-todos thead th{padding:4px 3px}.gn-todos thead img{width:26px!important;height:26px!important}
+.gn-todos :is(.gn-carita,.gn-signo){width:16px;height:16px}.gn-todos .gn-doble{width:18px;height:16px;font-size:10px}
+.gn-todos tfoot tr>:is(th,td){height:28px;font-size:15px;line-height:1}.gn-todos tfoot td[data-mas]{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.gn-persona i,.gn-pista,.gn-libreta,.gn-tirar,.gn-hoja,.gn-jugadas button,.gn-casa{animation:none!important}}

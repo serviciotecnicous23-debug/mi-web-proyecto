@@ -1,0 +1,303 @@
+/* Familias, Cordón, Trigo y Panes: lo que se ve y cómo se siente (31-dic-2026). El marco, los avisos y las piezas comunes están en mente.css;
+   las chispas y los botones que se hunden, en games/chispa.ts. Con «reducir movimiento», mente.css ya deja las animaciones en nada. */
+
+/* ------------------------------------------------ de generación en generación: el olivo */
+.mn[data-juego=familias] .mn-fondo::after{background:linear-gradient(#160c08b8,#160c0800 16%),radial-gradient(95% 62% at 50% 46%,#fff0cb70,#fff0 75%)}
+.mn6-familias{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.mn6-cabeza{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:760px;height:50px;margin-inline:auto;align-items:flex-start}
+.mn6-cabeza>div{min-width:0;padding:6px 15px 7px;border-radius:18px;background:var(--velo)}
+.mn6-cabeza h2{font-family:var(--font-serif);font-size:18px;line-height:1.15;font-weight:650;text-wrap:balance}
+.mn6-cabeza p{margin-top:1px;font-size:13.5px;line-height:1.25;font-weight:650;color:#ecdcc4}
+.mn6-cabeza p cite{font-style:normal}
+.mn6-cabeza p[data-aviso]{color:#ffd68a;font-weight:750}
+.mn6-cabeza .mn-errores{flex:none;margin-top:6px}
+
+.mn6-olivo{position:relative;grid-area:2/1;min-height:0;perspective:900px}
+.mn6-olivo>canvas{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);pointer-events:none}
+.mn6-loma{position:absolute;left:50%;bottom:-22px;width:max(100vw + 4px,520px);height:60px;translate:-50% 0;pointer-events:none}
+.mn6-frente{bottom:-26px}
+.mn6-madera{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.mn6-lazo{fill:none;stroke:#f0bd4d;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:9 6;filter:drop-shadow(0 1px 0 #5b3a0c)}
+.mn6-guia{fill:none;stroke:#ffd25e;stroke-width:9;stroke-linecap:round;opacity:.85;animation:mn6-late .7s ease-in-out infinite alternate}
+.mn6-savia path{fill:none;stroke:#ffcf5a;stroke-width:16;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0;stroke-opacity:.45}
+.mn6-savia path+path{stroke:#fffbe6;stroke-width:5;stroke-opacity:1}
+@keyframes mn6-late{from{opacity:.35}}
+
+.mn6-meda{position:absolute;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%}
+@keyframes mn6-brota{from{opacity:0;transform:scale(.2)}}
+.mn6-meda>i{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;overflow:hidden;font-style:normal;box-shadow:0 0 0 2.5px #f0c56a,0 0 0 4.5px #7a4f18,0 7px 12px -2px #1c0f05a8}
+.mn6-meda>i img{width:100%;height:100%;object-fit:cover}
+.mn6-meda>b{position:absolute;z-index:1;left:50%;bottom:calc(var(--d)*-.2);transform:translateX(-50%);padding:2px 7px 3px;border-radius:7px;background:linear-gradient(#ffffff38,#0000 45%,#7a430f2e),url(/arte-juegos/v1/mesa/tx-miel.webp) 40% 30%/210px,#dca95f;box-shadow:0 0 0 1px #7b4d1c,0 2.5px 0 #8b5a24,0 5px 7px -1px #1c0f0599;color:#33190a;line-height:1.22;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.mn6-meda[data-falto]>i{box-shadow:0 0 0 2.5px #ffb37a,0 0 0 4.5px #a3431c,0 7px 12px -2px #1c0f05a8}
+.mn6-meda[data-falto]>b{background-blend-mode:multiply;background-color:#ff9f63}
+.mn6-sello{background:radial-gradient(circle at 36% 26%,#ffffff6b,#fff0 42%),radial-gradient(circle,#0000 58%,#0000003d 72%),var(--tono)}
+.mn6-sello svg{position:absolute;inset:0;width:100%;height:100%}
+.mn6-sello path{fill:#ffe9bd;opacity:.78}
+.mn6-sello circle{fill:none;stroke:#ffe9bd;stroke-width:1.3;opacity:.55}
+.mn6-sello em{position:relative;font-style:normal;font-size:calc(var(--d)*.44);line-height:1;font-weight:700;color:#fff6de;text-shadow:0 2px 2px #0006}
+.mn6-falta>i{font-size:calc(var(--d)*.5);line-height:1;font-weight:700;color:#7d4f1b;background:radial-gradient(circle at 50% 32%,#fffdf6,#f8e9c6 62%,#e5c98e);border:3px dashed #8a5b23;box-shadow:0 5px 10px -3px #1c0f0599,inset 0 3px 7px #a8763066;transition:scale .18s cubic-bezier(.3,1.5,.5,1),background .18s,border-color .18s}
+.mn6-falta>small{position:absolute;left:50%;bottom:calc(var(--d)*-.16);transform:translateX(-50%);padding:1px 7px 2px;border-radius:99px;background:#5b3a0c;color:#ffe3a0;font-size:12px;line-height:1.25;font-weight:750;white-space:nowrap}
+.mn6-familias[data-busca] .mn6-falta>i{border-color:#e08c1a;animation:mn6-llama .62s ease-in-out infinite alternate}
+@keyframes mn6-llama{to{box-shadow:0 0 0 5px #ffd25e8c,0 5px 10px -3px #1c0f0599,inset 0 3px 7px #a8763066}}
+.mn6-falta:is([aria-pressed=true],[data-encima])>i{scale:1.15;border-style:solid;border-color:#ffb02e;background:radial-gradient(circle at 50% 32%,#fffef8,#ffeeb9 60%,#ffd36a);animation:none;box-shadow:0 0 0 5px #ffd25e9c,0 8px 14px -3px #1c0f0599}
+.mn6-anillos{position:absolute;z-index:1;width:30px;height:20px;margin:-10px 0 0 -15px;pointer-events:none;animation:mn6-brota .5s var(--nace) cubic-bezier(.3,1.5,.5,1) backwards}
+.mn6-leyenda{position:relative;z-index:2;grid-area:2/1;align-self:end;justify-self:end;margin:0 20px -8px;display:flex;align-items:center;gap:7px;padding:3px 10px 4px;border-radius:99px;background:var(--velo);font-size:12.5px;font-weight:700}
+.mn6-leyenda i{width:22px;border-top:3px dashed #f0bd4d}
+
+.mn6-cordel{position:relative;z-index:1}
+.mn6-cordel>div{position:relative;max-width:920px;margin-inline:auto}
+.mn6-cordel::before{content:"";position:absolute;z-index:-2;left:50%;top:22px;bottom:-130px;width:calc(100vw + 4px);translate:-50% 0;background:linear-gradient(#7f9644,#5a7033 48px,#3a4921 114px,#232c15 234px)}
+.mn6-cuerdas{position:absolute;z-index:-1;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.mn6-estaca{stroke:#6d4722;stroke-width:9;stroke-linecap:round}
+.mn6-placas{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:9px 7px;width:100%;padding:24px 20px 4px}
+.mn6-placa{position:relative;display:block;min-height:48px;padding:5px 2px 3px;border-radius:12px;touch-action:none;cursor:grab;transform:translateY(var(--y,0))}
+.mn6-placa>span{position:relative;display:grid;place-items:center;min-width:62px;min-height:40px;padding:5px 15px 7px;border-radius:9px;transform-origin:50% -9px;background:linear-gradient(#ffffff47,#0000 38%,#7a430f33),url(/arte-juegos/v1/mesa/tx-miel.webp) 30% 20%/300px,#dca95f;box-shadow:inset 0 0 0 1.5px #a8702d,0 4px 0 #8b5a24,0 11px 13px -5px #000a;color:#35190a;font-size:17px;line-height:1.1;font-weight:800;white-space:nowrap;animation:mn6-pende 3.4s ease-in-out infinite alternate}
+.mn6-placa>span::before,.mn6-placa>span::after{content:"";position:absolute;top:-10px;left:13px;width:2.5px;height:15px;border-radius:2px;background:#e7cf9a;box-shadow:0 0 0 .75px #5d4320}
+.mn6-placa>span::after{left:auto;right:13px}
+.mn6-placa:nth-child(3n)>span{animation-duration:4.1s;animation-delay:-1.3s;background-position:0 0,70% 60%,0 0}
+.mn6-placa:nth-child(3n+1)>span{animation-duration:3.8s;animation-delay:-2.6s;background-position:0 0,10% 85%,0 0}
+@keyframes mn6-pende{from{transform:rotate(-1.1deg)}to{transform:rotate(1.1deg)}}
+.mn6-placa[aria-pressed=true]{translate:0 -5px}
+.mn6-placa[aria-pressed=true]>span{background-color:#ffdc8c;background-blend-mode:screen;box-shadow:inset 0 0 0 2px #fff3cf,0 0 0 4px #ffb02e,0 14px 15px -6px #000b}
+.mn6-placa[data-mano]{opacity:.25}
+.mn6-familias[data-ocio] .mn6-placa{animation:mn6-brinca 1.9s calc(var(--i,0)*.11s) ease-in-out infinite}
+@keyframes mn6-brinca{0%,34%,100%{translate:0 0}12%{translate:0 -9px}22%{translate:0 2px}}
+.mn6-llevo>div{transform-origin:50% 0;width:max-content;margin:-34px 0 0;translate:-50% 0}
+.mn6-llevo .mn6-placa>span{scale:1.1;animation:none}
+.mn6-listo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;width:100%}
+.mn6-listo p{font-family:var(--font-serif);font-size:20px;font-weight:650;text-shadow:0 2px 5px #0009}
+.mn6-listo .mn-sigue{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 24px;border-radius:99px;background:linear-gradient(#ffe29a,#f2ab35);box-shadow:inset 0 1px 0 #fff6,0 10px 20px -10px #000;color:#3a2004;font-size:17px;font-weight:850}
+.mn6-listo .mn-sigue svg{width:20px;height:20px}
+.mn6-otras{display:flex;justify-content:center;gap:10px}
+.mn6-otras button{width:50px;height:50px;border-radius:50%;background:var(--velo);font-family:var(--font-serif);font-size:20px;font-weight:700}
+.mn-juego[data-mira] .mn6-placas{min-height:0!important}
+.mn6-otras button[aria-pressed=true]{background:linear-gradient(#ffe29a,#f2ab35);color:#3a2004}
+
+/* acostado: el árbol a la izquierda, entero, y los nombres a la derecha */
+@media(orientation:landscape) and (max-height:520px){
+.mn6-familias{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(230px,35%);column-gap:10px}
+.mn6-olivo,.mn6-leyenda{grid-area:1/1/3/2}
+.mn6-leyenda{justify-self:start;margin:0 0 -8px}
+.mn6-cabeza{grid-area:1/2;max-width:none;height:46px;gap:5px}
+.mn6-cabeza>div{flex:1;padding:4px 12px 5px;border-radius:14px}
+.mn6-cabeza h2{font-size:15px}
+.mn6-cabeza p{font-size:12.5px}
+.mn6-cabeza .mn-errores{gap:4px;margin-top:5px;padding:7px 8px}
+.mn6-cabeza .mn-errores i{width:10px;height:10px}
+.mn6-loma{left:-10px;translate:none}
+.mn6-olivo::after{content:"";position:absolute;left:-10px;top:calc(100% + 25px);width:100vw;height:90px;background:linear-gradient(#7f9644,#46582a)}
+.mn6-cordel{grid-area:2/2;min-height:0;overflow:visible}
+.mn6-cordel::before{display:none}
+.mn6-placas{padding:17px 16px 0;gap:2px 3px}
+.mn6-placa{min-height:44px}
+.mn6-placa>span{min-width:52px;min-height:34px;padding:2px 10px 4px;font-size:15px}
+.mn6-listo{gap:6px 12px}
+}
+@media(max-height:700px) and (orientation:portrait){
+.mn6-cabeza h2{font-size:16.5px}
+.mn6-placas{gap:4px 5px;padding-top:20px}
+.mn6-placa>span{min-height:37px;padding:3px 12px 5px;font-size:16px}
+.mn6-placa{min-height:46px}
+}
+
+/* ------------------------------------------------ el cordón de grana: la guirnalda de los hechos */
+/* la pared de Rahab, sin el cordón pintado: el de verdad lo cuelga el juego */
+.mn[data-juego=cordon] .mn-fondo img{object-position:50% 30%}
+.mn[data-juego=cordon] .mn-fondo::after{background:linear-gradient(#160c08b8,#160c0810 15%,#160c0800 62%,#160c0870)}
+.mn6-cordon{position:relative;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+.mn6-pared{position:relative;min-width:0;min-height:0}
+.mn6-pared>canvas{position:absolute;pointer-events:none}
+.mn6-pared>ol{position:absolute;inset:0;margin:0;padding:0;list-style:none}
+.mn6-hecho{filter:none}
+.mn6-pared .mn6-hecho{position:absolute;left:0;top:0;transform-origin:50% 0;will-change:transform}
+.mn6-hecho>div{position:relative;display:flex;flex-direction:column;height:calc(100% - 8px);margin-top:8px;padding:4px 4px 0;border-radius:9px;background:linear-gradient(#fffdf5,#f8e8c4);box-shadow:inset 0 0 0 1px #fff,0 0 0 1px #b98d4e,0 9px 12px -5px #2a1204b3;color:#35190a}
+.mn6-foto{position:relative;flex:none;display:block;border-radius:6px;overflow:hidden;background:#d9b57a}
+.mn6-foto img{width:100%;height:100%;object-fit:cover}
+.mn6-foto::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 1px #5b32102e,inset 0 2px 6px #3a1a0655}
+.mn6-foto cite{position:absolute;z-index:1;left:0;right:0;bottom:0;padding:7px 4px 1px;background:linear-gradient(#1c0d0400,#1c0d04d9 62%);color:#fff3d6;line-height:1.35;font-style:normal;font-weight:700;text-align:center;white-space:nowrap}
+.mn6-hecho p{display:grid;place-items:center;flex:1;min-height:0;padding:0 3px 1px;line-height:1.17;font-weight:750;text-align:center;text-wrap:balance;overflow-wrap:break-word}
+.mn6-broche{position:absolute;z-index:2;left:50%;top:-14px;width:15px;height:25px;margin-left:-7.5px;border-radius:5px 5px 4px 4px;background:linear-gradient(#ffffff90,#fff0 30%,#5d390a66),linear-gradient(90deg,#9a6517,#ffe7a6 38%,#f0b63c 62%,#8a5a14);box-shadow:0 0 0 1px #5d390a,0 3px 4px -1px #1c0d0499}
+.mn6-broche::after{content:"";position:absolute;left:4.5px;top:4.5px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a9a,#b3162b 60%,#6d0c1a)}
+.mn6-hecho[data-mal]>div{background:linear-gradient(#fff6ec,#f6d2b4);box-shadow:inset 0 0 0 1px #fff8,0 0 0 2px #b4472b,0 9px 12px -5px #2a1204b3}
+.mn6-hecho[data-mal] .mn6-broche{background:linear-gradient(#ffffff70,#fff0 30%,#3a0d0866),linear-gradient(90deg,#7d2a1a,#f0a58c 38%,#c65a3c 62%,#7d2a1a);box-shadow:0 0 0 1px #5d1f0f,0 3px 4px -1px #1c0d0499}
+.mn6-hecho[data-falto]>div{outline:2px dashed #b4472b;outline-offset:-3px}
+
+/* los huecos: un aro abierto en el cordón, y al acercarse se abre y dice «aquí» */
+.mn6-hueco button{position:absolute;z-index:2;cursor:pointer}
+.mn6-hueco [data-marca]{position:absolute;top:26px;width:0;height:0;font-style:normal;pointer-events:none}
+.mn6-hueco b{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 22%,#ffcf5a 30%,#ffae2400 64%);border:4px solid #f5bd45;box-shadow:0 0 0 1.2px #6b430d,inset 0 0 0 1.2px #6b430d,0 2px 4px #2a1204a0;transition:scale .18s cubic-bezier(.3,1.5,.5,1)}
+.mn6-hueco em,.mn6-hueco small{position:absolute;left:0;top:17px;translate:-50% 0;padding:2px 8px 3px;border-radius:8px;font-size:12.5px;line-height:1.25;font-style:normal;font-weight:800;white-space:nowrap}
+.mn6-hueco small{background:#4a230cd9;color:#ffe7b4}
+.mn6-hueco em{z-index:1;background:linear-gradient(#ffe9a8,#f7b53c);color:#3a2004;box-shadow:0 0 0 1.5px #7a4a0c,0 4px 7px -2px #2a1204b3;opacity:0;scale:.5;transition:opacity .12s,scale .18s cubic-bezier(.3,1.5,.5,1)}
+.mn6-hueco button:is([data-encima],[data-aqui],:focus-visible) em{opacity:1;scale:1}
+.mn6-hueco button:is([data-encima],[data-aqui],:focus-visible) b{scale:1.45}
+.mn6-hueco button:is([data-encima],[data-aqui],:focus-visible) small{opacity:0}
+@media(hover:hover){.mn6-hueco button:hover em{opacity:1;scale:1}.mn6-hueco button:hover b{scale:1.45}.mn6-hueco button:hover small{opacity:0}}
+.mn .mn6-hueco button:focus-visible{outline:none}
+.mn6-hueco button:focus-visible b{outline:2.5px solid #fff6d8;outline-offset:2px}
+.mn6-hueco[data-no] b{opacity:.28;filter:grayscale(1)}
+.mn6-hueco[data-no] small{display:none}
+.mn6-cordon[data-entre] .mn6-hueco:not([data-no]) b{animation:mn6-aro .6s ease-in-out infinite alternate}
+@keyframes mn6-aro{to{box-shadow:0 0 0 1.2px #6b430d,inset 0 0 0 1.2px #6b430d,0 0 0 7px #ffd25e7a}}
+.mn6-cordon[data-lleva] .mn6-hueco button{z-index:4}
+
+/* abajo, sobre el alféizar: la carta que toca, con las que faltan detrás */
+.mn6-mano{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px;padding:14px 0 12px}
+.mn6-mano::before{content:"";position:absolute;z-index:-1;left:50%;bottom:-40px;width:calc(100vw + 4px);height:84px;translate:-50% 0;background:linear-gradient(#ffffff3b,#fff0 7px,#3d1f0900 30px,#2a140690),url(/arte-juegos/v1/mesa/tx-miel.webp) 0 40%/100% 460px,#c98f4a;box-shadow:0 -1px 0 #7b4d1c,0 -7px 14px -4px #2a120499}
+.mn6-monton{position:relative}
+.mn6-monton>i{position:absolute;inset:8px 0 0;border-radius:9px;background:linear-gradient(#f6e6c2,#e4c78f);box-shadow:0 0 0 1px #a67a3e,0 6px 9px -4px #2a120499;rotate:calc(var(--k)*3.4deg - 1deg);translate:calc(var(--k)*4px) calc(var(--k)*-2px)}
+.mn6-monton>i:nth-child(2){z-index:-1;rotate:-5deg;translate:-6px -1px}
+.mn6-monton>i:nth-child(3){z-index:-1;rotate:9deg;translate:10px -1px}
+.mn6-monton .mn6-hecho{position:absolute;inset:0;touch-action:none;cursor:grab;transition:translate .16s;animation:mn6-toca .44s cubic-bezier(.3,1.3,.5,1) backwards}
+@keyframes mn6-toca{from{opacity:0;transform:translate(6px,10px) rotate(7deg) scale(.86)}}
+.mn6-monton .mn6-hecho>div{box-shadow:inset 0 0 0 1px #fff,0 0 0 1px #b98d4e,0 0 0 4px #ffcf6b,0 12px 16px -6px #2a1204c4}
+.mn6-monton .mn6-hecho:active{translate:0 -4px}
+.mn6-monton .mn6-hecho[data-va]{opacity:0}
+.mn6-cuando{align-self:end;display:grid;gap:3px;justify-self:end;max-width:190px;padding:7px 9px 8px;border-radius:15px;background:var(--velo);text-align:center}
+.mn6-cuando small{font-size:14px;line-height:1.2;font-weight:700;color:#ecdcc4;text-wrap:balance}
+.mn6-cuando b{font-size:15.5px;line-height:1.2;font-weight:800;color:#ffcf6b;text-wrap:balance}
+.mn6-mano .mn-errores{justify-self:start;gap:5px;margin-bottom:2px;padding:9px}
+.mn6-mano .mn-errores i{width:11px;height:11px}
+.mn6-alza>div{transform-origin:0 0}
+.mn6-alza .mn6-hecho{translate:-50% -64%;scale:1.04}
+.mn6-alza .mn6-hecho>div{box-shadow:inset 0 0 0 1px #fff,0 0 0 1px #b98d4e,0 0 0 4px #ffcf6b}
+.mn6-dicho{margin:0 auto 4px;padding:9px 20px 10px;border-radius:99px;background:var(--velo);font-family:var(--font-serif);font-size:18px;line-height:1.25;font-weight:650;text-align:center;text-wrap:balance}
+
+/* acostado: la pared entera a la izquierda y la carta a la derecha */
+@media(orientation:landscape) and (max-height:520px){
+.mn6-cordon{grid-template:minmax(0,1fr)/minmax(0,1fr) auto;column-gap:16px}
+.mn6-cordon[data-fin]{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+.mn6-mano{grid-template:1fr auto auto/auto;justify-items:center;gap:8px;padding:0 6px 2px}
+.mn6-mano::before{left:-8px;bottom:-40px;top:-70px;width:50vw;height:auto;translate:none;background:linear-gradient(90deg,#1a0e0799,#1a0e0766)}
+.mn6-monton{grid-row:1;align-self:center}
+.mn6-cuando{justify-self:center;padding:4px 14px 5px}
+.mn6-cuando small{display:none}
+.mn6-mano .mn-errores{justify-self:center}
+.mn-juego[data-mira] .mn6-dicho{display:none}
+}
+
+/* ------------------------------------------------ el trigo y la cizaña: el campo a la hora de la siega */
+.mn[data-juego=trigo] .mn-fondo::after{background:linear-gradient(#2a1606b0,#2a160600 17%)}
+.mn6-trigo{--l0:#2b6aa6;--l1:#a8431f;position:relative;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr) minmax(0,1fr);gap:6px 10px}
+.mn6-sol{position:absolute;left:50%;top:13%;width:120vmin;height:120vmin;margin:-60vmin 0 0 -60vmin;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fffdf0 0 5%,#fff0b8 12%,#ffd36e96 25%,#ffb02e42 42%,#ffb02e00 66%);opacity:calc(.2 + var(--racha)*.8);scale:calc(.62 + var(--racha)*.55);transition:opacity .7s,scale .7s cubic-bezier(.3,1.4,.5,1)}
+.mn6-trigal{position:absolute;left:50%;bottom:-12px;width:calc(100vw + 2px);height:62vh;translate:-50% 0;pointer-events:none}
+.mn6-t-arriba{position:relative;z-index:4;grid-area:1/1/2/3;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:640px;margin-inline:auto}
+.mn6-tandas{display:flex;flex:1;gap:6px;max-width:270px;padding:10px 13px;border-radius:99px;background:var(--velo)}
+.mn6-tandas i{position:relative;overflow:hidden;flex:1;height:12px;border-radius:9px;background:#fff8ec33;box-shadow:inset 0 1px 2px #0008}
+.mn6-tandas i::before{content:"";position:absolute;inset:0;border-radius:9px;background:linear-gradient(#ffeaa4,#f5b73c 60%,#d98f1d);transform-origin:0 0;transform:scaleX(var(--va,0));transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.mn6-tandas i[data-si]{animation:mn6-tanda .5s .95s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes mn6-tanda{from{scale:1}45%{scale:1.18 1.9}}
+
+.mn6-pregunta{position:relative;z-index:3;grid-area:2/1/5/3;display:grid;align-content:center;justify-items:center;gap:22px}
+.mn6-pregunta .mn-sigue{display:inline-flex;align-items:center;gap:9px;min-height:54px;padding:0 30px;border-radius:99px;background:linear-gradient(#ffe29a,#f2ab35);box-shadow:inset 0 1px 0 #fff6,0 10px 20px -10px #000;color:#3a2004;font-size:18px;font-weight:850;animation:mn6-brota .4s 1.15s cubic-bezier(.3,1.5,.5,1) backwards}
+.mn6-pregunta .mn-sigue svg{width:21px;height:21px}
+.mn6-letrero{position:relative;z-index:2;grid-area:2/1/3/3;justify-self:center;max-width:min(100%,600px);padding:7px 20px 9px;border-radius:11px;background:linear-gradient(#ffffff47,#fff0 30%,#4a240a42),url(/arte-juegos/v1/mesa/tx-miel.webp) 0 30%/100% 300px,#d39a52;box-shadow:inset 0 0 0 2px #8a5a24,0 4px 0 #6d3f14,0 15px 18px -8px #1c0d04c9;color:#2f1706;text-align:center}
+.mn6-letrero::before,.mn6-letrero::after{content:"";position:absolute;z-index:-1;left:15%;bottom:calc(100% - 3px);width:5px;height:60vh;border-radius:3px;background:repeating-linear-gradient(-58deg,#e9cf98 0 3px,#a87c3e 3px 5px);box-shadow:0 0 0 .8px #5d4320}
+.mn6-letrero::after{left:auto;right:15%}
+.mn6-letrero h2{font-family:var(--font-serif);font-size:clamp(16.5px,4.7vw,21px);line-height:1.18;font-weight:700;text-wrap:balance}
+.mn6-letrero[data-grande]{grid-area:auto;max-width:min(100%,560px);padding:18px 26px 23px;border-radius:18px}
+.mn6-letrero[data-grande] h2{font-size:clamp(25px,7.6vw,38px);line-height:1.1}
+.mn6-letrero small{display:block;margin-bottom:6px;font-size:14.5px;font-weight:800;color:#7a4312}
+
+.mn6-era{position:relative;z-index:3;grid-area:3/1/4/3;display:grid;place-items:center;min-height:0;pointer-events:none}
+.mn6-gav{position:relative}
+.mn6-gav-m{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab;will-change:transform}
+.mn6-gav-m:active{cursor:grabbing}
+.mn6-gav-m>div{position:absolute;inset:0;animation:mn6-crece .36s cubic-bezier(.3,1.5,.5,1)}
+.mn>.mn6-gav-m>div{animation:none}
+@keyframes mn6-crece{from{transform:translateY(38%) scale(.5)}}
+.mn6-gav-m img{position:absolute;left:50%;top:0;max-width:none;translate:-50% 0}
+.mn6-tabla{position:absolute;left:0;right:0;top:42%;display:grid;place-items:center;padding:8px 20px 9px;border-radius:17px;background:linear-gradient(#fffdf6,#f6e5c0);box-shadow:inset 0 0 0 1.5px #fff,inset 0 0 0 5px #a8702d,inset 0 0 0 6px #6d3f14,0 3px 0 #6d3f14,0 14px 18px -6px #2a1204b8;color:#2f1706;text-align:center}
+.mn6-tabla::before,.mn6-tabla::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,var(--l0,#2b6aa6),#0000 74%);opacity:calc(var(--va,0)*-.82)}
+.mn6-tabla::after{background:linear-gradient(-90deg,var(--l1,#a8431f),#0000 74%);opacity:calc(var(--va,0)*.82)}
+.mn6-tabla b{position:relative;z-index:1;line-height:1.16;font-weight:800;text-wrap:balance}
+.mn6-tabla em{position:absolute;z-index:2;left:50%;top:0;translate:-50% -60%;scale:calc(.6 + var(--va,0)*.4);padding:5px 16px 6px;border-radius:99px;background:var(--l1,#a8431f);box-shadow:0 0 0 2.5px #fff3d6,0 6px 10px -3px #2a1204b3;color:#fff7e6;font-size:16px;line-height:1.2;font-style:normal;font-weight:850;white-space:nowrap;opacity:calc(var(--va,0)*1.7 - .5)}
+.mn6-tabla em[data-l="0"]{background:var(--l0,#2b6aa6);scale:calc(.6 - var(--va,0)*.4);opacity:calc(var(--va,0)*-1.7 - .5)}
+.mn6-marca{display:none;position:absolute;z-index:3;left:50%;top:63%;place-items:center;width:98px;height:98px;margin:-49px 0 0 -49px;rotate:-9deg;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff8,#fff0 40%),radial-gradient(circle,#3f9b5c 0 56%,#2b7443 58% 64%,#3f9b5c 66%);box-shadow:0 0 0 4px #2b744366,0 8px 14px -4px #0009;color:#fffbe9}
+.mn6-marca svg{width:58px;height:58px;stroke-width:3.6}
+.mn>.mn6-gav-m[data-ok] .mn6-marca{display:grid;animation:mn6-estampa .17s cubic-bezier(.3,0,.5,1)}
+.mn>.mn6-gav-m[data-ok=no] .mn6-marca{background:radial-gradient(circle at 36% 28%,#fff8,#fff0 40%),radial-gradient(circle,#c2492a 0 56%,#8f2f17 58% 64%,#c2492a 66%);box-shadow:0 0 0 4px #8f2f1766,0 8px 14px -4px #0009}
+.mn6-gav-m[data-ok=si] .no,.mn6-gav-m[data-ok=no] .si{display:none}
+@keyframes mn6-estampa{from{scale:2.6;opacity:0;rotate:-30deg}}
+.mn>.mn6-gav-m[data-ok] em{display:none}
+.mn6-aviso-t{position:relative;z-index:3;grid-area:4/1/5/3;display:grid;place-items:center;min-height:50px}
+.mn6-mala{display:grid;max-width:100%;padding:6px 18px 7px;border-radius:16px;background:#fff3ea;box-shadow:0 0 0 2px #c2492a,0 8px 14px -6px #2a1204b3;color:#8f2f17;text-align:center;font-size:15px;line-height:1.25;animation:mn6-brota .34s cubic-bezier(.3,1.5,.5,1)}
+.mn6-mala b{font-weight:750;color:#3a1d0c;text-wrap:balance}
+.mn6-mala span{font-weight:850}
+
+.mn6-cesta{position:relative;z-index:2;grid-row:5;justify-self:center;width:min(100%,186px);touch-action:manipulation}
+.mn6-cesta[data-l="0"]{--lado:var(--l0)}
+.mn6-cesta[data-l="1"]{--lado:var(--l1)}
+.mn6-cesta:disabled{opacity:1}
+.mn6-c-cuerpo{position:relative;display:block;aspect-ratio:4/3;transform-origin:50% 100%;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+.mn6-c-cuerpo::before{content:"";position:absolute;left:12%;right:12%;bottom:-4%;height:16%;border-radius:50%;background:radial-gradient(#1c0d04b0,#1c0d0400 70%)}
+.mn6-c-cuerpo img{position:absolute;inset:0;width:100%;height:100%}
+.mn6-mies{position:absolute;inset:0}
+.mn6-mies i{position:absolute;left:calc(var(--x)*100%);bottom:46%;width:27%;aspect-ratio:84/150;margin-left:-13.5%;transform-origin:50% 100%;transform:translateY(calc((1.1 - var(--y))*36%)) rotate(var(--g));animation:mn6-echa .36s .4s cubic-bezier(.3,1.6,.5,1) backwards}
+.mn6-mies i,.mn6-mies i::before,.mn6-mies i::after{background:url(/arte-juegos/v1/mente/trigo-espigas.webp) calc(var(--q)*100%/3) 0/400% 100%}
+.mn6-mies i::before,.mn6-mies i::after{content:"";position:absolute;z-index:-1;inset:0;transform-origin:50% 100%;transform:translateY(5%) rotate(-15deg) scale(.9);filter:brightness(.84)}
+.mn6-mies i::after{transform:translateY(8%) rotate(14deg) scale(.86)}
+@keyframes mn6-echa{from{opacity:0;translate:0 -60%}}
+.mn6-c-cuerpo b{position:absolute;left:50%;top:66%;translate:-50% -50%;display:grid;place-items:center;width:max-content;max-width:92%;min-height:34px;padding:4px 13px 6px;border-radius:9px;background:linear-gradient(#ffffff3d,#fff0 45%,#0000002e),var(--lado);box-shadow:inset 0 0 0 1.5px #ffffff59,0 0 0 1.5px #2a120499,0 6px 8px -3px #1c0d04b3;color:#fffaf0;font-size:clamp(14px,calc(26px - var(--largo)*.62px),20px);line-height:1.12;font-weight:850;text-align:center;text-wrap:balance;text-shadow:0 1px 2px #0007}
+.mn6-trigo[data-lee] .mn6-c-cuerpo b{animation:mn6-lado .46s 1s cubic-bezier(.3,1.4,.5,1) backwards}
+.mn6-trigo[data-lee] .mn6-cesta[data-l="1"] .mn6-c-cuerpo b{--de:1;animation-delay:1.14s}
+@keyframes mn6-lado{from{opacity:0;transform:translateX(calc(var(--de,-1)*60vw))}}
+.mn6-cesta[data-encima] .mn6-c-cuerpo{transform:scale(1.11)}
+.mn6-cesta[data-encima] b{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 3.5px #ffe27a,0 6px 8px -3px #1c0d04b3}
+.mn6-cesta[data-luz] b{animation:mn6-luce .5s ease-in-out infinite alternate}
+@keyframes mn6-luce{to{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 6px #ffe27a,0 0 24px 8px #ffd25e}}
+
+/* la última: tres gavillas de pie en el claro, una por tanda */
+.mn6-haces{display:flex;align-items:flex-end;justify-content:center;width:100%;max-width:430px}
+.mn6-haces img{width:44%;height:auto;margin-inline:-6.5%;transform-origin:50% 94%;animation:mn6-para .56s calc(.38s + var(--i)*.17s) cubic-bezier(.3,1.3,.5,1) backwards}
+.mn6-haces img:nth-child(2){z-index:1;width:52%}
+@keyframes mn6-para{from{transform:translateY(-46vh) rotate(-16deg)}52%{transform:scale(1.12,.84)}74%{transform:translateY(-9px) scale(.96,1.06)}}
+
+/* el repaso: cada cosa en su cesta */
+.mn6-cosecha{display:grid;align-content:start;gap:16px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.mn6-cosecha section{--l0:#2b6aa6;--l1:#a8431f;width:100%;max-width:640px;margin-inline:auto;padding:12px;border-radius:20px;background:#1a100ce0}
+.mn6-cosecha h2{margin-bottom:10px;font-family:var(--font-serif);font-size:19px;line-height:1.2;font-weight:700;text-align:center;text-wrap:balance}
+.mn6-cosecha section>div{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mn6-cosecha h3{margin-bottom:7px;padding:5px 8px 6px;border-radius:10px;background:var(--l0);font-size:15px;line-height:1.15;font-weight:850;text-align:center}
+.mn6-cosecha [data-l="1"] h3{background:var(--l1)}
+.mn6-cosecha ul{display:grid;gap:6px}
+.mn6-cosecha li{padding:6px 10px 7px;border-radius:11px;border-left:5px solid #a8927a;background:#fff8e8;color:#2c1a0d;font-size:14.5px;line-height:1.24}
+.mn6-cosecha li[data-bien]{border-color:#2f8f5f}
+.mn6-cosecha li[data-mal]{border-color:#d2502b;background:#ffe9dc}
+.mn6-cosecha p{font-weight:700;overflow-wrap:break-word}
+.mn6-cosecha cite{font-size:13px;font-style:normal;font-weight:700;color:#7a5b40}
+
+/* acostado, o en la computadora: una cesta a cada lado */
+@media(orientation:landscape) and (max-height:520px),(min-width:900px) and (min-aspect-ratio:1/1){
+.mn6-trigo{grid-template:auto auto minmax(0,1fr) auto/minmax(0,25%) minmax(0,1fr) minmax(0,25%)}
+.mn6-t-arriba{grid-area:1/2/2/3}
+.mn6-letrero{grid-area:2/2/3/3}
+.mn6-pregunta{grid-area:2/2/5/3}
+.mn6-era{grid-area:3/2/4/3}
+.mn6-aviso-t{grid-area:4/2/5/3}
+.mn6-cesta{grid-row:1/5;align-self:end;width:min(100%,270px)}
+.mn6-cesta[data-l="0"]{grid-column:1}
+.mn6-cesta[data-l="1"]{grid-column:3}
+.mn6-cosecha{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mn6-cosecha section>div{gap:7px}
+}
+@media(orientation:landscape) and (max-height:520px){
+.mn6-trigo{gap:3px 8px}
+.mn6-letrero{padding:3px 16px 5px;border-radius:9px}
+.mn6-letrero h2{font-size:16px}
+.mn6-letrero[data-grande]{padding:12px 22px 15px}
+.mn6-letrero[data-grande] h2{font-size:24px}
+.mn6-letrero small{margin-bottom:2px}
+.mn6-pregunta{gap:12px}
+.mn6-pregunta .mn-sigue{min-height:46px}
+.mn6-tandas{padding:7px 11px}
+.mn6-tandas i{height:9px}
+.mn6-t-arriba .mn-errores{padding:7px 10px}
+.mn6-aviso-t{min-height:0}
+.mn6-mala{position:absolute;bottom:0;width:max-content;max-width:96%;padding:3px 14px 4px;font-size:13.5px}
+}
+@media(max-height:700px) and (orientation:portrait){
+.mn6-trigo{gap:4px 10px}
+.mn6-cesta{width:min(100%,158px)}
+.mn6-aviso-t{min-height:46px}
+}

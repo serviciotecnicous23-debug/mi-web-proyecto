@@ -1414,7 +1414,8 @@ pruebas (`shared/mesa-clasicos.test.ts`) cuentan todas las jugadas del ajedrez e
 ### 9c. Los juegos de grupo tradicionales (13 de noviembre de 2026)
 
 Pedido de Luis: juegos de grupo tradicionales («predeterminados») con un diseño excelente, para jugar en grupo y solo,
-y sobre todo con animaciones y vida. Nada parecido a UNO ni a Monopoly. Son siete, todos sin marca, con dibujos y
+y sobre todo con animaciones y vida. Nada de juegos de marca (el de comprar tierras, con todo propio, llegó el 31-dic-2026:
+`docs/jubileo.md`). Son siete, todos sin marca, con dibujos y
 nombres propios:
 
 | Juego | Jugadores | Cómo se juega |

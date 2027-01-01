@@ -10,6 +10,7 @@
  * La sala llega por la red (juegos-red.ts); aquí nunca está la respuesta antes de tiempo.
  */
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link } from "wouter";
 import { Check, Copy, DoorOpen, Loader2, Play, RotateCcw, Send, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { portadaMesa } from "../mesa/portadas";
@@ -21,11 +22,13 @@ import { juegosRed, pedirJuegos, useAhora, useJuegos } from "./juegos-red";
 import { InvitaSala } from "./llega";
 import { VERSICULOS_RAPIDOS } from "@shared/ciudad";
 import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
+import { VIVOS, esVivo, portadaDeVivo } from "@shared/vivo";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import { MesaFinal, MesaJuego, useMusicaDeJuego } from "./mesa";
 import { Confeti } from "./mesa/vida";
+import { VozDeLaSala, conQuien } from "@/games/voz/Charla";
 import {
-  FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, QUIEN, SALA_MAX, TRIBUS, TRIBUS_EQUIPOS, VERSO_PATIO,
+  CARITAS, FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, QUIEN, SALA_MAX, TRIBUS, TRIBUS_EQUIPOS, VERSO_PATIO,
   type EsgrimaVista, type InvitableSala, type JuegoId, type MuroVista, type CarreraVista, type PatioEstado, type QuienVista, type SalaVista, type TribusVista,
 } from "@shared/juegos-grupo";
 import { Ico, ConIcono } from "./iconos";
@@ -38,7 +41,7 @@ const reloj = (ms: number) => {
 };
 const MEDALLA = ["🥇", "🥈", "🥉"];
 /** La portada pintada de un juego del patio (client/public/arte-juegos/v1). */
-const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "mesa" ? portadaMesa(mesa && MESAS[mesa] ? mesa : "ajedrez") : `juego-${juego}`);
+const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "vivo" && esVivo(mesa) ? portadaDeVivo(mesa) : juego === "mesa" ? portadaMesa(mesa && MESAS[mesa] ? mesa : "ajedrez") : `juego-${juego}`);
 
 function useAudio() {
   const { city } = useContext(CiudadCtx);
@@ -205,6 +208,8 @@ export function JuegosGrupoView() {
           ) : (
             <PatioInicio patio={patio} onRecargar={() => void recargar()} />
           )
+        ) : sala.juego === "vivo" ? (
+          <SalaDeAfuera sala={sala} />
         ) : sala.estado === "espera" ? (
           <SalaEspera sala={sala} />
         ) : sala.estado === "jugando" ? (
@@ -214,6 +219,18 @@ export function JuegosGrupoView() {
         )}
       </div>
     </Card>
+  );
+}
+
+/** «Todos a la vez» (shared/vivo.ts) se juega en su propia página, a pantalla completa: desde la ciudad se pasa a ella. */
+function SalaDeAfuera({ sala }: { sala: SalaVista }) {
+  return (
+    <div className="space-y-3 text-center" data-testid="juegos-sala-afuera">
+      <p className="font-serif text-xl font-bold">{esVivo(sala.mesa) ? VIVOS[sala.mesa].nombre : JUEGOS.vivo.nombre}</p>
+      <p className="text-[14px]">{JUEGOS.vivo.corto}</p>
+      <Button asChild><Link href={`/juegos/mesa/sala/${sala.codigo}`}><Play className="h-4 w-4" /> Ir a la sala</Link></Button>
+      <p><Button size="sm" variant="ghost" onClick={() => void juegosRed.accion("/sala/salir")}>Salir de la sala</Button></p>
+    </div>
   );
 }
 
@@ -310,9 +327,9 @@ function PatioInicio({ patio, onRecargar }: { patio: PatioEstado | null; onRecar
           <ul className="space-y-2">
             {patio.salas.map((s) => (
               <li key={s.codigo} className="tpl-carta flex items-center gap-2 px-3 py-2">
-                <Portadita id={portadaDe(s.juego)} tam={52} />
+                <Portadita id={portadaDe(s.juego, s.mesa)} tam={52} />
                 <span className="min-w-0 flex-1 text-[13px] leading-snug">
-                  <b>{JUEGOS[s.juego].nombre}</b> de {s.anfitrion}
+                  <b>{s.juego === "vivo" && esVivo(s.mesa) ? VIVOS[s.mesa].nombre : JUEGOS[s.juego].nombre}</b> de {s.anfitrion}
                   <span className="block text-[11px] text-stone-500">
                     {s.jugadores} de {s.max} · con {s.conocidos.join(", ")}
                   </span>
@@ -747,9 +764,10 @@ function Frases({ sala, compacto }: { sala: SalaVista; compacto?: boolean }) {
     const r = await juegosRed.accion("/sala/frase", { id });
     setAviso(r.ok ? null : r.message);
   }
-  const lista = verVersos ? VERSICULOS_RAPIDOS.map((v) => ({ id: v.id, texto: `${v.texto} (${v.ref})` })) : FRASES_SALA;
+  const lista = verVersos ? VERSICULOS_RAPIDOS.map((v) => ({ id: v.id, texto: `${v.texto} (${v.ref})` })) : FRASES_SALA.filter((f) => (f.id !== "s-corre" || sala.juego === "carrera") && (f.id !== "s-piedras" || sala.juego === "muro"));
   return (
-    <section aria-label="Frases de la sala" className="space-y-2 rounded-2xl bg-stone-100 p-2 dark:bg-stone-900/70" data-testid="juegos-frases">
+    <section aria-label="Frases de la sala" className="jm-charla space-y-2 rounded-2xl bg-stone-100 p-2 dark:bg-stone-900/70" data-testid="juegos-frases">
+      {conQuien(sala).length > 0 && <div className="px-1 pt-1"><VozDeLaSala sala={sala} /></div>}
       {!!sala.frases.length && (
         <div className={`${compacto ? "max-h-20" : "max-h-32"} space-y-1 overflow-y-auto px-1`}>
           {sala.frases.map((f) => (
@@ -761,7 +779,10 @@ function Frases({ sala, compacto }: { sala: SalaVista; compacto?: boolean }) {
           <div ref={fin} />
         </div>
       )}
-      <div className="flex flex-wrap gap-1">
+      <div className="flex gap-1 overflow-x-auto">
+        {CARITAS.map((c) => <button key={c.id} type="button" aria-label={c.nombre} onClick={() => void decir(c.id)} className="h-10 w-10 shrink-0 rounded-full bg-white text-xl active:scale-95 dark:bg-stone-800">{c.cara}</button>)}
+      </div>
+      <div className={`flex gap-1 ${verVersos ? "flex-wrap" : "overflow-x-auto pb-1 [&>button]:shrink-0"}`}>
         {lista.map((f) => (
           <button key={f.id} type="button" onClick={() => void decir(f.id)} className="rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-stone-700 shadow-sm hover:bg-amber-50 active:scale-95 dark:bg-stone-800 dark:text-stone-200" data-testid={`juegos-frase-${f.id}`}>
             {f.texto}

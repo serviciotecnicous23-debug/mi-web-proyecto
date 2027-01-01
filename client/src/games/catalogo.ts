@@ -2,6 +2,7 @@
  * Todos los juegos de /juegos, juntos y del mismo tamaño (pedido de Luis, 26-dic-2026): ninguno manda sobre los demás. Es una
  * lista liviana, sin las reglas, para que la página abra rápido; `catalogo.test.ts` vigila que diga lo mismo que cada juego.
  */
+import { portadaMente } from "./mente/portadas";
 import { portadaMesa } from "./mesa/portadas";
 
 export type Clase = "mesa" | "mente" | "arcade" | "preguntas" | "aventura";
@@ -22,13 +23,14 @@ const mesa = (id: string, nombre: string, texto: string, nuevo?: boolean): Tarje
 const accion = (id: string, nombre: string, texto: string): Tarjeta => ({ id, ir: `/juegos/accion/${id}`, nombre, texto, arte: `accion-${id}`, clase: "arcade", nuevo: true });
 
 /** Los que usan el motor de «Palabras y mente» pero viven en otra carpeta (`carpeta` en games/mente/juegos.ts). */
-const biblia = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/biblia/${id}`, nombre, texto, arte: `mente-${id}`, clase: "preguntas", nuevo: true, hoy });
+const biblia = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/biblia/${id}`, nombre, texto, arte: portadaMente(id), clase: "preguntas", nuevo: true, hoy });
 
-const aventura = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/aventura/${id}`, nombre, texto, arte: `mente-${id}`, clase: "aventura", nuevo: true, hoy });
+const aventura = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/aventura/${id}`, nombre, texto, arte: portadaMente(id), clase: "aventura", nuevo: true, hoy });
 
-const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: `mente-${id}`, clase: "mente", nuevo: true, hoy });
+const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: portadaMente(id), clase: "mente", nuevo: true, hoy });
 
 export const CATALOGO: Tarjeta[] = [
+  mesa("jubileo", "Jubileo", "Compra tierras, levanta casas y cobra renta", true),
   aventura("oveja", "La oveja perdida", "Sal de noche con tu lámpara a buscarla", "La oveja"),
   aventura("graneros", "Los graneros de José", "Guarda trigo para los años de hambre", "Los graneros"),
   aventura("viajes", "Los viajes de Pablo", "Por tierra y por mar, de ciudad en ciudad", "Los viajes"),
@@ -50,6 +52,7 @@ export const CATALOGO: Tarjeta[] = [
   mente("asientos", "Los asientos del banquete", "Con las pistas, sienta a cada uno", "Asientos"),
   mente("mosaico", "Mosaicos", "Llena los cuadritos y descubre el dibujo", "Mosaico"),
   mente("rompecabezas", "Rompecabezas", "28 pinturas de la Biblia, pieza por pieza", "Pintura"),
+  accion("fuego", "Atrapa el fuego", "Mantén tu lámpara encendida"),
   accion("canaan", "Rumbo a la tierra prometida", "Minigolf: nueve hoyos, de Egipto al Jordán"),
   accion("marrojo", "En seco", "Guía al pueblo por el fondo del mar"),
   accion("escol", "El racimo de Escol", "Junta la fruta y baja los racimos gigantes"),
@@ -73,7 +76,6 @@ export const CATALOGO: Tarjeta[] = [
   mesa("loteria", "Lotería bíblica", "¡El cantor saca la carta!"),
   mesa("tres-en-raya", "Tres en raya", "Rápido, para cualquier rato"),
   mesa("escaleras", "Escaleras de Jacob", "Sube sin resbalar"),
-  { id: "atrapa-el-fuego", ir: "/juegos/atrapa-el-fuego", nombre: "Atrapa el fuego", texto: "Mantén tu lámpara encendida", arte: "fuego", clase: "aventura" },
   mesa("damas-chinas", "Damas chinas", "Canicas de salto en salto"),
   mesa("generala", "Generala", "Cinco dados y tres tiros"),
   mesa("basta", "«Basta» bíblico", "Una letra contra el reloj"),

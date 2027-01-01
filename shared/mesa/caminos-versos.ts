@@ -1,6 +1,11 @@
 /** Los versículos de las historias de los juegos (Reina-Valera 1960, literales). Los escribe herramientas-remodelacion/versos-caminos.py: no se editan a mano. */
 export const VERSOS_CAMINO: Record<string, string> = {
   "1 Crónicas 15:19": "Así Hemán, Asaf y Etán, que eran cantores, sonaban címbalos de bronce.",
+  "2 Samuel 24:24": "Y el rey dijo a Arauna: No, sino por precio te lo compraré; porque no ofreceré a Jehová mi Dios holocaustos que no me cuesten nada. Entonces David compró la era y los bueyes por cincuenta siclos de plata.",
+  "Jeremías 32:15": "Porque así ha dicho Jehová de los ejércitos, Dios de Israel: Aún se comprarán casas, heredades y viñas en esta tierra.",
+  "Levítico 25:10": "…pregonaréis libertad en la tierra a todos sus moradores; ese año os será de jubileo, y volveréis cada uno a vuestra posesión, y cada cual volverá a su familia.",
+  "Nehemías 5:11": "Os ruego que les devolváis hoy sus tierras, sus viñas, sus olivares y sus casas, y la centésima parte del dinero, del grano, del vino y del aceite, que demandáis de ellos como interés.",
+  "Rut 4:9": "Y Booz dijo a los ancianos y a todo el pueblo: Vosotros sois testigos hoy, de que he adquirido de mano de Noemí todo lo que fue de Elimelec, y todo lo que fue de Quelión y de Mahlón.",
   "1 Reyes 10:1": "Oyendo la reina de Sabá la fama que Salomón había alcanzado por el nombre de Jehová, vino a probarle con preguntas difíciles.",
   "1 Reyes 10:22": "Porque el rey tenía en el mar una flota de naves de Tarsis, con la flota de Hiram. Una vez cada tres años venía la flota de Tarsis, y traía oro, plata, marfil, monos y pavos reales.",
   "1 Reyes 10:3": "Y Salomón le contestó todas sus preguntas, y nada hubo que el rey no le contestase.",
@@ -255,4 +260,7 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "Éxodo 15:27": "Y llegaron a Elim, donde había doce fuentes de aguas, y setenta palmeras; y acamparon allí junto a las aguas.",
   "Éxodo 16:18": "…y lo medían por gomer, y no sobró al que había recogido mucho, ni faltó al que había recogido poco; cada uno recogió conforme a lo que había de comer.",
   "Éxodo 24:13": "Y se levantó Moisés con Josué su servidor, y Moisés subió al monte de Dios.",
+  "2 Crónicas 7:1": "Cuando Salomón acabó de orar, descendió fuego de los cielos, y consumió el holocausto y las víctimas; y la gloria de Jehová llenó la casa.",
+  "1 Reyes 18:38": "Entonces cayó fuego de Jehová, y consumió el holocausto, la leña, las piedras y el polvo, y aun lamió el agua que estaba en la zanja.",
+  "Hechos 2:3": "…y se les aparecieron lenguas repartidas, como de fuego, asentándose sobre cada uno de ellos.",
 };

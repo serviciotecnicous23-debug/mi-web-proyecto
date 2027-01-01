@@ -8,6 +8,7 @@ import { leeDeAccion, rejuegaDeAccion } from "../arcade/base";
 import { MENTE, rejuegaDeMente } from "../mente/base";
 import type { Hechos } from "./avance";
 import { MESAS } from "./index";
+import { DE_GRUPO } from "./jubileo-tablero";
 import { azarDeJugada, type PartidaJugada } from "./repetir";
 import { VECINOS } from "./damas-chinas";
 
@@ -78,6 +79,18 @@ const DE: Record<string, Observador> = {
       const yo = f.parejas ? a % 2 : a;
       if (gano) c.max("ventaja", f.puntos[yo] - Math.max(0, ...f.puntos.filter((_: number, i: number) => i !== yo)));
     },
+  },
+  jubileo: {
+    paso: ({ e, f, c }) =>
+      nuevos(e, f).forEach((x) => {
+        if (x.t === "compra" || (x.t === "remate" && x.a !== null)) c[x.a].n("compras");
+        if (x.t === "remate" && x.a !== null) c[x.a].n("subastas");
+        if (x.t === "casa") c[x.a].n(x.k === 5 ? "palacios" : "casas");
+        if (x.t === "paga" && x.por === "renta" && x.x !== null) c[x.x].n("rentas");
+        if (x.t === "jornal") c[x.a].n("lamparas");
+        if (x.t === "acuerdo" && x.si) (c[x.x.de].n("tratos"), c[x.x.a].n("tratos"));
+      }),
+    fin: ({ f, a, c }) => c.n("colores", DE_GRUPO.filter((l) => l.every((k) => f.dueno[k] === a)).length),
   },
   ludo: fichas,
   parchis: fichas,
@@ -193,8 +206,8 @@ export function cierra(juego: string, f: unknown, a: number, h: Hechos, r: Resul
 /** Lo que llega de un aparato, si parece una partida (después hay que repetirla). */
 export function leePartida(x: any): PartidaJugada | null {
   if (typeof x?.cinta === "string") return leeDeAccion(x);
-  if (!x || !esNivelBot(x.nivel) || !Number.isInteger(x.semilla) || !Array.isArray(x.jugadas) || x.jugadas.length > 1600 || !Number.isInteger(x.sillas)) return null;
-  if (!x.jugadas.every((j: unknown) => Array.isArray(j) && Number.isInteger(j[0]) && j[1] !== null && JSON.stringify(j[1]).length < 120 && (j.length === 2 || (j.length === 3 && Number.isInteger(j[2]))))) return null;
+  if (!x || !esNivelBot(x.nivel) || !Number.isInteger(x.semilla) || !Array.isArray(x.jugadas) || x.jugadas.length > 4000 || !Number.isInteger(x.sillas)) return null;
+  if (!x.jugadas.every((j: unknown) => Array.isArray(j) && Number.isInteger(j[0]) && j[1] !== null && JSON.stringify(j[1]).length < 320 && (j.length === 2 || (j.length === 3 && Number.isInteger(j[2]))))) return null;
   return { nivel: x.nivel, semilla: x.semilla >>> 0, sillas: x.sillas, opciones: typeof x.opciones === "object" && x.opciones ? x.opciones : {}, jugadas: x.jugadas };
 }
 /**

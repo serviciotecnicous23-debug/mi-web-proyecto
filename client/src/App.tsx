@@ -51,6 +51,8 @@ const LoginPage = lazy(() => import("@/pages/auth").then((m) => ({ default: m.Lo
 const RegisterPage = lazy(() => import("@/pages/auth").then((m) => ({ default: m.RegisterPage })));
 const Profile = lazy(() => import("@/pages/profile"));
 const AdminDashboard = lazy(() => import("@/pages/admin"));
+const CabinaGuion = lazy(() => import("@/pages/cabina-guion"));
+const CabinaMensajes = lazy(() => import("@/pages/cabina-mensajes"));
 const Comunidad = lazy(() => import("@/pages/comunidad"));
 const Capacitaciones = lazy(() => import("@/pages/capacitaciones"));
 const CursoDetalle = lazy(() => import("@/pages/curso-detalle"));
@@ -151,6 +153,10 @@ function TituloDeLaRuta() {
 function IrAPracticar() {
   return <Redirect to="/academia/practicar" replace />;
 }
+/** (31-dic) El primer «Atrapa el fuego» se rehízo entre los de acción: su dirección de antes está compartida y abre el nuevo. */
+function IrAlFuego() {
+  return <Redirect to="/juegos/accion/fuego" replace />;
+}
 
 function Router() {
   return (
@@ -183,6 +189,8 @@ function Router() {
       <Route path="/verificar-email" component={VerifyEmailPage} />
       <Route path="/perfil" component={Profile} />
       <Route path="/admin" component={AdminDashboard} />
+      <Route path="/cabina/guion" component={CabinaGuion} />
+      <Route path="/cabina/mensajes" component={CabinaMensajes} />
       <Route path="/comunidad" component={Comunidad} />
       <Route path="/mis-capacitaciones" component={MisCapacitaciones} />
       <Route path="/maestro" component={MaestroPanel} />
@@ -207,6 +215,7 @@ function Router() {
       <Route path="/juegos/aventura" component={JuegosPage} />
       <Route path="/juegos/aventura/:juego" component={JuegosDeMente} />
       <Route path="/juegos/arcade" component={JuegosPage} />
+      <Route path="/juegos/atrapa-el-fuego" component={IrAlFuego} />
       <Route path="/juegos/:slug" component={JuegosPage} />
       {PruebaMesa && <Route path="/mesa-prueba/:juego" component={PruebaMesa} />}
       <Route path="/finanzas" component={FinanzasPage} />
@@ -389,6 +398,12 @@ function CatalogosDeLaRuta() {
   return null;
 }
 
+/** El guion y los mensajes de la Cabina usan toda la pantalla: nada de la web les va encima. */
+function FueraDeLaCabina({ children }: { children: ReactNode }) {
+  const [ruta] = useLocation();
+  return ruta.startsWith("/cabina") ? null : children;
+}
+
 function App() {
   return (
     <AtrapaErrores aviso={ErrorGeneral}>
@@ -399,15 +414,17 @@ function App() {
             <CatalogosDeLaRuta />
             <ContarVisita />
             <Toaster />
-            <GlassCursor />
+            <FueraDeLaCabina><GlassCursor /></FueraDeLaCabina>
             <PageTransition>
               <Router />
             </PageTransition>
-            <RadioDock />
-            <AppStatus />
-            <MobileTabBar />
-            <MediaDockSlot />
-            <AvisoIdioma />
+            <FueraDeLaCabina>
+              <RadioDock />
+              <AppStatus />
+              <MobileTabBar />
+              <MediaDockSlot />
+              <AvisoIdioma />
+            </FueraDeLaCabina>
           </TooltipProvider>
         </QueryClientProvider>
         </IdiomaProvider>

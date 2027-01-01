@@ -40,7 +40,8 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     const isFirstMount = prevLoc.current === null;
     prevLoc.current = location;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // (las dos páginas de la Cabina ocupan toda la pantalla con piezas fijas: moverlas las descuadra)
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || location.startsWith("/cabina")) return;
 
     if (isFirstMount) {
       const intro = gsap.fromTo(

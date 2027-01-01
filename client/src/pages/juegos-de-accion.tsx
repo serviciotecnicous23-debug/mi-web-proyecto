@@ -5,7 +5,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { createPortal } from "react-dom";
 import { Link, Redirect, useRoute } from "wouter";
-import { ArrowLeft, BookOpen, ChevronRight, Loader2, Medal, Music2, Play, RotateCcw, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Loader2, MapPin, Medal, Music2, Play, RotateCcw, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { usarCatalogo, t, tf } from "@/idioma/contexto";
 import type { Inicio } from "@shared/arcade/base";
@@ -13,9 +13,14 @@ import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import { CAMINOS } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
 import { JUEGOS_DE_ACCION } from "@/games/accion/juegos";
+import { ConOtros } from "@/games/vivo/ConOtros";
 import type { DefAccion, PropsDePantalla, Resultado } from "@/games/accion/tipos";
+import { RecordDeAntes } from "@/games/accion/Antes";
 import { Escoge, escogido } from "@/games/accion/Escoge";
 import { cifras } from "@/games/accion/piezas";
+import { Sube } from "@/games/Sube";
+import { useChispa } from "@/games/chispa";
+import "@/games/vivos.css";
 import { suena } from "@/games/accion/sonido";
 import { useAvance } from "@/games/camino/avance-red";
 import { Historia, LoGanado, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
@@ -99,9 +104,10 @@ function Juego({ d }: { d: DefAccion }) {
               <>
                 <SigueLaHistoria juego={d.id} abrir={setAbierto} />
                 <div className="ac-marca"><span><small>Tu récord</small><b>{d.suelta}</b></span><b className="ac-puntos" translate="no" data-testid="accion-record">{cifras(a.total.marca ?? 0)}</b></div>
+                {d.antes && <RecordDeAntes juego={d.antes} />}
                 {d.elige && (
                   <button type="button" className="ac-elige" onClick={() => setEscoge(true)} data-testid="accion-elige">
-                    {d.elige.gente ? <Users aria-hidden="true" /> : <Music2 aria-hidden="true" />}<span><small>{t(d.elige.nombre)}</small><b>{t(d.elige.lista.find((x) => x.id === cual)!.nombre)}</b></span><ChevronRight aria-hidden="true" />
+                    {d.elige.gente ? <Users aria-hidden="true" /> : d.elige.lugar ? <MapPin aria-hidden="true" /> : <Music2 aria-hidden="true" />}<span><small>{t(d.elige.nombre)}</small><b>{t(d.elige.lista.find((x) => x.id === cual)!.nombre)}</b></span><ChevronRight aria-hidden="true" />
                   </button>
                 )}
                 <div className="jm-fichas ac-niveles" role="radiogroup" aria-label="Dificultad">
@@ -109,6 +115,7 @@ function Juego({ d }: { d: DefAccion }) {
                   {(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => <button key={n} type="button" role="radio" aria-checked={n === nivel} onClick={() => setNivel(recuerda(d.id, n))}>{NIVELES_BOT[n].nombre}<small>{d.niveles[n]}</small></button>)}
                 </div>
                 <div className="jm-pega"><button type="button" className="jg-jugar jm-ya" onClick={() => jugar()} data-testid="accion-jugar"><Play aria-hidden="true" /> Jugar</button></div>
+                <ConOtros juego={d.id} />
                 <details className="jm-como"><summary>Cómo se juega</summary><ul>{d.como.map((l) => <li key={l}>{l}</li>)}</ul></details>
               </>
             )}
@@ -175,7 +182,7 @@ function Partida({ d, ronda, otra, capitulo, salir }: { d: DefAccion; ronda: Ron
           <Confeti disparo={fin.gano === 1 ? 1 : 0} />
           <div>
             <h2 id="jm-fin" className="font-serif italic">{t(fin.titulo)}</h2>
-            <b className="ac-puntos ac-total" translate="no">{cifras(fin.puntos)}</b>
+            <b className="ac-puntos ac-total" translate="no" aria-label={String(fin.puntos)}><Sube de={0} n={fin.puntos} ms={1200} como={cifras} /></b>
             {fin.puntos > record && record > 0 && <p className="ac-record">{tf("¡Nuevo récord! El de antes era {0}", record.toLocaleString("es-419"))}</p>}
             <div className="ac-fin">{fin.filas.map((f) => <div key={f.t}><small>{t(f.t)}</small><b translate="no">{f.v}</b></div>)}</div>
             <LoGanado juego={d.id} partida={fin.partida} capitulo={ronda.capitulo} />
@@ -194,6 +201,7 @@ function Partida({ d, ronda, otra, capitulo, salir }: { d: DefAccion; ronda: Ron
 
 export default function JuegosDeAccion() {
   usarCatalogo("juego");
+  useChispa();
   const [, r] = useRoute("/juegos/accion/:juego");
   const d = r?.juego && Object.hasOwn(JUEGOS_DE_ACCION, r.juego) ? JUEGOS_DE_ACCION[r.juego] : null;
   useEffect(() => {

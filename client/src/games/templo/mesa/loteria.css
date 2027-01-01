@@ -1,0 +1,257 @@
+/* La lotería bíblica (LoteriaUI.tsx): el mazo del cantor, la tabla con sus frijoles y la franja de abajo. En el teléfono cabe todo sin bajar
+   la pantalla; dentro de la ciudad (sin .jm-mesa) corre hacia abajo, como lo demás de la ventana. */
+.lt{--oro:#ffc65c;--tinta:#3a2616;--noche:#1d1012d9;
+--rojo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 42'%3E%3Cdefs%3E%3CradialGradient id='a' cx='.34' cy='.2' r='.92'%3E%3Cstop offset='0' stop-color='%23e58a62'/%3E%3Cstop offset='.36' stop-color='%23b04526'/%3E%3Cstop offset='.78' stop-color='%23701f0f'/%3E%3Cstop offset='1' stop-color='%23430f08'/%3E%3C/radialGradient%3E%3CclipPath id='b'%3E%3Cpath d='M3 23C1 10 14 3 31 3s31 8 30 20c-1 11-10 17-19 16-6-.7-7-5-13-5-5 0-6 4-12 3.4C9 36.6 4 31 3 23z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d='M3 23C1 10 14 3 31 3s31 8 30 20c-1 11-10 17-19 16-6-.7-7-5-13-5-5 0-6 4-12 3.4C9 36.6 4 31 3 23z' fill='url(%23a)'/%3E%3Cg clip-path='url(%23b)'%3E%3Cpath d='M3 24c2 9 7 13 14 13.5 6 0 7-4 12-4s7 5 13 5c9 0 18-5 19-16' fill='none' stroke='%23430f08' stroke-width='5' opacity='.5'/%3E%3C/g%3E%3Cellipse cx='29.5' cy='31' rx='5' ry='1.7' fill='%23f6e3c8' opacity='.85'/%3E%3Cpath d='M11 17C14 10.5 24 7.5 34 8' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' opacity='0.55'/%3E%3Ccircle cx='41.5' cy='9.3' r='1.6' fill='%23fff' opacity='0.55'/%3E%3C/svg%3E");
+--pinto:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 42'%3E%3Cdefs%3E%3CradialGradient id='a' cx='.34' cy='.2' r='.92'%3E%3Cstop offset='0' stop-color='%23fbe7c9'/%3E%3Cstop offset='.36' stop-color='%23e2bd8d'/%3E%3Cstop offset='.78' stop-color='%239c5a33'/%3E%3Cstop offset='1' stop-color='%235c2c14'/%3E%3C/radialGradient%3E%3CclipPath id='b'%3E%3Cpath d='M3 23C1 10 14 3 31 3s31 8 30 20c-1 11-10 17-19 16-6-.7-7-5-13-5-5 0-6 4-12 3.4C9 36.6 4 31 3 23z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d='M3 23C1 10 14 3 31 3s31 8 30 20c-1 11-10 17-19 16-6-.7-7-5-13-5-5 0-6 4-12 3.4C9 36.6 4 31 3 23z' fill='url(%23a)'/%3E%3Cg clip-path='url(%23b)' fill='%239c5a33' opacity='.8'%3E%3Cellipse cx='18' cy='20' rx='5' ry='3' transform='rotate(0 18 20)'/%3E%3Cellipse cx='30' cy='15' rx='4' ry='2.4' transform='rotate(37 30 15)'/%3E%3Cellipse cx='44' cy='20' rx='5.5' ry='3.2' transform='rotate(74 44 20)'/%3E%3Cellipse cx='37' cy='27' rx='3.6' ry='2.2' transform='rotate(111 37 27)'/%3E%3Cellipse cx='22' cy='31' rx='3.4' ry='2.4' transform='rotate(148 22 31)'/%3E%3Cellipse cx='52' cy='31' rx='3.6' ry='3' transform='rotate(185 52 31)'/%3E%3Cellipse cx='12' cy='29' rx='3' ry='2' transform='rotate(222 12 29)'/%3E%3Cellipse cx='45' cy='37' rx='4' ry='2.4' transform='rotate(259 45 37)'/%3E%3Cellipse cx='27' cy='23' rx='2.4' ry='1.6' transform='rotate(296 27 23)'/%3E%3Cellipse cx='50' cy='13' rx='2.6' ry='1.8' transform='rotate(333 50 13)'/%3E%3C/g%3E%3Cg clip-path='url(%23b)'%3E%3Cpath d='M3 24c2 9 7 13 14 13.5 6 0 7-4 12-4s7 5 13 5c9 0 18-5 19-16' fill='none' stroke='%235c2c14' stroke-width='5' opacity='.5'/%3E%3C/g%3E%3Cellipse cx='29.5' cy='31' rx='5' ry='1.7' fill='%23fff8ea' opacity='.85'/%3E%3Cpath d='M11 17C14 10.5 24 7.5 34 8' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' opacity='0.7'/%3E%3Ccircle cx='41.5' cy='9.3' r='1.6' fill='%23fff' opacity='0.7'/%3E%3C/svg%3E");
+--negro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 42'%3E%3Cdefs%3E%3CradialGradient id='a' cx='.34' cy='.2' r='.92'%3E%3Cstop offset='0' stop-color='%23a47792'/%3E%3Cstop offset='.36' stop-color='%235d3350'/%3E%3Cstop offset='.78' stop-color='%23321728'/%3E%3Cstop offset='1' stop-color='%23190813'/%3E%3C/radialGradient%3E%3CclipPath id='b'%3E%3Cpath d='M3 23C1 10 14 3 31 3s31 8 30 20c-1 11-10 17-19 16-6-.7-7-5-13-5-5 0-6 4-12 3.4C9 36.6 4 31 3 23z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d='M3 23C1 10 14 3 31 3s31 8 30 20c-1 11-10 17-19 16-6-.7-7-5-13-5-5 0-6 4-12 3.4C9 36.6 4 31 3 23z' fill='url(%23a)'/%3E%3Cg clip-path='url(%23b)'%3E%3Cpath d='M3 24c2 9 7 13 14 13.5 6 0 7-4 12-4s7 5 13 5c9 0 18-5 19-16' fill='none' stroke='%23190813' stroke-width='5' opacity='.5'/%3E%3C/g%3E%3Cellipse cx='29.5' cy='31' rx='5' ry='1.7' fill='%23f2dfe9' opacity='.85'/%3E%3Cpath d='M11 17C14 10.5 24 7.5 34 8' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' opacity='0.5'/%3E%3Ccircle cx='41.5' cy='9.3' r='1.6' fill='%23fff' opacity='0.5'/%3E%3C/svg%3E");
+display:grid;grid-template-columns:minmax(0,1fr);gap:7px;color:#fbf1e2;-webkit-user-select:none;user-select:none}
+.lt>*{min-width:0}
+.lt button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.lt button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* ---- quién juega y cuánto le falta */
+/* (relativa: los textos para el lector de pantalla se quedan dentro de la fila, y no estiran la página) */
+.lt-gente{position:relative;display:flex;gap:6px;margin:-4px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.lt-gente::-webkit-scrollbar{display:none}
+.lt-persona{flex:1 0 auto;display:flex;align-items:center;gap:7px;min-width:0;max-width:240px;min-height:44px;padding:4px 11px 4px 5px;border-radius:999px;background:var(--noche);text-align:left;transition:background .3s,color .3s}
+.lt-persona>span{display:grid;gap:2px;min-width:0;line-height:1.15}
+.lt-persona b{overflow:hidden;font-size:13.5px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.lt-persona small{display:flex;align-items:center;gap:6px;font-size:12px;color:#ecd6bd;white-space:nowrap}
+.lt-persona[data-yo] b{color:#ffd98a}
+.lt-persona[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--oro)}
+.lt-persona[data-una]{background:linear-gradient(#ffe2a0,#f6ae3c);color:#2b1606;animation:lt-nervio 1.15s ease-in-out infinite}
+.lt-persona[data-gano]{background:linear-gradient(#a5ecb9,#3fae6a);color:#06240f}
+.lt-persona:is([data-una],[data-gano]) :is(b,small){color:inherit}
+.lt-persona:is([data-una],[data-gano]) small{font-weight:800}
+/* tres de cuatro: cuántos frijoles lleva su mejor fila */
+.lt-pepas{display:flex;flex:none;gap:2.5px}
+.lt-pepas i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #ffffff80}
+.lt-pepas i[data-ya]{background:#ff9b4a;box-shadow:none}
+.lt-persona[data-una] .lt-pepas i{box-shadow:inset 0 0 0 1.5px #6b2a08}
+.lt-persona[data-una] .lt-pepas i[data-ya]{background:#b0391f;box-shadow:none}
+.lt-persona[data-una] .lt-pepas i:not([data-ya]){animation:lt-pide .55s ease-in-out infinite alternate}
+.lt-pepas[data-barra]{width:38px;height:7px;border-radius:9px;background:linear-gradient(90deg,#ff9b4a calc(var(--va)*100%),#ffffff40 0)}
+/* en el teléfono, con tres o más, solo su nombre y sus frijoles */
+@media(max-width:640px),(orientation:landscape) and (max-height:559px){.lt-gente[data-apretada] .lt-persona{flex:1 1 auto;min-width:80px;gap:4px;padding:4px 7px 4px 4px}.lt-gente[data-apretada=muchos] .lt-persona{flex-shrink:0}.lt-gente[data-apretada] em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lt-gente[data-apretada] b{font-size:12px;letter-spacing:-.01em}.lt-gente[data-apretada] .mesa-cara{width:28px!important;height:28px!important}}
+.lt-persona em{font-style:normal}
+
+.lt-botones{display:flex;gap:8px;justify-content:flex-end}
+.lt-botones button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--noche);color:#fff;box-shadow:none}
+.lt-botones svg{width:20px;height:20px}
+
+/* ---- el cantor: el mazo y la carta que sale */
+/* de alto fijo: así la tabla no se corre de una carta a otra, justo cuando se va a tocar */
+.lt-cantor{position:relative;z-index:3;height:162px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:9px 11px 9px 9px;border-radius:22px;color:var(--tinta);background:linear-gradient(#fffbf08a,#fff7e45c),url(/arte-juegos/v1/mesa/tx-papel.webp) center/cover #f6e9cb;box-shadow:0 14px 24px -14px #000000d9,inset 0 0 22px #96602847}
+.lt-mazo{--c:88px;position:relative;width:calc(var(--c)*1.33);height:calc(var(--c)*1.36);perspective:900px}
+/* en el hueco sobre el mazo: se toca para ver las que ya salieron */
+.lt-ver{position:absolute;left:0;top:2px;width:25px;height:25px;padding:5px;border-radius:50%;background:#3a1f0b;color:#ffdf9c}
+.lt-resto{position:absolute;left:0;bottom:0;width:calc(var(--c)*.7);aspect-ratio:3/4}
+/* el canto de las cartas que quedan: baja con cada una que sale */
+.lt-resto>img{border-radius:10%/7.5%;translate:0 calc(var(--alto)*-.9px);box-shadow:0 1px 0 #e9dcc0,0 calc(var(--alto)*.45px) 0 #b9a27c,0 calc(var(--alto)*.9px) 0 #e9dcc0,0 calc(var(--alto)*.9px + 3px) 7px #00000080}
+.lt-resto>b{position:absolute;left:0;bottom:calc(var(--alto)*.9px + 3px);width:44%;text-align:center;font-size:12.5px;font-weight:900;color:#ffdf9c;text-shadow:0 1px 2px #000}
+.lt-baraja>img{position:absolute;inset:0;animation:lt-baraja .62s calc(var(--i)*-.13s) ease-in-out infinite alternate}
+.lt-carta{position:absolute;left:calc(var(--c)*.31);top:0;width:var(--c);aspect-ratio:3/4;border-radius:10%/7.5%;transform:rotate(var(--g));transform-style:preserve-3d}
+.lt-carta[data-sale]{animation:lt-sale .7s linear}
+.lt-cara{position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.lt-cara.atras{transform:rotateY(180deg)}
+.lt-cara.atras>img{box-shadow:0 8px 16px #0006}
+.lt-dice{container-type:inline-size;position:relative;min-width:0;height:100%;display:flow-root;overflow-y:clip}
+.lt-dice>span{float:right;margin:-2px -3px 2px 8px}
+.lt-dice[data-espera]{display:grid;align-content:center;padding-right:30px}
+.lt-dice[data-espera]>span{position:absolute;right:0;top:0}
+.lt-dice h3{--t:21px;font:900 var(--t)/1.1 var(--font-serif);letter-spacing:-.01em;text-wrap:balance}
+/* un nombre largo se achica lo justo para caber en su renglón, junto al reloj */
+.lt-canta h3{font-size:clamp(15px,calc((100cqw - 40px)/var(--l)/.47),var(--t))}
+.lt-canta[data-corto]{cursor:pointer}
+.lt-cuenta{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);font-size:12px;line-height:1.3;font-weight:800;color:#8a4b0e}
+@media(min-width:700px) and (min-height:560px){.lt-cuenta{position:static;width:auto;height:auto;clip-path:none}}
+.lt-copla{margin-top:4px;font-size:14px;line-height:1.24;font-weight:650;font-style:italic;color:#5a2a12;text-wrap:pretty}
+.lt-verso{margin-top:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12.5px;line-height:1.28;color:#4c3a2b}
+.lt-verso b{font-weight:800;color:#8a4b0e}
+.lt-canta>*{animation:lt-entra .34s calc(.3s + var(--i,0)*70ms) cubic-bezier(.2,.8,.3,1) backwards}
+.lt-canta>:nth-child(2){--i:1}.lt-canta>:nth-child(3){--i:2}
+.lt-tira{display:none}
+/* entra agrandado: recortado al ancho de la pantalla, para que no la corra de lado */
+.lt-sello{position:absolute;z-index:2;inset:-90px -10px;overflow:clip;pointer-events:none}
+.lt-sello>.mesa-sello{top:50%}
+@media(orientation:landscape){.lt-sello{inset:-60px -10px -8px}}
+
+/* ---- una carta: la pintura, su número en el sello y el nombre entero */
+.lt-naipe{container-type:inline-size;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;width:100%;height:100%;padding:3.5%;overflow:hidden;border:2px solid var(--m);border-radius:inherit;background:linear-gradient(160deg,#fffaf0,#f7ecd4 60%,#efe0bf);box-shadow:0 2px 5px #0005}
+.lt-naipe img{width:100%;height:100%;min-height:0;border-radius:7%;object-fit:cover;box-shadow:0 0 0 1px color-mix(in srgb,var(--m) 55%,transparent)}
+.lt-naipe i{position:absolute;left:3%;top:3%;display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;background:var(--m);color:#fff;font:900 clamp(9px,11.5cqw,17px)/1 var(--font-serif);box-shadow:0 0 0 1.5px #fff4dc,0 2px 3px #0006}
+.lt-naipe b{display:grid;place-items:center;padding:.22em 0 .1em;font:900 min(13.5cqw,calc(166cqw/var(--l)))/1.02 var(--font-serif);color:var(--tinta);text-align:center;text-wrap:balance}
+
+/* ---- la tabla */
+.lt-sitio{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px}
+.lt-rotulo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:14px;border-radius:999px;background:var(--noche);font-size:14.5px;font-weight:700}
+.lt-rotulo h3{min-width:0;padding-block:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lt-rotulo button{display:flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 16px 0 12px;border-radius:999px;background:#f6e3bf;color:#3a1f0b;font-weight:800}
+.lt-rotulo button[data-pide]{animation:lt-pide .6s ease-in-out infinite alternate}
+.lt-rotulo svg{width:18px;height:18px}
+.lt-marco{display:grid;grid-row:2;place-items:center}
+.lt-tabla{position:relative;display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:4px;width:100%;max-width:30rem;aspect-ratio:.79;padding:7px;border-radius:18px;background:url(/arte-juegos/v1/mesa/tx-oscura.webp) center/cover #4a2a14;box-shadow:inset 0 0 0 1.5px #ffd68c80,0 18px 26px -16px #000c}
+.lt-tabla::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 3px #ffb347,0 0 34px 4px #ff9a2e;opacity:0;pointer-events:none}
+.lt[data-tension] .lt-tabla::after{animation:lt-brasa 1.1s ease-in-out infinite alternate}
+.lt-casa{position:relative;display:block;min-width:0;min-height:0;border-radius:9px;text-align:center}
+.lt-casa[data-ya] .lt-naipe{filter:saturate(.72) brightness(.9)}
+.lt-casa[data-cae]{z-index:3}
+/* de la figura que se busca, las que faltan: un hilo de oro alrededor */
+.lt-casa[data-falta]::before{content:"";position:absolute;z-index:1;inset:-2.5px;border:2.5px dashed var(--oro);border-radius:11px;pointer-events:none}
+.lt[data-tension] .lt-casa[data-falta]::before{animation:lt-pide .55s ease-in-out infinite alternate}
+/* ya salió y no se ha marcado: a los pocos segundos respira, con un frijol esperando encima */
+.lt-casa[data-pista]{z-index:2;animation:lt-respira 1.5s ease-in-out infinite alternate}
+.lt-casa[data-pista] .lt-naipe{border-color:var(--oro)}
+.lt-casa[data-mal]{z-index:2;animation:lt-no .42s ease-in-out}
+.lt-casa[data-gana]{z-index:2;box-shadow:0 0 0 3.5px #ffdf7e,0 0 20px 5px #ffb52ea6}
+.lt-casa[data-gana] .lt-naipe{filter:none}
+.lt-marca{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.lt-marca>*{grid-area:1/1}
+.lt-marca::before{content:"";grid-area:1/1;width:66%;aspect-ratio:3/2;translate:3% 20%;border-radius:50%;background:radial-gradient(closest-side,#1a0a04d9,#1a0a0400)}
+.lt-frijol{width:62%;aspect-ratio:64/42;background:var(--rojo) center/contain no-repeat;transform:rotate(var(--g))}
+.lt-frijol[data-v="1"]{background-image:var(--pinto)}
+.lt-frijol[data-v="2"]{background-image:var(--negro)}
+.lt-marca[data-cae] .lt-frijol{animation:lt-cae .56s linear}
+.lt-marca[data-cae]::before{animation:lt-sombra .56s linear}
+.lt-casa[data-gana] .lt-frijol{animation:lt-salta 1.25s calc(var(--n,0)*.11s) ease-in-out infinite}
+.lt-espera{opacity:.72;animation:lt-flota .75s ease-in-out infinite alternate}
+.lt-casa[data-pista] .lt-marca::before{opacity:.5}
+
+/* ---- la franja de abajo: lo que se busca, lo que falta y el grito */
+.lt-barra{position:relative;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:11px;min-height:56px;padding:5px 5px 5px 11px;border-radius:20px;background:var(--noche)}
+.lt-figura{display:grid;grid-template-columns:repeat(4,8px);gap:2px}
+.lt-figura i{width:8px;height:8px;border-radius:2.5px;background:#ffffff2b}
+.lt-figura i[data-va]{background:none;box-shadow:inset 0 0 0 1.6px var(--oro)}
+.lt-figura i[data-ya]{background:#ff9b4a;box-shadow:none}
+.lt-dicho{min-width:0;font-size:15px;line-height:1.18;font-weight:750;text-wrap:balance}
+.lt-dicho small{display:block;margin-bottom:1px;font-size:12px;font-weight:600;color:#ecd6bd}
+.lt-dicho strong{font-size:16.5px;font-weight:850}
+.lt-dicho[data-vivo]{animation:lt-entra .3s cubic-bezier(.2,.8,.3,1);color:#ffd98a}
+.lt-grito{position:relative;min-height:46px;padding:0 17px;overflow:hidden;border-radius:15px;background:#9a3626;color:#ffeede;font:italic 900 18px/1.1 var(--font-serif);transition:opacity .2s}
+.lt-grito:disabled{opacity:.55}
+.lt-grito small{display:block;margin-top:3px;font:700 12px/1.15 var(--font-sans,inherit);font-style:normal}
+/* ya la tiene: el botón ocupa toda la franja y late */
+.lt-barra[data-lista]{grid-template-columns:minmax(0,1fr);padding:0;background:none}
+.lt-barra[data-lista]>:not(.lt-grito){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.lt-barra[data-lista] .lt-grito{min-height:56px;border-radius:20px;background:linear-gradient(#ff8f72,#dc4a30 48%,#b02f1b);color:#fff;font-size:29px;letter-spacing:.01em;text-shadow:0 2px 3px #4a0d03a6;box-shadow:inset 0 2px 0 #ffffff73,inset 0 -5px 0 #6b140480,0 0 0 3px #ffdf7e;animation:lt-brota .42s cubic-bezier(.3,1.5,.5,1),lt-canta .78s .42s ease-in-out infinite}
+.lt-barra[data-lista] .lt-grito::after{content:"";position:absolute;inset:0;width:36%;background:linear-gradient(100deg,transparent,#ffffffa6 50%,transparent);animation:lt-brillo 1.7s ease-in-out infinite;pointer-events:none}
+.lt-barra[data-lista] .lt-grito small{font-size:13px;text-shadow:none}
+.lt-gano{grid-column:1/-1;padding:6px 10px;text-align:center;font:900 21px/1.15 var(--font-serif);color:#ffe09a}
+
+/* ---- las que ya salieron, para buscarlas o volver a leerlas */
+.lt-salidas{position:absolute;z-index:4;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:9px;padding:9px 11px 0;overflow:hidden;border-radius:22px;color:var(--tinta);background:linear-gradient(#fffbf0b3,#fff7e48c),url(/arte-juegos/v1/mesa/tx-papel.webp) center/cover #f6e9cb;box-shadow:0 18px 34px -14px #000;animation:lt-sube .34s cubic-bezier(.2,.9,.3,1.08)}
+.lt-salidas header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:4px}
+.lt-salidas h3{font:900 18px/1.15 var(--font-serif)}
+.lt-salidas header button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#3a1f0b14}
+.lt-lee{display:grid;grid-template-columns:82px minmax(0,1fr);gap:13px;align-items:center;min-height:112px;padding:8px;border-radius:16px;background:#fffdf6c9;animation:lt-entra .25s}
+.lt-lee>.lt-lleva{height:109px;border-radius:9px}
+.lt-lee h4{font:900 19px/1.1 var(--font-serif)}
+.lt-lee p{margin-top:3px;font-size:14px;line-height:1.3}
+.lt-lee p b{white-space:nowrap}
+.lt-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));align-content:start;gap:7px;margin:0 -4px;padding:4px 4px 14px;overflow-y:auto;overscroll-behavior:contain}
+.lt-rejilla>*{aspect-ratio:3/4;border-radius:8px}
+.lt-rejilla [aria-pressed=true]{box-shadow:0 0 0 3px #c8531f}
+
+/* ---- las tablas de los demás, chiquitas, donde hay sitio */
+.lt-otros{display:none}
+
+/* ---- en la ventana de la ciudad, que corre hacia abajo: el cantor se queda a la vista, y el grito también cuando ya se puede */
+@media(min-height:640px){.mesa-fondo .lt-cantor{position:sticky;top:0}}
+.mesa-fondo .lt-barra[data-lista]{position:sticky;bottom:6px}
+
+/* ---- a pantalla completa (/juegos/mesa): la tabla toma todo lo que queda, sin pasarse de alta ni de ancha */
+.jm-mesa[data-juego=loteria]>header{padding-right:104px}
+.jm-mesa[data-juego=loteria]>.jm-tablero{flex:1 0 auto;display:grid;margin-block:0;padding-block:8px 0}
+.jm-mesa[data-juego=loteria] .lt{position:static;grid-template-rows:auto auto minmax(230px,1fr) auto}
+.jm-mesa[data-juego=loteria] .lt-cantor{height:clamp(128px,20.2dvh,210px)}
+.jm-mesa[data-juego=loteria] .lt-marco{container-type:size}
+.jm-mesa[data-juego=loteria] .lt-tabla{width:min(100cqw,95cqh);max-width:none;height:min(100cqh,129cqw);aspect-ratio:auto}
+.jm-mesa[data-juego=loteria] .lt-botones{position:fixed;z-index:7;top:calc(max(8px,var(--app-safe-top)) + 1px);right:max(10px,var(--app-safe-right),calc((100vw - 920px)/2))}
+@media(min-width:700px){.jm-mesa[data-juego=loteria] .lt-botones{top:calc(max(16px,var(--app-safe-top)) + 1px);right:max(24px,var(--app-safe-right),calc((100vw - 920px)/2))}.lt-mazo{--c:120px}.lt-dice h3{--t:28px}.lt-copla{font-size:17px}.lt-verso{font-size:14.5px}.lt-cantor{height:204px;padding:14px 18px;gap:20px}}
+/* teléfonos cortos: el cantor se encoge un poco, el nombre de cada casilla va sobre la pintura y la tabla usa todo el ancho */
+@media(max-height:720px) and (orientation:portrait){.lt-mazo{--c:78px}.lt-cantor{height:128px;padding-block:7px}.jm-mesa[data-juego=loteria] .lt-cantor{height:clamp(120px,18.4dvh,140px)}.lt-dice h3{--t:20px}.lt-copla{margin-top:2px;font-size:13.5px;line-height:1.2}.lt-verso{margin-top:2px;font-size:12px;line-height:1.24}
+.jm-mesa[data-juego=loteria] .lt-tabla{width:min(100cqw,116cqh)}}
+@media(max-height:720px) and (orientation:portrait),(orientation:landscape) and (max-height:559px){.jm-mesa[data-juego=loteria] .lt-marco .lt-naipe{grid-template-rows:minmax(0,1fr);padding:2%}.lt-marco .lt-naipe>*{grid-area:1/1}.lt-marco .lt-naipe img{object-position:50% 22%}.lt-marco .lt-naipe b{z-index:1;align-self:end;padding:.16em 0 .12em;border-radius:0 0 7px 7px;background:#fbf1daeb}}
+/* acostado: la tabla a la derecha, de arriba abajo */
+@media(orientation:landscape) and (max-width:999px),(orientation:landscape) and (max-height:559px){
+.jm-mesa[data-juego=loteria]{padding-block:max(8px,var(--app-safe-top)) max(8px,var(--app-safe-bottom))}
+.jm-mesa[data-juego=loteria]>header{position:absolute;z-index:6;top:max(8px,var(--app-safe-top));left:max(10px,var(--app-safe-left));width:auto;margin:0;padding:0}
+.jm-mesa[data-juego=loteria]>.jm-tablero{max-width:none;padding:0}
+.jm-mesa[data-juego=loteria] .lt{grid-template:"alto tabla" 46px "gente tabla" auto "cantor tabla" minmax(0,1fr) "barra tabla" auto/minmax(0,1fr) min(50vw,calc(100dvh + 8px));gap:6px 10px}
+.jm-mesa[data-juego=loteria] .lt-tabla{width:min(100cqw,108cqh)}
+.jm-mesa[data-juego=loteria] .lt-botones{position:static;grid-area:alto}
+.jm-mesa[data-juego=loteria] :is(.lt-gente){grid-area:gente}
+.jm-mesa[data-juego=loteria] .lt-cantor{grid-area:cantor}
+.jm-mesa[data-juego=loteria] .lt-sitio{grid-area:tabla}
+.jm-mesa[data-juego=loteria] .lt-barra{grid-area:barra}
+.jm-mesa[data-juego=loteria] .lt-mazo{--c:min(124px,30vh)}
+.jm-mesa[data-juego=loteria] .lt-cantor{contain:size;height:auto;padding:9px 12px 9px 10px;gap:12px}
+.jm-mesa[data-juego=loteria] .lt-dice h3{--t:23px}.jm-mesa[data-juego=loteria] .lt-copla{font-size:15px}.jm-mesa[data-juego=loteria] .lt-verso{font-size:13px}}
+/* computadora: el cantor a la izquierda, la tabla en medio y las de los demás a la derecha */
+@media(min-width:1000px) and (min-height:560px){
+.jm-mesa[data-juego=loteria]>:is(header,.jm-tablero){max-width:1180px}
+.jm-mesa[data-juego=loteria] .lt-botones{right:max(24px,calc((100vw - 1180px)/2))}
+.jm-mesa[data-juego=loteria] .lt{grid-template:"gente gente gente" auto "cantor tabla otros" minmax(0,1fr) "barra tabla otros" auto/minmax(300px,27vw) minmax(0,1fr) minmax(180px,18vw);gap:12px 18px;max-width:none}
+.jm-mesa[data-juego=loteria] .lt-gente{grid-area:gente}
+.jm-mesa[data-juego=loteria] .lt-cantor{grid-area:cantor;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);align-items:start;justify-items:center;gap:14px;padding:20px 20px 14px}
+.jm-mesa[data-juego=loteria] .lt-sitio{grid-area:tabla}
+.jm-mesa[data-juego=loteria] .lt-barra{grid-area:barra}
+/* lo que lleva adentro no estira la fila: la altura la manda la pantalla */
+.jm-mesa[data-juego=loteria] :is(.lt-cantor,.lt-otros){contain:size;height:auto}
+.jm-mesa[data-juego=loteria] .lt-mazo{--c:min(210px,23vh)}
+.jm-mesa[data-juego=loteria] .lt-resto>b{font-size:17px}
+.jm-mesa[data-juego=loteria] .lt-dice{width:100%;height:100%;align-self:start}
+.jm-mesa[data-juego=loteria] .lt-dice h3{--t:31px}
+.jm-mesa[data-juego=loteria] .lt-copla{margin-top:7px;font-size:18.5px}
+.jm-mesa[data-juego=loteria] .lt-verso{margin-top:7px;font-size:15.5px;line-height:1.34}
+.jm-mesa[data-juego=loteria] .lt-tira{display:flex;flex-wrap:wrap;gap:6px;width:100%;height:61px;overflow:hidden}
+.jm-mesa[data-juego=loteria] .lt-tira>*{flex:none;width:46px;aspect-ratio:3/4;border-radius:6px}
+.jm-mesa[data-juego=loteria] .lt-otros{display:grid;grid-area:otros;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));align-content:start;gap:12px;margin:-4px;padding:4px;overflow-y:auto;scrollbar-width:thin}
+.jm-mesa[data-juego=loteria] .lt-otros:is([data-son="1"],[data-son="2"]){grid-template-columns:minmax(0,205px);justify-content:end}}
+.lt-otra{display:block;width:100%;padding:6px;border-radius:16px;background:var(--noche);text-align:left}
+.lt-otra[data-gano]{box-shadow:0 0 0 3px #6fdc92}
+.lt-otra[data-una]{box-shadow:0 0 0 3px var(--oro)}
+.lt-otra>b{display:block;padding:0 4px 5px;overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.lt-otra .lt-tabla,.jm-mesa[data-juego=loteria] .lt-otra .lt-tabla{width:100%;height:auto;aspect-ratio:.79;gap:3px;padding:5px;border-radius:11px}
+.lt-otra .lt-tabla::after{display:none}
+.lt-otra .lt-casa{border-radius:4px}
+.lt-otra .lt-naipe{grid-template-rows:minmax(0,1fr);border-width:1.5px;padding:0}
+.lt-otra .lt-naipe :is(i,b){display:none}
+.lt-otra .lt-naipe img{border-radius:0}
+.lt-otra .lt-casa[data-falta]::before{inset:-1.5px;border-width:1.5px;border-radius:5px}
+
+/* ---- cómo se mueve */
+/* la carta: sube del mazo, se da vuelta en el aire y cae sobre las otras */
+@keyframes lt-sale{
+0%{transform:translate3d(calc(var(--c)*-.46),calc(var(--c)*.2),0) scale(.7) rotateY(180deg);animation-timing-function:cubic-bezier(.2,.6,.4,1)}
+40%{transform:translate3d(calc(var(--c)*-.2),calc(var(--c)*-.26),60px) scale(1.04) rotateZ(-7deg) rotateY(146deg);animation-timing-function:cubic-bezier(.5,.1,.5,1)}
+74%{transform:translate3d(0,calc(var(--c)*-.14),60px) scale(1.12) rotateZ(4deg) rotateY(0);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+88%{transform:translate3d(0,0,0) scale(.975) rotate(var(--g))}
+100%{transform:rotate(var(--g))}}
+@keyframes lt-baraja{from{transform:translateX(calc(var(--c)*-.05)) rotate(calc(var(--i)*-3deg))}to{transform:translate(calc(var(--c)*.34),calc(var(--i)*-2px)) rotate(calc(var(--i)*2.5deg))}}
+/* el frijol: cae, rebota dos veces y se queda */
+@keyframes lt-cae{
+0%{transform:translateY(-320%) rotate(calc(var(--g) - 230deg)) scale(1.5);opacity:0;animation-timing-function:cubic-bezier(.5,0,.95,.6)}
+9%{opacity:1}
+32%{transform:translateY(0) rotate(calc(var(--g) - 24deg)) scale(1.12,.8);animation-timing-function:cubic-bezier(.1,.6,.4,1)}
+52%{transform:translateY(-58%) rotate(calc(var(--g) + 30deg)) scale(.98,1.04);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+72%{transform:translateY(0) rotate(calc(var(--g) + 9deg)) scale(1.07,.9);animation-timing-function:cubic-bezier(.1,.6,.4,1)}
+85%{transform:translateY(-13%) rotate(calc(var(--g) - 3deg));animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+100%{transform:rotate(var(--g))}}
+@keyframes lt-sombra{0%{opacity:0;scale:2}32%{opacity:1;scale:1.06}52%{opacity:.45;scale:1.3}72%{opacity:1;scale:1.03}85%{opacity:.8;scale:1.07}}
+@keyframes lt-salta{0%,46%,100%{transform:rotate(var(--g))}16%{transform:translateY(-62%) rotate(calc(var(--g) + 26deg)) scale(1.08)}32%{transform:translateY(0) rotate(calc(var(--g) + 4deg)) scale(1.08,.88)}}
+@keyframes lt-flota{from{transform:translateY(-34%) rotate(-12deg)}to{transform:translateY(-58%) rotate(6deg)}}
+@keyframes lt-respira{from{box-shadow:0 0 0 2px #ffc65c,0 0 8px 1px #ffb42e80}to{box-shadow:0 0 0 4px #ffc65c,0 0 22px 7px #ffb42ecc}}
+@keyframes lt-no{20%{transform:translateX(-5px) rotate(-3deg)}45%{transform:translateX(5px) rotate(3deg)}70%{transform:translateX(-3px) rotate(-2deg)}}
+@keyframes lt-nervio{0%,62%,100%{transform:none}70%{transform:translateX(-2px) rotate(-1.4deg)}78%{transform:translateX(2px) rotate(1.4deg)}86%{transform:translateX(-1.5px) rotate(-1deg)}}
+@keyframes lt-pide{from{opacity:.45;scale:.97}to{opacity:1;scale:1.05}}
+@keyframes lt-brasa{from{opacity:.25}to{opacity:.95}}
+@keyframes lt-canta{0%,100%{transform:scale(1);box-shadow:inset 0 2px 0 #ffffff73,inset 0 -5px 0 #6b140480,0 0 0 3px #ffdf7e,0 0 0 3px #ffb42eb3}50%{transform:scale(1.025);box-shadow:inset 0 2px 0 #ffffff73,inset 0 -5px 0 #6b140480,0 0 0 3px #ffdf7e,0 0 0 15px #ffb42e00}}
+@keyframes lt-brota{from{transform:scale(.55);opacity:0}}
+@keyframes lt-brillo{0%,20%{translate:-130% 0}85%,100%{translate:330% 0}}
+@keyframes lt-entra{from{opacity:0;transform:translateY(9px)}}
+@keyframes lt-sube{from{opacity:0;transform:translateY(44px)}}
+@media(prefers-reduced-motion:reduce){.lt :is(*,::before,::after){animation:none!important;transition:none!important}.lt[data-tension] .lt-tabla::after{opacity:.8}.lt-casa[data-pista]{box-shadow:0 0 0 4px #ffc65c}.lt-espera{transform:translateY(-30%)}
+/* el letrero no salta, pero se lee: sale en su sitio y se va a los dos segundos */
+.lt .lt-sello>.mesa-sello{transform:translate(-50%,-50%) rotate(-5deg);animation:lt-seva 2.4s step-end both!important}}
+@keyframes lt-seva{to{opacity:0}}

@@ -328,6 +328,9 @@ export function registerGameRoutes(app: Express) {
     }
   });
 
+  // El primer «Atrapa el fuego» tenía esta dirección: está compartida y en los buscadores, y ahora lleva al nuevo.
+  app.get("/juegos/atrapa-el-fuego", (_req: Request, res: Response) => res.redirect(301, "/juegos/accion/fuego"));
+
   // La tabla de los mejores: para miembros (muestra nombres de la comunidad).
   app.get("/api/juegos/:slug/ranking", async (req: Request, res: Response) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
