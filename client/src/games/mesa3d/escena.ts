@@ -221,6 +221,14 @@ export class Escena {
     }, () => (this.camaraViva = null));
     if (ms <= 0) this.avanza(0);
   }
+  /** Se acerca de a poco a ese encuadre, cuadro por cuadro, para seguir a alguien que camina (`k`: cuánto se acerca ahora, de 0 a 1). */
+  sigue(puntos: Vector3[], m: Mirada, o: Orillas, k: number) {
+    if (this.camaraViva) this.vivas.delete(this.camaraViva);
+    this.camaraViva = null;
+    const a = this.pose, b = this.resuelve(puntos, m, o);
+    this.pose = { alto: mezcla(a.alto, b.alto, k), giro: mezcla(a.giro, b.giro, k), dist: mezcla(a.dist, b.dist, k), dx: mezcla(a.dx, b.dx, k), dy: mezcla(a.dy, b.dy, k), mira: new Vector3().lerpVectors(a.mira, b.mira, k) };
+    this.ponCamara();
+  }
   /** Gira la vista con el dedo (sin cambiar el encuadre). */
   gira(dGiro: number, dAlto: number, tope: { alto: [number, number]; giro: [number, number] }) {
     const p = this.pose;
