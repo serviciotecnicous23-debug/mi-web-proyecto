@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CerrarConAtras } from "@/components/cerrar-con-atras";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,9 +9,9 @@ import {
 } from "@/components/ui/dialog";
 import { Video, VideoOff, Radio, Users, Clock, PhoneOff, Loader2 } from "lucide-react";
 import { Hueco } from "@/components/pagina/pagina";
-import { useLiveClassroom, useStartLiveClassroom, useStopLiveClassroom } from "@/hooks/use-users";
-import { LoDeLaSala } from "@/components/LiveRoom";
-import { salaDeVideo } from "@/lib/en-la-app";
+import { CambiarEnlace, EntrarALaSala, useDondeSeReunen } from "@/components/sala-de-video";
+import { useLiveClassroom, useSalasResponden, useStartLiveClassroom, useStopLiveClassroom } from "@/hooks/use-users";
+import { api, buildUrl } from "@shared/routes";
 
 interface LiveClassroomProps {
   courseId: number;
@@ -29,14 +30,21 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
 
   const isLive = liveState?.isLive;
   const roomName = liveState?.roomName;
+  const responde = useSalasResponden(canManage || (!!roomName && !liveState?.enlace));
+  const donde = useDondeSeReunen(responde);
+  // si otra persona la abre antes, esta ventana se cierra: así no vuelve a salir sola cuando la terminen
+  useEffect(() => { if (isLive) setShowStartDialog(false); }, [isLive]);
 
   const handleStartClass = () => {
+    const enlace = donde.leer();
+    if (enlace === undefined) return;
     startLive.mutate(
-      { courseId, title: classTitle || `Clase en Vivo - ${courseTitle}` },
+      { courseId, title: classTitle || `Clase en Vivo - ${courseTitle}`, enlace },
       {
         onSuccess: () => {
           setShowStartDialog(false);
           setClassTitle("");
+          donde.limpiar();
         },
       }
     );
@@ -60,14 +68,14 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
           <span><Users aria-hidden /> <span>Iniciada por</span> <span translate="no">{liveState?.startedByName}</span></span>
           {startedAt && <span><Clock aria-hidden /> {startedAt.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}</span>}
         </p>
-        <a className="pg-boton" data-todo href={salaDeVideo(roomName, { nombre: userName, escucha: !canManage })} target="_blank" rel="noopener noreferrer" data-testid="link-clase-en-vivo">
-          <Video aria-hidden /> Unirse a la clase en vivo
-        </a>
-        <p className="au-ayuda">Se abre en otra pestaña, con cámara y micrófono</p>
+        <EntrarALaSala sala={liveState} responde={responde} dirige={canManage} nombre={userName} texto="Unirse a la clase en vivo" prueba="link-clase-en-vivo" />
         {canManage && (
-          <button type="button" className="pg-suave" data-tono="mal" data-todo onClick={() => stopLive.mutate({ courseId })} disabled={stopLive.isPending}>
-            {stopLive.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <PhoneOff aria-hidden />} <span>Finalizar clase</span>
-          </button>
+          <div className="sv-pie">
+            <CambiarEnlace sala={liveState} responde={responde} url={buildUrl(api.liveClassroom.enlace.path, { courseId })} clave={[api.liveClassroom.get.path, courseId]} />
+            <button type="button" className="pg-suave" data-tono="mal" onClick={() => stopLive.mutate({ courseId })} disabled={stopLive.isPending}>
+              {stopLive.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <PhoneOff aria-hidden />} <span>Finalizar clase</span>
+            </button>
+          </div>
         )}
       </section>
     );
@@ -86,6 +94,7 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
             </button>
           </DialogTrigger>
           <DialogContent className="pg-ventana au-ventana">
+            <CerrarConAtras alCerrar={() => setShowStartDialog(false)} />
             <DialogHeader>
               <DialogTitle>Iniciar clase en vivo</DialogTitle>
               <DialogDescription>
@@ -103,10 +112,7 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
                   onChange={(e) => setClassTitle(e.target.value)}
                 />
               </div>
-              <div className="au-incluye">
-                <p>Lo que incluye la sala:</p>
-                <LoDeLaSala />
-              </div>
+              {donde.campos}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowStartDialog(false)}>Cancelar</Button>

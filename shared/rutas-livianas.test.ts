@@ -12,6 +12,7 @@ test("las rutas livianas son las mismas que las de shared/routes.ts", () => {
   assert.equal(RUTAS.radio.enVivo, api.radio.enVivo.path);
   assert.equal(RUTAS.events.list, api.events.list.path);
   assert.equal(RUTAS.enrollments.list, api.enrollments.list.path);
+  assert.equal(RUTAS.liveRoom.get, api.liveRoom.get.path);
 });
 
 test("conParametros arma la ruta igual que buildUrl", () => {

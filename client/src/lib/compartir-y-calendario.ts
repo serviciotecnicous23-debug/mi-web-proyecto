@@ -23,7 +23,7 @@ export async function compartirEnlace({ titulo, texto, url }: { titulo: string; 
 }
 
 const POR_DIRECCION: [string, string][] = [
-  ["zoom.", "Zoom"], ["meet.google", "Google Meet"], ["youtu", "YouTube"], ["facebook.", "Facebook"], ["fb.", "Facebook"], ["teams.", "Microsoft Teams"],
+  ["zoom.", "Zoom"], ["meet.google", "Google Meet"], ["youtu", "YouTube"], ["facebook.", "Facebook"], ["fb.", "Facebook"], ["teams.", "Microsoft Teams"], ["whatsapp.", "WhatsApp"], ["//wa.me/", "WhatsApp"],
 ];
 /** De qué es un enlace de reunión, por su dirección («Zoom», «Google Meet»…), o null si no se sabe. */
 export function plataformaDelEnlace(url: string | null | undefined): string | null {
