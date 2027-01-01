@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/node";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
@@ -11,6 +10,7 @@ import compression from "compression";
 import helmet from "helmet";
 import { DEFAULT_AZURACAST_STATION_URL, LEGACY_AZURACAST_BASE_URL } from "@shared/radio";
 import { privateFieldsFilter } from "./private-fields";
+import { vigilarProceso, vigilarRespuestas } from "./fallos";
 
 // ========== VERSIÓN DE NODE.JS ==========
 // Primeras versiones con el parche de seguridad de octubre de 2026 (fallo Brotli
@@ -31,37 +31,8 @@ const PATCHED_NODE: Record<number, [number, number]> = { 22: [23, 4], 24: [22, 1
   }
 }
 
-// ========== SENTRY ERROR MONITORING ==========
-if (process.env.SENTRY_DSN) {
-  Sentry.init({
-    dsn: process.env.SENTRY_DSN,
-    environment: process.env.NODE_ENV || "development",
-    tracesSampleRate: process.env.NODE_ENV === "production" ? 0.2 : 1.0,
-    integrations: [
-      Sentry.httpIntegration(),
-      Sentry.expressIntegration(),
-    ],
-    // Don't send PII by default. Sentry 11 cambió `sendDefaultPii` por
-    // `dataCollection`, que si no se define envía cookies, cuerpos de las
-    // peticiones (contraseñas incluidas) y datos de usuario. Esto deja lo mismo
-    // que `sendDefaultPii: false` en Sentry 10.
-    dataCollection: {
-      userInfo: false,
-      cookies: false,
-      httpHeaders: {
-        request: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
-        response: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
-      },
-      httpBodies: [],
-      urlQueryParams: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
-      genAI: { inputs: false, outputs: false },
-      databaseQueryData: false,
-      queues: false,
-      graphQL: { document: false, variables: false },
-    },
-  });
-  console.log("[sentry] Server monitoring initialized");
-}
+// ========== LOS FALLOS ==========
+vigilarProceso();
 
 const app = express();
 const httpServer = createServer(app);
@@ -228,6 +199,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// Lo que el servidor no pudo responder queda anotado en Administración → Sitio → Fallos
+app.use(vigilarRespuestas);
+
 // Después del registro: la ruta entrega la respuesta ya sin contraseña ni tokens,
 // y así tampoco llegan al log.
 app.use(privateFieldsFilter);
@@ -250,7 +224,8 @@ app.use(privateFieldsFilter);
     // al navegador va uno genérico (el detalle queda en el log).
     const message = status >= 500 ? "Error interno del servidor" : err.message || "Error";
 
-    console.error("Internal Server Error:", err);
+    // lo que llegó mal escrito (4xx) ya se le dijo a quien lo mandó: al registro va solo lo que falló aquí
+    if (status >= 500) console.error("Internal Server Error:", err);
 
     if (res.headersSent) {
       return next(err);

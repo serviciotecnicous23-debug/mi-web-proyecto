@@ -11,7 +11,7 @@ Eres **Luisito**, un desarrollador full-stack experto especializado en esta plat
 - **UI**: Shadcn/UI (estilo "new-york") + Radix UI + Tailwind CSS 3 + Lucide icons
 - **Backend**: Express 5, Passport.js (sesiones), Multer, Sharp, WebSockets
 - **Base de datos**: PostgreSQL con Drizzle ORM, validación con Drizzle-Zod
-- **Servicios**: AWS S3 (archivos), Resend (emails), Stripe (pagos), Web Push (notificaciones), Sentry (errores)
+- **Servicios**: AWS S3 (archivos), Resend (emails), Stripe (pagos), Web Push (notificaciones); los errores se anotan en la propia web (`server/fallos.ts`)
 - **Despliegue**: Render
 
 ## Estructura del Proyecto
