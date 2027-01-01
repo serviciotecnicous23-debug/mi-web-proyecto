@@ -6,6 +6,7 @@ import { Link } from "wouter";
 import { Bell, Check, CircleHelp, ExternalLink, LogIn, Radio, UsersRound, Video, X, type LucideIcon } from "lucide-react";
 import { Campo, Linea, VentanaLado } from "@/components/admin/campos";
 import { Foto } from "@/components/comunidad/publicacion";
+import { LoDeLaSala } from "@/components/LiveRoom";
 import { useStartLiveRoom } from "@/hooks/use-users";
 import { loginUrl } from "@/lib/login-redirect";
 import "./cita.css";
@@ -134,13 +135,7 @@ export function IniciarSala({ contexto, titulo, detalle, tituloVentana, detalleV
                 </Campo>
                 <div className="ps-tarjeta ci-incluye">
                   <p className="ci-rotulo">Lo que incluye la sala</p>
-                  <ul>
-                    <li>Video y audio en tiempo real</li>
-                    <li>Chat de texto integrado</li>
-                    <li>Compartir pantalla</li>
-                    <li>Levantar la mano</li>
-                    <li>Sin límite de tiempo y gratis (Jitsi Meet)</li>
-                  </ul>
+                  <LoDeLaSala />
                 </div>
               </>
             ),

@@ -40,6 +40,7 @@ import { diaDeLaSede } from "@shared/visitas";
 const PanelActividad = lazy(() => import("@/components/admin/actividad/panel-actividad").then((m) => ({ default: m.PanelActividad })));
 const PanelMiembros = lazy(() => import("@/components/admin/miembros/panel-miembros").then((m) => ({ default: m.PanelMiembros })));
 const HistorialAdmin = lazy(() => import("@/components/admin/historial").then((m) => ({ default: m.HistorialAdmin })));
+const PanelFallos = lazy(() => import("@/components/admin/sitio/fallos").then((m) => ({ default: m.PanelFallos })));
 const VentanaMiembro = lazy(() => import("@/components/admin/ventana-miembro").then((m) => ({ default: m.VentanaMiembro })));
 const PanelMensajes = lazy(() => import("@/components/admin/comunidad/mensajes").then((m) => ({ default: m.PanelMensajes })));
 const PanelPublicaciones = lazy(() => import("@/components/admin/comunidad/publicaciones").then((m) => ({ default: m.PanelPublicaciones })));
@@ -375,6 +376,11 @@ export default function AdminDashboard() {
           {/* Lo que hace la Administración, quién y cuándo */}
           <TabsContent value="historial">
             <Suspense fallback={CARGANDO}><HistorialAdmin yo={user?.id} academia={rolAcademia(user?.role) === "direccion"} alVer={setSelectedUserId} /></Suspense>
+          </TabsContent>
+
+          {/* Lo que se rompió en la web, para arreglarlo */}
+          <TabsContent value="fallos">
+            <Suspense fallback={CARGANDO}><PanelFallos /></Suspense>
           </TabsContent>
         </Tabs>
 

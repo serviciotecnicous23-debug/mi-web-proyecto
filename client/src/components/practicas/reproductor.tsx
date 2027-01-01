@@ -17,6 +17,7 @@
 // (31-dic) La segunda oportunidad (./segunda): al terminar la práctica de una lección, con la nota ya guardada, lo que se
 // falló vuelve antes del resultado. Cada vuelta la juega este mismo reproductor, montado aparte (`segunda`), sin puntos.
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode, type RefObject } from "react";
+import { avisarFallo } from "@/lib/fallos";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion, useAnimate, useIsPresent, useReducedMotion } from "motion/react";
@@ -247,6 +248,7 @@ class BarreraPieza extends Component<{ children: ReactNode; alReintentar: () => 
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[prácticas] una actividad no se pudo dibujar:", error, info.componentStack);
+    avisarFallo("parte", error);
   }
   render() {
     if (!this.state.fallo) return this.props.children;

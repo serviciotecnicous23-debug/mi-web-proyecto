@@ -78,6 +78,8 @@ test("fuera de la academia, solo puede escribir lo de su cuenta y lo de un visit
     "POST /api/donations/public",
     "POST /api/donations/stripe-checkout",
     "POST /api/events/:eventId/rsvp",
+    // la página avisa si algo se rompió, sin decir a quién (server/fallos.ts)
+    "POST /api/fallos",
     "POST /api/forgot-password",
     "POST /api/juegos/:slug/logro",
     "POST /api/juegos/:slug/partida/recuperar",

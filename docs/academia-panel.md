@@ -292,7 +292,7 @@ Luis pidió saber «quién entró, desde qué hora y cuánto tiempo duró» y «
 
 Cómo se mide (`shared/ratos.ts`, `client/src/lib/cronometro.ts`, `client/src/components/contar-visita.tsx`, `server/visitas.ts`):
 
-- Cuenta el tiempo con la página **a la vista y en uso**. Si nadie la toca, deja de contar a los 5 minutos; si suena algo (un video, la voz de una lección, la Biblia leída en voz alta) o hay una sala de video abierta (`data-sala-abierta`), a las 3 horas; y con la barra de la radio, que no dice si está en pausa, a la hora. Con el teléfono bloqueado no cuenta, aunque la radio siga sonando. Tampoco lo que dura una reunión abierta desde la aplicación del teléfono: ahí la sala se abre fuera de la web.
+- Cuenta el tiempo con la página **a la vista y en uso**. Si nadie la toca, deja de contar a los 5 minutos; si suena algo (un video, la voz de una lección, la Biblia leída en voz alta), a las 3 horas; y con la barra de la radio, que no dice si está en pausa, a la hora. Con el teléfono bloqueado no cuenta, aunque la radio siga sonando. Tampoco lo que dura una reunión en la sala de video: desde el 1-ene-2027 se abre en su propia pestaña, porque Jitsi ya no deja usarla dentro de otra página.
 - La página avisa cada minuto, al esconderse, al volver, al cerrarse y al salir de la cuenta (`lib/antes-de-salir.ts`); si se va la señal, lo que falta espera y sale con el aviso siguiente mientras la página siga abierta. Cada aviso lleva su número: si llega dos veces, cuenta una.
 - Media hora sin nada empieza otra visita, y a medianoche de Texas también.
 - No se guardan direcciones ni lo que la persona escribe: solo la parte de la web, las horas y la clase de aparato. De quien entra sin su cuenta no se sabe quién es, y así se dice en la pantalla.
@@ -305,6 +305,7 @@ Cómo se mide (`shared/ratos.ts`, `client/src/lib/cronometro.ts`, `client/src/co
 - **Cuándo viene:** el último día que entró y un calendario de 12 semanas. Sale de la sesión de cada cuenta, de lo que hizo en la web y de `visitas_miembros`.
 - **Seguimiento:** notas de la Administración sobre una persona (nota, llamada, mensaje, visita, reunión u oración), con un día para volver a hablarle. Ese día sale en «Lo que te toca», arriba en Miembros y en su renglón, hasta que alguien toca «Ya le hablé». Las notas de la academia salen en la misma lista solo para quien administra la academia. Tabla `miembros_notas`; se borran con la cuenta.
 - **Historial** (Sitio → Historial, `server/historial.ts`): lo que la Administración hace en la web, quién y cuándo, por días. Se anota solo al terminar bien cada acción; se ve por tema, por persona o buscando un nombre. Una ruta nueva de `/api/admin` que cambie algo tiene que decir cómo se anota (`REGLAS`) o por qué no (`SIN_ANOTAR`): lo vigila `server/historial.test.ts`. Del texto de una nota, un mensaje o un correo nunca se copia lo que dice.
+- **Fallos** (Sitio → Fallos, `server/fallos.ts`, 1-ene-2027): lo que se rompió en la web, en qué página y cuántas veces, sin decir a quién le pasó. Es para quien la arregla: se copia lo técnico y se marca «Ya se arregló». Cómo funciona: `docs/vigilancia-y-respaldos.md`.
 
 ## El plan por partes
 

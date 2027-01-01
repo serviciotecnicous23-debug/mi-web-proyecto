@@ -75,7 +75,10 @@ test("las consultas llevan las fechas aparte, y quien administra solo cuenta si 
   assert.match(ADMINISTRA, /AND NOT u\.pendiente_revision/);
 });
 
-test("las salas de video llevan la marca con la que se cuenta a quien solo escucha", () => {
-  for (const sala of ["LiveRoom", "LiveClassroom"]) assert.match(leer(`../client/src/components/${sala}.tsx`), /ref=\{jitsiContainerRef\}\s+data-sala-abierta/, sala);
-  assert.match(leer("../client/src/components/contar-visita.tsx"), /querySelector\("\[data-sala-abierta\]"\)/);
+test("las salas de video se abren en su propia pestaña: Jitsi ya no deja usarlas dentro de otra página", () => {
+  for (const sala of ["LiveRoom", "LiveClassroom"]) {
+    const codigo = leer(`../client/src/components/${sala}.tsx`);
+    assert.match(codigo, /href=\{salaDeVideo\([^>]+target="_blank" rel="noopener noreferrer"/, sala);
+    assert.doesNotMatch(codigo, /external_api|<iframe/, sala);
+  }
 });

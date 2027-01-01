@@ -812,7 +812,6 @@ export default function EnVivo() {
               roomTitle="Transmisión en Vivo - Culto"
               canManage={isTeacherOrAdminRole(user.role)}
               userName={user.displayName || user.username}
-              userEmail={user.email}
               startLabel="Iniciar transmisión en vivo"
               joinLabel="Unirse a la transmisión"
               startDescription="Se creará una sala de video para transmitir un culto, reunión o evento en vivo. Todos los usuarios recibirán una notificación automática."
