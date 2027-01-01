@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { azarConSemilla, jugadaValida, type Azar, type NivelBot } from "./mesa";
-import { JUBILEO, JUBILEO_MESA as J, completo, costoCasa, jugadasJubileo, ladoVacio, patrimonio, precioDe, puedeConstruir, puedeVender, rentaDe, tierrasDe, valorEmpeno, vivos, type EstadoJubileo, type JugadaJubileo } from "./mesa/jubileo";
+import { JUBILEO, JUBILEO_MESA as J, completo, costoCasa, duraJ, ritmoDe, jugadasJubileo, ladoVacio, patrimonio, precioDe, puedeConstruir, puedeVender, rentaDe, tierrasDe, valorEmpeno, vivos, type EstadoJubileo, type JugadaJubileo } from "./mesa/jubileo";
 import { CAMINOS_J, CARCEL, CASILLAS, DE_GRUPO, ESTANQUES, GRUPOS, MAZOS, RENTA_CAMINO, RENTA_ESTANQUE, SE_COMPRAN, VUELTA, donde } from "./mesa/jubileo-tablero";
 
 const sillas = (n: number, bot: NivelBot | null = null) => Array.from({ length: n }, (_, i) => ({ n: i, nombre: `J${i}`, bot }));
@@ -21,6 +21,31 @@ const hace = (e: EstadoJubileo, a: number, j: JugadaJubileo, azar: Azar = dados(
   return J.aplicar(e, a, j, azar) as EstadoJubileo;
 };
 const ceros = () => Array(VUELTA).fill(0) as number[];
+
+test("jubileo: el ritmo alarga o acorta todo lo que se cuenta, y una partida de antes sigue, tranquila", () => {
+  const pasa = (ritmo?: string) => {
+    const e = mesa(2, {}, ritmo ? { ritmo } : {});
+    return hace(e, 0, { t: "tirar" }, dados(3, 4)).animaMs;
+  };
+  const [lento, medio, veloz] = [pasa("despacio"), pasa("tranquilo"), pasa("rapido")];
+  assert.ok(lento > medio && medio > veloz, `${lento} ${medio} ${veloz}`);
+  assert.equal(pasa(), medio);
+  assert.equal(pasa("volando"), medio, "un ritmo que no existe es el de siempre");
+  // lo que espera la sala es la suma de lo que dura cada cosa en la pantalla
+  const e = mesa(2), f = hace(e, 0, { t: "tirar" }, dados(3, 4));
+  assert.equal(f.animaMs, f.eventos.filter((x) => x.n > e.ev).reduce((s, x) => s + duraJ(x, 1), 0));
+  const { ritmo: _r, ...deAntes } = e;
+  assert.equal(ritmoDe(deAntes), 1);
+  assert.equal(hace(deAntes as EstadoJubileo, 0, { t: "tirar" }, dados(3, 4)).animaMs, medio);
+  assert.ok(!("ritmo" in (J.vistaPara(deAntes as EstadoJubileo, 0) as object)));
+});
+
+test("jubileo: las tarjetas dan tiempo de leerlas", () => {
+  for (const [m, mazo] of Object.entries(MAZOS)) mazo.cartas.forEach((c, k) => {
+    const ms = duraJ({ t: "carta", a: 0, m: m as keyof typeof MAZOS, k });
+    assert.ok((c.titulo.length + c.texto.length) / ((ms - 1300) / 1000) <= 18, `${c.titulo}: ${ms}`);
+  });
+});
 
 test("jubileo: el tablero está bien armado", () => {
   assert.equal(VUELTA, 40);
@@ -189,7 +214,8 @@ test("jubileo: partidas enteras de la computadora, sin trampas y sin trabarse", 
         if (x.t === "lampara") assert.ok(x.k >= 1 && x.k <= JUBILEO.lamparas);
       }
       for (const c of SE_COMPRAN) assert.ok(!e.casas[c] || (e.dueno[c] !== null && !e.empeno[c]));
-      assert.ok(J.esperaMs!(e) <= 30000);
+      // (la sala espera como mucho 60 segundos a que se cuente un turno)
+      assert.ok(J.esperaMs!(e) * 1.4 <= 60000, `se tarda ${J.esperaMs!(e)}`);
     }
     const r = J.terminado(e)!;
     assert.ok(r.ganadores.length > 0);

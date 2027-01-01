@@ -5,6 +5,8 @@
  * - huerto: cuando una parcela queda lista para cosechar (una vez por siembra).
  * - fiestas: unos 10 minutos antes de una fiesta grande de Jerusalén (mérito ×1,5), una por día como mucho.
  * - duelos: al instante, cuando alguien la reta a un duelo de sabios (el aviso vive lo que dura el reto).
+ * Las partidas de mesa sin tiempo avisan aparte (`avisarPartida`): van a la campana de todos, y al teléfono de quien tiene los
+ * avisos del sitio y no apagó los del juego.
  * Nunca de noche (de 22 a 8 h de Texas). Cada aviso sale una sola vez (tabla game_avisos). No se simula nada: el
  * servidor solo mira cada 3 minutos lo que ya está guardado y avisa.
  */
@@ -51,6 +53,18 @@ const enSilencio = (h: number) => h >= SILENCIO.desde || h < SILENCIO.hasta;
 const quienes = (tipo: TipoAviso) =>
   `SELECT p.user_id FROM game_avisos_pref p WHERE p.activo AND p."${tipo}" AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = p.user_id)`;
 
+/** A los teléfonos de una persona (de paso se quitan los que ya no existen). */
+async function alTelefono(userId: number, tag: string, titulo: string, cuerpo: string, url: string, ttl: number): Promise<void> {
+  if (!isPushConfigured) return;
+  const subs = await storage.getPushSubscriptionsByUser(userId);
+  const vencidas = await sendPushToMany(
+    subs.map((s) => ({ id: s.id, subscription: { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } } })),
+    { title: titulo, body: cuerpo, url, tag, icon: "/icons/icon-192.png?v=6" },
+    { ttl },
+  );
+  if (vencidas.length) await storage.deletePushSubscriptionsByIds(vencidas);
+}
+
 /** Manda un aviso una sola vez (por persona, tipo y clave). Devuelve si salió ahora. */
 async function avisar(userId: number, tipo: TipoAviso, clave: string, titulo: string, cuerpo: string, ttl: number): Promise<boolean> {
   const { rows } = await pool.query(
@@ -58,14 +72,7 @@ async function avisar(userId: number, tipo: TipoAviso, clave: string, titulo: st
     [userId, tipo, clave, titulo, cuerpo],
   );
   if (!rows.length) return false;
-  if (!isPushConfigured) return true;
-  const subs = await storage.getPushSubscriptionsByUser(userId);
-  const vencidas = await sendPushToMany(
-    subs.map((s) => ({ id: s.id, subscription: { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } } })),
-    { title: titulo, body: cuerpo, url: URL_JUEGO, tag: `jer-${tipo}`, icon: "/icons/icon-192.png?v=6" },
-    { ttl },
-  );
-  if (vencidas.length) await storage.deletePushSubscriptionsByIds(vencidas);
+  await alTelefono(userId, `jer-${tipo}`, titulo, cuerpo, URL_JUEGO, ttl);
   return true;
 }
 
@@ -198,6 +205,21 @@ export async function avisarNoche(userId: number, de: string, nocheId: number, c
   const { rows } = await pool.query(`${quienes("duelos")} AND p.user_id = $1`, [userId]);
   if (!rows.length) return false;
   return avisar(userId, "duelos", `noche-${nocheId}`, `🌙 ${de} te invita a «La noche de los sabios»`, `Entra a «¿Quién es sabio?» con el código ${codigo}.`, segundos);
+}
+
+/** Lo que se guarda en la campana de una partida sin tiempo: uno solo por persona, y no más de lo que la partida espera. */
+const DE_PARTIDA = "partida";
+/** A quien dejó una partida sin tiempo (server/juegos-grupo.ts): ya le toca, o terminó sin que la viera. De noche solo queda en la campana. */
+export async function avisarPartida(userId: number, titulo: string, texto: string, ruta: string): Promise<void> {
+  await pool.query(`DELETE FROM notifications WHERE type = $1 AND (user_id = $2 OR created_at < now() - interval '1 day')`, [DE_PARTIDA, userId]);
+  await storage.createNotification({ userId, type: DE_PARTIDA, title: titulo, content: texto, link: ruta });
+  if (!isPushConfigured || enSilencio(horaTexas(new Date()))) return;
+  const { rows } = await pool.query(`SELECT 1 FROM game_avisos_pref WHERE user_id = $1 AND NOT activo`, [userId]);
+  if (!rows.length) await alTelefono(userId, DE_PARTIDA, titulo, texto, ruta, 12 * 3600);
+}
+/** Volvió a su partida, o la partida se cerró: el aviso ya no dice nada. */
+export async function quitarAvisoDePartida(userId: number): Promise<void> {
+  await pool.query(`DELETE FROM notifications WHERE type = $1 AND user_id = $2`, [DE_PARTIDA, userId]);
 }
 
 async function vista(userId: number): Promise<AvisosVista> {

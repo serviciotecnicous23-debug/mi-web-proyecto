@@ -13,7 +13,7 @@
  * - Gana quien tiene más cuando suena el último jubileo, o el último que queda en la partida larga.
  *
  * El módulo es puro, como todos (shared/mesa.ts): los dados y las tarjetas los pone el azar de la partida. Lo que pasa se anota en
- * `eventos`, con lo que dura cada cosa (`MS_J`), y la pantalla lo cuenta en ese orden.
+ * `eventos`, con lo que dura cada cosa (`duraJ`), y la pantalla lo cuenta en ese orden.
  */
 import type { Verso } from "../ciudad";
 import type { AsientoMesa, Azar, JuegoDeMesa, NivelBot, ResultadoMesa } from "../mesa";
@@ -83,19 +83,65 @@ export type VistaJubileo = {
   tratos: number;
   turnos: number;
   ganador: number | null;
+  /** El que se eligió al empezar (las partidas de antes no lo tienen: van tranquilas). */
+  ritmo?: Ritmo;
   ev: number;
   eventos: (EvJubileo & { n: number })[];
 };
 export type EstadoJubileo = VistaJubileo & { asientos: AsientoMesa[]; subastas: boolean; mazos: Record<Mazo, number[]>; vuelve: Fase; no: Record<string, number>; animaMs: number };
 
-/** Lo que dura cada cosa en la pantalla. */
-export const MS_J = { turno: 450, dados: 1300, paso: 170, moneda: 850, compra: 1000, carta: 3600, carcel: 1500, casa: 650, lampara: 700, jubileo: 5200, puja: 420, remate: 1200, trato: 700, corto: 700, quiebra: 2200 } as const;
+// ---------------------------------------------------------------- el ritmo (pedido de Luis, 1-ene-2027: que dé tiempo a leer)
+export type Ritmo = "despacio" | "tranquilo" | "rapido";
+const RITMOS: Record<Ritmo, number> = { despacio: 1.4, tranquilo: 1, rapido: 0.65 };
+/** Cuánto se alarga o se acorta todo, según el ritmo que se eligió. */
+export const ritmoDe = (v: { ritmo?: Ritmo }) => RITMOS[v.ritmo ?? "tranquilo"] ?? 1;
+/** Lo que se mueve en la mesa, a ritmo tranquilo: lo que ruedan los dados, cada paso y lo que tarda en voltearse una tarjeta. */
+export const MS_J = { rueda: 1250, paso: 225, voltea: 1300 } as const;
+/**
+ * Cuánto dura en la pantalla cada cosa que pasa: lo que se mueve y lo que se tarda en leer su aviso (unas 17 letras por segundo).
+ * Lo usan la pantalla, para contarlo, y la sala, para no seguir hasta que se vea. Cada aviso se queda hasta el siguiente: el de los
+ * dados se lee mientras camina la ficha, y el último de un turno, mientras el otro piensa y tira.
+ */
+export function duraJ(x: EvJubileo, ritmo = 1): number {
+  const ms = () => {
+    switch (x.t) {
+      case "turno": return 700;
+      case "otra": return 1000;
+      case "dados": return MS_J.rueda + 500;
+      // (y al llegar, lo que se tarda en ver dónde cayó)
+      case "mueve": return MS_J.paso * Math.min(14, Math.abs(x.k)) + 450;
+      case "jornal":
+      case "espiga": return 2200;
+      case "lampara": return 1800;
+      case "jubileo": return 7400;
+      // (cuando una tarjeta hace pagar a todos, van uno detrás de otro)
+      case "paga": return x.por === "carta" && x.x !== null ? 1200 : 1700;
+      case "compra":
+      case "acuerdo": return 1900;
+      case "cobra":
+      case "trato":
+      case "casa": return 1600;
+      case "remate":
+      case "descanso": return 2000;
+      case "carta": { const t = tarjeta(x.m, x.k); return MS_J.voltea + 58 * (t.titulo.length + t.texto.length); }
+      case "carcel": return 2400;
+      case "quiebra": return 3000;
+      case "puja": return 750;
+      case "paso": return 650;
+      // (los que suelta el jubileo salen todos a la vez: ya lo dice la fiesta)
+      case "sale": return x.como === "jubileo" ? 0 : 1500;
+      case "fin": return 0;
+      default: return 1500;
+    }
+  };
+  return Math.round(ms() * ritmo);
+}
 const EVENTOS = 90;
-function anota(e: EstadoJubileo, x: EvJubileo, ms: number) {
+function anota(e: EstadoJubileo, x: EvJubileo) {
   e.ev += 1;
   e.eventos.push({ ...x, n: e.ev });
   if (e.eventos.length > EVENTOS) e.eventos.splice(0, e.eventos.length - EVENTOS);
-  e.animaMs += ms;
+  e.animaMs += duraJ(x, ritmoDe(e));
 }
 
 // ---------------------------------------------------------------- lo que se puede preguntar (también lo usa la pantalla)
@@ -159,7 +205,7 @@ function terminar(e: EstadoJubileo) {
   e.fase = "fin";
   e.subasta = e.deuda = e.trato = null;
   e.ganador = l.reduce((m, a) => (patrimonio(e, a) > patrimonio(e, m) ? a : m), l[0]);
-  anota(e, { t: "fin", a: e.ganador }, 0);
+  anota(e, { t: "fin", a: e.ganador });
 }
 function pasaTurno(e: EstadoJubileo) {
   if (e.fase === "fin") return;
@@ -169,7 +215,7 @@ function pasaTurno(e: EstadoJubileo) {
   e.turnos += 1;
   if (e.turnos >= JUBILEO.topeTurnos) return terminar(e);
   Object.assign(e, { fase: "tirar", dobles: 0, otra: false, tratos: 0, descanso: Math.max(0, e.descanso - 1) });
-  anota(e, { t: "turno", a: e.turno }, MS_J.turno);
+  anota(e, { t: "turno", a: e.turno });
 }
 /** Lo de esta jugada ya se resolvió: otra tirada, levantar casas o el turno de otro. */
 function sigue(e: EstadoJubileo) {
@@ -179,20 +225,20 @@ function sigue(e: EstadoJubileo) {
   if (e.otra) {
     e.otra = false;
     e.fase = "tirar";
-    return anota(e, { t: "otra", a }, MS_J.turno);
+    return anota(e, { t: "otra", a });
   }
   if (SE_COMPRAN.some((c) => puedeConstruir(e, a, c))) return void (e.fase = "cierre");
   pasaTurno(e);
 }
 function enciende(e: EstadoJubileo) {
   e.lamparas += 1;
-  anota(e, { t: "lampara", k: e.lamparas }, MS_J.lampara);
+  anota(e, { t: "lampara", k: e.lamparas });
   if (e.lamparas < JUBILEO.lamparas) return;
   e.jubileos += 1;
-  anota(e, { t: "jubileo", k: e.jubileos }, MS_J.jubileo);
+  anota(e, { t: "jubileo", k: e.jubileos });
   e.lamparas = 0;
   e.empeno.fill(0);
-  e.preso.forEach((x, a) => x && !e.fuera[a] && ((e.preso[a] = 0), anota(e, { t: "sale", a, como: "jubileo" }, 0)));
+  e.preso.forEach((x, a) => x && !e.fuera[a] && ((e.preso[a] = 0), anota(e, { t: "sale", a, como: "jubileo" })));
   e.descanso = vivos(e).length + 1;
   if (e.meta && e.jubileos >= e.meta) terminar(e);
 }
@@ -201,16 +247,16 @@ function aLaCarcel(e: EstadoJubileo, por: "alguacil" | "dobles" | "carta") {
   e.pos[a] = CARCEL;
   e.preso[a] = 1;
   e.otra = false;
-  anota(e, { t: "carcel", a, por }, MS_J.carcel);
+  anota(e, { t: "carcel", a, por });
   pasaTurno(e);
 }
 function mover(e: EstadoJubileo, n: number, azar: Azar, doble = false) {
   const a = e.turno, de = e.pos[a];
   e.pos[a] = (de + n + VUELTA) % VUELTA;
-  anota(e, { t: "mueve", a, de, k: n }, MS_J.paso * Math.min(14, Math.abs(n)) + 200);
+  anota(e, { t: "mueve", a, de, k: n });
   if (de + n >= VUELTA) {
     e.dinero[a] += JUBILEO.jornal;
-    anota(e, { t: "jornal", a, q: JUBILEO.jornal }, MS_J.moneda);
+    anota(e, { t: "jornal", a, q: JUBILEO.jornal });
     enciende(e);
   }
   if (e.fase !== "fin") caer(e, azar, doble);
@@ -222,16 +268,16 @@ function debe(e: EstadoJubileo, x: number | null, q: number, por: PorQue, c?: nu
   if (e.dinero[a] < q) {
     e.deuda = { q, x, por, c, pasos };
     e.fase = "pagar";
-    return anota(e, { t: "debe", a, q }, MS_J.corto);
+    return anota(e, { t: "debe", a, q });
   }
   e.dinero[a] -= q;
   if (x === null) e.rincon += q;
   else e.dinero[x] += q;
   e.deuda = null;
-  anota(e, { t: "paga", a, x, q, por, c }, MS_J.moneda);
+  anota(e, { t: "paga", a, x, q, por, c });
   if (por === "fianza") {
     e.preso[a] = 0;
-    anota(e, { t: "sale", a, como: "fianza" }, MS_J.corto);
+    anota(e, { t: "sale", a, como: "fianza" });
   }
   if (pasos && azar) return mover(e, pasos, azar);
   sigue(e);
@@ -241,7 +287,7 @@ function caer(e: EstadoJubileo, azar: Azar, doble: boolean) {
   if (k.t === "alguacil") return aLaCarcel(e, "alguacil");
   if (k.t === "rincon" && e.rincon) {
     e.dinero[a] += e.rincon;
-    anota(e, { t: "espiga", a, q: e.rincon }, MS_J.compra);
+    anota(e, { t: "espiga", a, q: e.rincon });
     e.rincon = 0;
   }
   if (k.t === "tributo") return debe(e, null, k.q, "tributo");
@@ -250,7 +296,7 @@ function caer(e: EstadoJubileo, azar: Azar, doble: boolean) {
   if (due === null) return void (e.fase = "comprar");
   if (e.empeno[c]) return sigue(e);
   if (e.descanso) {
-    anota(e, { t: "descanso", a, c }, MS_J.compra);
+    anota(e, { t: "descanso", a, c });
     return sigue(e);
   }
   debe(e, due, rentaDe(e, c, e.dados ? e.dados[0] + e.dados[1] : 7) * (doble ? 2 : 1), "renta", c);
@@ -263,12 +309,12 @@ function regala(e: EstadoJubileo, de: number, a: number, q: number) {
   if (x <= 0 || de === a) return;
   e.dinero[de] -= x;
   e.dinero[a] += x;
-  anota(e, { t: "paga", a: de, x: a, q: x, por: "carta" }, 450);
+  anota(e, { t: "paga", a: de, x: a, q: x, por: "carta" });
 }
-const recibe = (e: EstadoJubileo, a: number, q: number) => ((e.dinero[a] += q), anota(e, { t: "cobra", a, q }, MS_J.moneda));
+const recibe = (e: EstadoJubileo, a: number, q: number) => ((e.dinero[a] += q), anota(e, { t: "cobra", a, q }));
 function sacar(e: EstadoJubileo, m: Mazo, azar: Azar) {
   const a = e.turno, mazo = e.mazos[m], k = mazo.shift()!, { e: x } = tarjeta(m, k), otros = vivos(e).filter((b) => b !== a);
-  anota(e, { t: "carta", a, m, k }, MS_J.carta);
+  anota(e, { t: "carta", a, m, k });
   if (x.t !== "libre") mazo.push(k);
   const mias = tierrasDe(e, a);
   switch (x.t) {
@@ -295,7 +341,7 @@ function sacar(e: EstadoJubileo, m: Mazo, azar: Azar) {
       if (c === undefined) recibe(e, a, 60);
       else {
         e.casas[c] += 1;
-        anota(e, { t: "casa", a, c, k: e.casas[c], gratis: true }, MS_J.casa);
+        anota(e, { t: "casa", a, c, k: e.casas[c], gratis: true });
       }
       break;
     }
@@ -304,7 +350,7 @@ function sacar(e: EstadoJubileo, m: Mazo, azar: Azar) {
       if (c === undefined) recibe(e, a, 50);
       else {
         e.empeno[c] = 0;
-        anota(e, { t: "rescata", a, c, q: 0 }, MS_J.casa);
+        anota(e, { t: "rescata", a, c, q: 0 });
       }
     }
   }
@@ -313,16 +359,16 @@ function sacar(e: EstadoJubileo, m: Mazo, azar: Azar) {
 function tirar(e: EstadoJubileo, azar: Azar) {
   const a = e.turno, d = () => 1 + Math.min(5, Math.floor(azar() * 6)), v: [number, number] = [d(), d()], iguales = v[0] === v[1], n = v[0] + v[1];
   e.dados = v;
-  anota(e, { t: "dados", a, v }, MS_J.dados);
+  anota(e, { t: "dados", a, v });
   if (e.preso[a]) {
     if (iguales) {
       e.preso[a] = 0;
-      anota(e, { t: "sale", a, como: "dobles" }, MS_J.corto);
+      anota(e, { t: "sale", a, como: "dobles" });
       return mover(e, n, azar);
     }
     if (e.preso[a] >= 3) return debe(e, null, JUBILEO.fianza, "fianza", undefined, n, azar);
     e.preso[a] += 1;
-    anota(e, { t: "preso", a }, MS_J.corto);
+    anota(e, { t: "preso", a });
     return pasaTurno(e);
   }
   e.dobles = iguales ? e.dobles + 1 : 0;
@@ -336,7 +382,7 @@ function abreSubasta(e: EstadoJubileo, c: number) {
   const siguen = e.fuera.map((x) => !x);
   e.subasta = { c, q: 0, lider: null, siguen, toca: e.turno };
   e.fase = "subasta";
-  anota(e, { t: "subasta", a: e.turno, c }, MS_J.compra);
+  anota(e, { t: "subasta", a: e.turno, c });
   sigueSubasta(e);
 }
 function sigueSubasta(e: EstadoJubileo) {
@@ -351,7 +397,7 @@ function sigueSubasta(e: EstadoJubileo) {
       e.dinero[a] -= q;
       e.dueno[c] = a;
     }
-    anota(e, { t: "remate", a, c, q }, MS_J.remate);
+    anota(e, { t: "remate", a, c, q });
     return sigue(e);
   }
   do s.toca = (s.toca + 1) % n;
@@ -382,7 +428,7 @@ function quiebra(e: EstadoJubileo) {
   e.dinero[a] = 0;
   e.fuera[a] = true;
   e.deuda = null;
-  anota(e, { t: "quiebra", a, x }, MS_J.quiebra);
+  anota(e, { t: "quiebra", a, x });
   if (vivos(e).length < 2) return terminar(e);
   pasaTurno(e);
 }
@@ -428,62 +474,62 @@ function aplicar(e0: EstadoJubileo, a: number, j: JugadaJubileo, azar: Azar): Es
       e.dinero[a] -= JUBILEO.fianza;
       e.rincon += JUBILEO.fianza;
       e.preso[a] = 0;
-      anota(e, { t: "paga", a, x: null, q: JUBILEO.fianza, por: "fianza" }, MS_J.moneda);
-      anota(e, { t: "sale", a, como: "fianza" }, MS_J.corto);
+      anota(e, { t: "paga", a, x: null, q: JUBILEO.fianza, por: "fianza" });
+      anota(e, { t: "sale", a, como: "fianza" });
       break;
     }
     case "usar": {
       const m = e.libres[a].pop()!;
       e.mazos[m].push(MAZOS[m].cartas.findIndex((t) => t.e.t === "libre"));
       e.preso[a] = 0;
-      anota(e, { t: "sale", a, como: "carta" }, MS_J.corto);
+      anota(e, { t: "sale", a, como: "carta" });
       break;
     }
     case "comprar": {
       const c = e.pos[a], q = precioDe(c);
       e.dinero[a] -= q;
       e.dueno[c] = a;
-      anota(e, { t: "compra", a, c, q }, MS_J.compra);
+      anota(e, { t: "compra", a, c, q });
       sigue(e);
       break;
     }
     case "dejar": e.subastas ? abreSubasta(e, e.pos[a]) : sigue(e); break;
     case "puja": {
       Object.assign(e.subasta!, { q: j.q, lider: a });
-      anota(e, { t: "puja", a, q: j.q }, MS_J.puja);
+      anota(e, { t: "puja", a, q: j.q });
       sigueSubasta(e);
       break;
     }
     case "paso": {
       e.subasta!.siguen[a] = false;
-      anota(e, { t: "paso", a }, MS_J.puja);
+      anota(e, { t: "paso", a });
       sigueSubasta(e);
       break;
     }
     case "casa": {
       e.dinero[a] -= costoCasa(j.c);
       e.casas[j.c] += 1;
-      anota(e, { t: "casa", a, c: j.c, k: e.casas[j.c] }, MS_J.casa);
+      anota(e, { t: "casa", a, c: j.c, k: e.casas[j.c] });
       break;
     }
     case "vende": {
       e.dinero[a] += costoCasa(j.c) / 2;
       e.casas[j.c] -= 1;
-      anota(e, { t: "vende", a, c: j.c, k: e.casas[j.c] }, MS_J.casa);
+      anota(e, { t: "vende", a, c: j.c, k: e.casas[j.c] });
       break;
     }
     case "empena": {
       const q = valorEmpeno(e, j.c);
       e.empeno[j.c] = q;
       e.dinero[a] += q;
-      anota(e, { t: "empena", a, c: j.c, q }, MS_J.casa);
+      anota(e, { t: "empena", a, c: j.c, q });
       break;
     }
     case "rescata": {
       const q = e.empeno[j.c];
       e.dinero[a] -= q;
       e.empeno[j.c] = 0;
-      anota(e, { t: "rescata", a, c: j.c, q }, MS_J.casa);
+      anota(e, { t: "rescata", a, c: j.c, q });
       break;
     }
     case "trato": {
@@ -491,12 +537,12 @@ function aplicar(e0: EstadoJubileo, a: number, j: JugadaJubileo, azar: Azar): Es
       e.trato = { de: a, a: j.a, da: j.da, pide: j.pide, toca: j.a, contra: false };
       e.vuelve = e.fase;
       e.fase = "trato";
-      anota(e, { t: "trato", x: e.trato }, MS_J.trato);
+      anota(e, { t: "trato", x: e.trato });
       break;
     }
     case "contra": {
       e.trato = { de: a, a: e.trato!.de, da: j.da, pide: j.pide, toca: e.trato!.de, contra: true };
-      anota(e, { t: "trato", x: e.trato }, MS_J.trato);
+      anota(e, { t: "trato", x: e.trato });
       break;
     }
     case "si":
@@ -508,7 +554,7 @@ function aplicar(e0: EstadoJubileo, a: number, j: JugadaJubileo, azar: Azar): Es
       else e.no[llave(x)] = e.turnos;
       e.trato = null;
       e.fase = e.vuelve;
-      anota(e, { t: "acuerdo", si, x }, MS_J.compra);
+      anota(e, { t: "acuerdo", si, x });
       break;
     }
     case "pagar": {
@@ -678,10 +724,11 @@ export const JUBILEO_MESA: JuegoDeMesa<EstadoJubileo, JugadaJubileo, VistaJubile
   min: 2,
   max: 6,
   modo: "turnos",
-  relojMs: 60_000,
+  relojMs: 90_000,
   pensarMs: { facil: [450, 900], normal: [450, 900], dificil: [450, 950] },
   ancha: true,
   opciones: [
+    { id: "ritmo", nombre: "Ritmo", valores: [{ id: "despacio", nombre: "Lento" }, { id: "tranquilo", nombre: "Tranquilo" }, { id: "rapido", nombre: "Rápido" }], inicial: "tranquilo" },
     { id: "dura", nombre: "La partida termina", valores: [{ id: "2", nombre: "En el segundo jubileo (corta)" }, { id: "3", nombre: "En el tercer jubileo" }, { id: "5", nombre: "En el quinto jubileo (larga)" }, { id: "0", nombre: "Cuando quede uno solo" }], inicial: "3" },
     { id: "reparto", nombre: "Para empezar", valores: [{ id: "0", nombre: "Sin tierras" }, { id: "3", nombre: "Tres tierras para cada uno (más rápida)" }], inicial: "0" },
     { id: "subasta", nombre: "Si alguien no compra", valores: [{ id: "si", nombre: "Se subasta entre todos" }, { id: "no", nombre: "Se queda sin dueño" }], inicial: "si" },
@@ -689,11 +736,12 @@ export const JUBILEO_MESA: JuegoDeMesa<EstadoJubileo, JugadaJubileo, VistaJubile
   estadoInicial(asientos, azar, opciones) {
     const n = asientos.length, ceros = () => new Array<number>(n).fill(0), por = <T>(x: T) => new Array<T>(VUELTA).fill(x);
     const dueno = por<number | null>(null);
+    const ritmo = (Object.keys(RITMOS) as Ritmo[]).find((r) => r === opciones?.ritmo) ?? "tranquilo", empieza = { t: "turno", a: 0 } as const;
     if (opciones?.reparto === "3") mezclar(SE_COMPRAN.length, azar).slice(0, n * 3).forEach((i, k) => (dueno[SE_COMPRAN[i]] = k % n));
     return {
       asientos: asientos.map((x) => ({ ...x })), dinero: ceros().map(() => JUBILEO.dinero), pos: ceros(), preso: ceros(), libres: ceros().map(() => []), fuera: ceros().map(() => false), dueno, casas: por(0), empeno: por(0), turno: 0, fase: "tirar",
       dobles: 0, otra: false, dados: null, subasta: null, deuda: null, trato: null, rincon: 0, lamparas: 0, jubileos: 0, meta: ["2", "3", "5", "0"].includes(String(opciones?.dura)) ? Number(opciones!.dura) : 3, descanso: 0, tratos: 0, turnos: 0, ganador: null,
-      subastas: opciones?.subasta !== "no", mazos: { providencia: mezclar(MAZOS.providencia.cartas.length, azar), ofrendas: mezclar(MAZOS.ofrendas.cartas.length, azar) }, vuelve: "tirar", no: {}, ev: 1, eventos: [{ t: "turno", a: 0, n: 1 }], animaMs: MS_J.turno,
+      subastas: opciones?.subasta !== "no", mazos: { providencia: mezclar(MAZOS.providencia.cartas.length, azar), ofrendas: mezclar(MAZOS.ofrendas.cartas.length, azar) }, vuelve: "tirar", no: {}, ritmo, ev: 1, eventos: [{ ...empieza, n: 1 }], animaMs: duraJ(empieza, RITMOS[ritmo]),
     };
   },
   turnoDe: quienToca,

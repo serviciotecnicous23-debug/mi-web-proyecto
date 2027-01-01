@@ -1,10 +1,10 @@
 /** Una sala por dentro: la espera (el código, la gente, la computadora), la partida y el final. */
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Check, Loader2, Play, Plus, Share2, X } from "lucide-react";
 import { t } from "@/idioma/contexto";
 import { MESAS } from "@shared/mesa/index";
-import { NIVELES_BOT, opcionesElegidas, type NivelBot } from "@shared/mesa";
+import { NIVELES_BOT, SIN_TIEMPO, opcionesDeSala, opcionesElegidas, type NivelBot } from "@shared/mesa";
 import { CON_FIGURA, figurasDePersonas } from "@shared/mesa/figuras";
 import { JUEGOS, type InvitableSala, type SalaVista } from "@shared/juegos-grupo";
 import { esPreguntas } from "@shared/preguntas-local";
@@ -20,17 +20,18 @@ import { Fichas } from "./fichas";
 import { ElegirFigura, ponMiFigura } from "./figuras";
 import { Final } from "./pagina";
 import { portadaMesa, portadaPreguntas } from "./portadas";
+import { sinPrisa } from "./tiempo";
 
 const Vivo = lazy(() => import("@/games/vivo/Vivo"));
 const OpcionesVivo = lazy(() => import("@/games/vivo/Opciones"));
 const EnSala = lazy(() => import("@/games/preguntas/EnSala"));
 const TribusDeLaSala = lazy(() => import("@/games/preguntas/EligeTribu").then((m) => ({ default: m.TribusDeLaSala })));
 
-export default function Sala({ sala, red, salir }: { sala: SalaVista; red: string; salir: () => void }) {
+/** `en`: cuándo llegó la sala. Los tiempos que trae se cuentan desde ahí (llega otra vez cada 15 segundos, aunque no haya cambiado nada). */
+export default function Sala({ sala, en, red, salir, luego }: { sala: SalaVista; en: number; red: string; salir: () => void; luego: () => void }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
-  const llegada = useRef({ ver: -1, en: Date.now() });
-  if (llegada.current.ver !== sala.ver) llegada.current = { ver: sala.ver, en: Date.now() };
+  const [pausa, setPausa] = useState(false);
   const conFigura = CON_FIGURA.has(sala.mesa ?? sala.resultado?.mesa ?? ""), personas = sala.miembros.filter((m) => !m.bot), deCada = figurasDePersonas(personas);
   fijarCaras(sala.miembros.map((m) => m.nombre), null, conFigura ? personas : null);
   useEffect(() => () => fijarCaras([]), []);
@@ -49,14 +50,27 @@ export default function Sala({ sala, red, salir }: { sala: SalaVista; red: strin
   const arte = `/arte-juegos/v1/${vivo ? portadaDeVivo(id) : preguntas ? portadaPreguntas(preguntas) : portadaMesa(id)}.webp`, { nombre, corto } = vivo ? { nombre: VIVOS[id].nombre, corto: JUEGOS.vivo.corto } : preguntas ? JUEGOS[preguntas] : MESAS[id];
   if (sala.estado === "jugando" && p?.juego === "mesa") {
     const m = p.mesa;
-    return <Mesa id={m.id} vista={m.vista} en={llegada.current.en} jugadas={m.jugadas} silla={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} restante={MESAS[m.id].relojPropio ? null : m.relojMs} charla={<BotonCharla sala={sala} />} salir={salir} jugar={async (j) => { const r = await juegosRed.accion("/sala/jugar", { jugada: j }); return r.ok ? null : (r.message ?? "No se pudo."); }} />;
+    return (
+      <Mesa id={m.id} vista={m.vista} en={en} jugadas={m.jugadas} silla={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} enLinea={m} charla={<BotonCharla sala={sala} />} salir={sinPrisa(sala) ? () => setPausa(true) : salir} jugar={async (j) => { const r = await juegosRed.accion("/sala/jugar", { jugada: j }); return r.ok ? null : (r.message ?? "No se pudo."); }}>
+        {pausa && (
+          <div className="jm-tapa" role="dialog" aria-modal="true" aria-labelledby="jm-pausa" data-testid="mesa-pausa">
+            <h2 id="jm-pausa">La partida te espera</h2>
+            <p>Vuelve cuando quieras: se guarda un día después de la última jugada.</p>
+            {personas.length > 1 && !m.juegan.includes(m.miAsiento ?? -1) && <p>Te avisamos cuando te toque jugar.</p>}
+            <button type="button" className="jg-jugar jm-ya" onClick={luego} data-testid="mesa-luego">Salir y volver luego</button>
+            <button type="button" className="jm-otra" onClick={() => setPausa(false)}>Seguir jugando</button>
+            <button type="button" className="jm-otra" onClick={salir} data-testid="mesa-dejar">Dejar la partida</button>
+          </div>
+        )}
+      </Mesa>
+    );
   }
   const r = sala.estado === "fin" ? sala.resultado : null;
   const f = r?.mesaFinal;
   if (r && f) {
     const gane = r.puestos.some((x) => x.yo && x.gano);
     return (
-      <Mesa id={id} vista={f.vista} en={llegada.current.en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino charla={<BotonCharla sala={sala} />} jugar={async () => null} salir={salir}>
+      <Mesa id={id} vista={f.vista} en={en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino charla={<BotonCharla sala={sala} />} jugar={async () => null} salir={salir}>
         <Final verso={MESAS[id].verso} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<><CharlaDelFinal sala={sala} />{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}{r.mio && <LoGanado juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={salir} />
       </Mesa>
     );
@@ -90,7 +104,7 @@ export default function Sala({ sala, red, salir }: { sala: SalaVista; red: strin
         {sala.miembros.length < sala.max && <EnLineaAhora desde={sala.miembros.length} avisar={setAviso} />}
         {vivo && <Suspense fallback={null}><OpcionesVivo sala={sala} elegir={(opciones) => void hacer("juego", { opciones })} /></Suspense>}
         {!vivo && sala.soyAnfitrion && sala.miembros.length < sala.max && <Fichas titulo="Sentar a la computadora" valores={(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => ({ id: n as string, nombre: NIVELES_BOT[n].nombre }))} elegido="" elegir={(n) => void hacer("bot", { nivel: n })} />}
-        {!vivo && !preguntas && sala.soyAnfitrion && (MESAS[id].opciones ?? []).map((o) => { const x = opcionesElegidas(MESAS[id], sala.opcionesMesa); return <Fichas key={o.id} titulo={o.nombre} valores={o.valores} elegido={x[o.id]} elegir={(v) => void hacer("juego", { opciones: { ...x, [o.id]: v } })} />; })}
+        {!vivo && !preguntas && <OpcionesDeSala id={id} sala={sala} elegir={(opciones) => void hacer("juego", { opciones })} />}
         {preguntas === "tribus" && <Suspense fallback={null}><TribusDeLaSala sala={sala} hacer={(ruta, body) => void hacer(ruta, body)} /></Suspense>}
         <CharlaEnSala sala={sala} />
         {aviso && <p className="jm-aviso" role="alert">{aviso}</p>}
@@ -107,6 +121,17 @@ export default function Sala({ sala, red, salir }: { sala: SalaVista; red: strin
       </div>
     </div>
   );
+}
+
+/** Lo que elige quien abrió la sala: el tiempo de cada jugada y lo propio del juego. Los demás ven lo que eligió. */
+function OpcionesDeSala({ id, sala, elegir }: { id: string; sala: SalaVista; elegir: (x: Record<string, string>) => void }) {
+  const opciones = opcionesDeSala(MESAS[id]), x = opcionesElegidas({ opciones }, sala.opcionesMesa);
+  return opciones.map((o) => (
+    <Fragment key={o.id}>
+      {sala.soyAnfitrion ? <Fichas titulo={o.nombre} valores={o.valores} elegido={x[o.id]} elegir={(v) => elegir({ ...x, [o.id]: v })} /> : <p className="jm-eligio"><small>{o.nombre}</small> <span>{o.valores.find((v) => v.id === x[o.id])!.nombre}</span></p>}
+      {o.id === "reloj" && <p className="jg-nota jm-tiempo">{x.reloj === SIN_TIEMPO ? "Nadie se apura: pueden salir y volver, y la partida los espera un día. Cuando le toca a quien no está, le avisamos." : "Si se acaba el tiempo, la jugada sale sola."}</p>}
+    </Fragment>
+  ));
 }
 
 /** Mis amistades y la gente de mi barrio que está en línea, para invitarla con un toque (le baja la tarjeta esté donde esté). */

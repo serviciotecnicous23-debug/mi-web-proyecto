@@ -220,6 +220,10 @@ export function limpiarCodigo(entrada: unknown): string | null {
 export const SALA_QUIETA_MS = 20 * 60_000;
 /** Quien no está en la ciudad ni pregunta por la sala en este tiempo sale de ella. */
 export const AUSENTE_SALA_MS = 90_000;
+/** Una partida sin tiempo no saca a nadie ni se cierra por estar quieta: se guarda este tiempo después de la última jugada. */
+export const SALA_SIN_TIEMPO_MS = 24 * 60 * 60_000;
+/** Sin tiempo: si a quien le toca se fue hace más que esto, los que esperan pueden pedir que la computadora juegue por esa persona hasta que vuelva. */
+export const RELEVO_MS = 2 * 60_000;
 /** Las invitaciones a la sala: duran esto, una a la misma persona cada tanto y unas pocas por minuto. */
 export const INVITACION_SALA_S = 90;
 export const INVITAR_SALA_CADA_MS = 20_000;

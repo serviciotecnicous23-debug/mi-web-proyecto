@@ -476,7 +476,7 @@ export const CALZADAS: JuegoDeMesa<EstadoCalzadas, string, VistaCalzadas> = {
   min: 2,
   max: 4,
   modo: "turnos",
-  relojMs: 60_000,
+  relojMs: 90_000,
   // son varias jugadas por turno: piensa poco en cada una
   pensarMs: { facil: [80, 200], normal: [80, 200], dificil: [80, 200] },
   ancha: true,

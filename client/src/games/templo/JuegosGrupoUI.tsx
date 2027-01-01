@@ -23,7 +23,7 @@ import { InvitaSala } from "./llega";
 import { VERSICULOS_RAPIDOS } from "@shared/ciudad";
 import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
 import { VIVOS, esVivo, portadaDeVivo } from "@shared/vivo";
-import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
+import { NIVELES_BOT, opcionesDeSala, opcionesElegidas, type NivelBot } from "@shared/mesa";
 import { MesaFinal, MesaJuego, useMusicaDeJuego } from "./mesa";
 import { Confeti } from "./mesa/vida";
 import { VozDeLaSala, conQuien } from "@/games/voz/Charla";
@@ -433,7 +433,7 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
             ))}
           </div>
         )}
-        {mesaDef?.opciones?.length ? <OpcionesMesa sala={sala} ocupado={ocupado} hacer={hacer} /> : null}
+        {mesaDef && <OpcionesMesa sala={sala} ocupado={ocupado} hacer={hacer} />}
         <ul className="list-disc space-y-0.5 pl-5 text-[13px] leading-snug text-stone-700 dark:text-stone-200">
           {(mesaDef?.como ?? def.como).map((c) => (
             <li key={c}>{c}</li>
@@ -505,12 +505,11 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
 
 /** Lo que el anfitrión elige del juego de mesa (los demás lo ven). */
 function OpcionesMesa({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: boolean; hacer: (ruta: string, body?: unknown) => Promise<boolean> }) {
-  const def = MESAS[sala.mesa ?? ""];
-  if (!def?.opciones?.length) return null;
-  const elegidas = { ...Object.fromEntries(def.opciones.map((o) => [o.id, o.inicial])), ...(sala.opcionesMesa ?? {}) };
+  const opciones = opcionesDeSala(MESAS[sala.mesa!]), elegidas = opcionesElegidas({ opciones }, sala.opcionesMesa);
+  if (!opciones.length) return null;
   return (
     <div className="tpl-carta tpl-oro space-y-1.5 p-2" data-testid="juegos-opciones-mesa">
-      {def.opciones.map((op) => (
+      {opciones.map((op) => (
         <div key={op.id} className="flex flex-wrap items-center gap-1.5" role="group" aria-label={op.nombre}>
           <span className="w-20 shrink-0 text-[12px] font-black text-amber-900 dark:text-amber-200">{op.nombre}</span>
           {op.valores.map((v) => {

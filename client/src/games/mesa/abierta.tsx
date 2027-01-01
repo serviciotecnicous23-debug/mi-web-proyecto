@@ -6,22 +6,26 @@ import { MESAS } from "@shared/mesa/index";
 import type { MesaVista } from "@shared/mesa";
 import { BotonSonido } from "@/games/templo/mesa/vida";
 import { CON_RELOJ, DE_TURNOS, EN_3D } from "./pantallas";
+import { SeEspera, enReloj, leQuedan, useAvisosDeMesa } from "./tiempo";
 
 type Asientos = MesaVista["asientos"];
 type PropsDeMesa = {
   id: string; vista: unknown; en: number; jugadas: unknown[]; silla: number | null; juegan: number[]; asientos: Asientos; ultima: MesaVista["ultima"];
-  jugar: (j: unknown) => Promise<string | null>; apura?: () => void; salir: () => void; termino?: boolean; restante?: number | null;
+  jugar: (j: unknown) => Promise<string | null>; apura?: () => void; salir: () => void; termino?: boolean;
+  /** En línea: la partida como la manda la sala, para el reloj y a quién se espera. */
+  enLinea?: MesaVista;
   /** En línea: los botones para hablar con los demás. */
   charla?: ReactNode; children?: ReactNode;
 };
-export function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, apura, salir, termino, restante, charla, children }: PropsDeMesa) {
+export function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, apura, salir, termino, enLinea, charla, children }: PropsDeMesa) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
     if (!aviso) return;
-    const t = setTimeout(() => setAviso(null), 3500);
+    const t = setTimeout(() => setAviso(null), Math.max(3500, aviso.length * 90));
     return () => clearTimeout(t);
   }, [aviso]);
+  useAvisosDeMesa(enLinea, setAviso);
   async function mandar(j: unknown) {
     const no = await jugar(j);
     setAviso(no);
@@ -48,7 +52,7 @@ export function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, 
       <header>
         <button type="button" onClick={salir} aria-label="Salir de la mesa"><ArrowLeft aria-hidden="true" /></button>
         <h1>{MESAS[id].nombre}</h1>
-        {restante != null && <Cuenta ms={restante} en={en} />}
+        {enLinea && !MESAS[id].relojPropio && enLinea.relojMs !== null && <Cuenta m={enLinea} en={en} />}
         {charla}
         {(id in DE_TURNOS || EN_3D.has(id)) && <BotonSonido />}
       </header>
@@ -61,19 +65,19 @@ export function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, 
           ) : null}
         </Suspense>
       </div>
-      {aviso && <p className="jm-aviso" role="status">{aviso}</p>}
+      {aviso ? <p className="jm-aviso" role="status">{aviso}</p> : enLinea?.falta && <SeEspera falta={enLinea.falta} className="jm-aviso" />}
       {children}
     </div>,
     document.body,
   );
 }
 
-function Cuenta({ ms, en }: { ms: number; en: number }) {
+function Cuenta({ m, en }: { m: MesaVista; en: number }) {
   const [ahora, setAhora] = useState(Date.now);
   useEffect(() => {
     const t = setInterval(() => setAhora(Date.now()), 500);
     return () => clearInterval(t);
   }, []);
-  const s = Math.max(0, Math.ceil((ms - (ahora - en)) / 1000));
-  return <span className="jm-reloj" data-poco={s < 8 || undefined}>{s} s</span>;
+  const s = leQuedan(m, Math.max(0, ahora - en)) ?? 0;
+  return <span className="jm-reloj" data-poco={s <= 10 || undefined} data-testid="mesa-reloj">{enReloj(s)}</span>;
 }

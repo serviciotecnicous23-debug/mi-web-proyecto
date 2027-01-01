@@ -9,11 +9,17 @@
  * Al publicar, los dos servidores conviven cerca de un minuto: lo que la gente toca ya llega al nuevo, pero su conexión en
  * vivo sigue con el viejo. La sala es del último que la pidió (`dueno`): solo escribe su dueño, y el otro, en cuanto ve que
  * ya no es suya, la suelta sin decir nada y cierra esas conexiones para que vuelvan con el nuevo.
+ *
+ * Las partidas sin tiempo pueden esperar horas: cuando ya no hay nadie mirándola, la sala sale de la memoria y se queda solo
+ * aquí (`sueltaSala`, sin dueño), hasta que alguien de la partida vuelva.
  */
 import { randomUUID } from "node:crypto";
 import { pool } from "./db";
 
-/** (Al encenderse se borran las copias que ya nadie va a pedir: una sala quieta se cierra a los 20 minutos.) */
+/**
+ * (Al encenderse se borran las copias que ya nadie va a pedir: una sala quieta se cierra a los 20 minutos. Las partidas sin tiempo
+ * esperan a su gente hasta `espera_hasta`.)
+ */
 export const SALAS_GUARDADAS_SQL = `
 CREATE TABLE IF NOT EXISTS "game_juegos_salas" (
   "codigo" text PRIMARY KEY,
@@ -22,7 +28,8 @@ CREATE TABLE IF NOT EXISTS "game_juegos_salas" (
   "datos" text NOT NULL,
   "updated_at" timestamp NOT NULL DEFAULT now()
 );
-DELETE FROM "game_juegos_salas" WHERE "updated_at" < now() - interval '30 minutes';`;
+ALTER TABLE "game_juegos_salas" ADD COLUMN IF NOT EXISTS "espera_hasta" timestamp;
+DELETE FROM "game_juegos_salas" WHERE "updated_at" < now() - interval '30 minutes' AND ("espera_hasta" IS NULL OR "espera_hasta" < now());`;
 
 /** Este servidor: un nombre nuevo cada vez que se enciende. */
 const YO = randomUUID();
@@ -49,14 +56,14 @@ export function desempaca<T>(texto: string): T {
 }
 
 // ---------------------------------------------------------------- la base
-/** Guarda la sala. Devuelve `false` si ya es de otro servidor: hay que soltarla. */
-export async function guardaSala(codigo: string, cuentas: number[], datos: string, nueva: boolean): Promise<boolean> {
+/** Guarda la sala (`esperaMs`: si es una partida sin tiempo, cuánto espera a su gente). Devuelve `false` si ya es de otro servidor: hay que soltarla. */
+export async function guardaSala(codigo: string, cuentas: number[], datos: string, nueva: boolean, esperaMs: number | null = null): Promise<boolean> {
   const { rowCount } = await pool.query(
     nueva
-      ? `INSERT INTO game_juegos_salas (codigo, dueno, cuentas, datos) VALUES ($1, $2, $3::int[], $4)
-           ON CONFLICT (codigo) DO UPDATE SET dueno = excluded.dueno, cuentas = excluded.cuentas, datos = excluded.datos, updated_at = now()`
-      : `UPDATE game_juegos_salas SET cuentas = $3::int[], datos = $4, updated_at = now() WHERE codigo = $1 AND dueno = $2`,
-    [codigo, YO, cuentas, datos],
+      ? `INSERT INTO game_juegos_salas (codigo, dueno, cuentas, datos, espera_hasta) VALUES ($1, $2, $3::int[], $4, now() + $5::float8 * interval '1 millisecond')
+           ON CONFLICT (codigo) DO UPDATE SET dueno = excluded.dueno, cuentas = excluded.cuentas, datos = excluded.datos, espera_hasta = excluded.espera_hasta, updated_at = now()`
+      : `UPDATE game_juegos_salas SET cuentas = $3::int[], datos = $4, espera_hasta = now() + $5::float8 * interval '1 millisecond', updated_at = now() WHERE codigo = $1 AND dueno = $2`,
+    [codigo, YO, cuentas, datos, esperaMs],
   );
   return rowCount === 1;
 }
@@ -67,12 +74,18 @@ export async function traeSala(por: { cuenta: number } | { codigo: string }): Pr
     `UPDATE game_juegos_salas SET dueno = $1
       WHERE dueno <> $1 AND codigo = (
         SELECT codigo FROM game_juegos_salas
-          WHERE ($2::int = ANY(cuentas) OR codigo = $3::text) AND dueno <> $1 AND updated_at > now() - interval '20 minutes'
+          WHERE ($2::int = ANY(cuentas) OR codigo = $3::text) AND dueno <> $1 AND (updated_at > now() - interval '20 minutes' OR espera_hasta > now())
           ORDER BY updated_at DESC LIMIT 1)
       RETURNING codigo, datos`,
     "cuenta" in por ? [YO, por.cuenta, null] : [YO, null, por.codigo],
   );
   return rows[0] ?? null;
+}
+
+/** Una partida sin tiempo que ya nadie mira: queda guardada sin dueño, y la trae el primero que vuelva a pedirla. (De paso se borran las que nadie vino a buscar.) */
+export async function sueltaSala(codigo: string, datos: string, esperaMs: number): Promise<void> {
+  await pool.query(`DELETE FROM game_juegos_salas WHERE espera_hasta < now() - interval '1 hour'`);
+  await pool.query(`UPDATE game_juegos_salas SET dueno = '', datos = $3, espera_hasta = now() + $4::float8 * interval '1 millisecond' WHERE codigo = $1 AND dueno = $2`, [codigo, YO, datos, esperaMs]);
 }
 
 /** De estas salas, cuáles son ahora de otro servidor. */

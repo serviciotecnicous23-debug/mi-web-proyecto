@@ -44,8 +44,17 @@ El primer tablero tenía una pintura oscura en cada lugar y, encima, letras de d
   todos); los compañeros de la computadora llevan la que se parece a su retrato, y a quien no ha elegido se le da una de hombre o de
   mujer según su nombre. El color de la túnica es el de sus tierras.
 
+## El ritmo (pedido de Luis, 1-ene-2027: «a veces no da chance de leer»)
+- Cada aviso se queda en la pantalla hasta el siguiente, y dura lo que se tarda en leerlo: unas 17 letras por segundo como mucho.
+- Quien empieza elige el ritmo: «Lento» (1,4), «Tranquilo» (el de siempre) o «Rápido» (0,65). Una partida a tres jubileos entre
+  cuatro dura unos 22 minutos tranquila y unos 15 rápida.
+- El botón del aviso abre «Lo que pasó»: los últimos turnos, para quien se distrajo.
+- Si la pantalla se atrasa más de 20 segundos (se apagó el teléfono), salta al último turno en vez de contarlo todo.
+- `herramientas-vivos/ritmo.mjs` mide cuánto queda cada aviso y cuántas letras por segundo pide; `maximo-ritmo.ts`, la espera más larga.
+
 ## Reglas al cambiarlo
-- Los eventos (`EvJubileo`) llevan lo que dura cada cosa (`MS_J`): la computadora espera a que la pantalla termine de contarlo.
+- **Lo que dura cada cosa sale de un solo lugar**, `duraJ` (`shared/mesa/jubileo.ts`): la pantalla cuenta los eventos uno por uno con
+  esos tiempos y la sala espera la suma (`animaMs`) antes de que corra el reloj o juegue la computadora.
 - El dinero no se crea ni se pierde: lo que sale de uno entra en otro, en el rincón del campo o en la caja. Lo vigila una prueba.
 - Los nombres de los lugares van en `<lengua>.juego.json`; los versículos salen de la Biblia de cada lengua.
 - Un nombre nuevo tiene que caber en su casilla en las siete lenguas: `renglones` lo parte y lo achica, pero más de doce letras seguidas

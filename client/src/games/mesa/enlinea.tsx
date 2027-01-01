@@ -11,8 +11,10 @@ import { esPreguntas, type JuegoPreguntas } from "@shared/preguntas-local";
 import { esVivo } from "@shared/vivo";
 import { CATALOGO } from "@/games/catalogo";
 import { juegosRed, useJuegos } from "@/games/templo/juegos-red";
+import { vozRed } from "@/games/voz/voz-red";
 import { useConexionMesa, usePuerta } from "./conexion";
 import { PuertaCerrada } from "./puerta";
+import { sinPrisa } from "./tiempo";
 
 const Sala = lazy(() => import("./sala"));
 
@@ -46,7 +48,7 @@ export function EnLinea({ que, codigo, ya }: { que?: Que; codigo?: string; ya?: 
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const red = useConexionMesa(puerta === "lista");
-  const { sala, aviso: cerrada } = useJuegos();
+  const { sala, at, aviso: cerrada } = useJuegos();
   const intento = useRef(false), yendo = useRef(false), /** Lo que se jugaba en esta sala cuando estuve en ella, por si se cierra (o se vuelve a cargar la página). */ tuvo = useRef<Que | null>(codigo ? leeSala(codigo) : null), estuve = useRef(false);
   const aqui = sala && sala.codigo === codigo ? loDe(sala) : null;
   if (aqui) (tuvo.current = aqui), (estuve.current = true);
@@ -57,7 +59,8 @@ export function EnLinea({ que, codigo, ya }: { que?: Que; codigo?: string; ya?: 
   useEffect(() => {
     if (red !== "conectado" || !codigo || sala || intento.current) return;
     intento.current = true;
-    void juegosRed.accion("/sala/unirme", { codigo }).then((r) => !r.ok && setAviso(r.message));
+    // (si ya estaba en otra, se le pregunta abajo)
+    void juegosRed.accion("/sala/unirme", { codigo }).then((r) => !r.ok && !juegosRed.get().sala && setAviso(r.message));
   }, [red, codigo, sala]);
   async function crear(q: Que) {
     setOcupado(true);
@@ -81,25 +84,41 @@ export function EnLinea({ que, codigo, ya }: { que?: Que; codigo?: string; ya?: 
     await juegosRed.accion("/sala/salir");
     ir(paginaDe(q));
   };
-  /** Ya tenía una sala: la abro con este juego (si es mía), o la dejo para entrar a la del enlace. */
+  /** Sin tiempo: sale de la mesa sin dejar la partida, que lo espera. */
+  const luego = () => {
+    vozRed.sale();
+    ir("/juegos");
+  };
+  /** Ya tenía una sala: la abro con este juego (si es mía), o la dejo para entrar a la del enlace (o para abrir otra, si era una partida sin tiempo). Si no se puede, sigo en la que tenía. */
   async function pasar() {
     if (!sala) return;
     setOcupado(true);
     setAviso(null);
     intento.current = true;
-    if (codigo) await juegosRed.accion("/sala/salir");
-    const r = codigo ? await juegosRed.accion("/sala/unirme", { codigo }) : await juegosRed.accion("/sala/juego", que);
+    const r = codigo ? await juegosRed.accion("/sala/unirme", { codigo, deja: true }) : sala.estado === "jugando" ? await juegosRed.accion("/sala", { ...que, deja: true }) : await juegosRed.accion("/sala/juego", que);
     setOcupado(false);
+    const mia = juegosRed.get().sala;
     if (!r.ok) setAviso(r.message);
-    else if (!codigo) ir(`/juegos/mesa/sala/${sala.codigo}`, { replace: ya });
+    else if (!codigo && mia) ir(`/juegos/mesa/sala/${mia.codigo}`, { replace: ya });
   }
   if (yendo.current) return null;
   if (puerta !== "mirando" && puerta !== "lista")
     return <PuertaCerrada puerta={puerta} seguir={mirar} entrar="Para jugar en línea necesitas tu cuenta del ministerio. Contra la computadora y en el mismo teléfono puedes jugar sin ella." revision="Podrás jugar en línea cuando la Administración la apruebe. Mientras tanto, juega contra la computadora." />;
-  if (sala && sala.codigo === codigo) return <Suspense fallback={<p className="jm-espera"><Loader2 className="animate-spin" aria-hidden="true" /> Entrando a la sala…</p>}><Sala sala={sala} red={red} salir={() => void dejar()} /></Suspense>;
+  if (sala && sala.codigo === codigo) return <Suspense fallback={<p className="jm-espera"><Loader2 className="animate-spin" aria-hidden="true" /> Entrando a la sala…</p>}><Sala sala={sala} en={at} red={red} salir={() => void dejar()} luego={luego} /></Suspense>;
   if (sala) {
-    const puede = codigo || (sala.soyAnfitrion && sala.estado !== "jugando");
+    const espera = sinPrisa(sala);
+    const puede = codigo || espera || (sala.soyAnfitrion && sala.estado !== "jugando");
     const mia = `/juegos/mesa/sala/${sala.codigo}`;
+    if (espera)
+      return (
+        <div className="jm-puerta" data-testid="mesa-me-espera">
+          <h2>Tienes una partida que te espera</h2>
+          <p>Si la dejas, la computadora sigue en tu lugar.</p>
+          {aviso && <p role="alert">{aviso}</p>}
+          <Link className="jg-jugar jm-ya" href={mia} data-testid="mesa-volver-sala">Seguir mi partida</Link>
+          <button type="button" disabled={ocupado || red !== "conectado"} onClick={() => void pasar()} data-testid="mesa-pasar">{codigo ? "Dejarla y entrar a la otra sala" : "Dejarla y abrir otra sala"}</button>
+        </div>
+      );
     return (
       <div className="jm-puerta">
         <h2>Ya estás en una sala</h2>

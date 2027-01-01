@@ -50,6 +50,8 @@ export class Escena {
   readonly renderer: WebGLRenderer;
   readonly sol: SpotLight;
   readonly quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** Lo más que avanza el tiempo de un cuadro a otro. En un teléfono muy lento, con un número chico las cosas duran más. */
+  salto = 50;
   private pose: Pose = { alto: 60, giro: 0, dist: 20, dx: 0, dy: 0, mira: new Vector3() };
   private vivas = new Set<Viva>();
   private camaraViva: Viva | null = null;
@@ -127,7 +129,7 @@ export class Escena {
   }
   private cuadro = (t: number) => {
     if (this.muerta) return;
-    const dt = Math.min(50, Math.max(0, t - this.antes));
+    const dt = Math.min(this.salto, Math.max(0, t - this.antes));
     this.antes = t;
     let sigue = false;
     try {

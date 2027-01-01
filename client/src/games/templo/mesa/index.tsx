@@ -15,6 +15,7 @@ import { CiudadCtx } from "../CiudadUI";
 import { juegosRed, useJuegos } from "../juegos-red";
 import { fijarCaras } from "./vida";
 import { portadaMesa } from "../../mesa/portadas";
+import { SeEspera, enReloj, leQuedan, useAvisosDeMesa } from "../../mesa/tiempo";
 import { AjedrezMesa, BackgammonMesa, CalzadasMesa, CuatroMesa, DamasMesa, DominoMesa, GoMesa, JubileoMesa, LudoMesa, MancalaMesa, ParchisMesa, ReversiMesa, TresMesa } from "../../mesa3d/entrada";
 import { PANTALLAS_TRADICIONALES } from "./Tradicionales";
 import { Ico } from "../iconos";
@@ -65,7 +66,7 @@ export function useMusicaDeJuego(juego: string | null) {
 
 export function MesaJuego({ p }: { p: MesaPartidaVista }) {
   const { city } = useContext(CiudadCtx);
-  const { sala } = useJuegos();
+  const { sala, at } = useJuegos();
   const m = p.mesa;
   // la misma cara que ven quienes juegan desde afuera (/juegos/mesa)
   fijarCaras(sala?.miembros.map((x) => x.nombre) ?? [], null, CON_FIGURA.has(m.id) ? sala?.miembros.filter((x) => !x.bot) : null);
@@ -74,7 +75,6 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
-  const recibido = useRef({ en: Date.now(), reloj: m.relojMs });
   const caja = useRef<HTMLDivElement>(null);
   useMusicaDeJuego(m.id);
 
@@ -83,10 +83,8 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
     caja.current?.closest(".tpl-ventana-rollo")?.scrollTo({ top: 0, behavior: "smooth" });
   }, [m.id]);
 
+  useAvisosDeMesa(m, setAviso);
   // el reloj del turno corre en la pantalla entre aviso y aviso del servidor
-  useEffect(() => {
-    recibido.current = { en: Date.now(), reloj: m.relojMs };
-  }, [m.relojMs, m.ultima?.n]);
   useEffect(() => {
     const t = setInterval(() => setAhora(Date.now()), 250);
     return () => clearInterval(t);
@@ -113,7 +111,7 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
     );
 
   const meToca = m.miAsiento !== null && m.juegan.includes(m.miAsiento);
-  const quedaMs = recibido.current.reloj === null ? null : Math.max(0, recibido.current.reloj - (ahora - recibido.current.en));
+  const quedan = leQuedan(m, Math.max(0, ahora - at));
   const turnoDe = m.juegan.length === 1 ? m.asientos[m.juegan[0]] : null;
 
   async function jugar(j: unknown) {
@@ -134,9 +132,9 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
         <h3 className="font-serif text-lg font-black">
           <Portadita id={portadaMesa(m.id)} tam={36} /> {juego.nombre}
         </h3>
-        {quedaMs !== null && (
-          <span className={`rounded-full px-2 py-0.5 text-[12px] font-black tabular-nums ${quedaMs < 8000 ? "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300" : "bg-stone-100 dark:bg-stone-800"}`} data-testid="mesa-reloj">
-            <Ico e="⏳" /> {Math.ceil(quedaMs / 1000)} s
+        {quedan !== null && (
+          <span className={`rounded-full px-2 py-0.5 text-[12px] font-black tabular-nums ${quedan <= 10 ? "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300" : "bg-stone-100 dark:bg-stone-800"}`} data-testid="mesa-reloj">
+            <Ico e="⏳" /> {enReloj(quedan)}
           </span>
         )}
       </div>
@@ -146,7 +144,8 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
       <div className="mesa-fondo dark">
         <Pantalla vista={m.vista} jugadas={m.jugadas} miAsiento={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} jugar={(j) => void jugar(j)} ocupado={ocupado || !meToca} />
       </div>
-      {aviso && <p className="rounded-lg bg-amber-50 p-2 text-center text-[12px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{aviso}</p>}
+      {aviso && <p className="rounded-lg bg-amber-50 p-2 text-center text-[12px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="status">{aviso}</p>}
+      {m.falta && <SeEspera falta={m.falta} className="rounded-lg bg-amber-50 p-2 text-center text-[13px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" />}
     </div>
   );
 }

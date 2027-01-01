@@ -49,6 +49,16 @@ export const NOVEDADES: Novedad[] = [
     ],
   },
   {
+    id: "2027-01-01-sin-prisa",
+    fecha: "1 de enero de 2027",
+    titulo: "En línea, sin prisa",
+    puntos: [
+      "⏳ En el ajedrez, el go y «Jubileo» tienes minuto y medio para cada jugada. Si se acaba, la jugada sale sola.",
+      "🌙 ¿Prefieres jugar sin reloj? Elige «Sin tiempo» al abrir la sala: pueden salir y volver, y la partida los espera un día. Cuando te toque, te llega un aviso.",
+      "📖 «Jubileo» va con calma: cada aviso se queda el tiempo de leerlo, y quien empieza elige el ritmo.",
+    ],
+  },
+  {
     id: "2027-01-01-jubileo",
     fecha: "1 de enero de 2027",
     titulo: "Nuevo juego de mesa: «Jubileo»",

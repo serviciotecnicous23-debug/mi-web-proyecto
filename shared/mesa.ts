@@ -71,7 +71,7 @@ export interface JuegoDeMesa<E = unknown, J = unknown, V = unknown> {
   max: number;
   /** «turnos»: juega uno a la vez (`turnoDe`). «todos»: todos juegan a la vez (`pendientes`), como en la lotería. */
   modo: "turnos" | "todos";
-  /** Cuánto tiene cada uno para su jugada; al vencer, juega solo (`jugadaPorTiempo` o la primera válida). */
+  /** Cuánto tiene cada uno para su jugada en una sala (quien la abre puede escoger otro: `opcionReloj`); al vencer, juega solo (`jugadaPorTiempo` o la primera válida). */
   relojMs: number;
   /** Cuánto «piensa» un compañero de la computadora antes de jugar (ms, por nivel). */
   pensarMs?: Partial<Record<NivelBot, [number, number]>>;
@@ -122,6 +122,29 @@ export function opcionesElegidas(juego: Pick<JuegoDeMesa, "opciones">, x: unknow
   return out;
 }
 
+// ---------------------------------------------------------------- el tiempo de cada jugada en una sala (pedido de Luis, 1-ene-2027)
+/** El valor de «Sin tiempo»: la partida espera a la persona lo que haga falta. */
+export const SIN_TIEMPO = "sin";
+const enPalabras = (s: number) => (s < 60 ? `${s} segundos` : s === 60 ? "1 minuto" : s === 90 ? "1 minuto y medio" : `${s / 60} minutos`);
+/** Lo que escoge quien abre la sala: el tiempo de siempre de ese juego, uno más largo o ninguno. Los que tienen reloj propio no lo llevan. */
+export function opcionReloj(juego: Pick<JuegoDeMesa, "relojMs" | "relojPropio">): OpcionMesa | null {
+  if (juego.relojPropio) return null;
+  const s = juego.relojMs / 1000, largo = s >= 90 ? 180 : s >= 40 ? 90 : 60;
+  return { id: "reloj", nombre: "Tiempo para cada jugada", valores: [...[s, largo].map((x) => ({ id: String(x), nombre: enPalabras(x) })), { id: SIN_TIEMPO, nombre: "Sin tiempo" }], inicial: String(s) };
+}
+/** Todo lo que se escoge en una sala: el tiempo y lo propio del juego. */
+export function opcionesDeSala(juego: Pick<JuegoDeMesa, "relojMs" | "relojPropio" | "opciones">): OpcionMesa[] {
+  const reloj = opcionReloj(juego);
+  return [...(reloj ? [reloj] : []), ...(juego.opciones ?? [])];
+}
+/** Cuánto hay para cada jugada con lo que se escogió (null: sin tiempo). */
+export function relojElegido(juego: Pick<JuegoDeMesa, "relojMs" | "relojPropio">, x: unknown): number | null {
+  const op = opcionReloj(juego);
+  if (!op) return juego.relojMs;
+  const v = opcionesElegidas({ opciones: [op] }, x).reloj;
+  return v === SIN_TIEMPO ? null : Number(v) * 1000;
+}
+
 /** Dos jugadas son la misma si tienen lo mismo (las jugadas son datos simples: números, textos, listas). */
 export const mismaJugada = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -143,15 +166,20 @@ export function quienesJuegan<E>(juego: JuegoDeMesa<E, unknown, unknown>, e: E):
 export type MesaVista = {
   id: string;
   vista: unknown;
-  asientos: { n: number; nombre: string; bot: NivelBot | null; yo: boolean }[];
+  /** `relevo`: la computadora juega por esa persona hasta que vuelva. */
+  asientos: { n: number; nombre: string; bot: NivelBot | null; yo: boolean; relevo?: boolean }[];
   miAsiento: number | null;
   /** Los asientos que juegan ahora (uno en «turnos»; varios en «todos»). */
   juegan: number[];
   /** Mis jugadas posibles (solo si me toca). */
   jugadas: unknown[];
-  /** Cuánto falta para que el turno se juegue solo (ms). */
+  /** Cuánto falta para que el turno se juegue solo (ms). null: no hay tiempo. */
   relojMs: number | null;
-  /** La última jugada (para animarla). */
-  ultima: { asiento: number; jugada: unknown; n: number } | null;
+  /** Cuánto hay para cada jugada (lo que marca el reloj mientras la pantalla todavía cuenta la anterior). */
+  turnoMs?: number | null;
+  /** Sin tiempo: le toca a alguien que no está conectado. `relevo`: ya hace rato, y la computadora puede seguir por esa persona. */
+  falta?: { pj: number; nombre: string; relevo: boolean };
+  /** La última jugada (para animarla). `sola`: se le acabó el tiempo y la jugó la computadora. */
+  ultima: { asiento: number; jugada: unknown; n: number; sola?: boolean } | null;
   resultado: ResultadoMesa | null;
 };

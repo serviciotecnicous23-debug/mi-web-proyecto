@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { GAMES_LIST, findGame, type GameDef } from "@/games/registry";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useSalasDeAmigos } from "@/games/mesa/conexion";
+import { useJuegos } from "@/games/templo/juegos-red";
 import { hoy } from "@/games/camino/avance-red";
 import { Tabla } from "@/games/camino/camino";
 import { t as tr } from "@/idioma/contexto";
@@ -77,11 +78,33 @@ function Codigo() {
 /** Para buscar sin fijarse en tildes ni mayúsculas. */
 const llano = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+/** La sala en la que estoy, para volver a ella (una partida sin tiempo espera un día). */
+function useMiSala() {
+  const { sala } = useJuegos();
+  const juego = CATALOGO.find((t) => t.id === sala?.mesa);
+  return sala && juego && (sala.juego === "mesa" || sala.juego === "vivo") ? { sala, juego } : null;
+}
+function MiSala({ sala, juego }: NonNullable<ReturnType<typeof useMiSala>>) {
+  const m = sala.partida?.juego === "mesa" ? sala.partida.mesa : null;
+  const meToca = !!m && m.miAsiento !== null && m.juegan.includes(m.miAsiento);
+  const con = sala.miembros.filter((x) => !x.yo).map((x) => x.nombre.replace(/\s*🤖$/u, ""));
+  return (
+    <li>
+      <Link href={`/juegos/mesa/sala/${sala.codigo}`} data-vivo data-toca={meToca || undefined} data-testid="seguir-mi-sala">
+        <img src={`${ARTE}${juego.arte}.webp`} alt="" width={56} height={56} />
+        <span><small>{meToca ? "Te toca" : sala.estado === "jugando" ? "Tu partida sigue" : sala.estado === "fin" ? "Tu partida terminó" : "Tu sala"}</small><b>{juego.nombre}</b><i translate="no">{con.join(", ")}</i></span>
+        <Play aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
+
 function Sala({ inicial }: { inicial: Clase | "todos" }) {
   const { user } = useAuth();
   const { data, aplaudir } = useComunidad();
   const partida = usePartida();
   const salas = useSalasDeAmigos();
+  const mia = useMiSala();
   const [ver, setVer] = useState(inicial);
   const [busca, setBusca] = useState("");
   const [medias] = useState(aMedias);
@@ -104,8 +127,9 @@ function Sala({ inicial }: { inicial: Clase | "todos" }) {
         <p>Contra la computadora, con tu gente en el mismo teléfono o en línea.</p>
       </header>
 
-      {(medias.length > 0 || partida || salas.length > 0) && (
+      {(medias.length > 0 || partida || salas.length > 0 || mia) && (
         <ul className="jg-sigue" aria-label="Para seguir jugando">
+          {mia && <MiSala {...mia} />}
           {salas.map((s) => (
             <li key={s.codigo}>
               <Link href={`/juegos/mesa/sala/${s.codigo}`} data-vivo>
