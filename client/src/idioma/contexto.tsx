@@ -121,6 +121,21 @@ export async function pedirCatalogo(parte: string): Promise<void> {
   avisar();
 }
 
+const esperas = new Map<string, Promise<void> | null>();
+/**
+ * Lo que falta para pintar una página en la lengua de la persona: el catálogo de su parte, si todavía no llegó (null: nada que
+ * esperar). Se espera una sola vez y, como en preparar(), 2,5 s a lo más: si no llega, se pinta en español y se traduce al llegar.
+ */
+export function faltaCatalogo(parte: string): Promise<void> | null {
+  if (actual === IDIOMA_ORIGINAL || partesPuestas.has(parte)) return null;
+  const clave = `${actual}.${parte}`;
+  if (!esperas.has(clave)) {
+    const llega = Promise.race([pedirCatalogo(parte), new Promise<void>((r) => setTimeout(r, 2500))]);
+    esperas.set(clave, llega.finally(() => void esperas.set(clave, null)));
+  }
+  return esperas.get(clave)!;
+}
+
 /** La lengua de la página ahora mismo (para lo que no es React: la voz del cantor, un lienzo). */
 export function idiomaActual(): Idioma {
   return idiomaDe(actual) ?? idiomaDe(IDIOMA_ORIGINAL)!;

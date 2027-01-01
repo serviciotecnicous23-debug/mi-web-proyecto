@@ -35,6 +35,17 @@ UptimeRobot (plan gratis, con una cuenta de Luis) mirando las mismas dos direcci
 Cuando algo se rompe en la página de alguien, o el servidor no puede responder, queda anotado en **Administración → Sitio →
 Fallos**: qué fue, en qué página, cuántas veces y en qué clase de equipo. Antes de arreglar algo, mirar ahí primero.
 
+**Quien tenía la web abierta cuando se publica.** Al tocar algo que se baja aparte, su versión pide un archivo que ya no existe: la
+página se recarga sola con la versión nueva (`client/src/lib/version-nueva.ts`). Mientras tanto, lo que se pidió **espera**: cada sitio
+sigue con su ruedita de siempre, sin avisos de error y sin anotar nada. Si la recarga no llega en 10 segundos, o si al recargar sigue
+faltando, falla de verdad: sale el aviso de ese sitio, con su botón, y ahí sí se anota.
+
+- El cargador de Vite no sabe esperar: se lo enseña `script/espera-version.ts` al armar la web. Si una versión nueva de Vite cambia esa
+  parte, el armado se detiene y lo dice (también lo prueba `client/src/lib/version-nueva.test.ts`).
+- Por eso un `import()` nuevo no necesita nada especial: solo su espera y su aviso de siempre.
+- Una página abierta desde **antes** del 1-ene-2027 todavía trae el código viejo: puede anotar una última vez «reading 'default'» o
+  «Unable to preload CSS». Se reconoce porque los archivos de la pila no son los de ahora.
+
 - **No se guarda a quién le pasó**: ni la cuenta, ni la conexión, ni lo que escribió. La página avisa sin la cuenta, y los
   números, los códigos y los correos se tapan (`shared/fallos.ts`). Lo dice `/privacidad`.
 - **Lo avisan solos**: la página que se cae (`ErrorBoundary`), la actividad de una práctica que no se pudo mostrar

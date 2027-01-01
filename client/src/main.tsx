@@ -9,11 +9,13 @@ import App from "./App";
 import { preparar } from "./idioma/contexto";
 import { enLaApp } from "./lib/en-la-app";
 import { escucharFallos } from "./lib/fallos";
+import { escucharVersionNueva } from "./lib/version-nueva";
 import "./styles.css";
 import "./media.css";
 
 anotarLlegada();
 escucharFallos();
+escucharVersionNueva();
 
 // Register PWA service worker for offline support and fast loading
 if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
@@ -60,22 +62,6 @@ if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
     );
   });
 }
-
-// Tras una publicación, una pestaña abierta con la versión anterior puede pedir un
-// trozo de código que ya no existe (PDF, capturas…): recargar trae la versión nueva.
-// Como mucho una vez por minuto, para no entrar en bucle si falla la red.
-window.addEventListener("vite:preloadError", (event) => {
-  try {
-    const last = Number(sessionStorage.getItem("avivando:recarga-version") || 0);
-    if (Date.now() - last < 60_000) return;
-    sessionStorage.setItem("avivando:recarga-version", String(Date.now()));
-  } catch {
-    // Sin sessionStorage (modo privado estricto): mejor no recargar que arriesgar un bucle.
-    return;
-  }
-  event.preventDefault();
-  window.location.reload();
-});
 
 // Si la persona eligió otra lengua, su catálogo se baja antes de pintar (como mucho 2,5 s), para no mostrar la
 // página un instante en español.

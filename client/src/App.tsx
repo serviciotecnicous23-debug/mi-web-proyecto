@@ -3,9 +3,9 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Component, lazy, Suspense, useEffect, type ComponentType, type ErrorInfo, type ReactNode } from "react";
+import { Component, lazy, Suspense, use, useEffect, type ComponentType, type ErrorInfo, type ReactNode } from "react";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { IdiomaProvider, pedirCatalogo } from "@/idioma/contexto";
+import { IdiomaProvider, faltaCatalogo, pedirCatalogo, useIdioma } from "@/idioma/contexto";
 import { AvisoIdioma } from "@/components/AvisoIdioma";
 import { ContarVisita } from "@/components/contar-visita";
 import { RadioDock } from "@/components/RadioDock";
@@ -159,11 +159,29 @@ function IrAlFuego() {
   return <Redirect to="/juegos/accion/fuego" replace />;
 }
 
+/** Las partes de la web con su propio catálogo de lenguas. */
+const PARTES: [RegExp, string][] = [
+  [/^\/(academia|aula|maestro|perfil|profile|certificados|mis-capacitaciones)/, "academia"],
+  [/^\/(juegos|academia\/juego)/, "juego"],
+];
+const partesDe = (ruta: string) => PARTES.filter(([r]) => r.test(ruta)).map(([, parte]) => parte);
+
+/** En otra lengua, la página espera a su catálogo: así no se asoma un momento en español. */
+function EsperaSuLengua() {
+  const [ruta] = useLocation();
+  for (const parte of partesDe(ruta)) {
+    const falta = faltaCatalogo(parte);
+    if (falta) use(falta);
+  }
+  return null;
+}
+
 function Router() {
   return (
     // Si una página falla, el aviso sale con el menú; la radio y el menú de abajo siguen funcionando.
     <AtrapaErrores aviso={ErrorDePagina}>
     <Suspense fallback={<PageFallback />}>
+    <EsperaSuLengua />
     <TituloDeLaRuta />
     <Switch>
       <Route path="/" component={Home} />
@@ -388,16 +406,16 @@ function ErrorGeneral({ error }: { error: Error; reintentar: () => void }) {
   );
 }
 
-/** Los catálogos grandes (academia, juego) se bajan al entrar en su parte, si la página está en otra lengua. */
+/** Los catálogos grandes se bajan al entrar en su parte. El banco de preguntas de los juegos, después: pesa y no hace falta para pintar. */
 function CatalogosDeLaRuta() {
   const [ruta] = useLocation();
+  const { idioma } = useIdioma();
   useEffect(() => {
-    if (/^\/(academia|aula|maestro|perfil|profile|certificados|mis-capacitaciones)/.test(ruta)) void pedirCatalogo("academia");
-    if (/^\/(juegos|academia\/juego)/.test(ruta)) {
-      void pedirCatalogo("juego");
-      void pedirCatalogo("juego-banco");
-    }
-  }, [ruta]);
+    const partes = partesDe(ruta);
+    void Promise.all(partes.map((p) => pedirCatalogo(p))).then(() => {
+      if (partes.includes("juego")) void pedirCatalogo("juego-banco");
+    });
+  }, [ruta, idioma]);
   return null;
 }
 
