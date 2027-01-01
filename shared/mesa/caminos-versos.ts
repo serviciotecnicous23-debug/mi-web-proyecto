@@ -1,5 +1,10 @@
 /** Los versículos de las historias de los juegos (Reina-Valera 1960, literales). Los escribe herramientas-remodelacion/versos-caminos.py: no se editan a mano. */
 export const VERSOS_CAMINO: Record<string, string> = {
+  "Esdras 2:1": "Estos son los hijos de la provincia que subieron del cautiverio, de aquellos que Nabucodonosor rey de Babilonia había llevado cautivos a Babilonia, y que volvieron a Jerusalén y a Judá, cada uno a su ciudad…",
+  "Hageo 1:8": "Subid al monte, y traed madera, y reedificad la casa; y pondré en ella mi voluntad, y seré glorificado, ha dicho Jehová.",
+  "Jeremías 31:21": "Establécete señales, ponte majanos altos, nota atentamente la calzada; vuélvete por el camino por donde fuiste, virgen de Israel, vuelve a estas tus ciudades.",
+  "Nehemías 11:2": "Y bendijo el pueblo a todos los varones que voluntariamente se ofrecieron para morar en Jerusalén.",
+  "Zacarías 8:5": "Y las calles de la ciudad estarán llenas de muchachos y muchachas que jugarán en ellas.",
   "1 Crónicas 15:19": "Así Hemán, Asaf y Etán, que eran cantores, sonaban címbalos de bronce.",
   "2 Samuel 24:24": "Y el rey dijo a Arauna: No, sino por precio te lo compraré; porque no ofreceré a Jehová mi Dios holocaustos que no me cuesten nada. Entonces David compró la era y los bueyes por cincuenta siclos de plata.",
   "Jeremías 32:15": "Porque así ha dicho Jehová de los ejércitos, Dios de Israel: Aún se comprarán casas, heredades y viñas en esta tierra.",

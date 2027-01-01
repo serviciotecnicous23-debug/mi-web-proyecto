@@ -14,10 +14,10 @@ import type { Camino, DefHecho } from "./avance";
 export const NARRADORES: Record<string, string> = {
   aaron: "Aarón", abraham: "Abraham", acsa: "Acsa", ana: "Ana", asuero: "El rey Asuero", baruc: "Baruc", bernabe: "Bernabé", bezaleel: "Bezaleel", booz: "Booz", caleb: "Caleb",
   carcelero: "El carcelero", copero: "El copero", daniel: "Daniel", david: "David", debora: "Débora", eleazar: "Eleazar", elias: "Elías", elisabet: "Elisabet", eliseo: "Eliseo", esau: "Esaú", esdras: "Esdras", ester: "Ester", etan: "Etán",
-  ezequias: "Ezequías", gedeon: "Gedeón", heman: "Hemán", hiram: "Hiram", isaac: "Isaac", isai: "Isaí", isaias: "Isaías", israel: "Jacob", jacob: "Jacob", jeremias: "Jeremías", jonas: "Jonás", jonatan: "Jonatán", jose: "José",
+  ezequias: "Ezequías", gedeon: "Gedeón", hageo: "Hageo", heman: "Hemán", hiram: "Hiram", isaac: "Isaac", isai: "Isaí", isaias: "Isaías", israel: "Jacob", jacob: "Jacob", jeremias: "Jeremías", jonas: "Jonás", jonatan: "Jonatán", jose: "José",
   josue: "Josué", juda: "Judá", lazaro: "Lázaro", lidia: "Lidia", lucas: "Lucas", mago: "El sabio de oriente", mardoqueo: "Mardoqueo", "maria-betania": "María de Betania", marinero: "El marinero",
   marta: "Marta", miriam: "María", moises: "Moisés", natan: "Natán", nehemias: "Nehemías", noa: "Noa", noe: "Noé", noemi: "Noemí", pablo: "Pablo", pastor: "El pastor", pedro: "Pedro",
-  priscila: "Priscila", rahab: "Rahab", raquel: "Raquel", ruben: "Rubén", rut: "Rut", saba: "La reina de Sabá", salomon: "Salomón", samuel: "Samuel", sara: "Sara", saul: "El rey Saúl",
+  priscila: "Priscila", rahab: "Rahab", raquel: "Raquel", ruben: "Rubén", rut: "Rut", saba: "La reina de Sabá", salomon: "Salomón", samuel: "Samuel", sara: "Sara", saul: "El rey Saúl", "zacarias-profeta": "Zacarías",
 };
 
 const RAPIDO: DefHecho = { t: "Gana en {0} jugadas o menos", tipo: "menor" };
@@ -151,6 +151,43 @@ export const CAMINOS: Record<string, Camino> = {
       { id: "rentas", nombre: "Buen hospedaje", metas: [10, 120, 500] },
       { id: "tratos", nombre: "Palabra dada", metas: [1, 15, 60] },
       { id: "ganadas", nombre: "El último toque", metas: [2, 12, 40] },
+    ],
+  },
+  calzadas: {
+    historia: {
+      titulo: "La tierra que esperaba",
+      texto: "Setenta años estuvo vacía Judá. Vuelve con las familias, escucha a quienes las animaron y levanta lo que estaba caído.",
+      capitulos: [
+        { titulo: "Señales en el camino", quien: "jeremias", nivel: "facil", rivales: 1, metas: [["casas", 5], ["calzadas", 6]], ref: "Jeremías 31:21", texto: "Vi a mi pueblo salir encadenado hacia Babilonia. Dios me mandó decirles que pusieran señales y se fijaran bien en la calzada, porque iban a volver por ella. Yo no alcancé a verlo: te toca a ti. Abre camino y levanta las primeras casas." },
+        { titulo: "Cada uno a su ciudad", quien: "esdras", nivel: "facil", rivales: 2, metas: [["aldeas", 3], ["exploradas", 7]], ref: "Esdras 2:1", texto: "Yo llegué años después, pero guardé la lista de los primeros que volvieron, familia por familia. Casi nadie la lee, porque son puros nombres. A mí me gusta: cada nombre es una casa que se levantó otra vez. Explora y busca dónde va la tuya." },
+        { titulo: "Subid al monte", quien: "hageo", nivel: "normal", rivales: 1, metas: [["etapas", 4], ["encargos", 2]], ref: "Hageo 1:8", texto: "Sembraban mucho y recogían poco, y todos decían que no era tiempo de levantar la casa de Dios. Les dije: piensen bien en lo que hacen, suban al monte y traigan madera. Y el pueblo entero se puso a trabajar. Aquí la obra es de todos, y la lluvia también." },
+        { titulo: "Los que se ofrecieron", quien: "nehemias", nivel: "normal", rivales: 2, metas: [["cosechas", 5], ["regiones", 3]], ref: "Nehemías 11:2", texto: "El muro ya estaba en pie, pero adentro casi no había casas ni gente. Echamos suertes para que uno de cada diez se mudara a Jerusalén, y otros se ofrecieron sin que nadie los llamara. El pueblo los bendijo. Tú también ofrécete: que en cada cosecha haya algo tuyo en la obra." },
+        { titulo: "Las calles llenas de niños", quien: "zacarias-profeta", nivel: "dificil", rivales: 1, metas: [["puntos", 60], ["terminadas", 1]], ref: "Zacarías 8:5", texto: "Por donde uno miraba había piedras y silencio, y Dios me mostró otra cosa: ancianos sentados en las calles y niños jugando por todas partes. A muchos les pareció imposible. A él no. Termina lo que empezamos, que ya casi se oyen las risas." },
+      ],
+    },
+    rangos: ["Recién llegado", "Labrador", "Albañil", "Reparador de portillos", "Restaurador de calzadas"],
+    hechos: {
+      exploradas: { t: "Explora {0} lugares", uno: "Explora un lugar" },
+      calzadas: { t: "Abre {0} calzadas", uno: "Abre una calzada" },
+      casas: { t: "Levanta {0} casas", uno: "Levanta una casa" },
+      aldeas: { t: "Haz {0} aldeas", uno: "Haz una aldea" },
+      vecinas: { t: "Levanta {0} casas en calzadas de otros", uno: "Levanta una casa en la calzada de otro" },
+      cosechas: { t: "Ayuda en la casa de Dios en {0} cosechas", uno: "Ayuda en la casa de Dios" },
+      etapas: { t: "Completen {0} etapas de la casa de Dios", uno: "Completen una etapa de la casa de Dios" },
+      terminadas: { t: "Terminen la casa de Dios {0} veces", uno: "Terminen la casa de Dios" },
+      encargos: { t: "Cumple {0} encargos", uno: "Cumple un encargo" },
+      regiones: { t: "Termina primero en {0} regiones", uno: "Termina primero en una región" },
+      puntos: { t: "Llega a {0} puntos", tipo: "mayor" },
+    },
+    misiones: [["partidas", 1], ["casas", 5], ["calzadas", 5], ["exploradas", 9], ["cosechas", 5], ["encargos", 2], ["aldeas", 4], ["ganadas", 1], ["enLinea", 1]],
+    logros: [
+      { id: "exploradas", nombre: "Ronda de noche", metas: [10, 150, 600] },
+      { id: "calzadas", nombre: "Camino al pueblo", metas: [6, 90, 350] },
+      { id: "casas", nombre: "Donde había ruinas", metas: [6, 90, 350] },
+      { id: "cosechas", nombre: "Uno más en la obra", metas: [5, 70, 300] },
+      { id: "encargos", nombre: "Encargo cumplido", metas: [2, 30, 120] },
+      { id: "terminadas", nombre: "Hasta la última piedra", metas: [1, 10, 40] },
+      { id: "ganadas", nombre: "Ruinas que cantan", metas: [2, 12, 40] },
     ],
   },
   ludo: {

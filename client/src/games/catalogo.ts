@@ -30,6 +30,7 @@ const aventura = (id: string, nombre: string, texto: string, hoy: string): Tarje
 const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: portadaMente(id), clase: "mente", nuevo: true, hoy });
 
 export const CATALOGO: Tarjeta[] = [
+  mesa("calzadas", "Restaurador de calzadas", "Levanta pueblos y caminos en ruinas", true),
   mesa("jubileo", "Jubileo", "Compra tierras, levanta casas y cobra renta", true),
   aventura("oveja", "La oveja perdida", "Sal de noche con tu lámpara a buscarla", "La oveja"),
   aventura("graneros", "Los graneros de José", "Guarda trigo para los años de hambre", "Los graneros"),

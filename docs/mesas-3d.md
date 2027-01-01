@@ -20,6 +20,7 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - `maderas-mesas.ts`, `Maderas3D.tsx`: el reversi, el go y el mancala. `backgammon-mesa.ts`, `Backgammon3D.tsx`: el estuche del
   backgammon. En el teléfono parado, el mancala y el backgammon se giran para que tu lado quede siempre abajo a la derecha.
 - `jubileo-mesa.ts`, `Jubileo3D.tsx`, `caminante.ts`: el juego de las tierras de Jerusalén (ver `jubileo.md`).
+- `CalzadasPlana.tsx`, `calzadas-dibujos.tsx`, `calzadas-foto.ts`: «Restaurador de calzadas», por ahora solo en plano (ver `calzadas.md`).
 - `damas-chinas-mesa.ts`, `DamasChinas3D.tsx`: la estrella de madera con canicas de vidrio; tu punta queda siempre cerca de ti.
 - `escaleras-mesa.ts`, `escaleras-serpientes.ts`, `Escaleras3D.tsx`: la escalinata de cien losas; las personas (`caminante.ts`) caminan, trepan
   y se resbalan, y la cámara las sigue. Tocar una escalera o una serpiente dice lo que enseña.

@@ -4,7 +4,7 @@
  * - En línea: las mismas salas del patio (server/juegos-grupo.ts), con su código o su enlace (/juegos/mesa/sala/CODIGO).
  * Los tableros son los mismos de adentro; las portadas y las caras, pinturas (docs/arte-de-los-juegos.md).
  */
-import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, Redirect, useLocation, useRoute } from "wouter";
 import { ArrowLeft, BookOpen, Check, Cpu, Eye, Gem, Loader2, Medal, Minus, Play, Plus, RotateCcw, Share2, Smartphone, Trophy, Users, X } from "lucide-react";
@@ -249,8 +249,16 @@ function Cuenta({ ms, en }: { ms: number; en: number }) {
 }
 
 function Final({ id, gane, titulo, filas, premio, verso, sigue, otra, salir }: { id: string; gane: boolean; titulo: string; filas: { nombre: string; n: number; detalle: string; gano: boolean }[]; premio?: ReactNode; verso?: { text: string; ref: string }; sigue?: (() => void) | null; otra: (() => void) | null; salir: () => void }) {
-  const [ver, setVer] = useState(true);
+  const [ver, setVer] = useState(true), [listo, setListo] = useState(false);
   const v = verso ?? MESAS[id].verso;
+  // la mesa que todavía está contando el final (las regiones, la fiesta) lo dice con `data-contando`: el cuadro no la tapa
+  useLayoutEffect(() => {
+    if (listo) return;
+    const mira = () => document.querySelector("[data-contando]") || setListo(true), t = setInterval(mira, 200);
+    mira();
+    return () => clearInterval(t);
+  }, [listo]);
+  if (!listo) return null;
   return (
     <>
     {!ver && <button type="button" className="jm-ver" onClick={() => setVer(true)}><Trophy aria-hidden="true" /> Ver el resultado</button>}
@@ -300,7 +308,7 @@ function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inici
         </div>
       )}
       {fin && p.fin && (
-        <Final id={cfg.juego} gane={gane || (varios && p.fin.ganadores.length > 0)} titulo={gane ? "¡Ganaste!" : conNombres(p.fin.titulo, nombres.map(sinRobot))} filas={p.asientos.map((a) => ({ nombre: a.nombre, n: a.n, detalle: p.fin!.detalle[a.n] ?? "", gano: p.fin!.ganadores.includes(a.n) })).sort((x, y) => Number(y.gano) - Number(x.gano))} premio={<>{gane && <PremioDeVitrina juego={cfg.juego} partida={p.partida()} />}{!varios && p.partida() && <LoGanado juego={cfg.juego} partida={p.partida()} capitulo={cfg.capitulo} alSaber={(g) => setPaso(!!g && !!(g.estrellas & 1))} />}</>} verso={cap && { text: VERSOS_CAMINO[cap.ref], ref: cap.ref }} sigue={paso && caps?.[cfg.capitulo! + 1] ? () => capitulo(cfg.capitulo! + 1) : null} otra={otra} salir={salir} />
+        <Final id={cfg.juego} gane={gane || (varios && p.fin.ganadores.length > 0)} titulo={gane ? "¡Ganaste!" : conNombres(p.fin.titulo, nombres.map(sinRobot))} filas={p.asientos.map((a) => ({ nombre: a.nombre, n: a.n, detalle: p.fin!.detalle[a.n] ?? "", gano: p.fin!.ganadores.includes(a.n) })).sort((x, y) => Number(y.gano) - Number(x.gano) || p.fin!.puntos[y.n] - p.fin!.puntos[x.n])} premio={<>{gane && <PremioDeVitrina juego={cfg.juego} partida={p.partida()} />}{!varios && p.partida() && <LoGanado juego={cfg.juego} partida={p.partida()} capitulo={cfg.capitulo} alSaber={(g) => setPaso(!!g && !!(g.estrellas & 1))} />}</>} verso={cap && { text: VERSOS_CAMINO[cap.ref], ref: cap.ref }} sigue={paso && caps?.[cfg.capitulo! + 1] ? () => capitulo(cfg.capitulo! + 1) : null} otra={otra} salir={salir} />
       )}
     </Mesa>
     </CintaCtx.Provider>

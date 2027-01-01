@@ -15,12 +15,13 @@ import { MANCALA } from "./mancala";
 import { GO } from "./go";
 import { BACKGAMMON } from "./backgammon";
 import { JUBILEO_MESA } from "./jubileo";
+import { CALZADAS } from "./calzadas";
 import { MESAS_TRADICIONALES } from "./tradicionales";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CualquierJuego = JuegoDeMesa<any, any, any>;
 
-const LISTA: CualquierJuego[] = [AJEDREZ, DAMAS, DOMINO, JUBILEO_MESA, LUDO_MESA, PARCHIS_MESA, BACKGAMMON, REVERSI, MANCALA, GO, CUATRO_EN_RAYA, TRES_EN_RAYA, ...MESAS_TRADICIONALES];
+const LISTA: CualquierJuego[] = [AJEDREZ, DAMAS, DOMINO, JUBILEO_MESA, CALZADAS, LUDO_MESA, PARCHIS_MESA, BACKGAMMON, REVERSI, MANCALA, GO, CUATRO_EN_RAYA, TRES_EN_RAYA, ...MESAS_TRADICIONALES];
 
 export const MESAS: Record<string, CualquierJuego> = Object.fromEntries(LISTA.map((j) => [j.id, j]));
 

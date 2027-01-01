@@ -16,6 +16,7 @@ import type { GeneralaVista, JugadaGenerala } from "@shared/mesa/generala";
 import type { JugadaBg, VistaBg } from "@shared/mesa/backgammon";
 import type { VistaGo } from "@shared/mesa/go";
 import type { JugadaJubileo, VistaJubileo } from "@shared/mesa/jubileo";
+import type { VistaCalzadas } from "@shared/mesa/calzadas";
 import type { VistaMancala } from "@shared/mesa/mancala";
 import type { VistaReversi } from "@shared/mesa/reversi";
 import type { VistaCarrera } from "./carrera-mesa";
@@ -59,6 +60,9 @@ export const GoMesa = conPlana<PantallaMesaProps<VistaGo, number>>(lazy(() => im
 export const MancalaMesa = conPlana<PantallaMesaProps<VistaMancala, number>>(lazy(() => import("./Maderas3D").then((m) => ({ default: m.Mancala3D }))));
 export const BackgammonMesa = conPlana<PantallaMesaProps<VistaBg, JugadaBg>>(lazy(() => import("./Backgammon3D").then((m) => ({ default: m.Backgammon3D }))));
 export const JubileoMesa = conPlana<PantallaMesaProps<VistaJubileo, JugadaJubileo>>(lazy(() => import("./Jubileo3D").then((m) => ({ default: m.Jubileo3D }))));
+// «Restaurador de calzadas» todavía se juega solo en la plana: su mesa 3D entra en el primer lugar
+const CalzadasPlana = lazy(() => import("./CalzadasPlana").then((m) => ({ default: m.CalzadasPlana })));
+export const CalzadasMesa = conPlana<PantallaMesaProps<VistaCalzadas, string>>(CalzadasPlana, CalzadasPlana);
 export const DamasMesa = conPlana<PantallaMesaProps<VistaDamas, number[]>>(
   lazy(() => import("./Fichas3D").then((m) => ({ default: m.Damas3D }))),
   lazy(() => import("../templo/mesa/Damas").then((m) => ({ default: m.DamasPantalla }))),
