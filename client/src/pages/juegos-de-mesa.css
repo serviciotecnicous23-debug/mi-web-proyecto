@@ -59,7 +59,9 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-mesa>header h1{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 19px;border-radius:999px;background:#1d1012c7;font-size:17px;line-height:1.2;font-weight:800}
 .jm-mesa>header>button:last-child{margin-left:auto}
 .jm-reloj{flex:none;white-space:nowrap;padding:9px 15px;border-radius:999px;background:#1d1012c7;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
-.jm-reloj[data-poco]{background:#c93a2c}
+.jm-reloj[data-poco]{background:#c93a2c;animation:jm-late 1s ease-in-out infinite}
+@keyframes jm-late{50%{scale:1.07}}
+.jm-tiempo{margin-top:9px}
 .jm-tablero{margin-block:auto;padding-block:12px;color:#fbf1e2}
 .jm-llena{position:fixed;inset:0;z-index:60;overflow:hidden;background:#1a1408}
 .jm-espera{display:flex;align-items:center;justify-content:center;gap:10px;min-height:220px}
@@ -71,6 +73,8 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-mesa:has(>.jm-tapa)>header{z-index:81}
 .jm-tapa{background:radial-gradient(circle at 50% 38%,#4b2350,#1a0d21 62%)}
 .jm-tapa h2{font-size:26px;font-weight:800}
+.jm-tapa p{max-width:320px}
+.jm-tapa .jm-ya{width:auto;padding-inline:30px}
 .jm-final{place-content:end center;background:#1208188c;padding:16px 14px calc(16px + var(--app-safe-bottom))}
 .jm-final>div{width:min(440px,calc(100vw - 28px));max-height:86dvh;overflow:auto;padding:24px 18px 14px;border-radius:30px;background:var(--papel);color:var(--tinta);animation:jm-sube .45s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes jm-sube{from{transform:translateY(60px);opacity:0}}
@@ -93,6 +97,7 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-puerta{display:grid;justify-items:center;gap:12px;margin-top:18px;padding:24px 18px;border-radius:26px;background:var(--papel);box-shadow:var(--sombra);text-align:center}
 .jm-puerta h2{font-size:21px;font-weight:800}
 .jm-eligio{margin-top:14px;padding:12px 18px;border-radius:18px;background:var(--hueso);font-size:15px;font-weight:700;text-align:center}
+.jm-eligio small{display:block;color:var(--suave);font-size:13.5px;font-weight:600}
 /* «Jugar con otros», en la página de los juegos de mente y de acción */
 .jm-otros{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 16px;border-radius:22px;background:#3a1c4a;color:#fff;transition:scale .15s}
 .jm-otros:active{scale:.98}
@@ -125,4 +130,4 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 @media(max-width:899px) and (max-height:560px) and (orientation:landscape){.jm-preparar{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.jm-cubierta img{aspect-ratio:4/3}.jm-cubierta h1{font-size:24px}}
 @media(min-width:900px){.jm-preparar{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px}.jm-lado{position:sticky;top:84px;align-self:start}.jm-cubierta img{aspect-ratio:1}.jm-cubierta h1{font-size:42px}}
 @media(max-width:699px){.jm-pega{position:sticky;bottom:calc(64px + var(--app-safe-bottom));z-index:5;margin:4px -14px 0;padding:22px 14px 12px;background:linear-gradient(hsl(var(--background)/0),hsl(var(--background)) 24px)}.jm-pega .jm-ya{margin-top:0}}
-@media(prefers-reduced-motion:reduce){.jm-final>div{animation:none}}
+@media(prefers-reduced-motion:reduce){.jm-final>div,.jm-reloj[data-poco]{animation:none}}

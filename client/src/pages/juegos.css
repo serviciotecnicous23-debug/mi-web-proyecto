@@ -26,6 +26,8 @@
 .jg-sigue li:only-child{grid-column:1/-1;width:calc(100vw - 28px);max-width:420px}
 .jg-sigue a{display:flex;align-items:center;gap:13px;height:100%;padding:8px 18px 8px 8px;border-radius:22px;background:var(--jg-sup);box-shadow:var(--jg-sombra)}
 .jg-sigue a[data-vivo]{background:#3a1c4a;color:#fff}
+.jg-sigue a[data-toca]{box-shadow:inset 0 0 0 2.5px #f2b33d}
+.jg-sigue a[data-toca] small{color:#ffd98f;font-weight:800}
 .jg-sigue img{width:56px;height:56px;border-radius:16px;object-fit:cover}
 .jg-sigue a>span{display:grid;flex:1;min-width:0}
 .jg-sigue :is(small,i){overflow:hidden;font:600 13px/17px var(--font-sans);font-style:normal;color:var(--jg-texto-2);text-overflow:ellipsis;white-space:nowrap}

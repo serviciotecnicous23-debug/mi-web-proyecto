@@ -8,9 +8,10 @@ import {
   AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, SphereGeometry, Vector3,
 } from "three";
 import { CARCEL, CASILLAS, VUELTA } from "@shared/mesa/jubileo-tablero";
-import { MS_J, rentaDe, type EvJubileo, type VistaJubileo } from "@shared/mesa/jubileo";
+import { MS_J, duraJ, rentaDe, ritmoDe, type EvJubileo, type VistaJubileo } from "@shared/mesa/jubileo";
 import { Caminante, moldeCaminante } from "./caminante";
 import type { Figura } from "@shared/mesa/figuras";
+import type { Pose } from "../templo/three/pose";
 import { mesaSonido as suena } from "../templo/mesa/mesa-sonido";
 import { Dado } from "./dados";
 import { mezcla, sale, suave, type Escena, type Orillas } from "./escena";
@@ -98,13 +99,25 @@ export class MesaJubileo extends MesaTablero {
   private reloj = 0;
   private antes = 0;
   /** Cada cosa que pasa, cuando le toca verse, con la foto de cómo queda la partida. */
-  alPasar: (ev: EvJubileo, f: Foto) => void = () => {};
+  alPasar: (ev: EvJubileo & { n: number }, f: Foto) => void = () => {};
   alTerminar: (ev: number) => void = () => {};
   /** ¿Se queda quieto hasta que alguien lo cierre? (la tarjeta de quien juega en este teléfono). */
   espera: (ev: EvJubileo) => boolean = () => false;
   /** Se ve cerca o entero (también si la persona pellizcó la pantalla). */
   alMirar: (entero: boolean) => void = () => {};
+  /** Se saltó lo que se había juntado: así quedó todo. */
+  alSaltar: (f: Foto) => void = () => {};
   private sigueLuego: (() => void) | null = null;
+  /** La pausa de lo que se está viendo (al tocar la tarjeta de otro, se acaba antes). */
+  private pausada: ReturnType<Escena["anima"]> | null = null;
+  /** Lo que se está viendo es una tarjeta. */
+  private leyendo = false;
+  /** Cambia cada vez que la partida se arma de nuevo. */
+  private vuelta = 0;
+  /** Cuánto se alarga o se acorta todo, según el ritmo que se eligió. */
+  private get r() {
+    return this.vista ? ritmoDe(this.vista) : 1;
+  }
   private casillas: Casillas;
   private placas = new Placas(CON_PLACA);
   private losas: MeshStandardMaterial;
@@ -216,6 +229,8 @@ export class MesaJubileo extends MesaTablero {
     this.dados = [0, 1].map(() => new Dado(m, 0.6));
     this.dados.forEach((d, i) => (d.deja(i ? 3 : 5, this.caen(0, i), 0.4 - i * 0.7), this.vivas.add(d.obj)));
     e.alPaso = this.paso;
+    // aquí todo va contado: en un teléfono lento se ven menos cuadros, pero la mesa no se atrasa de la partida
+    e.salto = 100;
   }
   /** Cuando ya bajaron las piedras y los dibujos del tablero. */
   listas = () => Promise.all([this.m.listas(), this.casillas.listas]);
@@ -354,13 +369,13 @@ export class MesaJubileo extends MesaTablero {
     if (preso) return centro(c).add(new Vector3(JAULA.x + x * 0.55, 0, JAULA.z + z * 0.55));
     return carril(c).add(c === CARCEL ? new Vector3(0, 0, -ahi.indexOf(a) * 0.4) : ladoDe(c) % 2 && !esEsquina(c) ? new Vector3(z, 0, x) : new Vector3(x * (esEsquina(c) ? 1.5 : 1), 0, z));
   }
-  private quietos(ms = 320) {
+  private quietos(ms = 450) {
     const f = this.foto!;
     this.gente.forEach((p, a) => {
       if (f.fuera[a] || p.rig.moving) return;
       const q = this.lugar(a, f.pos[a]), { x, z } = p.rig;
       if (Math.hypot(q.x - x, q.z - z) < 0.02) return;
-      this.e.anima(ms, (k) => (Object.assign(p.rig, { x: mezcla(x, q.x, suave(k)), z: mezcla(z, q.z, suave(k)) }), p.mira()));
+      this.e.anima(ms * this.r, (k) => (Object.assign(p.rig, { x: mezcla(x, q.x, suave(k)), z: mezcla(z, q.z, suave(k)) }), p.mira()));
     });
   }
   private coloca() {
@@ -399,12 +414,12 @@ export class MesaJubileo extends MesaTablero {
     const ultima = nueva === "bandera" ? g.children[0] : g.children[g.children.length - 1];
     if (nueva && ultima) {
       const y = ultima.position.y, s = ultima.scale.x;
-      this.e.anima(560, (k) => {
+      this.e.anima(800 * this.r, (k) => {
         ultima.position.y = y + (1 - sale(Math.min(1, k * 1.35))) * 1.7;
         const r = k > 0.62 ? Math.sin(((k - 0.62) / 0.38) * Math.PI) * 0.22 : 0;
         ultima.scale.set(s * (1 + r), s * (1 - r), s * (1 + r));
       });
-      this.chispas(this.casas[c].position, due === null ? "#ffe2a0" : COLORES_J[due], 380);
+      this.chispas(this.casas[c].position, due === null ? "#ffe2a0" : COLORES_J[due], 560 * this.r);
     }
     this.e.pide();
   }
@@ -417,7 +432,7 @@ export class MesaJubileo extends MesaTablero {
     o.frustumCulled = false;
     o.visible = false;
     this.e.scene.add(o);
-    this.e.anima(900, (k) => {
+    this.e.anima(1200, (k) => {
       o.visible = true;
       const t = k * 0.9;
       vel.forEach(([a, b, c], i) => v.set([p.x + a * t, p.y + 0.15 + b * t - 3.4 * t * t, p.z + c * t], i * 3));
@@ -456,14 +471,14 @@ export class MesaJubileo extends MesaTablero {
     }, () => {
       todas.removeFromParent();
       [cuerpo, ala, blanco].forEach((x) => x.dispose());
-    }, 3100);
+    }, 5000 * this.r);
   }
   private enciende(n: number) {
     this.lamparas.forEach((l, i) => (l.luz = i < n ? 1 : 0));
   }
   private llena(q: number) {
     const s = q > 0 ? 0.55 + Math.min(1, q / 500) * 0.75 : 0.001, de = this.monton.scale.x;
-    if (Math.abs(s - de) > 0.001) this.e.anima(420, (k) => this.monton.scale.setScalar(mezcla(de, s, sale(k))));
+    if (Math.abs(s - de) > 0.001) this.e.anima(620 * this.r, (k) => this.monton.scale.setScalar(mezcla(de, s, sale(k))));
   }
   private paso = (dt: number) => {
     this.reloj += dt;
@@ -471,7 +486,8 @@ export class MesaJubileo extends MesaTablero {
     let mueve = false;
     for (const [a, p] of this.gente.entries()) {
       p.rig.t += dt / 1000;
-      if (p.rig.moving) p.rig.phase += dt * 0.0125;
+      // (las piernas van al compás de los pasos)
+      if (p.rig.moving) p.rig.phase += (dt * 2.1) / (MS_J.paso * this.r);
       if (p.gesto > 0 && (p.gesto -= dt) <= 0) p.rig.pose = "idle";
       const vivo = p.rig.moving > 0 || p.gesto > 0;
       mueve ||= vivo;
@@ -493,8 +509,8 @@ export class MesaJubileo extends MesaTablero {
     }
     else if (this.sigo && !this.suelto && this.sigo.rig.moving) this.hacia(this.sigo, this.rumbo);
     if (!this.quieta) {
-      const k = this.e.quieto ? 1 : 1 - Math.exp(-dt / 260), falta = this.quiere - this.lejos;
-      this.lejos = Math.abs(falta) < 0.002 ? this.quiere : this.lejos + Math.sign(falta) * Math.min(Math.abs(falta), this.e.quieto ? 1 : dt / 620);
+      const k = this.e.quieto ? 1 : 1 - Math.exp(-dt / (370 * this.r)), falta = this.quiere - this.lejos;
+      this.lejos = Math.abs(falta) < 0.002 ? this.quiere : this.lejos + Math.sign(falta) * Math.min(Math.abs(falta), this.e.quieto ? 1 : dt / (880 * this.r));
       const sube = this.tapada ? 1 : 0, corre = this.alLado ? 1 : 0;
       this.sube1 = Math.abs(sube - this.sube1) < 0.004 ? sube : mezcla(this.sube1, sube, k);
       this.corre1 = Math.abs(corre - this.corre1) < 0.004 ? corre : mezcla(this.corre1, corre, k);
@@ -522,32 +538,59 @@ export class MesaJubileo extends MesaTablero {
     this.cola = [];
     this.corriendo = false;
     this.sigueLuego = null;
+    this.vuelta++;
     this.visto = v.ev;
     this.foto = fotoDe(v);
     if (v.dados) this.dados.forEach((d, i) => d.deja(v.dados![i], this.caen(v.pos[v.turno], i)));
-    CASILLAS.forEach((_, c) => this.viste(c));
-    this.enciende(v.lamparas);
-    this.llena(v.rincon);
-    this.enjaula(this.foto.preso.some((n) => n > 0));
-    this.senala(null);
-    this.coloca();
-    this.rumbo = v.pos[v.turno];
-    this.sigue(this.gente[v.turno], this.rumbo);
+    this.redibuja();
     this.foco.copy(this.meta);
     this.alTerminar(v.ev);
+  }
+  /** Pone el tablero como está en la foto, sin contar cómo llegó ahí. */
+  private redibuja() {
+    const f = this.foto!;
+    CASILLAS.forEach((_, c) => this.viste(c));
+    this.enciende(f.lamparas);
+    this.llena(f.rincon);
+    this.enjaula(f.preso.some((n) => n > 0));
+    this.senala(null);
+    this.coloca();
+    this.rumbo = f.pos[f.turno];
+    this.sigue(this.gente[f.turno], this.rumbo);
+  }
+  /**
+   * Si se juntó demasiado por contar (la pantalla estuvo apagada, o alguien se quedó leyendo su tarjeta), va derecho al último
+   * turno: lo que se saltó queda escrito en «Lo que pasó».
+   */
+  private alcanza() {
+    if (this.cola.reduce((s, x) => s + duraJ(x, this.r), 0) < 20_000 * this.r) return;
+    let k = this.cola.length - 2;
+    while (k > 0 && this.cola[k].t !== "turno") k--;
+    if (k <= 0) return;
+    for (const ev of this.cola.splice(0, k)) {
+      this.foto = avanzaFoto(this.foto!, ev);
+      this.visto = ev.n;
+    }
+    this.redibuja();
+    this.alSaltar(this.foto!);
   }
   /** Sigue con lo que viene (se cerró la tarjeta). */
   continua() {
     const s = this.sigueLuego;
     this.sigueLuego = null;
-    s?.();
+    if (s) s();
+    else if (this.pausada && this.leyendo) this.pausada.espera = 0;
   }
   private pausa(ms: number, fn: () => void) {
-    const v = this.e.anima(1, () => {}, fn, ms);
+    // (si mientras tanto la partida se armó de nuevo, esta cuenta ya no va)
+    const n = this.vuelta, v = this.e.anima(1, () => {}, () => n === this.vuelta && fn(), ms);
     // sin animaciones, igual hay que dar tiempo a leer
-    if (this.e.quieto) v.espera = Math.min(ms, 1600);
+    v.espera = ms;
+    this.pausada = v;
   }
   private cuenta() {
+    this.pausada = null;
+    this.alcanza();
     const ev = this.cola.shift();
     if (!ev) {
       const f = (this.foto = fotoDe(this.vista!));
@@ -560,80 +603,85 @@ export class MesaJubileo extends MesaTablero {
     }
     this.corriendo = true;
     this.visto = ev.n;
+    this.leyendo = ev.t === "carta";
     this.foto = avanzaFoto(this.foto!, ev);
-    const ms = this.muestra(ev);
+    const ms = duraJ(ev, this.r), rueda = ev.t === "dados" && !this.e.quieto ? MS_J.rueda * this.r : 0;
+    this.muestra(ev);
+    // lo que salió se dice cuando los dados se quedan quietos
+    if (rueda) return this.pausa(rueda, () => (this.alPasar(ev, this.foto!), this.pausa(ms - rueda, () => this.cuenta())));
     this.alPasar(ev, this.foto);
     if (this.espera(ev)) return void (this.sigueLuego = () => this.cuenta());
-    this.pausa(ms, () => this.cuenta());
+    // (sin animaciones, la ficha ya está donde va: no hay que esperar a que camine)
+    this.pausa(ev.t === "mueve" && this.e.quieto ? 900 : ms, () => this.cuenta());
   }
-  private muestra(ev: EvJubileo): number {
-    const p = "a" in ev && ev.a !== null ? this.gente[ev.a] : null;
+  /** Lo que se mueve con cada cosa que pasa, al ritmo de la partida (cuánto dura cada una lo dice `duraJ`). */
+  private muestra(ev: EvJubileo) {
+    const p = "a" in ev && ev.a !== null ? this.gente[ev.a] : null, r = this.r;
+    const haz = (pose: Pose, ms = 1100, quien = p) => quien?.haz(pose, ms * r);
     switch (ev.t) {
       case "turno":
         if (this.fiesta) this.alMirar((this.fiesta = false));
         this.sigue(p, this.foto!.pos[ev.a]);
-        return MS_J.turno;
-      case "otra": p?.haz("cheer", 700); return MS_J.turno;
+        break;
+      case "otra": haz("cheer"); break;
       case "dados":
         suena.dados(2);
         if (this.suelto) this.sigue(p, this.foto!.pos[ev.a]);
-        this.dados.forEach((d, i) => { const a = this.caen(this.foto!.pos[ev.a], i); d.tira(this.e, ev.v[i], a.clone().add(new Vector3(1.5 + i * 0.3, 0.5, 1.9)), a, { ms: 1000, espera: i * 70 }); });
-        return MS_J.dados;
-      case "mueve": return this.camina(ev.a, ev.de, ev.k);
-      case "compra": suena.sello(); this.viste(ev.c, "bandera"); p?.haz("cheer", 900); return MS_J.compra;
-      case "subasta": suena.martillo(); return MS_J.compra;
-      case "puja": suena.pieza(); p?.haz("point", 420); return MS_J.puja;
-      case "paso": return MS_J.puja;
-      case "remate": suena.martillo(); if (p) (this.viste(ev.c, "bandera"), p.haz("cheer", 900)); return MS_J.remate;
-      case "casa": suena.pieza(); this.viste(ev.c, "casa"); return MS_J.casa;
-      case "vende": suena.monedas(3); this.viste(ev.c); return MS_J.casa;
+        this.dados.forEach((d, i) => { const a = this.caen(this.foto!.pos[ev.a], i); d.tira(this.e, ev.v[i], a.clone().add(new Vector3(1.5 + i * 0.3, 0.5, 1.9)), a, { ms: (MS_J.rueda - 100) * r, espera: i * 100 * r }); });
+        break;
+      case "mueve": this.camina(ev.a, ev.de, ev.k); break;
+      case "compra": suena.sello(); this.viste(ev.c, "bandera"); haz("cheer", 1400); break;
+      case "subasta": suena.martillo(); break;
+      case "puja": suena.pieza(); haz("point", 650); break;
+      case "remate": suena.martillo(); if (p) (this.viste(ev.c, "bandera"), haz("cheer", 1400)); break;
+      case "casa": suena.pieza(); this.viste(ev.c, "casa"); break;
+      case "vende":
       case "empena":
-      case "rescata": suena.monedas(3); this.viste(ev.c); return MS_J.casa;
-      case "trato": p?.haz("talk", 700); this.gente[ev.x.de].haz("offer", 700); return MS_J.trato;
+      case "rescata": suena.monedas(3); this.viste(ev.c); break;
+      case "trato": haz("offer", 1100, this.gente[ev.x.de]); break;
       case "acuerdo":
         if (ev.si) {
           suena.sello();
           [...ev.x.da.c, ...ev.x.pide.c].forEach((c) => this.viste(c, "bandera"));
-          for (const a of [ev.x.de, ev.x.a]) this.gente[a].haz("clap", 900);
+          for (const a of [ev.x.de, ev.x.a]) haz("clap", 1400, this.gente[a]);
         }
-        return MS_J.compra;
-      case "lampara": suena.lampara(ev.k); this.enciende(ev.k); this.chispas(new Vector3((ev.k - 4) * 0.72, 0.8, 1.72), "#ffc860", 0, 16); return MS_J.lampara;
+        break;
+      case "lampara": suena.lampara(ev.k); this.enciende(ev.k); this.chispas(new Vector3((ev.k - 4) * 0.72, 0.8, 1.72), "#ffc860", 0, 16); break;
       case "jubileo":
         suena.bocina();
         this.fiesta = this.quiere < 0.5;
         this.alMirar(true);
         this.enciende(7);
         CASILLAS.forEach((_, c) => this.velos[c].visible && this.viste(c));
-        this.gente.forEach((x) => x.haz("cheer", 4600));
+        this.gente.forEach((x) => haz("cheer", 6800, x));
         this.palomas();
-        for (let i = 0; i < 6; i++) this.chispas(new Vector3((i - 2.5) * 1.3, 0.9, -0.6 + (i % 2) * 1.2), COLORES_J[i], 300 + i * 420, 30);
-        return MS_J.jubileo;
+        for (let i = 0; i < 6; i++) this.chispas(new Vector3((i - 2.5) * 1.3, 0.9, -0.6 + (i % 2) * 1.2), COLORES_J[i], (5000 + i * 300) * r, 30);
+        break;
       case "carcel": {
         const q = p!, a = this.lugar(ev.a, CARCEL), { x, z } = q.rig;
-        q.haz("gasp", 1500);
+        haz("gasp", 2200);
         this.sigue(q);
         this.dentro(this.meta.copy(a));
-        this.e.anima(1000, (k) => {
+        this.e.anima(1350 * r, (k) => {
           const s = suave(k);
           Object.assign(q.rig, { x: mezcla(x, a.x, s), z: mezcla(z, a.z, s), y: ALTO + Math.sin(k * Math.PI) * 2.4 });
           q.mira();
         }, () => this.quietos());
-        this.e.anima(1, () => {}, () => this.enjaula(true, 320), 900);
-        this.e.anima(1, () => {}, () => suena.reja(), 1200);
-        return MS_J.carcel;
+        this.e.anima(1, () => {}, () => this.enjaula(true, 420 * r), 1200 * r);
+        this.e.anima(1, () => {}, () => suena.reja(), 1600 * r);
+        break;
       }
-      case "sale": suena.bien(); p?.haz("cheer", 700); this.enjaula(this.foto!.preso.some((n) => n > 0), 420); this.quietos(500); return MS_J.corto;
-      case "preso": p?.haz("think", 700); return MS_J.corto;
-      case "quiebra": suena.mal(); CASILLAS.forEach((_, c) => this.viste(c)); this.e.anima(700, (k) => p!.obj.scale.setScalar(Math.max(0.001, 1 - k * k)), () => (p!.obj.visible = false)); return MS_J.quiebra;
-      case "carta": suena.carta(); return MS_J.carta;
+      case "sale": suena.bien(); haz("cheer"); this.enjaula(this.foto!.preso.some((n) => n > 0), 620 * r); this.quietos(720); break;
+      case "preso": haz("think"); break;
+      case "quiebra": suena.mal(); CASILLAS.forEach((_, c) => this.viste(c)); this.e.anima(1100 * r, (k) => p!.obj.scale.setScalar(Math.max(0.001, 1 - k * k)), () => (p!.obj.visible = false)); break;
+      case "carta": suena.carta(); break;
       case "jornal":
-      case "cobra": suena.monedas(4); p?.haz("cheer", 700); return MS_J.moneda;
-      case "espiga": suena.monedas(8); this.llena(0); this.chispas(this.monton.position, "#ffd45e"); p?.haz("cheer", 900); return MS_J.compra;
-      case "paga": suena.monedas(3); p?.haz("offer", 700); if (ev.x === null) this.llena(this.foto!.rincon); return MS_J.moneda;
-      case "debe": suena.mal(); p?.haz("gasp", 700); return MS_J.corto;
-      case "descanso": suena.bien(); return MS_J.compra;
-      case "fin": this.alMirar(true); p?.haz("cheer", 4000); return 0;
-      default: return MS_J.corto;
+      case "cobra": suena.monedas(4); haz("cheer"); break;
+      case "espiga": suena.monedas(8); this.llena(0); this.chispas(this.monton.position, "#ffd45e"); haz("cheer", 1400); break;
+      case "paga": suena.monedas(3); haz("offer"); if (ev.x === null) this.llena(this.foto!.rincon); break;
+      case "debe": suena.mal(); haz("gasp"); break;
+      case "descanso": suena.bien(); break;
+      case "fin": this.alMirar(true); p?.haz("cheer", 4000); break;
     }
   }
   /** Dónde caen los dados: entre la ciudad y las casas, al lado de quien los tira. */
@@ -655,8 +703,8 @@ export class MesaJubileo extends MesaTablero {
     j.visible = true;
     this.e.anima(ms, (k) => (j.position.y = ALTO + mezcla(de, a, hay ? k * k : suave(k))), () => (j.visible = hay));
   }
-  private camina(a: number, de: number, n: number): number {
-    const p = this.gente[a], pasos = Math.abs(n), s = Math.sign(n), ms = MS_J.paso * Math.min(14, pasos), hasta = (de + n + VUELTA) % VUELTA;
+  private camina(a: number, de: number, n: number) {
+    const p = this.gente[a], pasos = Math.abs(n), s = Math.sign(n), ms = MS_J.paso * Math.min(14, pasos) * this.r, hasta = (de + n + VUELTA) % VUELTA;
     const camino = Array.from({ length: pasos }, (_, i) => (i === pasos - 1 ? this.lugar(a, hasta) : carril((de + s * (i + 1) + VUELTA) % VUELTA))), sale0 = new Vector3(p.rig.x, 0, p.rig.z);
     this.rumbo = de;
     this.sigue(p, de);
@@ -677,7 +725,6 @@ export class MesaJubileo extends MesaTablero {
       this.quietos();
     });
     this.quietos();
-    return ms + 200;
   }
   suelta() {
     super.suelta();

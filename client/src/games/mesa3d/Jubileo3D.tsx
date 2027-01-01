@@ -2,11 +2,11 @@
  * «Jubileo» en 3D (pedido de Luis, 31-dic-2026; docs/jubileo.md). Lo que se decide sale en una hoja desde abajo: la carta de venta,
  * la subasta, el trato, lo que se debe. Lo que pasa se ve en la mesa, una cosa detrás de otra, y el dinero vuela de una persona a otra.
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRightLeft, Check, Dices, Flame, Gavel, Hammer, HandCoins, House, KeyRound, Landmark, Minus, Plus, Wheat, X } from "lucide-react";
-import { CAMINOS_J, CARCEL, CASILLAS, DE_GRUPO, ESTANQUES, GRUPOS, MAZOS, RENTA_CAMINO, RENTA_ESTANQUE, type Mazo } from "@shared/mesa/jubileo-tablero";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowRightLeft, Check, Dices, Flame, Gavel, Hammer, HandCoins, History, House, KeyRound, Landmark, Minus, Plus, Wheat, X } from "lucide-react";
+import { CAMINOS_J, CARCEL, CASILLAS, DE_GRUPO, ESTANQUES, GRUPOS, MAZOS, RENTA_CAMINO, RENTA_ESTANQUE, VUELTA, type Mazo } from "@shared/mesa/jubileo-tablero";
 import {
-  JUBILEO, animoDe, completo, costoCasa, ladoVacio, paraJuntar, precioDe, puedeTratar, rentaDe, seTrata, tarjeta, tierrasDe, tratoVale, valorEmpeno, vivos,
+  JUBILEO, animoDe, completo, costoCasa, ladoVacio, paraJuntar, precioDe, puedeTratar, rentaDe, ritmoDe, seTrata, tarjeta, tierrasDe, tratoVale, valorEmpeno, vivos,
   type EvJubileo, type JugadaJubileo, type Lado, type Trato, type VistaJubileo,
 } from "@shared/mesa/jubileo";
 import { t as tr } from "@/idioma/contexto";
@@ -24,8 +24,9 @@ import "./jubileo.css";
 
 type Props = PantallaMesaProps<VistaJubileo, JugadaJubileo>;
 type Asientos = Props["asientos"];
-type Hoja = { t: "lugar"; c: number } | { t: "tierras"; a: number } | { t: "trato"; a: number; de?: Trato } | null;
+type Hoja = { t: "lugar"; c: number } | { t: "tierras"; a: number } | { t: "trato"; a: number; de?: Trato } | { t: "pasado" } | null;
 type Sacada = { a: number; m: Mazo; k: number; n: number };
+type Paso = VistaJubileo["eventos"][number];
 
 const ARTE = "/arte-juegos/v1/jubileo/";
 const OTRAS: Record<string, { nombre: string; cuento: string; ref?: string }> = {
@@ -51,8 +52,8 @@ const poco = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function Siclos({ n }: { n: number }) {
   return <span className="jb-q"><i aria-hidden="true" />{num(n)}</span>;
 }
-/** El dinero que va contando hasta la cifra nueva. */
-function Cuenta({ n }: { n: number }) {
+/** El dinero que va contando hasta la cifra nueva, en `ms`. */
+function Cuenta({ n, ms }: { n: number; ms: number }) {
   const [v, setV] = useState(n), va = useRef(n);
   useEffect(() => {
     const de = va.current;
@@ -64,13 +65,13 @@ function Cuenta({ n }: { n: number }) {
     }
     let raf = 0;
     const t0 = performance.now(), paso = (t: number) => {
-      const k = Math.min(1, Math.max(0, (t - t0) / 650));
+      const k = Math.min(1, Math.max(0, (t - t0) / ms));
       setV((va.current = Math.round(de + (n - de) * (1 - (1 - k) ** 3))));
       if (k < 1) raf = requestAnimationFrame(paso);
     };
     raf = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(raf);
-  }, [n]);
+  }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
   return <>{num(v)}</>;
 }
 /** Una casita o un palacio por cada cosa levantada. */
@@ -188,6 +189,41 @@ function Tierras({ a, v, asientos, jugadas, haz, ver, mias }: { a: number; v: Vi
   );
 }
 
+/** Lo que fue pasando, turno por turno, con lo último arriba: por si a alguien se le fue un aviso. */
+function Pasado({ l, hasta, asientos, texto }: { l: Paso[]; hasta: number; asientos: Asientos; texto: (ev: Paso) => ReactNode }) {
+  const turnos: { n: number; a: number | null; l: Paso[] }[] = [];
+  for (const ev of l) {
+    if (ev.n > hasta) break;
+    if (ev.t === "turno" || !turnos.length) turnos.push({ n: ev.n, a: "a" in ev ? ev.a : null, l: [] });
+    if (ev.t === "mueve" || texto(ev)) turnos[turnos.length - 1].l.push(ev);
+  }
+  const cara = (a: number, tam: number) => <Cara nombre={asientos[a].nombre} n={a} color={COLORES_J[a]} tam={tam} />;
+  return (
+    <ol className="jb-pasado">
+      {turnos.filter((x) => x.l.length).reverse().map((x) => (
+        <li key={x.n} style={x.a === null ? undefined : ({ "--suyo": COLORES_J[x.a] } as CSSProperties)}>
+          {x.a !== null && cara(x.a, 36)}
+          <div>
+            {x.l.map((ev) => {
+              const c = ev.t === "mueve" ? (ev.de + ev.k + VUELTA) % VUELTA : -1;
+              if (c >= 0) return <p key={ev.n} className="jb-llega"><Dibujo c={c} /> <b>{cortoDe(c)}</b></p>;
+              return (
+                <Fragment key={ev.n}>
+                  <p>{texto(ev)}</p>
+                  {ev.t === "carta" && <p className="jb-dice">{tarjeta(ev.m, ev.k).texto}</p>}
+                  {ev.t === "acuerdo" && ev.si && ([[ev.x.a, ev.x.da], [ev.x.de, ev.x.pide]] as [number, Lado][]).map(([a, { c: suyo, q, l: llave }]) => (
+                    <p key={a} className="jb-recibe">{cara(a, 24)}{suyo.map((y) => <span key={y}><Dibujo c={y} /> {cortoDe(y)}</span>)}{q > 0 && <Siclos n={q} />}{llave > 0 && <KeyRound aria-label="Tarjeta de la cárcel" />}</p>
+                  ))}
+                </Fragment>
+              );
+            })}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Lo que cambia de manos, para leerlo de un vistazo. */
 function Cambia({ l, quien }: { l: Lado; quien: ReactNode }) {
   return (
@@ -253,13 +289,14 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
   const [entero, setEntero] = useState(false);
   const [foto, setFoto] = useState<Foto>(() => fotoDe(vista));
   const [visto, setVisto] = useState(-1);
-  const [dicho, setDicho] = useState<{ n: number; ev: EvJubileo } | null>(null);
+  /** Lo último que pasó y se dice con palabras. */
+  const [dicho, setDicho] = useState<Paso | null>(null);
   const [hoja, setHoja] = useState<Hoja>(null);
   const [carta, setCarta] = useState<Sacada | null>(null);
   const [fiesta, setFiesta] = useState<number | null>(null);
   const [saltos, setSaltos] = useState<{ id: number; a: number; q: number }[]>([]);
   const [junta, setJunta] = useState(false);
-  const marco = useRef<HTMLDivElement>(null), antes = useRef(foto), cuantos = useRef(0);
+  const marco = useRef<HTMLDivElement>(null), antes = useRef(foto), cuantos = useRef(0), ritmo = ritmoDe(vista);
   const yo = miAsiento ?? -1, quieta = visto === vista.ev && !ocupado && !carta, mio = quieta && miAsiento !== null && juegan.includes(miAsiento);
   const puede = (t: JugadaJubileo["t"]) => mio && jugadas.some((j) => j.t === t);
   const haz = (j: JugadaJubileo) => mio && jugar(j);
@@ -285,7 +322,7 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
       m.append(o);
       o.animate(
         [{ transform: `translate(${x0}px,${y0}px) scale(.4)`, opacity: 0 }, { transform: `translate(${x0 + dx}px,${y0 + dy}px) scale(1.15)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x1}px,${y1}px) scale(.7) rotate(${200 + i * 60}deg)`, opacity: 1, offset: 0.92 }, { transform: `translate(${x1}px,${y1}px) scale(.2)`, opacity: 0 }],
-        { duration: 720 + i * 45, delay: i * 40, easing: "cubic-bezier(.5,0,.35,1)", fill: "backwards" },
+        { duration: (1050 + i * 60) * ritmo, delay: i * 55 * ritmo, easing: "cubic-bezier(.5,0,.35,1)", fill: "backwards" },
       ).onfinish = () => o.remove();
     }
   };
@@ -295,12 +332,22 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
       setVisto(n);
       antes.current = fotoDe(vista);
       setFoto(antes.current);
+      // (la tarjeta de otro no se queda puesta mientras él sigue pensando)
+      setCarta(null);
+      setFiesta(null);
+      setDicho((d) => d ?? [...vista.eventos].reverse().find((x) => x.n <= n && !!texto(x)) ?? null);
     };
     mesa.alMirar = setEntero;
     mesa.espera = (ev) => ev.t === "carta" && ev.a === miAsiento;
+    mesa.alSaltar = (f) => {
+      antes.current = f;
+      setFoto(f);
+      setDicho(null);
+    };
     mesa.alPasar = (ev, f) => {
       const n = ++cuantos.current;
-      if (ev.t !== "turno" && ev.t !== "mueve") setDicho({ n, ev });
+      // cada aviso se queda hasta que haya otro
+      if (texto(ev)) setDicho(ev);
       if (ev.t === "carta") setCarta({ a: ev.a, m: ev.m, k: ev.k, n });
       else setCarta(null);
       setFiesta(ev.t === "jubileo" ? ev.k : null);
@@ -310,28 +357,23 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
         vuelan(da?.a ?? null, coge?.a ?? null, Math.max(...l.map((x) => Math.abs(x.q))));
         setSaltos((s) => [...s.slice(-8), ...l]);
         const ids = new Set(l.map((x) => x.id));
-        setTimeout(() => setSaltos((s) => s.filter((x) => !ids.has(x.id))), 1700);
+        setTimeout(() => setSaltos((s) => s.filter((x) => !ids.has(x.id))), 2400 * ritmo);
       }
       antes.current = f;
       setFoto(f);
     };
     mesa.pon(vista);
   }, [mesa, vista, miAsiento]); // eslint-disable-line react-hooks/exhaustive-deps
-  // la tarjeta de uno se queda hasta que la cierre (y si se distrae, se cierra sola)
+  // la tarjeta de uno se queda hasta que la cierre (y si se distrae, se cierra sola); la de otro, lo que se tarda en leerla
   const cierraCarta = () => {
     setCarta(null);
     mesa?.continua();
   };
   useEffect(() => {
     if (!carta || carta.a !== miAsiento) return;
-    const t = setTimeout(cierraCarta, 14_000);
+    const t = setTimeout(cierraCarta, 20_000);
     return () => clearTimeout(t);
   }, [carta?.n]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!dicho) return;
-    const t = setTimeout(() => setDicho(null), 2600);
-    return () => clearTimeout(t);
-  }, [dicho]);
   // mientras ruedan los dados bajan las pinturas que vienen: la de la tarjeta que salió y la del jubileo
   useEffect(() => {
     for (const e of vista.eventos) if (e.t === "carta" && e.n > visto) new Image().src = `${ARTE}c-${tarjeta(e.m, e.k).id}.webp`;
@@ -341,7 +383,8 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
   useEffect(() => {
     if (!mio) setHoja((h) => (h?.t === "trato" ? null : h));
   }, [mio]);
-  useMiTurno(miAsiento !== null && juegan.includes(miAsiento));
+  // (suena cuando se ve que me toca, no mientras se cuenta todavía lo del otro)
+  useMiTurno(miAsiento !== null && juegan.includes(miAsiento) && (foto.turno === miAsiento || visto === vista.ev));
   if (mesa) {
     mesa.sirve = (id) => (id === MesaJubileo.DADOS ? puede("tirar") : !carta);
     mesa.alTocar = (id) => {
@@ -370,7 +413,7 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
     return () => ro.disconnect();
   }, [mesa, mirado]);
   const lugar = (c: number) => <b>{cortoDe(c)}</b>;
-  const texto = (ev: EvJubileo): ReactNode => {
+  function texto(ev: EvJubileo): ReactNode {
     const soy = "a" in ev && ev.a !== null && ev.a === miAsiento;
     switch (ev.t) {
       case "otra": return soy ? <>¡Dobles! Tiras otra vez</> : <>¡Dobles! {de(ev.a)} tira otra vez</>;
@@ -401,9 +444,11 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
       case "acuerdo": return ev.si ? <>¡Trato hecho!</> : ev.x.toca === miAsiento ? <>Dijiste que no</> : <>{de(ev.x.toca)} dijo que no</>;
       case "debe": return soy ? <>Debes <Siclos n={ev.q} /></> : <>{de(ev.a)} debe <Siclos n={ev.q} /></>;
       case "quiebra": return soy ? <>Te quedaste sin nada</> : <>{de(ev.a)} se quedó sin nada</>;
+      case "carta": return soy ? <b>{tarjeta(ev.m, ev.k).titulo}</b> : <>{de(ev.a)}: <b>{tarjeta(ev.m, ev.k).titulo}</b></>;
+      case "jubileo": return <b>¡Jubileo!</b>;
       default: return null;
     }
-  };
+  }
 
   // ---------------------------------------------------------------- la hoja que toca
   const v = vista, aqui = miAsiento === null ? 0 : v.pos[miAsiento], s = v.fase === "subasta" ? v.subasta : null, trato = v.fase === "trato" ? v.trato : null;
@@ -425,6 +470,13 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
         <header className="jb-quien" style={{ "--suyo": COLORES_J[hoja.a] } as CSSProperties}><Cara nombre={asientos[hoja.a].nombre} n={hoja.a} color={COLORES_J[hoja.a]} tam={44} /><span><b>{de(hoja.a)}</b><Siclos n={v.dinero[hoja.a]} /></span></header>
         <Tierras a={hoja.a} v={v} asientos={asientos} jugadas={mio && hoja.a === yo ? jugadas : []} haz={haz} ver={(c) => setHoja({ t: "lugar", c })} mias={hoja.a === yo} />
         {hoja.a !== yo && !v.fuera[hoja.a] && mio && puedeTratar(v, yo) && <button type="button" className="m3-boton claro jb-ancho" onClick={() => setHoja({ t: "trato", a: hoja.a })}><ArrowRightLeft aria-hidden="true" /> Hacer un trato</button>}
+      </Marco>
+    );
+  else if (hoja?.t === "pasado")
+    abierta = (
+      <Marco titulo="Lo que pasó" cierra={cierra} clase="jb-ayer">
+        <h3>Lo que pasó</h3>
+        <Pasado l={v.eventos} hasta={Math.max(visto, dicho?.n ?? 0)} asientos={asientos} texto={texto} />
       </Marco>
     );
   else if (hoja?.t === "trato" && mio)
@@ -493,7 +545,7 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
       </Marco>
     );
   }
-  const preso = mio && v.preso[yo] > 0, puedeCasa = mio && jugadas.some((j) => j.t === "casa"), dichoYa = dicho && texto(dicho.ev);
+  const preso = mio && v.preso[yo] > 0, puedeCasa = mio && jugadas.some((j) => j.t === "casa"), alRitmo = { "--r": ritmo } as CSSProperties;
   const T = carta && tarjeta(carta.m, carta.k);
   return (
     <Lienzo<MesaJubileo>
@@ -505,11 +557,11 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
       espera="Levantando Jerusalén…"
       arriba={
         <div className="jb-arriba" data-orilla="arriba">
-          <div ref={marco} className="jb-gente m3-lado" data-son={asientos.length}>
+          <div ref={marco} className="jb-gente m3-lado" data-son={asientos.length} style={alRitmo}>
             {asientos.map((x) => (
               <button key={x.n} type="button" className="jb-persona" data-de={x.n} data-juega={(foto.turno === x.n && v.fase !== "fin") || undefined} data-fuera={foto.fuera[x.n] || undefined} style={{ "--suyo": COLORES_J[x.n] } as CSSProperties} onClick={() => setHoja({ t: "tierras", a: x.n })} data-testid={`mesa-asiento-${x.n}`}>
                 <Cara nombre={x.nombre} n={x.n} color={COLORES_J[x.n]} tam={34} />
-                <span><b><Nombre de={x.nombre} /></b><strong><Cuenta n={foto.dinero[x.n]} /></strong></span>
+                <span><b><Nombre de={x.nombre} /></b><strong><Cuenta n={foto.dinero[x.n]} ms={950 * ritmo} /></strong></span>
                 <Colores f={foto} a={x.n} />
                 {foto.preso[x.n] > 0 && <KeyRound className="jb-preso" aria-label="En la cárcel" />}
                 {saltos.filter((y) => y.a === x.n).map((y) => <em key={y.id} data-baja={y.q < 0 || undefined}>{y.q > 0 ? "+" : "−"}{num(Math.abs(y.q))}</em>)}
@@ -525,7 +577,10 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
       }
       abajo={
         <>
-          <p className="m3-pista" role="status" data-vacia={!dichoYa || undefined}>{dichoYa}</p>
+          <div className="m3-pista jb-dicho" data-vacia={!dicho || undefined}>
+            <p role="status">{dicho && <span key={dicho.n}>{texto(dicho)}</span>}</p>
+            <button type="button" onClick={() => setHoja({ t: "pasado" })} aria-label="Lo que pasó" data-testid="jubileo-pasado"><History aria-hidden="true" /></button>
+          </div>
           <div className="jb-pie" data-orilla="abajo">
             <MapaJ f={foto} colores={COLORES_J} entero={entero} alTocar={() => setEntero(!entero)} />
             <div className="jb-mandos">
@@ -551,7 +606,7 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
     >
       {abierta}
       {T && carta && (
-        <div className="jb-sacada" onClick={carta.a === miAsiento ? cierraCarta : undefined} role="dialog" aria-label={T.titulo}>
+        <div className="jb-sacada" onClick={cierraCarta} role="dialog" aria-label={T.titulo} style={alRitmo}>
           <div className="jb-carta" data-m={carta.m} key={carta.n} style={{ "--g": trajeDe(MAZO_EN[carta.m]).fuerte, "--c": trajeDe(MAZO_EN[carta.m]).claro } as CSSProperties}>
             <div className="jb-dorso" aria-hidden="true"><img src={dibujoDe(carta.m)} alt="" draggable={false} /><b>{MAZOS[carta.m].nombre}</b></div>
             <div className="jb-frente">
@@ -560,11 +615,13 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
               <div><h3>{T.titulo}</h3><p>{T.texto}</p><cite>{T.ref}</cite></div>
             </div>
           </div>
-          {carta.a === miAsiento ? <button type="button" className="m3-boton claro" onClick={cierraCarta} data-testid="jubileo-seguir">Seguir</button> : <span className="m3-turno" data-espera>La sacó {de(carta.a)}</span>}
+          {/* (el toque lo recibe la hoja entera) */}
+          {carta.a !== miAsiento && <p className="jb-saco">La sacó {de(carta.a)}</p>}
+          <button type="button" className="m3-boton claro" data-testid={carta.a === miAsiento ? "jubileo-seguir" : "jubileo-seguir-otra"}>Seguir</button>
         </div>
       )}
       {fiesta !== null && (
-        <div className="jb-jubileo" role="status">
+        <div className="jb-jubileo" role="status" style={alRitmo}>
           <i aria-hidden="true" />
           <img src={`${ARTE}c-bocina.webp`} alt="" draggable={false} />
           <h3>¡Jubileo!</h3>

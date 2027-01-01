@@ -11,13 +11,14 @@ import { ArrowLeft, BookOpen, Check, Cpu, Eye, Gem, Loader2, Medal, Minus, Play,
 import { useAuth } from "@/hooks/use-auth";
 import { t, usarCatalogo } from "@/idioma/contexto";
 import { MESAS } from "@shared/mesa/index";
-import { NIVELES_BOT, NOMBRES_BOT, opcionesElegidas, type MesaVista, type NivelBot } from "@shared/mesa";
+import { NIVELES_BOT, NOMBRES_BOT, SIN_TIEMPO, opcionesDeSala, opcionesElegidas, type MesaVista, type NivelBot } from "@shared/mesa";
 import { JUEGOS, limpiarCodigo, type InvitableSala, type SalaVista } from "@shared/juegos-grupo";
 import { VIVOS, esVivo, portadaDeVivo } from "@shared/vivo";
 import { juegosRed, pedirJuegos, useJuegos } from "@/games/templo/juegos-red";
 import { BotonSonido, Cara, Confeti, conNombres, fijarCaras, sinRobot, sinRobots } from "@/games/templo/mesa/vida";
 import { CATALOGO } from "@/games/catalogo";
 import { Fichas } from "@/games/mesa/fichas";
+import { SeEspera, enReloj, leQuedan, sinPrisa, useAvisosDeMesa } from "@/games/mesa/tiempo";
 import { ElegirFigura, ponMiFigura, retratoFigura, useMiFigura } from "@/games/mesa/figuras";
 import { CON_FIGURA, figurasDePersonas } from "@shared/mesa/figuras";
 import { CON_RELOJ, DE_TURNOS, EN_3D } from "@/games/mesa/pantallas";
@@ -35,6 +36,7 @@ import { useConexionMesa, usePuerta } from "@/games/mesa/conexion";
 import { PuertaCerrada } from "@/games/mesa/puerta";
 import { useChispa } from "@/games/chispa";
 import { BotonCharla, CharlaDelFinal, CharlaEnSala } from "@/games/voz/Charla";
+import { vozRed } from "@/games/voz/voz-red";
 import "./juegos.css";
 import "@/games/vivos.css";
 import "./juegos-de-mesa.css";
@@ -194,18 +196,21 @@ function Juego({ id }: { id: string }) {
 // ---------------------------------------------------------------- la mesa (la misma para este teléfono y para en línea)
 type PropsDeMesa = {
   id: string; vista: unknown; en: number; jugadas: unknown[]; silla: number | null; juegan: number[]; asientos: Asientos; ultima: MesaVista["ultima"];
-  jugar: (j: unknown) => Promise<string | null>; salir: () => void; termino?: boolean; restante?: number | null;
+  jugar: (j: unknown) => Promise<string | null>; salir: () => void; termino?: boolean;
+  /** En línea: la partida como la manda la sala, para el reloj y a quién se espera. */
+  enLinea?: MesaVista;
   /** En línea: los botones para hablar con los demás. */
   charla?: ReactNode; children?: ReactNode;
 };
-function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, salir, termino, restante, charla, children }: PropsDeMesa) {
+function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, salir, termino, enLinea, charla, children }: PropsDeMesa) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
     if (!aviso) return;
-    const t = setTimeout(() => setAviso(null), 3500);
+    const t = setTimeout(() => setAviso(null), Math.max(3500, aviso.length * 90));
     return () => clearTimeout(t);
   }, [aviso]);
+  useAvisosDeMesa(enLinea, setAviso);
   async function mandar(j: unknown) {
     const no = await jugar(j);
     setAviso(no);
@@ -232,7 +237,7 @@ function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, 
       <header>
         <button type="button" onClick={salir} aria-label="Salir de la mesa"><ArrowLeft aria-hidden="true" /></button>
         <h1>{MESAS[id].nombre}</h1>
-        {restante != null && <Cuenta ms={restante} en={en} />}
+        {enLinea && !MESAS[id].relojPropio && enLinea.relojMs !== null && <Cuenta m={enLinea} en={en} />}
         {charla}
         {(id in DE_TURNOS || EN_3D.has(id)) && <BotonSonido />}
       </header>
@@ -245,21 +250,21 @@ function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, 
           ) : null}
         </Suspense>
       </div>
-      {aviso && <p className="jm-aviso" role="status">{aviso}</p>}
+      {aviso ? <p className="jm-aviso" role="status">{aviso}</p> : enLinea?.falta && <SeEspera falta={enLinea.falta} className="jm-aviso" />}
       {children}
     </div>,
     document.body,
   );
 }
 
-function Cuenta({ ms, en }: { ms: number; en: number }) {
+function Cuenta({ m, en }: { m: MesaVista; en: number }) {
   const [ahora, setAhora] = useState(Date.now);
   useEffect(() => {
     const t = setInterval(() => setAhora(Date.now()), 500);
     return () => clearInterval(t);
   }, []);
-  const s = Math.max(0, Math.ceil((ms - (ahora - en)) / 1000));
-  return <span className="jm-reloj" data-poco={s < 8 || undefined}>{s} s</span>;
+  const s = leQuedan(m, Math.max(0, ahora - en)) ?? 0;
+  return <span className="jm-reloj" data-poco={s <= 10 || undefined} data-testid="mesa-reloj">{enReloj(s)}</span>;
 }
 
 function Final({ id, gane, titulo, filas, premio, verso, sigue, otra, salir }: { id: string; gane: boolean; titulo: string; filas: { nombre: string; n: number; detalle: string; gano: boolean }[]; premio?: ReactNode; verso?: { text: string; ref: string }; sigue?: (() => void) | null; otra: (() => void) | null; salir: () => void }) {
@@ -354,7 +359,7 @@ function EnLinea({ que, codigo, ya }: { que?: Que; codigo?: string; ya?: boolean
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const red = useConexionMesa(puerta === "lista");
-  const { sala, aviso: cerrada } = useJuegos();
+  const { sala, at, aviso: cerrada } = useJuegos();
   const intento = useRef(false), yendo = useRef(false), /** Lo que se jugaba en esta sala cuando estuve en ella, por si se cierra (o se vuelve a cargar la página). */ tuvo = useRef<Que | null>(codigo ? leeSala(codigo) : null), estuve = useRef(false);
   const aqui = sala && sala.codigo === codigo ? loDe(sala) : null;
   if (aqui) (tuvo.current = aqui), (estuve.current = true);
@@ -365,7 +370,8 @@ function EnLinea({ que, codigo, ya }: { que?: Que; codigo?: string; ya?: boolean
   useEffect(() => {
     if (red !== "conectado" || !codigo || sala || intento.current) return;
     intento.current = true;
-    void juegosRed.accion("/sala/unirme", { codigo }).then((r) => !r.ok && setAviso(r.message));
+    // (si ya estaba en otra, se le pregunta abajo)
+    void juegosRed.accion("/sala/unirme", { codigo }).then((r) => !r.ok && !juegosRed.get().sala && setAviso(r.message));
   }, [red, codigo, sala]);
   async function crear(q: Que) {
     setOcupado(true);
@@ -389,25 +395,41 @@ function EnLinea({ que, codigo, ya }: { que?: Que; codigo?: string; ya?: boolean
     await juegosRed.accion("/sala/salir");
     ir(paginaDe(q));
   };
-  /** Ya tenía una sala: la abro con este juego (si es mía), o la dejo para entrar a la del enlace. */
+  /** Sin tiempo: sale de la mesa sin dejar la partida, que lo espera. */
+  const luego = () => {
+    vozRed.sale();
+    ir("/juegos");
+  };
+  /** Ya tenía una sala: la abro con este juego (si es mía), o la dejo para entrar a la del enlace (o para abrir otra, si era una partida sin tiempo). Si no se puede, sigo en la que tenía. */
   async function pasar() {
     if (!sala) return;
     setOcupado(true);
     setAviso(null);
     intento.current = true;
-    if (codigo) await juegosRed.accion("/sala/salir");
-    const r = codigo ? await juegosRed.accion("/sala/unirme", { codigo }) : await juegosRed.accion("/sala/juego", que);
+    const r = codigo ? await juegosRed.accion("/sala/unirme", { codigo, deja: true }) : sala.estado === "jugando" ? await juegosRed.accion("/sala", { ...que, deja: true }) : await juegosRed.accion("/sala/juego", que);
     setOcupado(false);
+    const mia = juegosRed.get().sala;
     if (!r.ok) setAviso(r.message);
-    else if (!codigo) ir(`/juegos/mesa/sala/${sala.codigo}`, { replace: ya });
+    else if (!codigo && mia) ir(`/juegos/mesa/sala/${mia.codigo}`, { replace: ya });
   }
   if (yendo.current) return null;
   if (puerta !== "mirando" && puerta !== "lista")
     return <PuertaCerrada puerta={puerta} seguir={mirar} entrar="Para jugar en línea necesitas tu cuenta del ministerio. Contra la computadora y en el mismo teléfono puedes jugar sin ella." revision="Podrás jugar en línea cuando la Administración la apruebe. Mientras tanto, juega contra la computadora." />;
-  if (sala && sala.codigo === codigo) return <Sala sala={sala} red={red} salir={() => void dejar()} />;
+  if (sala && sala.codigo === codigo) return <Sala sala={sala} en={at} red={red} salir={() => void dejar()} luego={luego} />;
   if (sala) {
-    const puede = codigo || (sala.soyAnfitrion && sala.estado !== "jugando");
+    const espera = sinPrisa(sala);
+    const puede = codigo || espera || (sala.soyAnfitrion && sala.estado !== "jugando");
     const mia = `/juegos/mesa/sala/${sala.codigo}`;
+    if (espera)
+      return (
+        <div className="jm-puerta" data-testid="mesa-me-espera">
+          <h2>Tienes una partida que te espera</h2>
+          <p>Si la dejas, la computadora sigue en tu lugar.</p>
+          {aviso && <p role="alert">{aviso}</p>}
+          <Link className="jg-jugar jm-ya" href={mia} data-testid="mesa-volver-sala">Seguir mi partida</Link>
+          <button type="button" disabled={ocupado || red !== "conectado"} onClick={() => void pasar()} data-testid="mesa-pasar">{codigo ? "Dejarla y entrar a la otra sala" : "Dejarla y abrir otra sala"}</button>
+        </div>
+      );
     return (
       <div className="jm-puerta">
         <h2>Ya estás en una sala</h2>
@@ -431,11 +453,11 @@ function EnLinea({ que, codigo, ya }: { que?: Que; codigo?: string; ya?: boolean
   );
 }
 
-function Sala({ sala, red, salir }: { sala: SalaVista; red: string; salir: () => void }) {
+/** `en`: cuándo llegó la sala. Los tiempos que trae se cuentan desde ahí (llega otra vez cada 15 segundos, aunque no haya cambiado nada). */
+function Sala({ sala, en, red, salir, luego }: { sala: SalaVista; en: number; red: string; salir: () => void; luego: () => void }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
-  const llegada = useRef({ ver: -1, en: Date.now() });
-  if (llegada.current.ver !== sala.ver) llegada.current = { ver: sala.ver, en: Date.now() };
+  const [pausa, setPausa] = useState(false);
   const conFigura = CON_FIGURA.has(sala.mesa ?? sala.resultado?.mesa ?? ""), personas = sala.miembros.filter((m) => !m.bot), deCada = figurasDePersonas(personas);
   fijarCaras(sala.miembros.map((m) => m.nombre), null, conFigura ? personas : null);
   useEffect(() => () => fijarCaras([]), []);
@@ -452,14 +474,27 @@ function Sala({ sala, red, salir }: { sala: SalaVista; red: string; salir: () =>
   const arte = vivo ? `/arte-juegos/v1/${portadaDeVivo(id)}.webp` : portada(id), nombre = vivo ? VIVOS[id].nombre : MESAS[id].nombre;
   if (sala.estado === "jugando" && p?.juego === "mesa") {
     const m = p.mesa;
-    return <Mesa id={m.id} vista={m.vista} en={llegada.current.en} jugadas={m.jugadas} silla={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} restante={MESAS[m.id].relojPropio ? null : m.relojMs} charla={<BotonCharla sala={sala} />} salir={salir} jugar={async (j) => { const r = await juegosRed.accion("/sala/jugar", { jugada: j }); return r.ok ? null : (r.message ?? "No se pudo."); }} />;
+    return (
+      <Mesa id={m.id} vista={m.vista} en={en} jugadas={m.jugadas} silla={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} enLinea={m} charla={<BotonCharla sala={sala} />} salir={sinPrisa(sala) ? () => setPausa(true) : salir} jugar={async (j) => { const r = await juegosRed.accion("/sala/jugar", { jugada: j }); return r.ok ? null : (r.message ?? "No se pudo."); }}>
+        {pausa && (
+          <div className="jm-tapa" role="dialog" aria-modal="true" aria-labelledby="jm-pausa" data-testid="mesa-pausa">
+            <h2 id="jm-pausa">La partida te espera</h2>
+            <p>Vuelve cuando quieras: se guarda un día después de la última jugada.</p>
+            {personas.length > 1 && !m.juegan.includes(m.miAsiento ?? -1) && <p>Te avisamos cuando te toque jugar.</p>}
+            <button type="button" className="jg-jugar jm-ya" onClick={luego} data-testid="mesa-luego">Salir y volver luego</button>
+            <button type="button" className="jm-otra" onClick={() => setPausa(false)}>Seguir jugando</button>
+            <button type="button" className="jm-otra" onClick={salir} data-testid="mesa-dejar">Dejar la partida</button>
+          </div>
+        )}
+      </Mesa>
+    );
   }
   const r = sala.estado === "fin" ? sala.resultado : null;
   const f = r?.mesaFinal;
   if (r && f) {
     const gane = r.puestos.some((x) => x.yo && x.gano);
     return (
-      <Mesa id={id} vista={f.vista} en={llegada.current.en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino charla={<BotonCharla sala={sala} />} jugar={async () => null} salir={salir}>
+      <Mesa id={id} vista={f.vista} en={en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino charla={<BotonCharla sala={sala} />} jugar={async () => null} salir={salir}>
         <Final id={id} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<><CharlaDelFinal sala={sala} />{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}{r.mio && <LoGanado juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={salir} />
       </Mesa>
     );
@@ -493,7 +528,7 @@ function Sala({ sala, red, salir }: { sala: SalaVista; red: string; salir: () =>
         {sala.miembros.length < sala.max && <EnLineaAhora desde={sala.miembros.length} avisar={setAviso} />}
         {vivo && <Suspense fallback={null}><OpcionesVivo sala={sala} elegir={(opciones) => void hacer("juego", { opciones })} /></Suspense>}
         {!vivo && sala.soyAnfitrion && sala.miembros.length < sala.max && <Fichas titulo="Sentar a la computadora" valores={(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => ({ id: n as string, nombre: NIVELES_BOT[n].nombre }))} elegido="" elegir={(n) => void hacer("bot", { nivel: n })} />}
-        {!vivo && sala.soyAnfitrion && (MESAS[id].opciones ?? []).map((o) => { const x = opcionesElegidas(MESAS[id], sala.opcionesMesa); return <Fichas key={o.id} titulo={o.nombre} valores={o.valores} elegido={x[o.id]} elegir={(v) => void hacer("juego", { opciones: { ...x, [o.id]: v } })} />; })}
+        {!vivo && <OpcionesDeSala id={id} sala={sala} elegir={(opciones) => void hacer("juego", { opciones })} />}
         <CharlaEnSala sala={sala} />
         {aviso && <p className="jm-aviso" role="alert">{aviso}</p>}
         {red === "sin-red" && <p className="jm-aviso" role="status">Se cortó la conexión. Volviendo a entrar…</p>}
@@ -509,6 +544,17 @@ function Sala({ sala, red, salir }: { sala: SalaVista; red: string; salir: () =>
       </div>
     </div>
   );
+}
+
+/** Lo que elige quien abrió la sala: el tiempo de cada jugada y lo propio del juego. Los demás ven lo que eligió. */
+function OpcionesDeSala({ id, sala, elegir }: { id: string; sala: SalaVista; elegir: (x: Record<string, string>) => void }) {
+  const opciones = opcionesDeSala(MESAS[id]), x = opcionesElegidas({ opciones }, sala.opcionesMesa);
+  return opciones.map((o) => (
+    <Fragment key={o.id}>
+      {sala.soyAnfitrion ? <Fichas titulo={o.nombre} valores={o.valores} elegido={x[o.id]} elegir={(v) => elegir({ ...x, [o.id]: v })} /> : <p className="jm-eligio"><small>{o.nombre}</small> <span>{o.valores.find((v) => v.id === x[o.id])!.nombre}</span></p>}
+      {o.id === "reloj" && <p className="jg-nota jm-tiempo">{x.reloj === SIN_TIEMPO ? "Nadie se apura: pueden salir y volver, y la partida los espera un día. Cuando le toca a quien no está, le avisamos." : "Si se acaba el tiempo, la jugada sale sola."}</p>}
+    </Fragment>
+  ));
 }
 
 /** Mis amistades y la gente de mi barrio que está en línea, para invitarla con un toque (le baja la tarjeta esté donde esté). */

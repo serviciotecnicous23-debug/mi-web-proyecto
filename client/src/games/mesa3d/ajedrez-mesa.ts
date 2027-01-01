@@ -96,8 +96,6 @@ export class MesaAjedrez {
     const letrero = new Mesh(new PlaneGeometry(9, 9).rotateX(-Math.PI / 2), new MeshStandardMaterial({ map: letrasDelMarco(letras), transparent: true, roughness: 0.4, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }));
     letrero.position.y = 0.033;
     letrero.receiveShadow = true;
-    letrero.rotation.y = this.alReves ? Math.PI : 0;
-    letrero.name = "letras";
     this.tablero.add(letrero);
   }
 
@@ -229,11 +227,7 @@ export class MesaAjedrez {
         this.piezas.forEach((p) => this.acuesta(p));
         this.mesa.scale.set(1 + this.plano, 1, 1 + this.plano);
       });
-    if (cambia) {
-      for (const p of this.piezas) p.fuera.rotation.y = alReves ? Math.PI : 0;
-      const l = this.tablero.getObjectByName("letras");
-      if (l) l.rotation.y = alReves ? Math.PI : 0;
-    }
+    if (cambia) for (const p of this.piezas) p.fuera.rotation.y = alReves ? Math.PI : 0;
     this.encuadra(this.orillas, ms);
   }
   encuadra(o: Orillas, ms = 0) {
@@ -321,6 +315,7 @@ export class MesaAjedrez {
   }
 }
 
+/** Las letras y los números del borde, escritos para los dos lados: cada quien los lee derechos desde el suyo. */
 function letrasDelMarco(color: string): Texture {
   const L = 1024, c = document.createElement("canvas");
   c.width = c.height = L;

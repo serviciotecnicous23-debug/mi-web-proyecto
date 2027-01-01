@@ -452,7 +452,7 @@ export const AJEDREZ: JuegoDeMesa<EstadoAjedrez, JugadaAjedrez, VistaAjedrez> = 
   min: 2,
   max: 2,
   modo: "turnos",
-  relojMs: 60_000,
+  relojMs: 90_000,
   pensarMs: { facil: [700, 1500], normal: [900, 1800], dificil: [800, 1600] },
   estadoInicial: (asientos) => estadoDesde({ t: tableroInicial(), turno: 0, enroques: "KQkq", alPaso: null }, asientos),
   turnoDe: (e) => (e.fin ? null : e.turno),
