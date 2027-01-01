@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CiudadCtx } from "./CiudadUI";
 import { gameStore } from "./store";
 import { Card, VerseBox } from "./ui";
-import { DICHOS, GOZO_DICHO, VERSO_DICHOS, VERSO_OIDO_SABIO, VERSO_PUERTA, delTema, dicho as dichoPorId, type Dicho, type DichoEscuchado, type DichosEstado } from "@shared/dichos";
+import { DICHOS, GOZO_DICHO, VERSO_DICHOS, VERSO_OIDO_SABIO, VERSO_PUERTA, dicho as dichoPorId, type Dicho, type DichoEscuchado, type DichosEstado } from "@shared/dichos";
 import { Ico, ConIcono } from "./iconos";
 
 type Resp<T> = T & { message?: string };
@@ -119,7 +119,7 @@ export function DichosView() {
       setRecien(r.data);
       if (r.data.gozoTotal != null) city?.ponerGozo(r.data.gozoTotal);
       if (r.data.gozo > 0) city?.flotar(`+${r.data.gozo} de gozo`);
-      gameStore.toast(r.data.nuevo ? `🧓 Un dicho nuevo en tu álbum: ${r.data.dicho.tema}. (${r.data.tengo.length} de ${r.data.total})` : `🧓 Los ancianos te repitieron el dicho ${delTema(r.data.dicho.tema)}.`, "gold");
+      gameStore.toast(r.data.nuevo ? `🧓 Un dicho nuevo en tu álbum: ${r.data.dicho.tema}. (${r.data.tengo.length} de ${r.data.total})` : `🧓 Los ancianos te repitieron este dicho: ${r.data.dicho.tema}.`, "gold");
     } else setError(r.data?.message || "No se pudo. Revisa tu conexión.");
   };
   const hoy = e?.hoy;
@@ -142,7 +142,7 @@ export function DichosView() {
                 </>
               ) : (
                 <>
-                  <p className="text-[13px]">Siéntate con ellos y escucha lo que los sabios dicen {delTema(hoy.tema)}.</p>
+                  <p className="text-[13px]">Siéntate con ellos y escucha lo que dicen los sabios.</p>
                   <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy} onClick={() => void escuchar()} data-testid="button-ancianos-escuchar">
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Sentarse a escuchar (+${GOZO_DICHO} de gozo)`}
                   </Button>

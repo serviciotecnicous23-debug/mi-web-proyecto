@@ -81,6 +81,12 @@ El catálogo se busca por la frase en español, así que la frase tiene que lleg
 - Las palabras de un plural (`plural(n, "ofrenda", "ofrendas")` o `n === 1 ? "vecino" : "vecinos"`) entran solas al
   catálogo aunque sean una palabra en minúscula: así «Presenta 5 ofrendas en el altar» se traduce entera. Una palabra
   que no se entiende sola («le», «les») no sirve: escribe las dos frases enteras.
+- Un final que a veces va y a veces no (`${hito}`), o una palabra partida para bajarle la mayúscula
+  (`${x.charAt(0).toLowerCase()}${x.slice(1)}`), dejan una frase que no calza: escribe las dos frases enteras, y la
+  minúscula con una función. Donde el código sigue así, la frase entera se sumó a mano («{0} Terminaron tu obra: {1}»).
+- Una frase sin letras no la saca el extractor: `{0}: «{1}» ({2})`, `«{0}» ({1})` y `«{0}» {1}` se sumaron a mano, y con
+  ellas sale en cada lengua un versículo con su cita, o con quién lo dice. Ojo: `lotes.ts juntar` deja solo lo que saca
+  el extractor; después de usarlo hay que volver a sumar lo que iba a mano.
 - Una letra sola no se puede buscar (la «M» de lunes o de martes): las iniciales de los días salen de Intl con
   `useIdioma().info.locale` (`weekday: "narrow"`).
 - En las actividades, los contadores van como «1/6»: «{0} de {1}» calzaría con cualquier frase del contenido.

@@ -65,8 +65,15 @@ export function RachaPill({ onOpen }: { onOpen: () => void }) {
 export function lineasDeRacha(r: RachaVista): { id: string; icono: string; texto: string }[] {
   const out: { id: string; icono: string; texto: string }[] = [];
   if (r.hoy) {
-    const hito = r.proximoHito ? ` · a los ${r.proximoHito.dias} días, +${r.proximoHito.gozo} más` : "";
-    out.push({ id: "racha", icono: "🔥", texto: `Racha de servicio: ${dias(r.actual)}. Vuelve mañana para el día ${r.actual + 1}: +${r.gozoSiguiente} de gozo${hito}.` });
+    const hito = r.proximoHito;
+    // (con hito y sin él, cada frase entera: hecha de pedazos no se encuentra en el catálogo de las otras lenguas)
+    out.push({
+      id: "racha",
+      icono: "🔥",
+      texto: hito
+        ? `Racha de servicio: ${dias(r.actual)}. Vuelve mañana para el día ${r.actual + 1}: +${r.gozoSiguiente} de gozo · a los ${hito.dias} días, +${hito.gozo} más.`
+        : `Racha de servicio: ${dias(r.actual)}. Vuelve mañana para el día ${r.actual + 1}: +${r.gozoSiguiente} de gozo.`,
+    });
   } else if (r.reposoHoy && r.actual > 0) {
     out.push({ id: "racha", icono: "🕊️", texto: `Hoy es día de reposo: tu racha de ${dias(r.actual)} no se pierde (si sirves, también cuenta).` });
   } else if (r.enPeligro) {

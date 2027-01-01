@@ -40,6 +40,8 @@ export function prendaDe(id: string) {
 
 /** «el manto» o «la faja» (y «póntelo» o «póntela»). */
 const esManto = (id: string) => id.startsWith("manto-");
+/** En estos capítulos se ora: ahí no sale «Los que más ayudan» (orar no es una competencia). */
+const DE_ORACION = ["rabsaces", "enfermo"];
 
 function Barra({ valor, max }: { valor: number; max: number }) {
   const p = Math.max(0, Math.min(100, Math.round((valor / Math.max(1, max)) * 100)));
@@ -85,6 +87,7 @@ export function CapitulosView() {
   const n = ver ?? v?.hoy?.n ?? v?.capitulos.filter((c) => c.estado === "pasado").length ?? 1;
   const cv: CapituloVista | undefined = v?.capitulos.find((c) => c.n === n);
   const cap = arco?.capitulos.find((c) => c.n === n);
+  const enFiesta = v?.fiesta.momento === "fiesta" || v?.fiesta.momento === "vivo";
 
   async function darGracias() {
     setDando(true);
@@ -102,6 +105,7 @@ export function CapitulosView() {
       gameStore.toast(`${arco?.fiesta.icono ?? "🎺"} ¡Diste gracias en la fiesta! +${d.gozo} de gozo${d.nuevo && prenda ? ` y la «${prenda.nombre}» en tu armario` : ""}`, "gold");
       for (const a of d.avisos) gameStore.toast(a.gozo ? `${a.titulo} · +${a.gozo} de gozo` : a.titulo, "gold");
       city?.ponerGozo(d.gozoTotal);
+      void city?.mirarHistoria();
       if (arco) setAviso(`«${arco.fiesta.gracias.text}» (${arco.fiesta.gracias.ref})`);
     } catch {
       setAviso("No se pudo. Revisa tu conexión.");
@@ -117,7 +121,7 @@ export function CapitulosView() {
 
   return (
     <Card arte="historia" title="La historia de la temporada" onClose={() => gameStore.close()} wide testid="capitulos">
-      <div className="space-y-4 p-4 text-sm">
+      <div className="flex flex-col gap-4 p-4 text-sm">
         {!v && !error && (
           <p className="flex items-center gap-2 text-stone-500">
             <Loader2 className="h-4 w-4 animate-spin" /> Abriendo el rollo de la historia…
@@ -126,7 +130,7 @@ export function CapitulosView() {
         {error && <p className="rounded-xl bg-red-50 p-2.5 text-red-900 dark:bg-red-950/30 dark:text-red-200">No se pudo traer la historia de la temporada. Revisa tu conexión.</p>}
         {v && arco && (
           <>
-            <header className="space-y-1 text-center">
+            <header className="order-[-2] space-y-1 text-center">
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-300">Temporada {v.temporada} · {v.arco.subtitulo}</p>
               <h2 className="font-serif text-2xl font-black text-amber-900 dark:text-amber-200" data-testid="capitulos-titulo">{v.arco.titulo}</h2>
               <p className="text-[11px] text-stone-500">{v.arco.refs}</p>
@@ -181,7 +185,7 @@ export function CapitulosView() {
                 <VerseBox text={cap.verso.text} refName={cap.verso.ref} />
 
                 <div className="tpl-carta space-y-1.5 p-3" data-testid="capitulo-meta">
-                  <p className="flex items-baseline justify-between gap-2 font-black">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-black">
                     <span>La meta de toda la ciudad</span>
                     {cv.meta !== null && (
                       <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
@@ -202,7 +206,7 @@ export function CapitulosView() {
                 <div className="tpl-carta tpl-oro p-3" data-testid="capitulo-premio">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">El premio</p>
                   <p>
-                    Si la ciudad cumple la meta, quienes aportaron al menos {APORTE_MINIMO_CAPITULO} reciben <b>+{cap.premio.gozo} de gozo</b> y {esManto(cap.premio.prenda) ? "el" : "la"} <Prenda id={cap.premio.prenda} />, que no se vende.
+                    Si la ciudad cumple la meta, quienes aportaron al menos {APORTE_MINIMO_CAPITULO} reciben <b>+{cap.premio.gozo} de gozo</b> y esta prenda, que no se vende: <Prenda id={cap.premio.prenda} />.
                   </p>
                   <p className="mt-1 text-xs font-bold">
                     {cv.premiado ? (
@@ -221,7 +225,7 @@ export function CapitulosView() {
                   </p>
                 </div>
 
-                {cv.estado === "actual" && v.top.length > 0 && (
+                {cv.estado === "actual" && v.top.length > 0 && !DE_ORACION.includes(cap.id) && (
                   <div data-testid="capitulo-top">
                     <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-stone-500">Los que más ayudan esta semana</p>
                     <ol className="space-y-0.5 text-xs">
@@ -255,7 +259,8 @@ export function CapitulosView() {
               </section>
             )}
 
-            <section className="tpl-carta tpl-naranja space-y-2 p-3" data-testid="capitulos-fiesta">
+            {/* los días de la fiesta va primero: a eso se viene */}
+            <section className={`tpl-carta tpl-naranja space-y-2 p-3 ${enFiesta ? "order-[-1]" : ""}`} data-testid="capitulos-fiesta">
               <p className="flex items-center gap-2 font-serif text-lg font-black">
                 <PartyPopper className="h-5 w-5 text-orange-600" /> <Ico e={arco.fiesta.icono ?? ""} /> {arco.fiesta.titulo}
               </p>
@@ -266,7 +271,7 @@ export function CapitulosView() {
               <p className="text-xs">
                 Si llegas en la gran alabanza: <b>+{arco.fiesta.premio.vivo} de gozo más</b>. Ya {v.fiesta.participantes === 1 ? "dio gracias 1 vecino" : `dieron gracias ${v.fiesta.participantes} vecinos`}.
               </p>
-              {v.fiesta.momento === "fiesta" || v.fiesta.momento === "vivo" ? (
+              {enFiesta ? (
                 <div className="flex flex-wrap items-center gap-2">
                   {v.fiesta.yo.fui && (v.fiesta.momento !== "vivo" || v.fiesta.yo.enVivo) ? (
                     <span className="font-bold text-emerald-700 dark:text-emerald-300" data-testid="fiesta-hecha">

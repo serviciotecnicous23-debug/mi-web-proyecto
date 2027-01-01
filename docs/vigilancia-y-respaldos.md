@@ -119,7 +119,7 @@ gente»), el principio cortado de cinco versículos (Jueces 5:7-11), signos que 
 - Un versículo sin texto sale de la RV1909 y lo dice al final: «(Reina-Valera 1909)».
 - Dos reglas van en toda la Biblia: los signos (un espacio antes del punto, dos frases pegadas) y las tildes que ya no se
   usan («vió», «fué», «prohibe», «destruído»), que llegaban en unos versículos sí y en otros no.
-- **Se revisaron los 1.189 capítulos.** Hay 138 correcciones en 134 versículos (63 son de 2 Crónicas, que se leyó
+- **Se revisaron los 1.189 capítulos.** Hay 139 correcciones en 135 versículos (64 son de 2 Crónicas, que se leyó
   entero), y las dos reglas tocan otros 85.
 - **Cómo se buscaron:** se compararon con la RV1909 y con las citas de la academia: las palabras raras, las que no
   concuerdan con la de al lado, las que cambian solo en la tilde, los versículos más cortos o más largos de lo debido y

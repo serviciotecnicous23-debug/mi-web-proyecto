@@ -189,11 +189,6 @@ export const DICHOS: Dicho[] = [
 
 const POR_ID = new Map(DICHOS.map((d) => [d.id, d]));
 
-/** «del orgullo», «de la hormiga», «de las canas»: para decir de qué habla un dicho. */
-export function delTema(tema: string): string {
-  return tema.startsWith("el ") ? `del ${tema.slice(3)}` : `de ${tema}`;
-}
-
 export function dicho(id: unknown): Dicho | undefined {
   return typeof id === "string" ? POR_ID.get(id) : undefined;
 }

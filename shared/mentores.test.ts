@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import {
   DIAS_APRENDIZ, MENTORES, PASOS, PASOS_DE_SIEMPRE, PRENDA_MENTOR, leerPasos, ordenarPosibles, pasosCumplidos, porQueNoElegir, porQueNoMentor, type DatosDePasos,
 } from "./mentores";
-import { CERCA_ANCIANOS, DICHOS, LUGAR_ANCIANOS, delTema, dicho, dichoDelDia, dichoParaEnsenar, leerDichos } from "./dichos";
+import { CERCA_ANCIANOS, DICHOS, LUGAR_ANCIANOS, dicho, dichoDelDia, dichoParaEnsenar, leerDichos } from "./dichos";
 import { ARTICULOS, articulo, ofertasDelDia } from "./mercado";
 import { COLECCIONES, EN_EL_ALBUM, TITULOS_ESPECIALES, nombreDeTitulo, titulosGanados } from "./album";
 
@@ -84,10 +84,6 @@ test("los dichos: 30 de Proverbios, ids distintos y lo que quiere decir de cada 
     assert.equal(dicho(d.id), d);
   }
   assert.equal(dicho("no-existe"), undefined);
-  // «del orgullo», «de la hormiga»: nunca «de el»
-  assert.equal(delTema("el orgullo"), "del orgullo");
-  assert.equal(delTema("la hormiga"), "de la hormiga");
-  for (const d of DICHOS) assert.ok(!/^de el /.test(delTema(d.tema)) && !/^(con|en) /.test(d.tema), d.tema);
   assert.deepEqual(LUGAR_ANCIANOS, [72.4, 0]);
   assert.ok(CERCA_ANCIANOS >= 5);
 });
