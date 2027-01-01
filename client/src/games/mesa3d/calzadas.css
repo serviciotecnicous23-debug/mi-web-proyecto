@@ -216,6 +216,7 @@ html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #00
 .cz-dones .cz-hace b{font-size:14.5px}
 .cz-dones .cz-hace small{display:flex;align-items:baseline;justify-content:space-between;gap:3px;font-size:12px;white-space:nowrap}
 .cz-dones .cz-mas{font-size:15px;line-height:1}
+.cz-hay{font-style:normal}
 .cz-ficha>.cz-nota{justify-content:center;text-align:center}
 .cz-cuento{font-size:14px;line-height:1.35}
 .cz-cuento cite{color:var(--pluma);font-size:13px;font-style:normal;font-weight:700;white-space:nowrap}
@@ -451,6 +452,8 @@ html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #00
 .cz-bolsa>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .cz-dones .cz-hace{padding-inline:8px 4px}
 .cz-dones .cz-hace b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.cz-dones .cz-hace small{display:grid;justify-items:start;gap:1px;font-size:12.5px}
+/* «Tienes 1» se alarga en otras lenguas: aquí queda solo el número, como en la fila de abajo */
+.cz-dones .cz-hace small{display:flex;align-items:center;gap:7px;font-size:0}
+.cz-hay::after{content:attr(data-n);font-size:17px;font-weight:800}
 }
 @media(prefers-reduced-motion:reduce){.cz *,.cz-lluvia::before,.jb-hoja.cz-hoja,.cz-telon{animation:none!important;transition:none!important}.cz-persona em{opacity:1}.cz-cayo{opacity:0}}

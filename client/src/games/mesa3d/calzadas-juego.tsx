@@ -454,7 +454,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
         <div className="cz-dones">
           {[0, 1, 2].map((i) => (
             <button key={i} type="button" className="cz-hace" data-que="o" disabled={!puede("o" + i) || ocupado} onClick={() => haz("o" + i)} data-testid={`calzadas-o${i}`}>
-              <Icono i={i} tam={26} /><span><b>{["Madera", "Piedra", "Trigo"][i]}</b><small>{`Tienes ${vista.bienes[yo][i]}`}{!vista.ayudo[yo] && vista.bienes[yo][i] > 0 && <Mas n={REGLAS.deAyuda} />}</small></span>
+              <Icono i={i} tam={26} /><span><b>{["Madera", "Piedra", "Trigo"][i]}</b><small><i className="cz-hay" data-n={vista.bienes[yo][i]}>{`Tienes ${vista.bienes[yo][i]}`}</i>{!vista.ayudo[yo] && vista.bienes[yo][i] > 0 && <Mas n={REGLAS.deAyuda} />}</small></span>
             </button>
           ))}
         </div>
@@ -552,7 +552,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
             </button>
             <button type="button" className="cz-etapa" data-llueve={foto.llueve || undefined} onClick={() => setHoja({ t: "obra" })} data-testid="calzadas-obra">
               <b>{sigueEtapa === null ? "La dedicación" : ETAPAS[foto.llueve ? Math.max(0, luz - 1) : sigueEtapa].nombre}</b>
-              <span>{foto.llueve ? <><CloudRain aria-hidden="true" /> <small>¡Llueve!</small></> : sigueEtapa === null ? <small>Terminada</small> : <><Puntitos n={foto.obra} de={cupo(foto)} clase="cz-piedras" /><i className="sr-only">{`${foto.obra} de ${cupo(foto)}`}</i></>}</span>
+              <span>{foto.llueve ? <><CloudRain aria-hidden="true" /> <small>¡Llueve!</small></> : sigueEtapa === null ? <small>¡Terminada!</small> : <><Puntitos n={foto.obra} de={cupo(foto)} clase="cz-piedras" /><i className="sr-only">{`${foto.obra} de ${cupo(foto)}`}</i></>}</span>
             </button>
             <button type="button" className="cz-encargos" onClick={() => setHoja({ t: "encargos" })} data-testid="calzadas-encargos">
               {foto.encargos.map((id, i) => {
@@ -620,7 +620,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
               <li key={k} data-va={i < foto.etapa ? "ya" : i === foto.etapa ? "si" : undefined}>
                 <svg viewBox={CUADROS[k + 1]} aria-hidden="true"><CasaDeDios n={k + 1} /></svg>
                 <span><b>{ETAPAS[k].nombre}</b><cite>{ETAPAS[k].ref}</cite></span>
-                {i < foto.etapa ? <Check aria-label="Terminada" /> : i === foto.etapa ? <em>{foto.obra}/{asientos.length + mas}</em> : <Lock aria-label="Todavía no" />}
+                {i < foto.etapa ? <Check aria-label="¡Terminada!" /> : i === foto.etapa ? <em>{foto.obra}/{asientos.length + mas}</em> : <Lock aria-label="Todavía no" />}
               </li>
             ))}
           </ol>
@@ -646,7 +646,7 @@ export function useCalzadas({ vista, jugadas, miAsiento, juegan, asientos, jugar
         <Marco titulo="Puntos" cierra={() => setHoja(null)}>
           <header className="jb-quien" style={suyo(hoja.a)}><Cara nombre={asientos[hoja.a].nombre} n={hoja.a} color={FAMILIAS[hoja.a].color} tam={48} /><span><b><Nombre de={asientos[hoja.a].nombre} /></b><small><Insignia a={hoja.a} tam={20} /> {FAMILIAS[hoja.a].nombre}</small></span></header>
           <div className="cz-tiene">
-            <div><small>Tiene</small><span>{foto.bienes[hoja.a].map((n, i) => <i key={i}>{n}<Icono i={i} tam={26} /></i>)}</span></div>
+            <div><small>Bienes</small><span>{foto.bienes[hoja.a].map((n, i) => <i key={i}>{n}<Icono i={i} tam={26} /></i>)}</span></div>
             {!ultima && <div><small>En la cosecha recoge</small><span>{recoge(foto, hoja.a, foto.llueve).map((n, i) => <i key={i}>{n}<Icono i={i} tam={26} /></i>)}</span></div>}
           </div>
           <dl className="cz-cuentas">
