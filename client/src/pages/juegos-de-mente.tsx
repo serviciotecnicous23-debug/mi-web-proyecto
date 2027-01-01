@@ -15,6 +15,7 @@ import { Historia, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo
 import { EligeCuadro, EligeTema } from "@/games/mente/ajustes";
 import { elDiaHecho, elegido, leeReto, partidasGuardadas, temasHechos, type Guardada } from "@/games/mente/guardado";
 import { JUEGOS_DE_MENTE } from "@/games/mente/juegos";
+import { ConOtros } from "@/games/vivo/ConOtros";
 import { Partida, type Ronda } from "@/games/mente/partida";
 import { num, reloj } from "@/games/mente/piezas";
 import type { DefMente } from "@/games/mente/tipos";
@@ -152,6 +153,7 @@ function Juego({ d }: { d: DefMente }) {
                   {(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => <button key={n} type="button" role="radio" aria-checked={n === mio.nivel} onClick={() => cambia({ nivel: n })}>{NIVELES_BOT[n].nombre}<small>{d.niveles[n]}</small></button>)}
                 </div>
                 <div className="jm-pega"><button type="button" className="jg-jugar jm-ya" onClick={() => (porReto ? acepta() : jugar())} data-testid="mente-jugar"><Play aria-hidden="true" /> {porReto ? "Aceptar el reto" : "Jugar"}</button></div>
+                <ConOtros juego={d.id} />
                 <details className="jm-como"><summary>Cómo se juega</summary><ul>{d.como.map((l) => <li key={l}>{l}</li>)}</ul></details>
               </>
             )}

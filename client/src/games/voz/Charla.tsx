@@ -41,6 +41,9 @@ function Caritas({ decir, espera }: { decir: (id: string) => void; espera: boole
   return <div className="ch-caritas" role="group" aria-label="Caritas">{CARITAS.map((c) => <button key={c.id} type="button" disabled={espera} aria-label={c.nombre} onClick={() => decir(c.id)} data-testid={`charla-${c.id}`}><span aria-hidden="true">{c.cara}</span></button>)}</div>;
 }
 
+/** El asiento de cada uno en la sala: con él va el color de su aro, el mismo en todas partes. */
+const silla = (sala: SalaVista, pj: number | undefined) => Math.max(0, sala.miembros.findIndex((m) => m.pj === pj));
+
 // ---------------------------------------------------------------- la voz
 const COMO: Record<PersonaVoz["estado"] | "mudo" | "oye" | "habla", string> = { uniendo: "Conectando…", sin: "Su red no deja pasar la voz", listo: "Puede hablar", habla: "Hablando", mudo: "Micrófono cerrado", oye: "Solo oye" };
 export function VozDeLaSala({ sala }: { sala: SalaVista }) {
@@ -49,7 +52,7 @@ export function VozDeLaSala({ sala }: { sala: SalaVista }) {
   if (v.fase !== "dentro")
     return (
       <section className="ch-voz" aria-label="Hablar con la voz">
-        {otros.length > 0 && <p className="ch-dentro"><span>{otros.slice(0, 5).map((m) => <Cara key={m.pj} nombre={m.nombre} n={0} tam={30} />)}</span><b>{otros.length === 1 ? "Ya hay alguien en la voz" : "Ya están hablando"}</b></p>}
+        {otros.length > 0 && <p className="ch-dentro"><span>{otros.slice(0, 5).map((m) => <Cara key={m.pj} nombre={m.nombre} n={silla(sala, m.pj)} tam={30} />)}</span><b>{otros.length === 1 ? "Ya hay alguien en la voz" : "Ya están hablando"}</b></p>}
         <div className="ch-entra">
           <button type="button" className="ch-hablar" data-chispa disabled={v.fase === "entrando"} onClick={() => void vozRed.entra(true)} data-testid="voz-hablar">{v.fase === "entrando" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mic aria-hidden="true" />} Hablar</button>
           <button type="button" disabled={v.fase === "entrando"} onClick={() => void vozRed.entra(false)} data-testid="voz-oir"><Headphones aria-hidden="true" /> Solo oír</button>
@@ -70,7 +73,7 @@ export function VozDeLaSala({ sala }: { sala: SalaVista }) {
         <ul className="ch-gente">
           {v.gente.map((p) => (
             <li key={p.id} data-habla={p.habla || undefined}>
-              <Cara nombre={p.nombre} n={0} tam={38} />
+              <Cara nombre={p.nombre} n={silla(sala, p.pj)} tam={38} />
               <span><b translate="no">{p.nombre}</b><small>{COMO[p.estado !== "listo" ? p.estado : p.modo !== "habla" ? p.modo : p.habla ? "habla" : "listo"]}</small></span>
               {p.estado === "sin" ? <button type="button" onClick={() => vozRed.otraVez()}>Probar otra vez</button> : <button type="button" className="ch-redondo" aria-pressed={p.callado} aria-label={p.callado ? "Volver a oír" : "Callar solo para mí"} onClick={() => vozRed.calla(p.pj)}>{p.callado ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}</button>}
             </li>
@@ -181,7 +184,7 @@ function Globo({ f, i, sala }: { f: FraseVista; i: number; sala: SalaVista }) {
   }, []);
   return (
     <div ref={ref} className="ch-globo" data-cara={f.cara || undefined} style={{ "--dura": `${dura(f)}ms` } as CSSProperties}>
-      {!f.cara && <Cara nombre={f.de} n={0} tam={34} />}
+      {!f.cara && <Cara nombre={f.de} n={silla(sala, f.pj)} tam={34} />}
       <span>{!f.cara && <b translate="no">{sinRobot(f.de)}</b>}<span translate={f.cara ? "no" : undefined}>{f.texto}</span>{f.ref && <small>{f.ref}</small>}</span>
     </div>
   );
@@ -191,13 +194,15 @@ function Globo({ f, i, sala }: { f: FraseVista; i: number; sala: SalaVista }) {
 export function CharlaEnSala({ sala }: { sala: SalaVista }) {
   const { decir, aviso, espera } = useDecir(), lista = useRef<HTMLUListElement>(null);
   const dichas = sala.frases.slice(-5), ultima = dichas.at(-1)?.n;
-  useEffect(() => void lista.current?.lastElementChild?.scrollIntoView({ block: "nearest" }), [ultima]);
+  useEffect(() => {
+    lista.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [ultima]);
   if (!conQuien(sala).length) return null;
   return (
     <section className="ch-espera" aria-labelledby="ch-t" data-testid="charla-sala">
       <h2 id="ch-t">Hablen mientras esperan</h2>
       <VozDeLaSala sala={sala} />
-      {dichas.length > 0 && <ul ref={lista} className="ch-dichas" aria-live="polite">{dichas.map((f) => <li key={f.n} data-cara={f.cara || undefined}><Cara nombre={f.de} n={0} tam={30} /><span><b translate="no">{sinRobot(f.de)}</b><span translate={f.cara ? "no" : undefined}>{f.texto}</span></span></li>)}</ul>}
+      {dichas.length > 0 && <ul ref={lista} className="ch-dichas" aria-live="polite">{dichas.map((f) => <li key={f.n} data-cara={f.cara || undefined}><Cara nombre={f.de} n={silla(sala, f.pj)} tam={30} /><span><b translate="no">{sinRobot(f.de)}</b><span translate={f.cara ? "no" : undefined}>{f.texto}</span></span></li>)}</ul>}
       <Caritas decir={decir} espera={espera} />
       <div className="ch-frases" data-fila role="group" aria-label="Frases">{frases(sala).map((f) => <button key={f.id} type="button" disabled={espera} onClick={() => decir(f.id)}>{f.texto}</button>)}</div>
       {aviso && <p className="ch-aviso" role="alert">{aviso}</p>}

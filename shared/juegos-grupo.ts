@@ -17,11 +17,15 @@
 import type { Verso } from "./ciudad";
 import type { Camino } from "./caminos";
 import type { AsientoMesa, MesaVista, NivelBot } from "./mesa";
+import type { Inicio } from "./arcade/base";
 import type { VozVista } from "./voz";
 
 // ---------------------------------------------------------------- los juegos
-/** «mesa»: un juego de mesa por turnos (ajedrez, damas, dominó, tres en raya…); cuál, lo dice `mesa` (shared/mesa/index.ts). */
-export type JuegoId = "esgrima" | "tribus" | "quien" | "carrera" | "muro" | "mesa";
+/**
+ * «mesa»: un juego de mesa por turnos (ajedrez, damas, dominó, tres en raya…); cuál, lo dice `mesa` (shared/mesa/index.ts).
+ * «vivo»: todos a la vez en el mismo tablero de un juego de mente o de acción; cuál, también lo dice `mesa` (shared/vivo.ts).
+ */
+export type JuegoId = "esgrima" | "tribus" | "quien" | "carrera" | "muro" | "mesa" | "vivo";
 
 export type JuegoDef = {
   id: JuegoId;
@@ -159,10 +163,32 @@ export const JUEGOS: Record<JuegoId, JuegoDef> = {
     cooperativo: false,
     prenda: "",
   },
+  vivo: {
+    id: "vivo",
+    nombre: "Todos a la vez",
+    icono: "⏱️",
+    corto: "El mismo tablero para todos, cada uno en su teléfono. Gana quien haga más puntos.",
+    como: [
+      "A todos les sale el mismo tablero al mismo tiempo, cada uno en su teléfono.",
+      "Arriba ves por dónde va cada quien.",
+      "Gana quien tenga más puntos cuando se acabe el tiempo, o cuando todos terminen.",
+    ],
+    verso: {
+      text: "¿No sabéis que los que corren en el estadio, todos a la verdad corren, pero uno solo se lleva el premio? Corred de tal manera que lo obtengáis.",
+      ref: "1 Corintios 9:24",
+    },
+    min: 2,
+    max: 8,
+    enLaCiudad: false,
+    enElPatio: false,
+    cooperativo: false,
+    prenda: "",
+  },
 };
 
+/** Los del patio, en su orden. («Todos a la vez» se abre desde la página de cada juego, no desde el patio.) */
 export const ORDEN_JUEGOS: JuegoId[] = ["esgrima", "tribus", "quien", "carrera", "muro", "mesa"];
-export const esJuego = (x: unknown): x is JuegoId => typeof x === "string" && (ORDEN_JUEGOS as string[]).includes(x);
+export const esJuego = (x: unknown): x is JuegoId => typeof x === "string" && Object.hasOwn(JUEGOS, x);
 
 /** «Y las calles de la ciudad estarán llenas de muchachos y muchachas que jugarán en ellas.» */
 export const VERSO_PATIO: Verso = { text: "Y las calles de la ciudad estarán llenas de muchachos y muchachas que jugarán en ellas.", ref: "Zacarías 8:5" };
@@ -538,11 +564,28 @@ export type MuroVista = {
 /** Una partida de un juego de mesa (la vista del juego va en `mesa.vista`). */
 export type MesaPartidaVista = { juego: "mesa"; restanteMs: number; mesa: MesaVista };
 
-export type PartidaVista = EsgrimaVista | TribusVista | QuienVista | CarreraVista | MuroVista | MesaPartidaVista;
+/** Todos a la vez (shared/vivo.ts): el tablero que les toca a todos y por dónde va cada uno. */
+export type VivoVista = {
+  juego: "vivo";
+  /** Cuál juego. */
+  id: string;
+  inicio: Inicio;
+  /** Lo que falta para salir (0 si ya salieron) y para que se acabe el tiempo. */
+  faltanMs: number;
+  restanteMs: number;
+  /** Cuánto dura la carrera entera. */
+  duraMs: number;
+  /** Ya terminaron todos y queda tiempo: lo que falta para el podio, si nadie pide otro intento. */
+  cierraMs: number | null;
+  /** `entrego`: ya terminó, o ya mandó lo suyo. */
+  van: { pj: number; nombre: string; puntos: number; entrego: boolean; yo: boolean }[];
+};
+
+export type PartidaVista = EsgrimaVista | TribusVista | QuienVista | CarreraVista | MuroVista | MesaPartidaVista | VivoVista;
 
 export type ResultadoVista = {
   juego: JuegoId;
-  /** El juego de mesa (si `juego` es «mesa»). */
+  /** El juego de mesa (si `juego` es «mesa») o el que jugaron todos a la vez («vivo»). */
   mesa?: string | null;
   /** El tablero al terminar un juego de mesa (la última jugada, la línea ganadora; lo que se tapaba, a la vista). */
   mesaFinal?: { vista: unknown; asientos: (AsientoMesa & { yo: boolean })[]; ultima: MesaVista["ultima"] } | null;
@@ -550,6 +593,8 @@ export type ResultadoVista = {
   titulo: string;
   puestos: { puesto: number; pj: number; nombre: string; puntos: number; detalle: string; gano: boolean; yo: boolean; tribu: number | null }[];
   tribus: TribuVista[] | null;
+  /** Todos a la vez: cómo le fue a cada uno (`fin`: 1 lo resolvió, 0.5 llegó lejos, 0 no pudo, null se le acabó el tiempo). */
+  vivo?: { pj: number; ms: number; fin: number | null; entrego: boolean }[];
   /** Lo que gané yo (null mientras el servidor lo anota, o si no jugué). */
   mio: { gozo: number; topeHoy: boolean; prenda: string | null; copa: number; gozoTotal: number | null; sinPremio: string | null; practica?: boolean } | null;
   /** El servidor todavía está anotando los premios. */
@@ -560,9 +605,9 @@ export type ResultadoVista = {
 export type SalaVista = {
   codigo: string;
   juego: JuegoId;
-  /** El juego de mesa elegido (si `juego` es «mesa»). */
+  /** El juego de mesa elegido (si `juego` es «mesa») o el que juegan todos a la vez («vivo»). */
   mesa: string | null;
-  /** Lo que eligió el anfitrión para ese juego de mesa (la figura de la lotería, el ritmo del cantor…). */
+  /** Lo que eligió el anfitrión para ese juego (la figura de la lotería, el ritmo del cantor, cuántos minutos…). */
   opcionesMesa?: Record<string, string>;
   /** Cuántas tribus (en «Las doce tribus»). */
   tribus: number;

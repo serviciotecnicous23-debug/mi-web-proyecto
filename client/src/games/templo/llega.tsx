@@ -6,6 +6,7 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { Loader2 } from "lucide-react";
 import { INVITACION_SALA_S, JUEGOS } from "@shared/juegos-grupo";
 import { MESAS } from "@shared/mesa/index";
+import { VIVOS, esVivo, portadaDeVivo } from "@shared/vivo";
 import { portadaMesa } from "../mesa/portadas";
 import { CaraSabio, Reloj } from "./sabio-comun";
 import { juegosRed, useJuegos, type InvitacionEntranteSala } from "./juegos-red";
@@ -59,7 +60,8 @@ export function InvitaSala({ entrar, suena }: { entrar: (i: InvitacionEntranteSa
   }, [i]);
   if (!i) return null;
   const mesa = i.juego === "mesa" && i.mesa && MESAS[i.mesa] ? i.mesa : null;
-  const juego = mesa ? MESAS[mesa].nombre : JUEGOS[i.juego].nombre;
+  const vivo = i.juego === "vivo" && esVivo(i.mesa) ? i.mesa : null;
+  const juego = mesa ? MESAS[mesa].nombre : vivo ? VIVOS[vivo].nombre : JUEGOS[i.juego].nombre;
   async function unirme() {
     setOcupado(true);
     const no = await entrar(i!);
@@ -69,7 +71,7 @@ export function InvitaSala({ entrar, suena }: { entrar: (i: InvitacionEntranteSa
   }
   return (
     <Llega
-      pintura={`/arte-juegos/v1/${mesa ? portadaMesa(mesa) : "patio"}.webp`}
+      pintura={`/arte-juegos/v1/${mesa ? portadaMesa(mesa) : vivo ? portadaDeVivo(vivo) : "patio"}.webp`}
       sobre={juego}
       de={i.de}
       camino={i.camino}

@@ -44,7 +44,7 @@ export function useSalasDeAmigos(): SalaAbierta[] {
   const [salas, setSalas] = useState<SalaAbierta[]>([]);
   useEffect(() => {
     if (puerta !== "lista" || !cuenta) return;
-    const mirar = (deNuevo: boolean) => void mirarPatio(cuenta, deNuevo).then((r) => r.data && setSalas(r.data.salas.filter((s) => s.juego === "mesa" && s.mesa)));
+    const mirar = (deNuevo: boolean) => void mirarPatio(cuenta, deNuevo).then((r) => r.data && setSalas(r.data.salas.filter((s) => (s.juego === "mesa" || s.juego === "vivo") && s.mesa)));
     mirar(false);
     const t = setInterval(() => !document.hidden && mirar(true), 20_000);
     return () => clearInterval(t);
@@ -87,6 +87,7 @@ function abrir() {
     if (m.t === "sala") juegosRed.recibir(m.v, m.motivo);
     else if (m.t === "sala-invitacion") juegosRed.invitacion(m.i);
     else if (m.t === "sala-voz") vozRed.senal(m.s);
+    else if (m.t === "sala-van") juegosRed.van(m.l);
     else sabioRed.recibir(m);
   };
   w.onclose = (ev) => {
@@ -104,6 +105,16 @@ function alVolver() {
   if (document.hidden || ws) return;
   espera = 1000;
   abrir();
+}
+
+let dicho = 0, porDecir: ReturnType<typeof setTimeout> | null = null;
+/** «Todos a la vez»: cuántos puntos llevo, para que los demás me vean avanzar (lo que cuenta es lo que se entrega). */
+export function decirPuntos(n: number) {
+  dicho = n;
+  porDecir ??= setTimeout(() => {
+    porDecir = null;
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "voy", n: Math.max(0, Math.round(dicho)) }));
+  }, 500);
 }
 
 /** Es una sola para toda la zona de juegos, aunque la usen varias piezas a la vez; al pasar de una página a otra no se corta. */

@@ -436,6 +436,24 @@ function avisarAfuera(cuenta: number, msg: RedEntra): number {
   return n;
 }
 
+/** Lo único que se oye de afuera: cuántos puntos lleva alguien en «Todos a la vez» (`{t:"voy",n}`), y no más de cuatro por segundo. */
+let alIr: (cuenta: number, puntos: number) => void = () => {};
+export const observarPuntos = (fn: typeof alIr) => void (alIr = fn);
+function oirPuntos(ws: WebSocket, cuenta: number) {
+  let antes = 0;
+  ws.on("message", (b) => {
+    const ya = Date.now();
+    if (ya - antes < 250) return;
+    antes = ya;
+    try {
+      const m = JSON.parse(String(b));
+      if (m?.t === "voy" && Number.isInteger(m.n) && m.n >= 0 && m.n < 1e7) alIr(cuenta, m.n);
+    } catch {
+      /* no era nada */
+    }
+  });
+}
+
 function conectarAfuera(ws: WebSocket, cuenta: number, info: VecinoInfo) {
   const mias = afuera.get(cuenta) ?? { pj: info.id, info, ws: new Set<WebSocket>() };
   mias.pj = info.id;
@@ -443,6 +461,7 @@ function conectarAfuera(ws: WebSocket, cuenta: number, info: VecinoInfo) {
   afuera.set(cuenta, mias);
   if (mias.ws.size >= MAX_AFUERA) [...mias.ws][0].close(4000, "otra");
   mias.ws.add(ws);
+  oirPuntos(ws, cuenta);
   let vivo = true;
   ws.on("pong", () => (vivo = true));
   const latido = setInterval(() => {

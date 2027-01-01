@@ -10,6 +10,7 @@
  * La sala llega por la red (juegos-red.ts); aquí nunca está la respuesta antes de tiempo.
  */
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link } from "wouter";
 import { Check, Copy, DoorOpen, Loader2, Play, RotateCcw, Send, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { portadaMesa } from "../mesa/portadas";
@@ -21,6 +22,7 @@ import { juegosRed, pedirJuegos, useAhora, useJuegos } from "./juegos-red";
 import { InvitaSala } from "./llega";
 import { VERSICULOS_RAPIDOS } from "@shared/ciudad";
 import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
+import { VIVOS, esVivo, portadaDeVivo } from "@shared/vivo";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import { MesaFinal, MesaJuego, useMusicaDeJuego } from "./mesa";
 import { Confeti } from "./mesa/vida";
@@ -39,7 +41,7 @@ const reloj = (ms: number) => {
 };
 const MEDALLA = ["🥇", "🥈", "🥉"];
 /** La portada pintada de un juego del patio (client/public/arte-juegos/v1). */
-const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "mesa" ? portadaMesa(mesa && MESAS[mesa] ? mesa : "ajedrez") : `juego-${juego}`);
+const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "vivo" && esVivo(mesa) ? portadaDeVivo(mesa) : juego === "mesa" ? portadaMesa(mesa && MESAS[mesa] ? mesa : "ajedrez") : `juego-${juego}`);
 
 function useAudio() {
   const { city } = useContext(CiudadCtx);
@@ -206,6 +208,8 @@ export function JuegosGrupoView() {
           ) : (
             <PatioInicio patio={patio} onRecargar={() => void recargar()} />
           )
+        ) : sala.juego === "vivo" ? (
+          <SalaDeAfuera sala={sala} />
         ) : sala.estado === "espera" ? (
           <SalaEspera sala={sala} />
         ) : sala.estado === "jugando" ? (
@@ -215,6 +219,18 @@ export function JuegosGrupoView() {
         )}
       </div>
     </Card>
+  );
+}
+
+/** «Todos a la vez» (shared/vivo.ts) se juega en su propia página, a pantalla completa: desde la ciudad se pasa a ella. */
+function SalaDeAfuera({ sala }: { sala: SalaVista }) {
+  return (
+    <div className="space-y-3 text-center" data-testid="juegos-sala-afuera">
+      <p className="font-serif text-xl font-bold">{esVivo(sala.mesa) ? VIVOS[sala.mesa].nombre : JUEGOS.vivo.nombre}</p>
+      <p className="text-[14px]">{JUEGOS.vivo.corto}</p>
+      <Button asChild><Link href={`/juegos/mesa/sala/${sala.codigo}`}><Play className="h-4 w-4" /> Ir a la sala</Link></Button>
+      <p><Button size="sm" variant="ghost" onClick={() => void juegosRed.accion("/sala/salir")}>Salir de la sala</Button></p>
+    </div>
   );
 }
 
@@ -311,9 +327,9 @@ function PatioInicio({ patio, onRecargar }: { patio: PatioEstado | null; onRecar
           <ul className="space-y-2">
             {patio.salas.map((s) => (
               <li key={s.codigo} className="tpl-carta flex items-center gap-2 px-3 py-2">
-                <Portadita id={portadaDe(s.juego)} tam={52} />
+                <Portadita id={portadaDe(s.juego, s.mesa)} tam={52} />
                 <span className="min-w-0 flex-1 text-[13px] leading-snug">
-                  <b>{JUEGOS[s.juego].nombre}</b> de {s.anfitrion}
+                  <b>{s.juego === "vivo" && esVivo(s.mesa) ? VIVOS[s.mesa].nombre : JUEGOS[s.juego].nombre}</b> de {s.anfitrion}
                   <span className="block text-[11px] text-stone-500">
                     {s.jugadores} de {s.max} · con {s.conocidos.join(", ")}
                   </span>
