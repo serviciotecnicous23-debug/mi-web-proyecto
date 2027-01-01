@@ -55,6 +55,8 @@
 .jb-x svg{width:21px;height:21px}
 .jb-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .jb-dos>:only-child{grid-column:1/-1}
+/* los botones de decidir siempre a la vista, aunque la hoja sea más larga que la mesa */
+.jb-hoja>.jb-dos:last-child{--pie:max(16px,var(--app-safe-bottom,0px));position:sticky;bottom:calc(-1*var(--pie));z-index:2;margin:0 -14px calc(-1*var(--pie));padding:12px 14px var(--pie);background:linear-gradient(#1b151100,#1b1511 14px)}
 .jb-hoja .m3-boton{min-height:52px;font-size:16px;background:#ffffff1c}
 .jb-hoja .m3-boton.claro{background:linear-gradient(#f6dca6,#d9a95d)}
 .jb-ancho{width:100%}

@@ -1,5 +1,5 @@
 /* «Las escaleras de Jacob» en 3D: cómo va cada quien, el botón del dado y la tarjeta con lo que enseña cada escalera y cada serpiente. */
-.esc-abajo{display:grid;justify-items:center;gap:9px;width:100%;max-width:440px}
+.esc-abajo{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:9px;width:100%;max-width:440px}
 .esc-fila{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 .esc-reloj{display:inline-flex;flex:none;border-radius:50%}
 .esc-fila .m3-vista{flex:none}

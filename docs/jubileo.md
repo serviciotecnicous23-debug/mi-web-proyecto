@@ -1,7 +1,7 @@
 # Jubileo
 
-El juego de comprar tierras que pidió Luis el 31-dic-2026: «muy igual al Monopoly», pero con las casas, las puertas y los caminos de
-Jerusalén. El nombre, el tablero, los números, los dibujos y las tarjetas son propios: no se usa nada del juego de la marca.
+El juego de comprar tierras que pidió Luis el 31-dic-2026: dar la vuelta, comprar, construir y cobrar renta, con las casas, las puertas
+y los caminos de Jerusalén. El nombre, el tablero, los números, los dibujos y las tarjetas son propios: no se usa nada de ninguna marca.
 Está en Juegos → Clásicos, en `/juegos/mesa/jubileo`. De 2 a 6 personas: contra la computadora, en el mismo teléfono o en línea.
 
 ## Cómo se juega

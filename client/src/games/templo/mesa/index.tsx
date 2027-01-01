@@ -71,7 +71,13 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
   const recibido = useRef({ en: Date.now(), reloj: m.relojMs });
+  const caja = useRef<HTMLDivElement>(null);
   useMusicaDeJuego(m.id);
+
+  // al empezar, la ventana sube: la mesa y sus botones quedan a la vista de una vez
+  useEffect(() => {
+    caja.current?.closest(".tpl-ventana-rollo")?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [m.id]);
 
   // el reloj del turno corre en la pantalla entre aviso y aviso del servidor
   useEffect(() => {
@@ -92,7 +98,7 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
 
   if (juego.relojPropio)
     return (
-      <div className="space-y-2" data-testid="mesa-juego">
+      <div ref={caja} className="mesa-juego space-y-2" data-testid="mesa-juego">
         <h3 className="font-serif text-lg font-black">
           <Portadita id={portadaMesa(m.id)} tam={36} /> {juego.nombre}
         </h3>
@@ -119,7 +125,7 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
   }
 
   return (
-    <div className="space-y-3" data-testid="mesa-juego">
+    <div ref={caja} className="mesa-juego space-y-3" data-testid="mesa-juego">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-serif text-lg font-black">
           <Portadita id={portadaMesa(m.id)} tam={36} /> {juego.nombre}

@@ -73,3 +73,9 @@ Las piedras, las maderas y los fondos se pintaron con FLUX.2 Klein 4B y las piez
 todo en la computadora de Luis (`docs/arte-de-los-juegos.md`). Se empacan con `arte-mesa3d.py`, `empaca-ajedrez.py` y
 `empaca-ajedrez.mjs`, en `herramientas-remodelacion/`. Están en `client/public/arte-juegos/v1/mesa3d/` y, como todo el arte, no se
 pisan: una versión nueva lleva otro nombre.
+
+## Dentro de la ciudad
+La ventana de la ciudad es más chica que la pantalla: allí la mesa mide lo que queda de ventana (`.mesa-fondo > .m3` en
+`templo/mesa/mesa.css`, con `cqh` de `.tpl-capa`), para que el nombre, el reloj y los botones se vean sin bajar y asome la fila
+de hablar. Una hoja larga deja sus botones de decidir pegados abajo (`.jb-hoja > .jb-dos:last-child`). Una mesa nueva se prueba
+también ahí: nada puede salirse de la mesa a 323 × 430.
