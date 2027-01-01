@@ -8,6 +8,7 @@
 import { useContext, useEffect, useRef, useState, type ComponentType } from "react";
 import { Loader2 } from "lucide-react";
 import { MESAS } from "@shared/mesa/index";
+import { CON_FIGURA } from "@shared/mesa/figuras";
 import { type MesaVista } from "@shared/mesa";
 import type { MesaPartidaVista, ResultadoVista } from "@shared/juegos-grupo";
 import { CiudadCtx } from "../CiudadUI";
@@ -62,9 +63,9 @@ export function useMusicaDeJuego(juego: string | null) {
 export function MesaJuego({ p }: { p: MesaPartidaVista }) {
   const { city } = useContext(CiudadCtx);
   const { sala } = useJuegos();
-  // la misma cara que ven quienes juegan desde afuera (/juegos/mesa)
-  fijarCaras(sala?.miembros.map((x) => x.nombre) ?? []);
   const m = p.mesa;
+  // la misma cara que ven quienes juegan desde afuera (/juegos/mesa)
+  fijarCaras(sala?.miembros.map((x) => x.nombre) ?? [], null, CON_FIGURA.has(m.id) ? sala?.miembros.filter((x) => !x.bot) : null);
   const juego = MESAS[m.id];
   const Pantalla = PANTALLAS_MESA[m.id];
   const [ocupado, setOcupado] = useState(false);

@@ -10,7 +10,8 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ESCALERAS, ESCALERAS_JACOB, SERPIENTES, atajoEn, celdaDe, type EscalerasVista, type EvEscaleras } from "@shared/mesa/escaleras";
-import { precargarGente, type NombreGente } from "../templo/three/gente";
+import { precargarGente } from "../templo/three/gente";
+import type { Figura } from "@shared/mesa/figuras";
 import type { PoseOut } from "../templo/three/pose";
 import { golpe, mesaSonido, nota } from "../templo/mesa/mesa-sonido";
 import { colorDe } from "../templo/mesa/vida";
@@ -31,7 +32,6 @@ type Lugar = { p: Vector3; s: number };
 const PASO = 0.36, FRENTE = 5.88, TAM = 1.28;
 /** Lo que dura cada cosa (ms). La espera de las reglas (`anima` en shared/mesa/escaleras.ts) cuenta con estos tiempos. */
 export const MS = { dado: 820, casilla: 250, salir: 320, susto: 260, salto: 260, trepar: (l: number) => 780 + l * 130, caer: (l: number) => 700 + l * 130 };
-const GENTE: NombreGente[] = ["aprendiz", "mujer1", "hombre1", "moza", "levita", "anciana"];
 /** Las losas claras y las de color, como un mosaico de barro y piedra. */
 const LOSAS = ["#ecd6a8", "#d08d3e", "#95a35a", "#c96f4e", "#6797a6"];
 const ARRIBA = new Vector3(0, 1, 0);
@@ -66,7 +66,7 @@ const META = centro(ESCALERAS.meta);
 export class MesaEscaleras extends MesaTablero {
   static readonly DADO = 0;
   /** Cuando ya bajaron las personas de esta partida (con la red muy lenta, no se espera más de unos segundos). */
-  static gente = (n: number) => precargarGente(GENTE.slice(0, n));
+  static gente = (l: Figura[]) => precargarGente(l.map((f) => f.de));
   private vista: EscalerasVista | null = null;
   private visto = 0;
   private cola: Ev[] = [];
@@ -102,7 +102,7 @@ export class MesaEscaleras extends MesaTablero {
   alLlegar: (ev: Tirada & { n: number }) => void = () => {};
   alCuadrar: (v: EscalerasVista) => void = () => {};
 
-  constructor(e: Escena, rotulo: string) {
+  constructor(e: Escena, rotulo: string, readonly figuras: Figura[]) {
     super(e);
     this.alturas = { parado: 53, ancho: 47 };
     this.dedoPx = 46;
@@ -485,7 +485,7 @@ export class MesaEscaleras extends MesaTablero {
     this.gente.forEach((q) => q.obj.removeFromParent());
     this.sombras = [];
     this.gente = Array.from({ length: n }, (_, a) => {
-      const som = this.pie(0.82, 0.01), q = new Caminante(GENTE[a % 6], colorDe(a), molde, som, () => this.e.pide(), TAM);
+      const som = this.pie(0.82, 0.01), q = new Caminante(this.figuras[a] ?? { de: "aprendiz" }, colorDe(a), molde, som, () => this.e.pide(), TAM);
       this.sombras.push(som);
       (q.disco.material as MeshStandardMaterial).emissive.set(colorDe(a)).multiplyScalar(0.25);
       this.vivas.add(q.obj);

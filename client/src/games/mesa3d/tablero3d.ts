@@ -198,7 +198,7 @@ export abstract class MesaTablero {
         this.e.apura();
       }
     }
-    if (d.que === "gira" && !this.cenital) this.e.gira((d.px - ev.clientX) * 0.28, (ev.clientY - d.py) * 0.2, { alto: this.topes.alto, giro: [this.giro - this.topes.giro, this.giro + this.topes.giro] });
+    if (d.que === "gira" && !this.cenital) this.desliza(d, ev);
     if (d.que === "lleva" && d.obj) {
       const p = this.e.enMesa(ev.clientX, ev.clientY - 26, 0.3);
       d.obj.position.set(p.x, 0.5, p.z);
@@ -206,6 +206,14 @@ export abstract class MesaTablero {
     }
     d.px = ev.clientX;
     d.py = ev.clientY;
+  }
+  /** El dedo se mueve sin llevar nada: gira la vista (o lo que haga cada mesa). `d.px`, `d.py`: dónde estaba. */
+  protected desliza(d: { px: number; py: number }, ev: PointerEvent) {
+    this.e.gira((d.px - ev.clientX) * 0.28, (ev.clientY - d.py) * 0.2, { alto: this.topes.alto, giro: [this.giro - this.topes.giro, this.giro + this.topes.giro] });
+  }
+  /** Suelta el dedo sin hacer nada (se volvió un pellizco). */
+  protected olvidaDedo() {
+    this.dedo = null;
   }
   sube(ev: PointerEvent) {
     const d = this.dedo;

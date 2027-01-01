@@ -1,33 +1,31 @@
 /**
- * La mesa de «Jubileo» en 3D (docs/jubileo.md): un tablero con las pinturas de cada lugar, la ciudad con el templo en el centro y,
- * de fichas, personas que caminan casilla por casilla con la túnica de su color. Las casas se levantan en el bancal, por dentro
- * de cada lugar. Las pinturas y los nombres quedan siempre derechos, en los cuatro lados. Aquí solo se dibuja: lo que pasa lo
- * cuentan los eventos de la partida, uno detrás de otro.
+ * La mesa de «Jubileo» en 3D (docs/jubileo.md): un tablero con un dibujo claro y el nombre de cada lugar (jubileo-casillas.ts), la
+ * ciudad con el templo en el centro y, de fichas, personas que caminan casilla por casilla con la túnica de su color. La cámara va
+ * cerca de quien juega, para que se lea todo en un teléfono; el dedo corre el tablero y «Todo» lo muestra entero. Las casas se levantan
+ * en la orilla del campo, por dentro de cada lugar. Aquí solo se dibuja: lo que pasa lo cuentan los eventos de la partida, uno detrás de otro.
  */
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points,
-  PointsMaterial, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector3,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, SphereGeometry, Vector3,
 } from "three";
-import { CARCEL, CASILLAS, GRUPOS, VUELTA } from "@shared/mesa/jubileo-tablero";
-import { MS_J, type EvJubileo, type VistaJubileo } from "@shared/mesa/jubileo";
+import { CARCEL, CASILLAS, VUELTA } from "@shared/mesa/jubileo-tablero";
+import { MS_J, rentaDe, type EvJubileo, type VistaJubileo } from "@shared/mesa/jubileo";
 import { Caminante, moldeCaminante } from "./caminante";
-import type { NombreGente } from "../templo/three/gente";
+import type { Figura } from "@shared/mesa/figuras";
 import { mesaSonido as suena } from "../templo/mesa/mesa-sonido";
 import { Dado } from "./dados";
 import { mezcla, sale, suave, type Escena, type Orillas } from "./escena";
-import { junta, losa, marco, mueve, oscurece, pinta, reparte } from "./geometria";
+import { junta, losa, marco, mueve, reparte } from "./geometria";
 import { redondel } from "./materiales";
 import { MesaTablero } from "./tablero3d";
 import { avanzaFoto, fotoDe, type Foto } from "./jubileo-foto";
+import { CENTRO, Casillas, Placas, cuadro, esEsquina, ladoDe, plana, vistela } from "./jubileo-casillas";
+import { BANDERA, CASITAS, COLORES_J, JAULA, LLAMA, PALACIO, ciudad, monton, oros, reja, techo, verdes } from "./jubileo-formas";
 
-/** Medidas: la esquina, la mitad del tablero (nueve casillas de 1 por lado) y el bancal de las casas. */
-const K = 1.7, H = K + 4.5, BANCAL = 0.56, ALTO = 0.06;
-export const COLORES_J = ["#e2a32b", "#2f7fd0", "#c8413b", "#3f9a5a", "#8a56b8", "#e07fa5"] as const;
-export const FICHAS_J: NombreGente[] = ["aprendiz", "mujer1", "hombre1", "moza", "levita", "anciana"];
-const ARTE = "/arte-juegos/v1/jubileo/";
-
-const ladoDe = (c: number) => Math.floor(c / 10) % 4;
-const esEsquina = (c: number) => c % 10 === 0;
+/** Medidas: la esquina, la mitad del tablero (nueve casillas de 1 por lado) y la orilla del campo donde van las casas. */
+const K = 1.7, H = K + 4.5, ORILLA = 0.56, ALTO = 0.06;
+export { COLORES_J };
+/** Los lugares que llevan placa: los que se compran y el tributo. */
+const CON_PLACA = CASILLAS.flatMap((k, c) => ("precio" in k || k.t === "tributo" ? [c] : []));
 /** El centro de una casilla (con `adentro`, corrido hacia el centro del tablero). Se empieza abajo a la izquierda y se va hacia la derecha. */
 export function centro(c: number, adentro = 0): Vector3 {
   const k = c % 10, o = H - K / 2 - adentro, a = k === 0 ? -(H - K / 2) : -H + K + k - 0.5;
@@ -35,25 +33,53 @@ export function centro(c: number, adentro = 0): Vector3 {
 }
 /** El ancho y el fondo de una casilla. */
 const medida = (c: number): [number, number] => (esEsquina(c) ? [K, K] : ladoDe(c) % 2 ? [K, 1] : [1, K]);
-/** Dónde se para cada uno cuando comparten la casilla. */
+/** Por dónde se camina: del lado del dibujo, para no tapar nunca un nombre. */
+const carril = (c: number): Vector3 => {
+  const v = centro(c), l = ladoDe(c);
+  return v.add(c === CARCEL ? new Vector3(0.5, 0, 0.12) : esEsquina(c) ? new Vector3(c === 20 ? 0.15 : -0.15, 0, 0.1) : l % 2 ? new Vector3(l === 1 ? 0.48 : -0.48, 0, 0) : new Vector3(0, 0, -0.33));
+};
+/** Cómo se acomodan los que comparten una casilla (a lo ancho y a lo hondo). */
 const JUNTOS: [number, number][][] = [
-  [[0, 0]], [[-0.23, 0.02], [0.23, 0.02]], [[-0.23, 0.22], [0.23, 0.22], [0, -0.24]], [[-0.23, 0.24], [0.23, 0.24], [-0.23, -0.24], [0.23, -0.24]],
-  [[-0.23, 0.42], [0.23, 0.42], [-0.23, 0], [0.23, 0], [0, -0.42]], [[-0.23, 0.42], [0.23, 0.42], [-0.23, 0], [0.23, 0], [-0.23, -0.42], [0.23, -0.42]],
+  [[0, 0]], [[-0.23, 0], [0.23, 0]], [[-0.24, 0.1], [0.24, 0.1], [0, -0.2]], [[-0.24, 0.13], [0.24, 0.13], [-0.24, -0.2], [0.24, -0.2]],
+  [[-0.26, 0.15], [0.26, 0.15], [0, -0.02], [-0.26, -0.24], [0.26, -0.24]], [[-0.3, 0.15], [0, 0.15], [0.3, 0.15], [-0.3, -0.22], [0, -0.22], [0.3, -0.22]],
 ];
 
-export type Pintor = { nombre: (c: number) => string; precio: (c: number) => string; letra: string };
+export type Pintor = { nombre: (c: number) => string; num: (n: number) => string; empenada: string; titulo: string; mazos: { providencia: string; ofrendas: string } };
+/** Cuánto se ve de cerca: lo que mide en la pantalla cada casilla (en píxeles), de un teléfono a una computadora. */
+const PX_CASILLA = { chica: 84, grande: 104 };
+/** Hasta dónde llega el tablero, con su marco. */
+const BORDE = 6.62;
 
 export class MesaJubileo extends MesaTablero {
   static readonly DADOS = 100;
   protected alturas = { parado: 56, ancho: 47 };
-  protected dedoPx = 26;
   protected topes: { alto: [number, number]; giro: number } = { alto: [26, 84], giro: 180 };
+  /** 0: cerca de quien juega. 1: el tablero entero. Entre los dos, va en camino. */
+  private lejos = 0;
+  private quiere = 0;
+  /** El centro de lo que se ve de cerca, y a dónde va. */
+  private foco = new Vector3(-4.3, 0, 4.3);
+  private meta = new Vector3(-4.3, 0, 4.3);
+  /** El lugar que se está mirando en la hoja, cuánto tapa ella y cuánto subió ya el tablero (de 0 a 1). */
+  private mirado: number | null = null;
+  private hoja = 0;
+  private tapada = false;
+  private sube1 = 0;
+  private alLado = 0;
+  private corre1 = 0;
+  /** La persona corrió el tablero con el dedo: la cámara espera a que pase algo. */
+  private suelto = false;
+  private quieta = false;
   private gente: Caminante[] = [];
   private casas: Group[] = [];
   private velos: Mesh[] = [];
-  /** El listón de la orilla, con el color de quien tiene el lugar. */
-  private listones: Mesh[] = [];
+  /** El marco de cada casilla, con el color de quien tiene el lugar. */
+  private aros: Mesh[] = [];
+  private bordes: BufferGeometry[];
   private altar: Mesh;
+  private jaula = new Group();
+  /** El marco dorado del lugar a donde va quien camina. */
+  private llega: Mesh;
   private lamparas: { llama: Mesh; luz: number }[] = [];
   private fuego: PointLight;
   private monton: Mesh;
@@ -65,6 +91,10 @@ export class MesaJubileo extends MesaTablero {
   private corriendo = false;
   /** A quién acompaña la cámara. */
   private sigo: Caminante | null = null;
+  /** Por qué lado del tablero va quien camina. */
+  private rumbo: number | null = null;
+  /** Se alejó para ver el jubileo: después vuelve sola. */
+  private fiesta = false;
   private reloj = 0;
   private antes = 0;
   /** Cada cosa que pasa, cuando le toca verse, con la foto de cómo queda la partida. */
@@ -72,15 +102,17 @@ export class MesaJubileo extends MesaTablero {
   alTerminar: (ev: number) => void = () => {};
   /** ¿Se queda quieto hasta que alguien lo cierre? (la tarjeta de quien juega en este teléfono). */
   espera: (ev: EvJubileo) => boolean = () => false;
-  /** ¿La cámara acompaña a esta persona? */
-  sigueA: (a: number) => boolean = () => true;
+  /** Se ve cerca o entero (también si la persona pellizcó la pantalla). */
+  alMirar: (entero: boolean) => void = () => {};
   private sigueLuego: (() => void) | null = null;
-  private lienzo = document.createElement("canvas");
-  private tablero: CanvasTexture;
-  private arte = new Image();
+  private casillas: Casillas;
+  private placas = new Placas(CON_PLACA);
+  private losas: MeshStandardMaterial;
+  private placasCerca: Mesh;
+  private placasLejos: Mesh;
   private chispa = redondel("rgba(255,240,200,1)", "rgba(255,190,80,0)");
 
-  constructor(e: Escena, n: number, readonly pintor: Pintor) {
+  constructor(e: Escena, figuras: Figura[], readonly pintor: Pintor) {
     super(e);
     const m = this.m, piedra = m.de("caliza", { tinte: "#eadcc0", pulido: 0.3, relieve: 0.55, sombras: true });
     // la luz pareja que necesitan las personas (sus pinturas no brillan)
@@ -89,42 +121,58 @@ export class MesaJubileo extends MesaTablero {
     this.sombraBajo(13.4, 13.4, -0.62);
     this.mete(reparte(losa(13.3, 13.3, 0.56, { esquina: 0.55, canto: 0.1, y: -0.6 }), 5), m.de("nogal", { pulido: 0.55, barniz: 0.35 }), { sombra: true });
     this.mete(reparte(marco(13.3, 13.3, [12.5, 12.5], 0.16, { esquina: 0.55, canto: 0.05, y: -0.04 }), 5, { veta: "z" }), m.de("nogal", { tinte: "#c9a680", pulido: 0.6, barniz: 0.4 }), { sombra: true });
-    // las casillas: una losa por lugar, con su pintura y su nombre en el idioma de cada quien
-    this.lienzo.width = this.lienzo.height = devicePixelRatio > 1.4 && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) >= 4 ? 3072 : 2048;
-    this.tablero = new CanvasTexture(this.lienzo);
-    this.tablero.colorSpace = SRGBColorSpace;
-    this.tablero.anisotropy = 8;
+    // las casillas: una losa por lugar, con su dibujo y su nombre en el idioma de cada quien
+    const fina = devicePixelRatio > 1.4 && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) >= 4;
+    this.casillas = new Casillas(pintor, fina, () => (this.placas.olvida(), this.pintaPlacas(), this.e.pide()));
     const losas = junta(...CASILLAS.map((_, c) => {
-      const p = centro(c), [w, d] = medida(c);
-      return mueve(losa(w - 0.035, d - 0.035, 0.08, { esquina: 0.05, canto: 0.018, y: ALTO - 0.08 }), p.x, 0, p.z);
+      const p = centro(c), [w, d] = medida(c), g = losa(w - 0.035, d - 0.035, 0.08, { esquina: 0.06, canto: 0.018, y: ALTO - 0.08 });
+      return mueve(vistela(g, c, w - 0.035, d - 0.035), p.x, 0, p.z);
     }));
-    const pos = losas.getAttribute("position"), uv = new Float32Array(pos.count * 2);
-    for (let i = 0; i < pos.count; i++) uv.set([(pos.getX(i) + H) / (2 * H), 1 - (pos.getZ(i) + H) / (2 * H)], i * 2);
-    losas.setAttribute("uv", new BufferAttribute(uv, 2));
-    this.mete(losas, new MeshStandardMaterial({ map: this.tablero, roughness: 0.5, envMapIntensity: 0.8 }), { sombra: true });
-    this.dibuja();
-    this.arte.onload = () => (this.dibuja(), this.e.pide());
-    this.arte.src = `${ARTE}tablero.webp`;
-    // el bancal donde se levantan las casas, y la tierra de adentro
+    // la pintura da un poco de luz propia y no pasa por el tono de la escena: así los colores salen vivos y la letra se lee
+    this.losas = new MeshStandardMaterial({ map: this.casillas.cerca, emissiveMap: this.casillas.cerca, emissive: "#ffffff", color: "#9a9a9a", emissiveIntensity: 0.5, roughness: 0.8, envMapIntensity: 0.12, toneMapped: false });
+    this.mete(losas, this.losas, { sombra: true });
+    const placa = new MeshBasicMaterial({ map: this.placas.textura, transparent: true, depthWrite: false, toneMapped: false });
+    const placasDe = (sitio: (c: number) => [dx: number, dz: number, w: number]) => this.mete(junta(...CON_PLACA.map((c) => {
+      const p = centro(c), [dx, dz, w] = sitio(c);
+      return cuadro(p.x + dx, ALTO + 0.006, p.z + dz, w, w * (112 / 256), this.placas.sitio(c));
+    })), placa, { recibe: false });
+    // acostadas: el nombre va del lado de la ciudad; paradas: sobre la raya, entre el dibujo y el nombre
+    this.placasCerca = placasDe((c) => (ladoDe(c) === 1 ? [-0.35, 0.3, 0.64] : ladoDe(c) === 3 ? [0.35, 0.3, 0.64] : [0, 0.147, 0.64]));
+    this.placasLejos = placasDe((c) => (ladoDe(c) === 1 ? [-0.38, 0, 0.9] : ladoDe(c) === 3 ? [0.38, 0, 0.9] : [0, 0.5, 0.98]));
+    this.placasLejos.visible = false;
+    // el campo, con los caminos que salen de las puertas; en la orilla, junto a cada lugar, se levantan sus casas
     const b = H - K;
-    this.mete(reparte(marco(b * 2, b * 2, [(b - BANCAL) * 2, (b - BANCAL) * 2], 0.1, { esquina: 0.05, canto: 0.03, y: 0 }), 3), m.de("caliza", { tinte: "#d9c39a", pulido: 0.25, relieve: 0.6 }), { sombra: true });
-    this.mete(reparte(losa((b - BANCAL) * 2, (b - BANCAL) * 2, 0.05, { esquina: 0.05, canto: 0.02 }), 4), m.de("travertino", { tinte: "#cdb083", pulido: 0.2, relieve: 0.9 }));
-    this.mete(junta(ciudad(), esquinas()), piedra, { sombra: true });
+    this.mete(plana(losa(b * 2 - 0.02, b * 2 - 0.02, 0.05, { esquina: 0.03, canto: 0.01 }), b * 2, b * 2), new MeshStandardMaterial({ map: this.casillas.suelo, emissiveMap: this.casillas.suelo, emissive: "#ffffff", color: "#a2a2a2", emissiveIntensity: 0.34, roughness: 0.95, envMapIntensity: 0.1, toneMapped: false }));
+    this.mete(reparte(marco(b * 2, b * 2, [b * 2 - 0.1, b * 2 - 0.1], 0.1, { esquina: 0.04, canto: 0.02, y: 0 }), 2), m.de("caliza", { tinte: "#e6d4ad", pulido: 0.25, relieve: 0.5 }), { sombra: true });
+    this.mete(reparte(ciudad(), 2.6), piedra, { sombra: true });
     this.mete(oros(), m.metal("#e9b949", { pulido: 0.72, sombras: true, puro: 0.85 }), { sombra: true });
     this.mete(verdes(), m.liso("#ffffff", { pulido: 0.1, sombras: true }), { sombra: true });
-    this.mete(reja(), m.metal("#6d6a68", { pulido: 0.5, puro: 0.8 }), { sombra: true });
+    // el nombre del juego y los dos mazos, delante de la ciudad
+    const tinta = new MeshBasicMaterial({ map: this.casillas.centro, transparent: true, depthWrite: false, toneMapped: false });
+    this.mete(cuadro(0, 0.056, 2.62, 3.9, 0.975, CENTRO.titulo), tinta, { recibe: false });
+    const dorso = new MeshStandardMaterial({ map: this.casillas.centro, emissiveMap: this.casillas.centro, emissive: "#ffffff", color: "#9a9a9a", emissiveIntensity: 0.5, roughness: 0.7, envMapIntensity: 0.12, toneMapped: false });
+    for (const [x, sitio] of [[-2.72, CENTRO.providencia], [2.72, CENTRO.ofrendas]] as const) {
+      for (let i = 0; i < 6; i++) this.mete(mueve(losa(1.06, 0.795, 0.03, { esquina: 0.08, canto: 0.008 }).rotateY((((i * 7) % 5) - 2) * 0.012), x, 0.045 + i * 0.032, 2.62), m.liso(i % 2 ? "#f6ead0" : "#e7d6b2", { pulido: 0.3 }), { sombra: true });
+      this.mete(cuadro(x, 0.05 + 6 * 0.032, 2.62, 1.04, 0.78, sitio), dorso);
+    }
+    // la jaula baja cuando llega un preso
+    this.jaula.position.copy(centro(CARCEL)).add(new Vector3(JAULA.x, 0, JAULA.z));
+    this.mete(techo(), piedra, { sombra: true, en: this.jaula });
+    this.mete(reja(), m.metal("#6d6a68", { pulido: 0.5, puro: 0.8 }), { sombra: true, en: this.jaula });
+    this.jaula.visible = false;
+    this.vivas.add(this.jaula);
     // lo que hay para espigar: un montón de monedas que crece
     this.monton = this.mete(monton(), m.metal("#f0c04a", { pulido: 0.7, puro: 0.85 }), { sombra: true, en: this.vivas });
-    this.monton.position.copy(centro(20)).add(new Vector3(0.42, 0, 0.36));
+    this.monton.position.copy(centro(20)).add(new Vector3(0.5, 0, 0));
     // las siete lámparas del jubileo, delante del muro
     const arcilla = m.liso("#b06a3a", { pulido: 0.4 }), poste = m.de("caliza", { tinte: "#d9c39a", pulido: 0.25 });
-    const llama = new SphereGeometry(0.085, 12, 10).scale(0.8, 1.75, 0.8);
+    const llama = LLAMA();
     for (let i = 0; i < 7; i++) {
       const x = (i - 3) * 0.72, z = 1.72;
       this.mete(mueve(new CylinderGeometry(0.15, 0.08, 0.11, 18), x, 0.62, z), arcilla, { sombra: true });
       this.mete(mueve(new CylinderGeometry(0.08, 0.13, 0.52, 14), x, 0.31, z), poste, { sombra: true });
-      const f = this.mete(llama, new MeshBasicMaterial({ color: "#ffd27a" }), { en: this.vivas });
-      f.position.set(x, 0.8, z);
+      const f = this.mete(llama, new MeshBasicMaterial({ color: "#ffc24a", toneMapped: false }), { en: this.vivas });
+      f.position.set(x, 0.68, z);
       f.scale.setScalar(0.001);
       this.lamparas.push({ llama: f, luz: 0 });
     }
@@ -132,12 +180,14 @@ export class MesaJubileo extends MesaTablero {
     this.fuego.position.set(0, 1.4, 2.5);
     e.scene.add(this.fuego);
     // los velos de lo empeñado, y el lugar de las casas
-    const velo = new MeshBasicMaterial({ color: "#140d08", transparent: true, opacity: 0.66, depthWrite: false });
-    this.altar = this.mete(llama, new MeshBasicMaterial({ color: "#ff8a2b" }), { en: this.vivas });
-    this.altar.position.set(0, 0.7, -1.05);
+    const velo = new MeshBasicMaterial({ color: "#1b1512", transparent: true, opacity: 0.55, depthWrite: false });
+    this.altar = this.mete(LLAMA(true), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), { en: this.vivas, recibe: false });
+    this.altar.position.set(0, 0.56, -1.05);
+    const aro = ([[K, K], [1, K], [K, 1]] as const).map(([w, d]) => marco(w - 0.03, d - 0.03, [w - 0.13, d - 0.13], 0.05, { esquina: 0.07, canto: 0.016, y: -0.005 }));
     CASILLAS.forEach((_, c) => {
       const g = new Group();
-      g.position.copy(centro(c, K / 2 + BANCAL / 2)).setY(0.1);
+      // las de arriba quedan delante de su lugar: un poco más lejos, para que no tapen el nombre
+      g.position.copy(centro(c, K / 2 + ORILLA / 2 + (ladoDe(c) === 2 ? 0.14 : 0.03))).setY(0.05);
       g.rotation.y = (ladoDe(c) * Math.PI) / 2;
       this.vivas.add(g);
       this.casas.push(g);
@@ -146,132 +196,163 @@ export class MesaJubileo extends MesaTablero {
       v.visible = false;
       this.fijo.add(v);
       this.velos.push(v);
-      const t = new Mesh(new BoxGeometry(0.9, 0.07, 0.13), m.liso("#ffffff", { pulido: 0.45 }));
-      // en el marco de madera, junto a la casilla: así no tapa el nombre
-      t.position.copy(centro(c, -K / 2 - 0.13)).setY(0.15);
-      t.rotation.y = (ladoDe(c) * Math.PI) / 2;
+      const t = new Mesh(esEsquina(c) ? aro[0] : aro[ladoDe(c) % 2 ? 2 : 1], velo);
+      t.position.copy(centro(c)).setY(ALTO);
       t.visible = false;
       t.castShadow = true;
       this.fijo.add(t);
-      this.listones.push(t);
+      this.aros.push(t);
     });
+    this.llega = this.mete(new BufferGeometry(), new MeshBasicMaterial({ color: "#ffd84a", transparent: true, toneMapped: false }), { en: this.vivas, recibe: false });
+    this.llega.visible = false;
+    this.bordes = ([[K, K], [1, K], [K, 1]] as const).map(([w, d]) => marco(w + 0.06, d + 0.06, [w - 0.1, d - 0.1], 0.07, { esquina: 0.1, canto: 0.02, y: 0 }));
     const molde = moldeCaminante();
-    for (let a = 0; a < n; a++) {
-      const p = new Caminante(FICHAS_J[a % FICHAS_J.length], COLORES_J[a % COLORES_J.length], molde, this.pie(0.85, 0.008), () => this.e.pide());
+    for (let a = 0; a < figuras.length; a++) {
+      const p = new Caminante(figuras[a], COLORES_J[a % COLORES_J.length], molde, this.pie(0.85, 0.008), () => this.e.pide());
+      (p.aro.material as MeshBasicMaterial).color.set("#ffd23c");
       this.vivas.add(p.obj);
       this.gente.push(p);
     }
-    this.dados = [0, 1].map(() => new Dado(m, 0.66));
-    this.dados.forEach((d, i) => (d.deja(i ? 3 : 5, new Vector3(-0.5 + i, 0.05, 3), 0.4 - i * 0.7), this.vivas.add(d.obj)));
+    this.dados = [0, 1].map(() => new Dado(m, 0.6));
+    this.dados.forEach((d, i) => (d.deja(i ? 3 : 5, this.caen(0, i), 0.4 - i * 0.7), this.vivas.add(d.obj)));
     e.alPaso = this.paso;
   }
-  /** Cuando ya bajaron las piedras y la pintura del tablero. */
-  listas = () => Promise.all([this.m.listas(), this.arte.decode().catch(() => {})]);
-
-  // ---------------------------------------------------------------- el lienzo de las casillas
-  private dibuja() {
-    const x = this.lienzo.getContext("2d")!, S = 2048 / (H * 2), hay = this.arte.complete && this.arte.naturalWidth > 0, letra = this.pintor.letra;
-    x.setTransform(this.lienzo.width / 2048, 0, 0, this.lienzo.width / 2048, 0, 0);
-    x.fillStyle = "#3a2a1c";
-    x.fillRect(0, 0, 2048, 2048);
-    const parte = (s: string, w: number, px: number) => {
-      x.font = `800 ${px}px ${letra}`;
-      const r: string[] = [];
-      for (const p of s.split(" ")) {
-        const y = r.length ? `${r[r.length - 1]} ${p}` : p;
-        if (r.length && x.measureText(y).width <= w) r[r.length - 1] = y;
-        else r.push(p);
-      }
-      return r;
-    };
-    CASILLAS.forEach((k, c) => {
-      const p = centro(c), l = ladoDe(c), q = esEsquina(c), [mw, md] = medida(c), w = mw * S, d = md * S, x0 = (p.x + H) * S - w / 2, y0 = (p.z + H) * S - d / 2;
-      x.save();
-      x.beginPath();
-      x.rect(x0, y0, w, d);
-      x.clip();
-      // la franja de su color, del lado de adentro, y el letrero abajo: claro en las tierras, de color en lo demás
-      const color = k.t === "tierra" ? GRUPOS[k.g].color : null, f = color ? 0.31 * S : 0;
-      const nombre = this.pintor.nombre(c), pie = this.pintor.precio(c), tx = l % 2 ? (l === 1 ? f : 0) : 0, tw = w - (l % 2 ? f : 0);
-      let px = q ? 36 : l % 2 ? 29 : 27, r = parte(nombre, tw - 14, px);
-      while (px > 14 && (r.length > (q || l % 2 ? 2 : 3) || r.some((y) => x.measureText(y).width > tw - 12))) r = parte(nombre, tw - 12, --px);
-      const alto = r.length * px * 1.02 + (pie ? 25 : 0) + 13, y1 = y0 + d - (l === 2 ? f : 0) - alto, arriba = y0 + (l === 0 ? f : 0);
-      const letrero = color || q ? "#fbf0d9" : k.t === "camino" ? "#5d4f42" : k.t === "estanque" ? "#17747a" : k.t === "carta" ? (k.m === "providencia" ? "#5b3d92" : "#9a4027") : "#8a611d";
-      if (hay) {
-        // en la hoja del tablero hay dos cortes por lugar: parado (los lados de abajo y arriba) y acostado
-        const [cx, cy, cw, ch] = q ? [(c / 10) * 300, 0, 300, 300] : l % 2 ? [(c % 10) * 300 - 300, 300 + Math.floor(l / 2) * 180, 300, 180] : [(c % 10) * 180 - 180, 660 + (l / 2) * 300, 180, 300];
-        const vw = tw, vh = y1 - arriba + 3, e = Math.max(vw / cw, vh / ch);
-        x.filter = "brightness(1.16) saturate(1.14)";
-        x.drawImage(this.arte, cx + (cw - vw / e) / 2, cy + (ch - vh / e) * 0.42, vw / e, vh / e, x0 + tx, arriba, vw, vh);
-        x.filter = "none";
-      } else {
-        x.fillStyle = "#cdb083";
-        x.fillRect(x0, y0, w, d);
-      }
-      if (color) {
-        x.fillStyle = color;
-        const [fx, fy, fw, fh] = [[x0, y0, w, f], [x0, y0, f, d], [x0, y0 + d - f, w, f], [x0 + w - f, y0, f, d]][l];
-        x.fillRect(fx, fy, fw, fh);
-        x.fillStyle = "#00000040";
-        if (l % 2) x.fillRect(l === 1 ? fx + fw - 4 : fx, fy, 4, fh);
-        else x.fillRect(fx, l ? fy : fy + fh - 4, fw, 4);
-      }
-      // el nombre y el precio, siempre derechos
-      const claro = letrero === "#fbf0d9";
-      x.fillStyle = letrero;
-      x.fillRect(x0 + tx, y1, tw, alto);
-      x.fillStyle = claro ? "#c9a25e" : "#ffffff55";
-      x.fillRect(x0 + tx, y1, tw, 3);
-      x.textAlign = "center";
-      x.textBaseline = "middle";
-      x.fillStyle = claro ? "#2f1c0c" : "#fffaf0";
-      x.font = `800 ${px}px ${letra}`;
-      r.forEach((y, i) => x.fillText(y, x0 + tx + tw / 2, y1 + 8 + (i + 0.5) * px * 1.02));
-      if (pie) {
-        x.font = `800 23px ${letra}`;
-        x.fillStyle = claro ? "#8a4f12" : "#ffe3a3";
-        x.fillText(pie, x0 + tx + tw / 2, y1 + alto - 16);
-      }
-      x.restore();
-    });
-    this.tablero.needsUpdate = true;
+  /** Cuando ya bajaron las piedras y los dibujos del tablero. */
+  listas = () => Promise.all([this.m.listas(), this.casillas.listas]);
+  /** Lo que dice cada placa: el precio, lo que cuesta caer ahí o que está empeñada. */
+  private pintaPlacas() {
+    const f = this.foto;
+    for (const c of CON_PLACA) {
+      const k = CASILLAS[c], a = f?.dueno[c] ?? null, { num, empenada } = this.pintor;
+      if (f && a !== null) this.placas.pon(c, f.empeno[c] ? { texto: empenada, color: null, empeno: true } : { texto: k.t === "estanque" ? `×${rentaDe(f as VistaJubileo, c, 1)}` : num(rentaDe(f as VistaJubileo, c)), color: COLORES_J[a] });
+      else this.placas.pon(c, { texto: k.t === "tributo" ? `−${num(k.q)}` : "precio" in k ? num(k.precio) : "", color: null });
+    }
   }
 
   // ---------------------------------------------------------------- la cámara
   protected puntos() {
     return [new Vector3(-6.5, 0, 6.5), new Vector3(6.5, 0, 6.5), new Vector3(-6.4, 0.4, -6.4), new Vector3(6.4, 0.4, -6.4)];
   }
-  /** Lo que se ve alrededor de quien camina. */
-  private cerca(p: Caminante) {
-    const { x, z } = p.rig, a = 2.5, cx = Math.max(-3.9, Math.min(3.9, x)), cz = Math.max(-4, Math.min(4.3, z));
-    return [new Vector3(cx - a, 0, cz - a), new Vector3(cx + a, 0, cz - a), new Vector3(cx - a, 0, cz + a), new Vector3(cx + a, 0, cz + a)];
+  /** Medio ancho y medio fondo de lo que se ve de cerca: las casillas salen del mismo tamaño en cualquier pantalla. */
+  private vano(): [number, number] {
+    const { ancho, alto } = this.e, o = this.margen(), px = 2 * (Math.min(ancho, alto) < 600 ? PX_CASILLA.chica : PX_CASILLA.grande), tope = (v: number) => Math.max(2.1, Math.min(BORDE, v / px));
+    return [tope(ancho - 2 * o.lados), Math.max(mezcla(2.1, 0.8, this.sube1), Math.min(BORDE, (alto - o.arriba - o.abajo) / 0.86 / px))];
   }
-  encuadra(o: Orillas, ms = 0) {
+  /** En una pantalla ancha, las placas de quienes juegan van a un lado: de cerca, el tablero no se mete debajo. */
+  private margen(): Orillas {
+    return { ...this.orillas, lados: this.e.ancho >= 1100 ? 300 : this.orillas.lados, abajo: mezcla(this.orillas.abajo, this.hoja, this.sube1) };
+  }
+  /** Muestra un lugar (el que se compra, se subasta o se mira). La hoja tapa `px` abajo, o `lado` a la derecha: el tablero se corre para que se vea. */
+  ensena(c: number | null, px = 0, lado = 0) {
+    const cabe = this.e.alto - this.orillas.arriba - px > 130;
+    this.mirado = c;
+    if (px && cabe) this.hoja = px + 8;
+    this.tapada = c !== null && px > 0 && cabe;
+    this.alLado = c === null ? 0 : lado;
+    this.quieta = false;
+    if (c !== null) this.suelto = false;
+    else if (this.sigo && !this.suelto) this.hacia(this.sigo, this.rumbo);
+    this.e.pide();
+  }
+  /** El centro de lo que se ve, sin salirse del tablero. */
+  private dentro(v: Vector3) {
+    const [a, b] = this.vano(), x = Math.max(0, BORDE - a) + 3 * this.corre1;
+    // arriba sobra un poco de lugar, para las cabezas
+    return v.set(Math.max(-x, Math.min(x, v.x)), 0, Math.max(Math.min(0, b - BORDE - 0.4), Math.min(Math.max(0, BORDE - b), v.z)));
+  }
+  /** La cámara de este momento: entre cerca (alrededor de `foco`) y el tablero entero. */
+  private ponla() {
+    const k = suave(this.lejos), [a, b] = this.vano(), { x, z } = this.dentro(this.foco), de = ([[-1, 1], [1, 1], [-1, -1], [1, -1]] as const), o = this.margen();
+    const todo = this.puntos(), puntos = de.map(([i, j], n) => new Vector3(x + i * a, 0, z + j * b).lerp(todo[n], k));
+    this.e.fija(puntos, { alto: mezcla(this.parado ? 60 : 54, this.parado ? 64 : 54, k), giro: this.giro }, { ...o, lados: mezcla(o.lados, this.orillas.lados, k) });
+    const entera = this.lejos > 0.5;
+    if (this.placasLejos.visible === entera) return;
+    this.placasLejos.visible = entera;
+    this.placasCerca.visible = !entera;
+    this.losas.map = this.losas.emissiveMap = entera ? this.casillas.lejos : this.casillas.cerca;
+  }
+  /** Mira a quien juega, un poco por delante de donde está parado. */
+  private sigue(p: Caminante | null, c: number | null = null) {
+    this.sigo = p;
+    this.suelto = false;
+    this.quieta = false;
+    if (p) this.hacia(p, c);
+    this.e.pide();
+  }
+  private hacia(p: Caminante, c: number | null = null) {
+    const l = c === null ? null : ladoDe(c), d = 0.55;
+    this.dentro(this.meta.set(p.rig.x + (l === 0 ? d : l === 2 ? -d : 0), 0, p.rig.z + (l === 1 ? -d : l === 3 ? d : 0)));
+  }
+  encuadra(o: Orillas) {
     this.orillas = o;
-    if (!this.sigo) super.encuadra(o, ms);
-    else this.e.pide();
+    this.ponla();
+    this.e.pide();
   }
-  entera(ms = 900) {
-    if (!this.sigo) return;
-    this.sigo = null;
-    super.encuadra(this.orillas, ms);
+  /** De cerca o entero. */
+  mira(entero: boolean) {
+    this.quiere = entero ? 1 : 0;
+    this.quieta = false;
+    if (!entero && this.foto) this.sigue(this.gente[this.foto.turno], this.foto.pos[this.foto.turno]);
+    this.e.pide();
+  }
+  protected desliza(d: { px: number; py: number }, ev: PointerEvent) {
+    if (this.lejos > 0.5) return super.desliza(d, ev);
+    const a = this.e.enMesa(d.px, d.py), b = this.e.enMesa(ev.clientX, ev.clientY);
+    this.suelto = true;
+    this.dentro(this.foco.add(a.sub(b)));
+    this.meta.copy(this.foco);
+    this.ponla();
+    this.e.pide();
+  }
+  // con dos dedos se acerca y se aleja
+  private dedos = new Map<number, [number, number]>();
+  private pinza = 0;
+  private abre() {
+    const [a, b] = [...this.dedos.values()];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  }
+  baja(ev: PointerEvent) {
+    this.dedos.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (this.dedos.size === 2) {
+      this.olvidaDedo();
+      this.pinza = this.abre();
+    } else if (this.dedos.size === 1) super.baja(ev);
+  }
+  arrastra(ev: PointerEvent) {
+    if (!this.dedos.has(ev.pointerId)) return;
+    this.dedos.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (this.dedos.size !== 2) return super.arrastra(ev);
+    const k = this.abre() / this.pinza;
+    if (k > 1.18 || k < 0.85) {
+      this.pinza = this.abre();
+      if (k > 1 === this.quiere > 0.5) this.alMirar(k < 1);
+    }
+  }
+  sube(ev: PointerEvent) {
+    this.dedos.delete(ev.pointerId);
+    super.sube(ev);
+  }
+  /** El lugar que está debajo del dedo, o los dados. */
+  protected apunta(x: number, y: number, vale: (id: number) => boolean): number | null {
+    const p = this.e.enMesa(x, y, ALTO), d = this.sitio(MesaJubileo.DADOS);
+    if (vale(MesaJubileo.DADOS) && Math.hypot(p.x - d.x, p.z - d.z) < 0.95) return MesaJubileo.DADOS;
+    const c = CASILLAS.findIndex((_, i) => { const q = centro(i), [w, h] = medida(i); return Math.abs(p.x - q.x) <= w / 2 && Math.abs(p.z - q.z) <= h / 2; });
+    return c >= 0 && vale(c) ? c : null;
   }
   *sitios() {
     yield MesaJubileo.DADOS;
     for (let c = 0; c < VUELTA; c++) yield c;
   }
   sitio(c: number) {
-    return c === MesaJubileo.DADOS ? new Vector3(0, 0.3, 3) : centro(c);
+    return c === MesaJubileo.DADOS ? this.dados[0].obj.position.clone().lerp(this.dados[1].obj.position, 0.5) : centro(c);
   }
 
   // ---------------------------------------------------------------- lo que se ve de la partida
   /** Dónde se para `a` en esa casilla, con los demás que están ahí. */
   private lugar(a: number, c: number, f = this.foto!): Vector3 {
     const preso = f.preso[a] > 0 && c === CARCEL, ahi = f.pos.flatMap((p, b) => (b === a || (p === c && !f.fuera[b] && f.preso[b] > 0 === preso) ? [b] : [])), [x, z] = JUNTOS[Math.min(6, ahi.length) - 1][ahi.indexOf(a)];
-    const v = centro(c);
-    if (c === CARCEL) return v.add(preso ? new Vector3(-0.3 + x * 0.7, 0, -0.32 + z * 0.7) : new Vector3(0.56, 0, 0.56 - ahi.indexOf(a) * 0.42));
-    if (c === 0) v.z += 0.35;
-    return v.add(ladoDe(c) % 2 && !esEsquina(c) ? new Vector3(z, 0, x) : new Vector3(x, 0, z));
+    if (preso) return centro(c).add(new Vector3(JAULA.x + x * 0.55, 0, JAULA.z + z * 0.55));
+    return carril(c).add(c === CARCEL ? new Vector3(0, 0, -ahi.indexOf(a) * 0.4) : ladoDe(c) % 2 && !esEsquina(c) ? new Vector3(z, 0, x) : new Vector3(x * (esEsquina(c) ? 1.5 : 1), 0, z));
   }
   private quietos(ms = 320) {
     const f = this.foto!;
@@ -296,14 +377,16 @@ export class MesaJubileo extends MesaTablero {
     const f = this.foto!, n = f.casas[c], g = this.casas[c], due = f.dueno[c], piedra = this.m.liso("#ffffff", { pulido: 0.3, sombras: true });
     g.clear();
     this.velos[c].visible = f.empeno[c] > 0;
-    this.listones[c].visible = due !== null;
+    this.aros[c].visible = due !== null;
+    this.pintaPlacas();
     if (due !== null) {
-      this.listones[c].material = this.m.liso(COLORES_J[due], { pulido: 0.45 });
+      this.aros[c].material = this.m.liso(COLORES_J[due], { pulido: 0.5 });
       const b = new Mesh(BANDERA(due), piedra);
       b.position.set(n ? -0.43 : 0, 0, n ? -0.16 : 0);
-      b.scale.setScalar(f.empeno[c] ? 0.7 : n ? 1 : 1.3);
+      b.scale.setScalar(ladoDe(c) === 2 ? 0.72 : f.empeno[c] ? 0.7 : n ? 1 : 1.2);
       // las banderas miran siempre hacia quien juega
-      b.rotation.y = (-ladoDe(c) * Math.PI) / 2;
+      // (y la tela, hacia el campo: así no tapa el nombre)
+      b.rotation.y = (-ladoDe(c) * Math.PI) / 2 + (ladoDe(c) === 1 ? Math.PI : 0);
       g.add(b);
     }
     if (n === 5) g.add(new Mesh(PALACIO(), piedra));
@@ -399,10 +482,25 @@ export class MesaJubileo extends MesaTablero {
       const x = l.llama.scale.x, y = l.llama.scale.y, a = l.luz ? 0.94 + 0.1 * Math.sin(this.reloj / 90 + i * 2.1) : 0.001;
       l.llama.scale.set(mezcla(x, a, 0.25), mezcla(y, a * (1 + 0.12 * Math.sin(this.reloj / 60 + i)), 0.3), mezcla(x, a, 0.25));
     });
-    this.altar.scale.set(1.25 + 0.12 * Math.sin(this.reloj / 110), 1.15 + 0.2 * Math.sin(this.reloj / 73), 1.25 + 0.12 * Math.cos(this.reloj / 95));
+    (this.llega.material as MeshBasicMaterial).opacity = 0.72 + 0.28 * Math.sin(this.reloj / 120);
+    this.altar.scale.set(1 + 0.1 * Math.sin(this.reloj / 110), 1 + 0.18 * Math.sin(this.reloj / 73), 1 + 0.1 * Math.cos(this.reloj / 95));
+    this.altar.rotation.y = this.reloj / 900;
     this.fuego.intensity = mezcla(this.fuego.intensity, this.lamparas.filter((l) => l.luz).length * 1.7, 0.1);
-    if (this.sigo && !this.cenital) {
-      this.e.sigue(this.cerca(this.sigo), { alto: this.parado ? 47 : 40, giro: this.giro }, this.orillas, 1 - Math.exp(-dt / 230));
+    if (this.mirado !== null && !this.suelto) {
+      this.dentro(this.meta.copy(centro(this.mirado)));
+      // con la hoja al costado, el lugar va al medio de lo que queda libre (entre las placas y la hoja)
+      if (this.alLado) this.meta.x = centro(this.mirado).x + ((this.alLado - Math.min(300, this.e.ancho * 0.25)) * this.vano()[0]) / (this.e.ancho - 2 * this.margen().lados);
+    }
+    else if (this.sigo && !this.suelto && this.sigo.rig.moving) this.hacia(this.sigo, this.rumbo);
+    if (!this.quieta) {
+      const k = this.e.quieto ? 1 : 1 - Math.exp(-dt / 260), falta = this.quiere - this.lejos;
+      this.lejos = Math.abs(falta) < 0.002 ? this.quiere : this.lejos + Math.sign(falta) * Math.min(Math.abs(falta), this.e.quieto ? 1 : dt / 620);
+      const sube = this.tapada ? 1 : 0, corre = this.alLado ? 1 : 0;
+      this.sube1 = Math.abs(sube - this.sube1) < 0.004 ? sube : mezcla(this.sube1, sube, k);
+      this.corre1 = Math.abs(corre - this.corre1) < 0.004 ? corre : mezcla(this.corre1, corre, k);
+      this.foco.lerp(this.meta, k);
+      this.ponla();
+      if (this.lejos === this.quiere && this.sube1 === sube && this.corre1 === corre && this.foco.distanceTo(this.meta) < 0.006 && !this.sigo?.rig.moving) this.quieta = true;
       return true;
     }
     if (mueve || this.corriendo) return true;
@@ -426,11 +524,16 @@ export class MesaJubileo extends MesaTablero {
     this.sigueLuego = null;
     this.visto = v.ev;
     this.foto = fotoDe(v);
-    if (v.dados) this.dados.forEach((d, i) => d.deja(v.dados![i], new Vector3(-0.5 + i, 0.05, 3)));
+    if (v.dados) this.dados.forEach((d, i) => d.deja(v.dados![i], this.caen(v.pos[v.turno], i)));
     CASILLAS.forEach((_, c) => this.viste(c));
     this.enciende(v.lamparas);
     this.llena(v.rincon);
+    this.enjaula(this.foto.preso.some((n) => n > 0));
+    this.senala(null);
     this.coloca();
+    this.rumbo = v.pos[v.turno];
+    this.sigue(this.gente[v.turno], this.rumbo);
+    this.foco.copy(this.meta);
     this.alTerminar(v.ev);
   }
   /** Sigue con lo que viene (se cerró la tarjeta). */
@@ -451,7 +554,7 @@ export class MesaJubileo extends MesaTablero {
       this.corriendo = false;
       this.enciende(f.lamparas);
       this.llena(f.rincon);
-      if (this.vista!.fase !== "comprar" && this.vista!.fase !== "subasta") this.entera();
+      this.pintaPlacas();
       this.alTerminar(this.visto);
       return this.e.pide();
     }
@@ -466,11 +569,15 @@ export class MesaJubileo extends MesaTablero {
   private muestra(ev: EvJubileo): number {
     const p = "a" in ev && ev.a !== null ? this.gente[ev.a] : null;
     switch (ev.t) {
-      case "turno": this.entera(700); return MS_J.turno;
-      case "otra": this.entera(700); p?.haz("cheer", 700); return MS_J.turno;
+      case "turno":
+        if (this.fiesta) this.alMirar((this.fiesta = false));
+        this.sigue(p, this.foto!.pos[ev.a]);
+        return MS_J.turno;
+      case "otra": p?.haz("cheer", 700); return MS_J.turno;
       case "dados":
         suena.dados(2);
-        this.dados.forEach((d, i) => d.tira(this.e, ev.v[i], new Vector3(2.7 + i * 0.7, 0.05, 4.6 + i * 0.3), new Vector3(-0.58 + i * 1.1, 0.05, 2.9 + (i ? 0.16 : -0.05)), { ms: 1000, espera: i * 70 }));
+        if (this.suelto) this.sigue(p, this.foto!.pos[ev.a]);
+        this.dados.forEach((d, i) => { const a = this.caen(this.foto!.pos[ev.a], i); d.tira(this.e, ev.v[i], a.clone().add(new Vector3(1.5 + i * 0.3, 0.5, 1.9)), a, { ms: 1000, espera: i * 70 }); });
         return MS_J.dados;
       case "mueve": return this.camina(ev.a, ev.de, ev.k);
       case "compra": suena.sello(); this.viste(ev.c, "bandera"); p?.haz("cheer", 900); return MS_J.compra;
@@ -493,7 +600,8 @@ export class MesaJubileo extends MesaTablero {
       case "lampara": suena.lampara(ev.k); this.enciende(ev.k); this.chispas(new Vector3((ev.k - 4) * 0.72, 0.8, 1.72), "#ffc860", 0, 16); return MS_J.lampara;
       case "jubileo":
         suena.bocina();
-        this.entera(800);
+        this.fiesta = this.quiere < 0.5;
+        this.alMirar(true);
         this.enciende(7);
         CASILLAS.forEach((_, c) => this.velos[c].visible && this.viste(c));
         this.gente.forEach((x) => x.haz("cheer", 4600));
@@ -503,18 +611,18 @@ export class MesaJubileo extends MesaTablero {
       case "carcel": {
         const q = p!, a = this.lugar(ev.a, CARCEL), { x, z } = q.rig;
         q.haz("gasp", 1500);
-        if (this.sigueA(ev.a)) this.sigo = q;
+        this.sigue(q);
+        this.dentro(this.meta.copy(a));
         this.e.anima(1000, (k) => {
           const s = suave(k);
           Object.assign(q.rig, { x: mezcla(x, a.x, s), z: mezcla(z, a.z, s), y: ALTO + Math.sin(k * Math.PI) * 2.4 });
           q.mira();
-        }, () => {
-          suena.reja();
-          this.quietos();
-        });
+        }, () => this.quietos());
+        this.e.anima(1, () => {}, () => this.enjaula(true, 320), 900);
+        this.e.anima(1, () => {}, () => suena.reja(), 1200);
         return MS_J.carcel;
       }
-      case "sale": suena.bien(); p?.haz("cheer", 700); this.quietos(500); return MS_J.corto;
+      case "sale": suena.bien(); p?.haz("cheer", 700); this.enjaula(this.foto!.preso.some((n) => n > 0), 420); this.quietos(500); return MS_J.corto;
       case "preso": p?.haz("think", 700); return MS_J.corto;
       case "quiebra": suena.mal(); CASILLAS.forEach((_, c) => this.viste(c)); this.e.anima(700, (k) => p!.obj.scale.setScalar(Math.max(0.001, 1 - k * k)), () => (p!.obj.visible = false)); return MS_J.quiebra;
       case "carta": suena.carta(); return MS_J.carta;
@@ -524,26 +632,48 @@ export class MesaJubileo extends MesaTablero {
       case "paga": suena.monedas(3); p?.haz("offer", 700); if (ev.x === null) this.llena(this.foto!.rincon); return MS_J.moneda;
       case "debe": suena.mal(); p?.haz("gasp", 700); return MS_J.corto;
       case "descanso": suena.bien(); return MS_J.compra;
-      case "fin": this.entera(); p?.haz("cheer", 4000); return 0;
+      case "fin": this.alMirar(true); p?.haz("cheer", 4000); return 0;
       default: return MS_J.corto;
     }
   }
+  /** Dónde caen los dados: entre la ciudad y las casas, al lado de quien los tira. */
+  private caen(c: number, i: number): Vector3 {
+    const { x, z } = centro(c), q = i ? 0.4 : -0.4, l = ladoDe(c), entre = (v: number, t: number) => Math.max(-t, Math.min(t, v));
+    return l % 2 && !esEsquina(c) ? new Vector3(l === 1 ? 3.54 : -3.54, 0.05, entre(z, 2.9) + q) : new Vector3(entre(x, 2.95) + q, 0.05, z > 0 ? 3.45 : -3.68);
+  }
+  /** El marco dorado que señala a dónde va a llegar. */
+  private senala(c: number | null) {
+    this.llega.visible = c !== null;
+    if (c === null) return;
+    this.llega.geometry = this.bordes[esEsquina(c) ? 0 : ladoDe(c) % 2 ? 2 : 1];
+    this.llega.position.copy(centro(c)).setY(ALTO - 0.02);
+  }
+  /** La jaula baja si hay alguien preso, y se va cuando no queda nadie. */
+  private enjaula(hay: boolean, ms = 0) {
+    const j = this.jaula, de = j.visible ? j.position.y - ALTO : 5, a = hay ? 0 : 5;
+    if (j.visible === hay && Math.abs(de - a) < 0.01) return;
+    j.visible = true;
+    this.e.anima(ms, (k) => (j.position.y = ALTO + mezcla(de, a, hay ? k * k : suave(k))), () => (j.visible = hay));
+  }
   private camina(a: number, de: number, n: number): number {
     const p = this.gente[a], pasos = Math.abs(n), s = Math.sign(n), ms = MS_J.paso * Math.min(14, pasos), hasta = (de + n + VUELTA) % VUELTA;
-    const camino = Array.from({ length: pasos }, (_, i) => (i === pasos - 1 ? this.lugar(a, hasta) : centro((de + s * (i + 1) + VUELTA) % VUELTA))), sale0 = new Vector3(p.rig.x, 0, p.rig.z);
-    if (this.sigueA(a)) this.sigo = p;
+    const camino = Array.from({ length: pasos }, (_, i) => (i === pasos - 1 ? this.lugar(a, hasta) : carril((de + s * (i + 1) + VUELTA) % VUELTA))), sale0 = new Vector3(p.rig.x, 0, p.rig.z);
+    this.rumbo = de;
+    this.sigue(p, de);
+    this.senala(hasta);
     let i0 = -1;
     Object.assign(p.rig, { moving: 1, pose: "walk" });
     p.gesto = 0;
     this.e.anima(ms, (k) => {
       const x = Math.min(pasos - 1e-6, k * pasos), i = Math.floor(x), u = x - i, d = i ? camino[i - 1] : sale0, h = camino[i];
-      if (i !== i0) (i0 = i), suena.salto(i % 6);
+      if (i !== i0) (i0 = i), (this.rumbo = (de + s * (i + 1) + VUELTA) % VUELTA), suena.salto(i % 6);
       const dif = ((((Math.atan2(h.x - d.x, h.z - d.z) - p.rig.yaw) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       Object.assign(p.rig, { x: mezcla(d.x, h.x, u), z: mezcla(d.z, h.z, u), yaw: p.rig.yaw + dif * 0.3 });
       p.mira();
     }, () => {
       Object.assign(p.rig, { moving: 0, pose: "idle", yaw: 0 });
       p.mira();
+      this.senala(null);
       this.quietos();
     });
     this.quietos();
@@ -551,117 +681,8 @@ export class MesaJubileo extends MesaTablero {
   }
   suelta() {
     super.suelta();
-    this.tablero.dispose();
+    this.casillas.suelta();
+    this.placas.suelta();
     this.chispa.dispose();
   }
-}
-
-// ---------------------------------------------------------------- las formas
-const una = (haz: () => BufferGeometry) => { let g: BufferGeometry | null = null; return () => (g ??= haz()).clone(); };
-const caja = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) => pinta(mueve(new BoxGeometry(w, h, d), x, y + h / 2, z), color);
-const BANDERAS = COLORES_J.map((color) => una(() => junta(pinta(mueve(new CylinderGeometry(0.016, 0.02, 0.62, 8), 0, 0.31, 0), "#6b4a2b"), pinta(mueve(new BoxGeometry(0.27, 0.19, 0.016), 0.145, 0.5, 0), color), pinta(mueve(new SphereGeometry(0.03, 10, 8), 0, 0.63, 0), "#e9b949"))));
-const BANDERA = (a: number) => BANDERAS[a % BANDERAS.length]();
-const PIEDRAS = ["#ead9b6", "#f0e2c4", "#e0cba2", "#eedcb9"];
-/** Una casa de piedra: la puerta, la ventana, el pretil de la azotea o su cúpula. */
-function casa(w: number, h: number, color: string, cupula: boolean, puerta = true): BufferGeometry[] {
-  const g = [caja(w, h, w, 0, 0, 0, color), caja(w * 1.08, h * 0.09, w * 1.08, 0, h * 0.96, 0, "#cdb387")];
-  if (puerta) g.push(caja(w * 0.26, h * 0.5, 0.012, -w * 0.16, 0, w / 2, "#5a3a20"), caja(w * 0.2, h * 0.2, 0.012, w * 0.24, h * 0.52, w / 2, "#3a2a1c"));
-  if (cupula) g.push(pinta(mueve(new SphereGeometry(w * 0.36, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, h * 1.03, 0), "#f6ecd6"));
-  return g;
-}
-const UNA_CASA = [0, 1, 2, 3].map((i) => una(() => junta(...casa(0.19, 0.2 + (i % 2) * 0.04, PIEDRAS[i], i % 2 === 0))));
-/** `n` casas en hilera, en un lugar que tiene `de` (desde la número `i0`). */
-const CASITAS = (n: number, de: number, i0 = 0) => junta(...Array.from({ length: n }, (_, k) => mueve(UNA_CASA[(k + i0) % 4](), (k + i0 - (de - 1) / 2) * 0.23 + 0.04, 0, 0.05)));
-const PALACIO = una(() => {
-  const g = [caja(0.86, 0.07, 0.42, 0.02, 0, 0, "#d6bf92"), caja(0.66, 0.36, 0.3, 0.02, 0.07, -0.03, "#f2e6cb"), caja(0.78, 0.06, 0.4, 0.02, 0.43, 0, "#e9b949")];
-  for (let i = 0; i < 5; i++) g.push(pinta(mueve(new CylinderGeometry(0.024, 0.028, 0.36, 10), -0.3 + i * 0.16, 0.25, 0.16), "#fffaf0"));
-  g.push(pinta(mueve(new SphereGeometry(0.15, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0.02, 0.49, -0.02), "#f0c04a"), caja(0.12, 0.22, 0.014, 0.02, 0.07, 0.125, "#6b3a1c"));
-  return junta(...g);
-});
-/** Jerusalén: el muro con sus torres y sus puertas, las casas apretadas y, arriba, la explanada con el templo. */
-function ciudad(): BufferGeometry {
-  let s = 41;
-  const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647), g: BufferGeometry[] = [], W = 3.05, Z0 = -3.35, Z1 = 1.28;
-  const muro = (x0: number, z0: number, x1: number, z1: number) => {
-    const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 0.19), gira = Math.atan2(-(z1 - z0), x1 - x0), m = [caja(l, 0.42, 0.17, 0, 0, 0, "#dcc698")];
-    for (let i = 0; i < n; i += 2) m.push(caja(l / n, 0.09, 0.17, (i + 0.5) * (l / n) - l / 2, 0.42, 0, "#e6d3a9"));
-    m.push(caja(0.3, 0.3, 0.19, 0, 0, 0, "#5b3c22"), caja(0.42, 0.06, 0.2, 0, 0.3, 0, "#f0e2c4"));
-    g.push(...m.map((x) => mueve(x.rotateY(gira), (x0 + x1) / 2, 0.05, (z0 + z1) / 2)));
-  };
-  const torre = (x: number, z: number, h: number) => g.push(caja(0.42, h, 0.42, x, 0.05, z, "#e3cfa3"), caja(0.5, 0.08, 0.5, x, 0.05 + h, z, "#f0e2c4"), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => caja(0.13, 0.1, 0.13, x + a * 0.18, 0.13 + h, z + b * 0.18, "#e6d3a9")));
-  muro(-W, Z1, 0, Z1); muro(0, Z1, W, Z1); muro(W, Z1, W, -1.05); muro(W, -1.05, W, Z0); muro(W, Z0, 0, Z0); muro(0, Z0, -W, Z0); muro(-W, Z0, -W, -1.05); muro(-W, -1.05, -W, Z1);
-  [[-W, Z1], [W, Z1], [-W, Z0], [W, Z0]].forEach(([x, z]) => torre(x, z, 0.72));
-  [[0, Z1], [0, Z0], [-W, -1.05], [W, -1.05]].forEach(([x, z]) => torre(x, z, 0.58));
-  // las casas, en hileras torcidas, dejando libre la explanada
-  for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) {
-    const x = -2.6 + i * 0.64 + (azar() - 0.5) * 0.2, z = -2.95 + j * 0.62 + (azar() - 0.5) * 0.18;
-    if ((Math.abs(x) < 1.65 && z < -0.35) || (Math.abs(x - 1.75) < 0.62 && z > 0.25)) continue;
-    const w = 0.34 + azar() * 0.17, h = 0.2 + azar() * 0.3;
-    g.push(...casa(w, h, PIEDRAS[Math.floor(azar() * 4)], azar() < 0.38).map((o) => mueve(o.rotateY((Math.floor(azar() * 4) * Math.PI) / 2 + (azar() - 0.5) * 0.3), x, 0.05, z)));
-  }
-  // los toldos del mercado, de azotea en azotea, y el brocal del estanque
-  const TELAS = ["#b8412f", "#2c6a9c", "#d99a2b", "#7a55a3", "#3f8a5f", "#c9683a"];
-  for (const [x, z, a, k] of [[-2.25, -0.7, 0.3, 0], [-1.95, 0.45, -0.2, 2], [-1.1, 0.35, 0.15, 1], [-0.45, 0.72, -0.1, 5], [0.45, 0.3, 0.2, 3], [0.75, 0.85, -0.25, 0], [2.3, -0.55, 0.1, 4], [2.35, -1.75, -0.3, 2], [-2.3, -2.2, 0.2, 3], [-1.6, 0.95, 0.1, 4], [2.05, -2.85, 0.15, 1], [-0.05, 0.05, 0, 2]] as const)
-    for (const s of [0, 1, 2]) g.push(mueve(caja(0.17, 0.018, 0.44, (s - 1) * 0.165, 0, 0, s === 1 ? "#f4e7cb" : TELAS[k]).rotateZ((s - 1) * -0.16).rotateY(a), x, 0.56 - (s === 1 ? 0 : 0.014), z));
-  for (const s of [-1, 1]) g.push(caja(1, 0.1, 0.09, 1.75, 0.05, 0.72 + s * 0.3, "#f0e2c4"), caja(0.09, 0.1, 0.6, 1.75 + s * 0.46, 0.05, 0.72, "#f0e2c4"));
-  g.push(caja(0.84, 0.05, 0.52, 1.75, 0.05, 0.72, "#2f95a8"));
-  // la explanada, los pórticos y la casa
-  g.push(caja(3, 0.34, 2.5, 0, 0.05, -1.9, "#e8d7b2"), caja(1, 0.1, 0.34, 0, 0.05, -0.5, "#dcc698"), caja(1, 0.2, 0.18, 0, 0.05, -0.6, "#dcc698"));
-  for (let i = 0; i < 11; i++) for (const x of [-1.38, 1.38]) g.push(pinta(mueve(new CylinderGeometry(0.034, 0.04, 0.3, 8), x, 0.54, -3 + i * 0.22), "#fffaf0"));
-  for (const x of [-1.38, 1.38]) g.push(caja(0.2, 0.06, 2.42, x, 0.69, -1.9, "#b5653a"));
-  g.push(caja(1.06, 0.12, 1.5, 0, 0.39, -2.12, "#f2e6cb"), caja(0.72, 0.92, 1.05, 0, 0.51, -2.25, "#fff8ea"), caja(0.98, 1.08, 0.3, 0, 0.51, -1.68, "#fffaf0"), caja(0.26, 0.6, 0.02, 0, 0.51, -1.52, "#6a2f1c"));
-  g.push(caja(0.36, 0.17, 0.36, 0.0, 0.39, -1.05, "#b9a27a"));
-  return junta(...g);
-}
-/** Lo que brilla: las cornisas, las columnas del pórtico y el altar. */
-function oros(): BufferGeometry {
-  const g = [mueve(new BoxGeometry(1.04, 0.07, 0.36), 0, 1.6, -1.68), mueve(new BoxGeometry(0.78, 0.05, 1.1), 0, 1.44, -2.25), mueve(new BoxGeometry(0.34, 0.05, 0.03), 0, 1.15, -1.51)];
-  for (const x of [-0.24, 0.24]) g.push(mueve(new CylinderGeometry(0.045, 0.05, 0.78, 14), x, 0.92, -1.45), mueve(new SphereGeometry(0.07, 12, 8), x, 1.34, -1.45));
-  for (let i = 0; i < 7; i++) g.push(mueve(new ConeGeometry(0.025, 0.09, 6), -0.42 + i * 0.14, 1.68, -1.68));
-  return oscurece(junta(...g), 1);
-}
-function verdes(): BufferGeometry {
-  let s = 97;
-  const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647), g: BufferGeometry[] = [];
-  const pon = (x: number, z: number, k: number, cipres: boolean) => {
-    const c = ["#5d7a45", "#6f8a52", "#4d6b3e", "#7d9560"][Math.floor(azar() * 4)];
-    g.push(pinta(mueve(new CylinderGeometry(0.02 * k, 0.03 * k, 0.16 * k, 6), x, 0.05 + 0.08 * k, z), "#6b4a2b"));
-    if (cipres) g.push(pinta(mueve(new ConeGeometry(0.09 * k, 0.55 * k, 9), x, 0.05 + 0.4 * k, z), "#3f5c38"));
-    else for (let i = 0; i < 3; i++) g.push(pinta(mueve(new SphereGeometry((0.11 + azar() * 0.05) * k, 9, 7), x + (azar() - 0.5) * 0.17 * k, 0.05 + (0.22 + azar() * 0.09) * k, z + (azar() - 0.5) * 0.17 * k), c));
-  };
-  for (let i = 0; i < 46; i++) {
-    const an = azar() * Math.PI * 2, r = 3.45 + azar() * 0.42, x = Math.max(-3.75, Math.min(3.75, Math.cos(an) * r * 1.15)), z = Math.max(-3.8, Math.sin(an) * r - 0.5);
-    if (z > 1.35 && Math.abs(x) < 3.2) continue;
-    pon(x, z, 0.8 + azar() * 0.7, azar() < 0.25);
-  }
-  return junta(...g);
-}
-/** La puerta de las Ovejas, en la salida, y el muro de la cárcel. */
-function esquinas(): BufferGeometry {
-  const p = centro(0), c = centro(CARCEL), g: BufferGeometry[] = [], y = ALTO;
-  for (const s of [-1, 1]) g.push(caja(0.34, 0.95, 0.34, p.x + s * 0.6, y, p.z - 0.5, "#e6d3a9"), caja(0.42, 0.08, 0.42, p.x + s * 0.6, y + 0.95, p.z - 0.5, "#f0e2c4"), ...[-1, 1].map((k) => caja(0.13, 0.11, 0.38, p.x + s * 0.6 + k * 0.12, y + 1.03, p.z - 0.5, "#e6d3a9")));
-  g.push(caja(0.9, 0.26, 0.26, p.x, y + 0.72, p.z - 0.5, "#dcc698"), caja(0.94, 0.06, 0.3, p.x, y + 0.98, p.z - 0.5, "#f0e2c4"));
-  g.push(caja(1.02, 0.08, 1.02, c.x - 0.3, y, c.z - 0.32, "#8f8272"));
-  for (const s of [-1, 1]) g.push(caja(1.02, 0.09, 0.1, c.x - 0.3, y + 1.24, c.z - 0.32 + s * 0.46, "#a89a86"), caja(0.1, 0.09, 0.82, c.x - 0.3 + s * 0.46, y + 1.24, c.z - 0.32, "#a89a86"));
-  return junta(...g);
-}
-/** Las rejas de la cárcel. */
-function reja(): BufferGeometry {
-  const c = centro(CARCEL), g: BufferGeometry[] = [];
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
-    const t = -0.44 + i * 0.176;
-    g.push(mueve(new CylinderGeometry(0.02, 0.02, 1.18, 8), c.x - 0.3 + t, ALTO + 0.66, c.z - 0.32 + s * 0.46), mueve(new CylinderGeometry(0.02, 0.02, 1.18, 8), c.x - 0.3 + s * 0.46, ALTO + 0.66, c.z - 0.32 + t));
-  }
-  // el techo también es de barrotes: desde arriba se ve quién está adentro
-  for (const t of [-0.23, 0, 0.23]) g.push(mueve(new CylinderGeometry(0.018, 0.018, 0.9, 8).rotateX(Math.PI / 2), c.x - 0.3 + t, ALTO + 1.28, c.z - 0.32));
-  return junta(...g);
-}
-function monton(): BufferGeometry {
-  let s = 13;
-  const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647), g: BufferGeometry[] = [];
-  for (let i = 0; i < 34; i++) {
-    const r = azar() ** 0.7 * 0.3, a = azar() * Math.PI * 2, o = new CylinderGeometry(0.075, 0.075, 0.022, 14);
-    g.push(mueve(o.rotateZ((azar() - 0.5) * 0.7).rotateX((azar() - 0.5) * 0.7), Math.cos(a) * r, 0.02 + (0.3 - r) * 0.55 * azar() + 0.02, Math.sin(a) * r));
-  }
-  return junta(...g, ...[0, 1, 2].map((i) => mueve(new TorusGeometry(0.05, 0.012, 6, 14).rotateX(Math.PI / 2), 0.1 - i * 0.1, 0.05, 0.3)));
 }

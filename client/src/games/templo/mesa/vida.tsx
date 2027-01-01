@@ -8,6 +8,8 @@ import { Volume2, VolumeX } from "lucide-react";
 import { mesaSonido, oirSonidoMesa, ponerSonidoMesa, sonidoMesaApagado } from "./mesa-sonido";
 import "./mesa.css";
 import { NOMBRES_BOT } from "@shared/mesa";
+import { figurasDeMesa, figurasDePersonas, type Figura } from "@shared/mesa/figuras";
+import { retratoFigura } from "@/games/mesa/figuras";
 
 /** Un color por asiento (se ven bien sobre papel y sobre el paño). */
 export const COLORES_ASIENTO = ["#d9483a", "#2f7fd0", "#2e9e5b", "#e0a21a", "#8a54b8", "#e06aa0", "#1fa3a3", "#7a5230", "#5b6bd6", "#c4632a", "#4d8f2a", "#9a3a5a"];
@@ -127,13 +129,23 @@ export const sinRobots = (s: string) => s.replace(/\s*🤖/gu, "");
 const fijas = new Map<string, number>();
 /** Quien cuenta el capítulo de una historia (shared/mesa/caminos.ts) sale con su retrato, no con la cara del compañero. */
 let narra: { nombre: string; id: string } | null = null;
-export function fijarCaras(nombres: string[], narrador: typeof narra = null) {
+/** En los tableros donde se camina, la figura de cada persona (shared/mesa/figuras.ts): su cara es la de su ficha. */
+const figuras = new Map<string, string>();
+/** `personas`: las personas de la mesa, con la figura que eligieron, si en ese juego cada quien es una figura que camina. */
+export function fijarCaras(nombres: string[], narrador: typeof narra = null, personas: { nombre: string; figura?: string | null }[] | null = null) {
   narra = narrador;
   fijas.clear();
   nombres.forEach((x, i) => fijas.set(sinRobot(x), i));
+  figuras.clear();
+  if (personas) figurasDePersonas(personas).forEach((id, i) => figuras.set(personas[i].nombre, id));
 }
+/** La figura que camina por cada asiento. */
+export const figurasDe = (nombres: string[]): Figura[] =>
+  figurasDeMesa(nombres.map((nombre) => ({ nombre, bot: nombre.includes("🤖"), figura: figuras.get(nombre), narra: narra && nombre.includes("🤖") && sinRobot(nombre) === narra.nombre ? narra.id : null })));
 export function caraDe(nombre: string, n: number): string {
   if (narra && sinRobot(nombre) === narra.nombre) return `/arte-juegos/v1/retratos/cara/${narra.id}.webp`;
+  const suya = figuras.get(nombre);
+  if (suya) return retratoFigura(suya);
   const bot = nombre.includes("🤖") ? NOMBRES_BOT.findIndex((b) => nombre.startsWith(b)) : -1;
   return `/arte-juegos/v1/${bot >= 0 ? `bot${bot}` : `animal${(((fijas.get(sinRobot(nombre)) ?? n) % 12) + 12) % 12}`}.webp`;
 }

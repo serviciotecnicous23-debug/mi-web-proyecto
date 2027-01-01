@@ -10,7 +10,7 @@ import { azarDeJugada, type PartidaJugada } from "@shared/mesa/repetir";
 import { CAMINOS, NARRADORES } from "@shared/mesa/caminos";
 import { NOMBRES_BOT, azarConSemilla, jugadaValida, nombreDeBot, opcionesElegidas, quienesJuegan, type AsientoMesa, type MesaVista, type NivelBot, type ResultadoMesa } from "@shared/mesa";
 
-export type Config = { juego: string; modo: "computadora" | "telefono"; nivel: NivelBot; nombres: string[]; bots: number; primerBot: number; opciones: Record<string, string>; capitulo?: number };
+export type Config = { juego: string; modo: "computadora" | "telefono"; nivel: NivelBot; nombres: string[]; bots: number; primerBot: number; opciones: Record<string, string>; capitulo?: number; /** Las figuras de quienes comparten este teléfono (shared/mesa/figuras.ts). */ figuras?: (string | null)[] };
 /** `semilla` y `jugadas`: para repetir la partida igual (así se comprueba antes de dar una pieza de colección). */
 export type Guardada = { cfg: Config; e: unknown; at: number; semilla?: number; jugadas?: PartidaJugada["jugadas"] };
 

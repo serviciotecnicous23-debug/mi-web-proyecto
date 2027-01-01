@@ -4,7 +4,8 @@
  */
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, type BufferGeometry } from "three";
 import { armarHuesos } from "../templo/three/esqueleto";
-import { materialGente, pedirGente, tenir, uniformesFigura, type Modelo, type NombreGente } from "../templo/three/gente";
+import type { Figura } from "@shared/mesa/figuras";
+import { materialGente, pedirGente, tenir, uniformesFigura, type Modelo } from "../templo/three/gente";
 import { computePose, newRig, type Pose, type PoseOut, type Rig } from "../templo/three/pose";
 
 export type Molde = { disco: BufferGeometry; aro: BufferGeometry };
@@ -26,7 +27,7 @@ export class Caminante {
   ladeo = 0;
   /** Un retoque a la postura de cada cuadro, para lo que no está entre los gestos de siempre (trepar, deslizarse). */
   ajuste: ((p: PoseOut) => void) | null = null;
-  constructor(quien: NombreGente, color: string, molde: Molde, sombra: Mesh, alLlegar: () => void, tam = 1.42) {
+  constructor(quien: Figura, color: string, molde: Molde, sombra: Mesh, alLlegar: () => void, tam = 1.42) {
     this.rig.scale = tam;
     this.disco = new Mesh(molde.disco, new MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35 }));
     this.aro = new Mesh(molde.aro, new MeshBasicMaterial({ color: "#fff3cf", transparent: true, opacity: 0, depthWrite: false }));
@@ -34,12 +35,15 @@ export class Caminante {
     this.aro.position.y = 0.012;
     this.disco.castShadow = true;
     this.obj.add(this.disco, this.aro, sombra, this.cuerpo);
-    void pedirGente(quien).then((m) => {
+    void pedirGente(quien.de).then((m) => {
       if (!m) return;
       this.m = m;
       for (const x of ["tunica", "manto", "cabeza", "piel", "pelo", "cinto", "pies"] as const) tenir(m, this.u, x, null);
       tenir(m, this.u, "tunica", color);
       tenir(m, this.u, "manto", color);
+      tenir(m, this.u, "cabeza", quien.tocado);
+      tenir(m, this.u, "piel", quien.piel);
+      tenir(m, this.u, "pelo", quien.pelo);
       const x = new Mesh(m.todo, materialGente(m, "figura", this.u as unknown as Record<string, { value: unknown }>));
       x.frustumCulled = false;
       this.cuerpo.add(x);

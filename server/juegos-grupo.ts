@@ -33,6 +33,7 @@ import { BANCO } from "./jerusalen-banco";
 import { BANCO_SABIO } from "./sabio-banco";
 import { ESGRIMA_BANCO, QUIEN_BANCO } from "./juegos-grupo-banco";
 import { MESAS, ORDEN_MESAS, esMesa } from "@shared/mesa/index";
+import { esFigura } from "@shared/mesa/figuras";
 import { ponerListaBasta } from "@shared/mesa/basta";
 import * as LISTA_BASTA from "./mesa-basta-lista";
 import { azarConSemilla, esNivelBot, jugadaValida, nombreDeBot, opcionesElegidas, quienesJuegan, type AsientoMesa, type MesaVista, type NivelBot, type ResultadoMesa } from "@shared/mesa";
@@ -95,6 +96,8 @@ type Miembro = {
   nombre: string;
   camino: Camino;
   listo: boolean;
+  /** La figura que eligió para los tableros donde se camina (shared/mesa/figuras.ts). */
+  figura?: string;
   /** La tribu elegida (0 a 3) para «Las doce tribus». */
   equipo: number | null;
   entro: number;
@@ -1584,6 +1587,7 @@ function vistaPara(s: Sala, u: number, ahora: number, pres = conectados(s)): Sal
       conectado: pres.has(m.u),
       enPatio: m.bot ? true : !!pos && pos.canal !== "templo" && enElPatio(pos.x, pos.z),
       bot: m.bot,
+      ...(m.figura ? { figura: m.figura } : {}),
       ...(m.voz ? { voz: m.voz } : {}),
     };
   });
@@ -1989,6 +1993,14 @@ export function registerJuegosGrupoRoutes(app: Express) {
 
   accion("salir", (s, m) => {
     quitarMiembro(s, m.u, null);
+  });
+
+  // La figura con la que camina en los tableros (shared/mesa/figuras.ts): la ven todos.
+  accion("figura", (s, m, body) => {
+    if (!esFigura(body.figura)) return { error: 400, message: "Esa figura no existe." };
+    if (m.figura === body.figura) return;
+    m.figura = body.figura;
+    emitir(s);
   });
 
   accion("listo", (s, m, body) => {
