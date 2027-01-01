@@ -102,9 +102,7 @@
 
 /* ------------------------------------------------ el cordón de grana: la guirnalda de los hechos */
 /* la pared de Rahab, sin el cordón pintado: el de verdad lo cuelga el juego */
-.mn[data-juego=cordon] .mn-fondo img{visibility:hidden}
-.mn[data-juego=cordon] .mn-fondo::before{content:"";position:absolute;inset:0;background:url(/arte-juegos/v1/mente/f-cordon-2-alto.webp) 50% 30%/cover}
-@media(min-aspect-ratio:1/1){.mn[data-juego=cordon] .mn-fondo::before{background-image:url(/arte-juegos/v1/mente/f-cordon-2-ancho.webp)}}
+.mn[data-juego=cordon] .mn-fondo img{object-position:50% 30%}
 .mn[data-juego=cordon] .mn-fondo::after{background:linear-gradient(#160c08b8,#160c0810 15%,#160c0800 62%,#160c0870)}
 .mn6-cordon{position:relative;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 .mn6-pared{position:relative;min-width:0;min-height:0}

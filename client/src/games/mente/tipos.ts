@@ -30,6 +30,8 @@ export type Cargado = { default: ComponentType<PropsDeMente>; motor: JuegoDeMent
 export type DefMente = {
   id: string;
   nombre: string;
+  /** La pintura del fondo, si no es la que lleva su nombre (`f-<id>`): las ya publicadas no se cambian, se hace otra. */
+  fondo?: string;
   corto: string;
   grupo: "palabras" | "mente";
   /** En qué carpeta de /juegos vive (si no se dice, «Palabras y mente»). */

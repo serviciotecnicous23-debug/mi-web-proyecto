@@ -131,3 +131,40 @@ export function letraQueCabe(texto: string, w: number, h: number, max: number, m
   }
   return min;
 }
+type Lanza = { ms?: number; tarda?: number; /** Cuánto sube por el camino, en píxeles. */ arco?: number; giro?: number; /** El ancho del dibujo al salir y al llegar. */ de?: number; a?: number; al?: () => void };
+/** Lanza un dibujo de una caja a otra, en arco y por encima del tablero. Al llegar se borra y avisa con `al` (con «reducir movimiento», avisa enseguida). */
+export function lanza(quien: Element | null | undefined, src: string, sale: DOMRect | undefined, hasta: DOMRect | undefined, { ms = 620, tarda = 0, arco = 80, giro = 220, de = 40, a = de, al }: Lanza = {}) {
+  const capa = quien?.closest(".mn");
+  if (!capa || !sale?.width || !hasta?.width || quieto()) return void al?.();
+  const c = new Image(), medio = (r: DOMRect, x: "left" | "top") => (x === "left" ? r.left + r.width / 2 : r.top + r.height / 2) - de / 2;
+  c.src = src;
+  c.alt = "";
+  Object.assign(c.style, { position: "fixed", left: "0", top: "0", width: `${de}px`, height: `${de}px`, objectFit: "contain", zIndex: "9", pointerEvents: "none" });
+  capa.append(c);
+  const x0 = medio(sale, "left"), y0 = medio(sale, "top"), dx = medio(hasta, "left") - x0, dy = medio(hasta, "top") - y0;
+  const cuadros = Array.from({ length: 11 }, (_, i) => {
+    const u = i / 10, s = (1 + (a / de - 1) * u) * (1 + 0.3 * Math.sin(Math.PI * u));
+    return { transform: `translate(${x0 + dx * u}px, ${y0 + dy * u - arco * 4 * u * (1 - u)}px) rotate(${giro * u}deg) scale(${s})`, opacity: i === 0 ? 0.2 : 1 };
+  });
+  const v = c.animate(cuadros, { duration: ms, delay: tarda, fill: "both", easing: "cubic-bezier(.35,.1,.6,1)" });
+  v.onfinish = () => (c.remove(), al?.());
+  v.oncancel = () => c.remove();
+}
+/** Un número que corre hasta el nuevo, después de esperar a que llegue lo que lo hace subir. */
+export function useCorre(n: number, espera = 0, ms = 700): number {
+  const [ve, pon] = useState(n), va = useRef(n);
+  useEffect(() => {
+    const de = va.current;
+    if (de === n) return;
+    if (n < de || quieto()) return pon((va.current = n));
+    let id = 0;
+    const t0 = performance.now() + espera, paso = (ya: number) => {
+      const u = Math.max(0, Math.min(1, (ya - t0) / ms));
+      pon((va.current = Math.round(de + (n - de) * (1 - (1 - u) ** 3))));
+      if (u < 1) id = requestAnimationFrame(paso);
+    };
+    id = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(id);
+  }, [n, espera, ms]);
+  return ve;
+}

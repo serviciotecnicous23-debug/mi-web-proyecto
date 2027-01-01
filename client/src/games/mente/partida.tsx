@@ -91,7 +91,7 @@ export function Partida(p: Props) {
   return createPortal(
     // el ratón no se lleva el foco a los botones: Enter y espacio siguen siendo del tablero
     <div className="mn" data-juego={d.id} onMouseDown={(ev) => (ev.target as Element).closest("button") && ev.preventDefault()} data-testid="mente-partida">
-      <picture className="mn-fondo"><source media="(min-aspect-ratio:1/1)" srcSet={`/arte-juegos/v1/mente/f-${d.id}-ancho.webp`} /><img src={`/arte-juegos/v1/mente/f-${d.id}-alto.webp`} alt="" /></picture>
+      <picture className="mn-fondo"><source media="(min-aspect-ratio:1/1)" srcSet={`/arte-juegos/v1/mente/f-${d.fondo ?? d.id}-ancho.webp`} /><img src={`/arte-juegos/v1/mente/f-${d.fondo ?? d.id}-alto.webp`} alt="" /></picture>
       {cosa === "no" ? (
         <div className="mn-espera" role="alert"><p>No pudimos bajar el juego. Revisa tu conexión.</p><button type="button" className="jg-jugar" onClick={() => setVez(vez + 1)}>Intentar otra vez</button><button type="button" onClick={salir}>Volver</button></div>
       ) : cosa ? <Mesa {...p} cosa={cosa} /> : <p className="mn-espera"><Loader2 className="animate-spin" aria-hidden="true" /> Preparando el tablero…</p>}

@@ -177,11 +177,12 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
   panes: {
     id: "panes",
     nombre: "Cinco panes y dos peces",
+    fondo: "panes-2",
     corto: "Con siete letras, arma palabras y da de comer a cinco mil",
     grupo: "palabras",
     niveles: { facil: "Unas 9 palabras", normal: "Unas 15 palabras", dificil: "Más, y hay menos" },
     como: [
-      "Toca las letras y arma palabras de cuatro letras o más. Cada letra se puede repetir.",
+      "Desliza el dedo de letra en letra y suelta, o tócalas una por una. Las palabras son de cuatro letras o más, y cada letra se puede repetir.",
       "Con cada palabra come más gente: mientras más larga, más pan alcanza.",
       "Las de seis letras o más llenan una cesta. Hay por lo menos una palabra que usa las siete letras: esa llena las doce.",
       "Valen las palabras de nuestra lista: corrientes, y sin nombres propios.",
@@ -237,6 +238,7 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
   cordon: {
     id: "cordon",
     nombre: "El cordón de grana",
+    fondo: "cordon-2",
     corto: "¿Qué pasó primero? Cuelga los hechos de la Biblia en su orden",
     grupo: "mente",
     niveles: { facil: "8 hechos, muy separados", normal: "10 hechos", dificil: "12, más seguidos" },
