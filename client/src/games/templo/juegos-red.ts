@@ -59,8 +59,22 @@ export type ConexionJuegos = {
   desde: () => number | null;
   /** Abre otra. Termina cuando está lista, o a los pocos segundos si no se pudo. */
   otraVez: () => Promise<void>;
+  /** Manda un trozo de voz. Dice si salió. */
+  voz: (b: Uint8Array<ArrayBuffer>) => boolean;
 };
 let conexion: ConexionJuegos | null = null;
+/** La voz que va por la página viaja por esta misma conexión (games/voz/relevo.ts). */
+export const vozPorLaRed = {
+  desde: () => conexion?.desde() ?? null,
+  abierta: () => conexion?.desde() != null,
+  manda: (b: Uint8Array<ArrayBuffer>) => conexion?.voz(b) ?? false,
+};
+/** Si la red va atrasada, el trozo no se manda: llegaría tarde y atrasaría lo demás. */
+export function mandarVoz(ws: WebSocket | null, b: Uint8Array<ArrayBuffer>): boolean {
+  if (ws?.readyState !== WebSocket.OPEN || ws.bufferedAmount > 6000) return false;
+  ws.send(b);
+  return true;
+}
 /** Cuándo se abrió otra por última vez, y cuánto se espera para insistir (cada vez más, hasta que el servidor diga que ya la tiene). */
 let vuelta = 0, pausa = 3000;
 export function ponerConexion(c: ConexionJuegos): () => void {
