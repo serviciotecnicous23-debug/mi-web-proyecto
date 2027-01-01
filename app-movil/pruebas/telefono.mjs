@@ -293,8 +293,8 @@ await paso("se registra en Firebase y tocar un aviso abre su página", async () 
   // la página que ya trae app-avisos.ts, además, la abre
   if (await haz("return 'PushManager' in window")) await hasta("los eventos", async () => (await ruta()) === "/eventos");
   if (AVISO) await avisoDeVerdad(codigo);
-  await haz("history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate'))");
-  await hasta("la portada", async () => (await ruta()) === "/");
+  // se vuelve con «atrás», sin dejar páginas de más para el paso del botón
+  await hasta("la portada", async () => (await ruta()) === "/" || (tecla("BACK"), false));
 });
 
 /** `AVISO=1` (a mano, trabajo «aviso»): dice el código en el commit, espera el aviso que se le manda desde fuera, y lo toca. */
@@ -364,6 +364,17 @@ await paso("un enlace, con la app cerrada, también abre su página", async () =
   abrir(`${SITIO}/oracion`);
   await conectar();
   await hasta("la oración", async () => (await ruta()) === "/oracion" && (await enPantalla()), 40_000);
+  abrir(`${SITIO}/academia`);
+  await hasta("la academia", async () => (await ruta()) === "/academia");
+});
+
+await paso("un aviso, con la app cerrada, también abre su página", async () => {
+  web.cerrar();
+  tel(`am force-stop ${APP}`);
+  tocarAviso("/eventos");
+  await conectar();
+  await hasta("los eventos", async () => (await ruta()) === "/eventos" && (await enPantalla()), 40_000);
+  foto("07-aviso-app-cerrada");
   abrir(`${SITIO}/academia`);
   await hasta("la academia", async () => (await ruta()) === "/academia");
 });
