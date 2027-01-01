@@ -67,7 +67,8 @@ Durante el repaso no se ven puntos: los decide el servidor al terminar.
   Nunca toca la nota de una lección.
 - Los puntos suman al nivel de fuego, a los logros por puntos y a la pestaña «Prácticas» del cuadro de honor.
 - Un error se cierra cuando se corrige con el tutor (da sus puntos) o cuando sale bien en una práctica normal (sin
-  puntos: ya lo aprendió). Lo que vuelve a fallar en el repaso sigue guardado, con una vez más.
+  puntos: ya lo aprendió). Lo que vuelve a fallar en el repaso sigue guardado, con una vez más. La segunda oportunidad
+  (31-dic, al final de la práctica: docs/academia-practicas.md) no lo cierra, para no quitarle esos puntos.
 - El repaso no entra en la nota de ninguna lección ni en las respuestas que mira la Administración. Sí cuenta como tiempo
   y días de estudio.
 

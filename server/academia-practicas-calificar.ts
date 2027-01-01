@@ -19,7 +19,7 @@ import { huecosDe } from "./academia/practicas/validar";
 import { armarMapaParaTocar, lugarPorId } from "./academia/atlas/index";
 import { PRACTICAS_POR_MATERIA, actividadesDe, materiaDeLeccion } from "./academia/practicas/index";
 import type { Actividad, VersionCaso, VersionEscenario } from "./academia/practicas/tipos";
-import type { DatoTutor } from "@shared/academia-tutor";
+import { corregida, type DatoTutor } from "@shared/academia-tutor";
 
 /** El estado de una actividad dentro de un intento (se guarda en el intento como JSON). */
 export type EstadoItem = {
@@ -101,6 +101,46 @@ export function rearmada(a: Actividad, e: EstadoItem, modo: ModoPractica, semill
 export function deOtraForma(a: Actividad, e: EstadoItem, r: RespuestaPractica): boolean {
   const { cartas, reventadas } = r as { cartas?: unknown; reventadas?: unknown };
   return (Array.isArray(cartas) && formatoDe(a, e) !== "memoria") || (Array.isArray(reventadas) && formatoDe(a, e) !== "globos");
+}
+
+/**
+ * (31-dic) Si una actividad vuelve en la segunda oportunidad: salió con menos del 80 % (la misma regla del tutor).
+ * «Explícalo» no: acaba de ver la respuesta modelo, y sería copiarla (tampoco va en la práctica final).
+ */
+export const vuelve = (a: Actividad, e: EstadoItem) => e.terminada && a.pieza !== "explica" && !corregida(e.puntaje);
+
+/** Todo lo que se mezcla en una actividad, para saber si dos salieron iguales. */
+const mezclada = (a: Actividad, e: EstadoItem) => JSON.stringify([formatoDe(a, e), e.orden, e.banco, e.rondas]);
+
+/**
+ * Una actividad que se falló, armada para su vuelta (la 1, la 2…): cada vez en otra de sus formas y, si su pieza no tiene
+ * otra, en la misma con todo en otro orden. Con la misma semilla sale siempre igual, y por eso no se guarda.
+ */
+export function otraVez(a: Actividad, e: EstadoItem, vuelta: number, semilla: number, sirve: (f: Formato) => boolean = () => true): EstadoItem {
+  const version = Math.max(0, Math.min(a.versiones.length - 1, e.version));
+  const antes = formatoDe(a, e);
+  const posibles = formatosPosibles(a, version, "cuenta").filter(sirve);
+  const formas = tomar(posibles.filter((f) => f !== antes), posibles.length, semilla, "segunda");
+  // (la que ya jugó queda para cuando no hay otra; una retirada, nunca)
+  if (posibles.includes(antes) || !formas.length) formas.push(antes);
+  const yaVistas = [e, ...(vuelta > 1 ? [otraVez(a, e, vuelta - 1, semilla, sirve)] : [])].map((x) => mezclada(a, x));
+  let otra = e;
+  for (let k = 0; k < 8; k++) {
+    otra = nuevoEstado(e.leccion, a, version, semilla + vuelta * 101 + k * 7919, formas[(vuelta - 1) % formas.length]);
+    if (!yaVistas.includes(mezclada(a, otra))) break;
+  }
+  return otra;
+}
+
+/**
+ * La devolución de la última de estas respuestas (una por paso, desde el comienzo) en una vuelta de la segunda oportunidad.
+ * Lanza un error si alguna no corresponde.
+ */
+export function contestarOtraVez(a: Actividad, e: EstadoItem, vuelta: number, semilla: number, respuestas: RespuestaPractica[], sirve?: (f: Formato) => boolean): Devolucion {
+  let s: { devolucion?: Devolucion; estado: EstadoItem } = { estado: otraVez(a, e, vuelta, semilla, sirve) };
+  for (const r of respuestas) s = contestar(a, s.estado, r);
+  if (!s.devolucion) throw new Error("La respuesta no corresponde a la actividad.");
+  return s.devolucion;
 }
 
 /**

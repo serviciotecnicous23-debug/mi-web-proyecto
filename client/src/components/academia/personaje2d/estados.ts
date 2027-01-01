@@ -27,7 +27,9 @@ export type Estado =
   | "reverencia"
   | "alaba"
   | "asiente"
-  | "baila";
+  | "baila"
+  // (31-dic) al tocar una ficha, una letra o una palabra
+  | "asoma";
 
 export type Mano = "suelta" | "abierta" | "saluda" | "puno" | "indice" | "pulgar" | "junta";
 export const MANOS: readonly Mano[] = ["suelta", "abierta", "saluda", "puno", "indice", "pulgar", "junta"];
@@ -546,6 +548,28 @@ export const DEF: Record<Estado, DefEstado> = {
     }),
     dura: 2.8,
   },
+  // (se inclina a mirar lo que se tocó y vuelve: ni asiente ni niega ni se alegra, para no dar pistas)
+  asoma: {
+    cara: { abre: 1.1, cejaY: -2.6, sonrisa: 0.62, boca: 0.5, rubor: 0.35, mirY: 0.8 },
+    a: { en: "frente", dx: 6, mano: "puno" },
+    b: { en: "frente", dx: 6, mano: "puno" },
+    cuerpo: { cab: -5, giro: -0.25 },
+    ciclo: (t) => ({
+      cabY: kf(t, [
+        [0, 0],
+        [0.25, 3],
+        [0.75, 3],
+        [1.1, 0],
+      ]),
+      inclina: kf(t, [
+        [0, 0],
+        [0.25, -4],
+        [0.75, -4],
+        [1.1, 0],
+      ]),
+    }),
+    dura: 1.1,
+  },
 };
 
 export const ESTADOS: readonly Estado[] = Object.keys(DEF) as Estado[];
@@ -575,6 +599,7 @@ export const NOMBRE_ESTADO: Record<Estado, string> = {
   alaba: "Alaba",
   asiente: "Asiente",
   baila: "Baila",
+  asoma: "Se asoma",
 };
 
 /** Los 15 estados que piden las instrucciones (sección 6); el parpadeo y la respiración van siempre. */

@@ -54,7 +54,10 @@ personajes); la nota, los puntos, lo que se gana y el contenido siguen iguales.
   texto del globo, y efectos (chispas, confeti, «!», «…», idea, notas).
 - Sin WebGL: la misma pose con transformaciones CSS. Fotos fijas: la pose como `<img>`.
 - La misma interfaz de siempre: `Personaje2D` con `figura` (un personaje del elenco), `estado`, `reaccion`, `gesto`;
-  los 23 estados del motor se convierten en pose + movimiento (tabla en `elenco.ts`).
+  los 24 estados del motor se convierten en pose + movimiento (tabla en `elenco.ts`).
+- **`asoma`** (31-dic): el gesto de cuando el alumno toca una ficha, una letra o una palabra. Se inclina a mirar 1,1 segundos
+  en su pose de «atento», sin «pop» ni signo, y no corta otro gesto. Es igual si lo que tocó está bien o mal. El freno y
+  dónde sale: docs/academia-practicas.md («El compañero de práctica») y docs/academia-personajes-vivos.md (la lección).
 
 ## 3. El elenco
 

@@ -106,6 +106,8 @@ export class VidaActor {
 
   /** Un gesto de un momento (o un estado de fondo, si no tiene duración). */
   poner(e: Estado) {
+    // (asomarse no corta otro gesto: si está celebrando, termina)
+    if (e === "asoma" && this.hasta !== Infinity) return;
     if (GUION[e]?.dura) this.cambiar(e);
     else this.fondo(e);
   }
@@ -126,7 +128,7 @@ export class VidaActor {
     } else this.c.signo = null;
     if (g.habla) this.hablaHasta = this.t + 2.4 + this.azar() * 1.2;
     // el «pop» al cambiar: se estira un poco (más en la sorpresa y al celebrar)
-    this.aplasta.v += g.mov === "sorpresa" || g.mov === "salta" ? 2.6 : g.dura ? 1.8 : 0.9;
+    this.aplasta.v += g.mov === "sorpresa" || g.mov === "salta" ? 2.6 : g.dura && g.mov !== "asoma" ? 1.8 : 0.9;
   }
 
   avanzar(dt: number) {
@@ -317,6 +319,15 @@ function movimiento(mov: Movimiento, t: number, tau: number, azar: () => number)
       m.y = 0.03 * Math.abs(Math.sin(TAU * 2.8 * tau));
       m.cabeza = -0.04 * Math.sin(TAU * 1.4 * tau);
       break;
+    case "asoma": {
+      // (parte de «atento» y vuelve a él: se inclina a mirar lo que se tocó y se queda un momento; no es un sí)
+      const v = Math.min(1, tau / 0.22, Math.max(0, 1.1 - tau) / 0.32);
+      const f = v * v * (3 - 2 * v);
+      m.cabeza = 0.05 + 0.03 * f;
+      m.inclina = 0.012 + 0.05 * f;
+      m.asiente = 0.3 * f;
+      break;
+    }
   }
   void azar;
   return m;

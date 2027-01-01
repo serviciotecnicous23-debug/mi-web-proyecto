@@ -318,6 +318,11 @@ export const PRACTICAS = {
   retoDomina: 90,
   /** Fallos del mismo objetivo que ponen al alumno en «Necesitan ayuda». */
   fallosAyuda: 3,
+  /**
+   * (31-dic) La segunda oportunidad: al terminar la práctica de una lección, lo que se falló vuelve hasta que salga, y como
+   * mucho estas vueltas. Con la nota ya guardada: ahí nada cuenta.
+   */
+  vueltasSegunda: 2,
 } as const;
 
 /**
@@ -504,6 +509,9 @@ export type IntentoVista = {
 
 export type ObjetivoResultado = { n: number; texto: string; pct: number; estado: EstadoObjetivo };
 
+/** (31-dic) Una actividad que vuelve en la segunda oportunidad: su lugar en la práctica y cómo se ve en cada vuelta. */
+export type ParaSegunda = { n: number; vueltas: ItemVista[] };
+
 /** El final de un intento. */
 export type ResultadoPractica = {
   modo: ModoPractica;
@@ -541,6 +549,8 @@ export type ResultadoPractica = {
   } | null;
   /** (17-dic) Los errores de esta práctica que esperan su repaso con el tutor (null si no quedó ninguno). */
   avisoTutor?: AvisoTutor | null;
+  /** (31-dic) Lo que se falló, para la segunda oportunidad (solo en la práctica de la lección). */
+  segunda?: ParaSegunda[];
   /** (17-dic) En el repaso con el tutor: lo que se corrigió, los puntos que dio y lo que subió en la nota. */
   tutor?: ResultadoTutor | null;
 };
