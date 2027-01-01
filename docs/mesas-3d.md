@@ -20,11 +20,18 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - `maderas-mesas.ts`, `Maderas3D.tsx`: el reversi, el go y el mancala. `backgammon-mesa.ts`, `Backgammon3D.tsx`: el estuche del
   backgammon. En el teléfono parado, el mancala y el backgammon se giran para que tu lado quede siempre abajo a la derecha.
 - `jubileo-mesa.ts`, `Jubileo3D.tsx`, `caminante.ts`: el juego de las tierras de Jerusalén (ver `jubileo.md`).
+- `Calzadas3D.tsx`, `calzadas-mesa.ts` y los demás `calzadas-…`: «Restaurador de calzadas», con mesa en 3D y mapa plano a escoger. Lo de
+  alrededor del mapa es uno solo para los dos (ver `calzadas.md`).
 - `damas-chinas-mesa.ts`, `DamasChinas3D.tsx`: la estrella de madera con canicas de vidrio; tu punta queda siempre cerca de ti.
 - `escaleras-mesa.ts`, `escaleras-serpientes.ts`, `Escaleras3D.tsx`: la escalinata de cien losas; las personas (`caminante.ts`) caminan, trepan
   y se resbalan, y la cámara las sigue. Tocar una escalera o una serpiente dice lo que enseña.
 - `generala-mesa.ts`, `generala-dados.ts`, `Generala3D.tsx`: el vaso, los dados con peso, la bandeja donde se guardan y la planilla.
 - `destellos.ts`: las chispas dentro de una mesa. La Lotería no es una mesa en 3D: su pantalla es `templo/mesa/LoteriaUI.tsx` con `loteria.css`.
+- Una mesa con muchas cosas repetidas (árboles, piedras, trigo) se hace con `InstancedMesh` y un solo material por puntos de color
+  (`calzadas-tintas.ts`), y baja sola la `nitidez` de la `Escena` si los cuadros tardan (`MesaCalzadas.cuida`).
+- Si lo de alrededor ya viene armado con su hueco en medio, se marca con `data-hueco` y la mesa se encuadra ahí, en vez de usar `data-orilla`.
+- `mesaDePiedra` (`tablero3d.ts`) tiene las caras hacia adentro: se ve el fondo de la mesa, 1 más abajo, y las sombras caen lejos de lo
+  que las da. Las mesas de antes están acomodadas a eso; `calzadas-mesa.ts` tornea la suya, con el perfil de abajo hacia arriba.
 - **Un solo reloj** (`Escena.cuadro`): mientras se avanza, `raf` sigue puesto. Lo que se pida adentro no debe abrir otro: se acumulaban y trababan la mesa.
 - `entrada.tsx`: abre la mesa en 3D cuando hace falta (no pesa en el resto de la web). Si el aparato no puede con el 3D, abre la
   pantalla plana de antes, que por eso sigue en `games/templo/mesa/`.
@@ -34,6 +41,8 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - Tocar y también arrastrar. Lo que se puede hacer se ve en verde; lo último que pasó, marcado.
 - Vista 3D y vista desde arriba. Todo se puede hacer también con el teclado: hay botones ocultos con nombre para cada casilla o ficha.
 - Con «reducir movimiento», las animaciones duran cero.
+- Si la mesa cuenta lo que hacen los demás, que se pueda apurar: `apura` (en `PantallaMesaProps`; en línea no viene) hace ya lo que la
+  partida estaba esperando. Y si al final cuenta los puntos, lleva `data-contando` mientras tanto: el cuadro de quién ganó la espera.
 - Probar a 375×812, 812×375 y 1280×800.
 - En desarrollo, `window.__m3` es la mesa que se ve; con la pestaña oculta, `__m3.avanza(50)` la mueve a mano.
 

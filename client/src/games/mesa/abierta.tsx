@@ -10,11 +10,11 @@ import { CON_RELOJ, DE_TURNOS, EN_3D } from "./pantallas";
 type Asientos = MesaVista["asientos"];
 type PropsDeMesa = {
   id: string; vista: unknown; en: number; jugadas: unknown[]; silla: number | null; juegan: number[]; asientos: Asientos; ultima: MesaVista["ultima"];
-  jugar: (j: unknown) => Promise<string | null>; salir: () => void; termino?: boolean; restante?: number | null;
+  jugar: (j: unknown) => Promise<string | null>; apura?: () => void; salir: () => void; termino?: boolean; restante?: number | null;
   /** En línea: los botones para hablar con los demás. */
   charla?: ReactNode; children?: ReactNode;
 };
-export function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, salir, termino, restante, charla, children }: PropsDeMesa) {
+export function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, apura, salir, termino, restante, charla, children }: PropsDeMesa) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
@@ -55,7 +55,7 @@ export function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, 
       <div className="jm-tablero dark">
         <Suspense fallback={<p className="jm-espera"><Loader2 className="animate-spin" aria-hidden="true" /> Poniendo la mesa…</p>}>
           {Turnos ? (
-            <Turnos vista={vista} jugadas={jugadas} miAsiento={silla} juegan={juegan} asientos={asientos} ultima={ultima} jugar={(j) => void porTurno(j)} ocupado={ocupado || !meToca || !!termino} />
+            <Turnos vista={vista} jugadas={jugadas} miAsiento={silla} juegan={juegan} asientos={asientos} ultima={ultima} jugar={(j) => void porTurno(j)} apura={apura} ocupado={ocupado || !meToca || !!termino} />
           ) : Reloj ? (
             <Reloj vista={vista} nombres={asientos.map((a) => a.nombre)} bots={asientos.map((a) => !!a.bot)} jugar={mandar} recibidaEn={en} />
           ) : null}

@@ -115,25 +115,31 @@ export function usePartidaLocal(cfg: Config, guardada: Guardada | null) {
   const juegan: number[] = quienesJuegan(juego, e);
   const turno = !fin && juegan.length === 1 ? juegan[0] : null;
 
-  // la computadora espera a que se vea la jugada anterior y piensa un poco
+  // lo que sigue solo espera a que se vea la jugada anterior; con `apura`, pasa ya
+  const ya = useRef<(() => void) | null>(null);
+  const luego = (f: () => void, ms: number) => {
+    const para = () => void (clearTimeout(t), (ya.current = null));
+    const t = setTimeout((ya.current = () => (para(), f())), (juego.esperaMs?.(e) ?? 0) + ms);
+    return para;
+  };
+
+  // la computadora piensa un poco
   useEffect(() => {
     if (fin || juego.relojPropio) return;
     const a = juegan.find((x) => asientos[x]?.bot);
     if (a === undefined) return;
     const [x, y] = juego.pensarMs?.[cfg.nivel] ?? [700, 1500];
-    const t = setTimeout(() => aplicar(a, juego.jugadaDeBot(ref.current, a, cfg.nivel, azar)), (juego.esperaMs?.(e) ?? 0) + x + (y - x) * Math.random());
-    return () => clearTimeout(t);
+    return luego(() => aplicar(a, juego.jugadaDeBot(ref.current, a, cfg.nivel, azar)), x + (y - x) * Math.random());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [e]);
 
   // en el mismo teléfono: cuando se vio la jugada, la mesa pasa a quien sigue
   useEffect(() => {
     if (!enTelefono || turno === null || turno === silla) return;
-    const t = setTimeout(() => {
+    return luego(() => {
       setSilla(turno);
       if (OCULTA.has(cfg.juego)) setTapada(true);
-    }, (juego.esperaMs?.(e) ?? 0) + 900);
-    return () => clearTimeout(t);
+    }, 900);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [e, silla]);
 
@@ -156,5 +162,5 @@ export function usePartidaLocal(cfg: Config, guardada: Guardada | null) {
   const jugadas: unknown[] = fin || juego.relojPropio || tapada || !juegan.includes(silla) ? [] : juego.jugadasValidas(e, silla);
   /** La partida entera, si se guardó desde el comienzo. */
   const partida = (): PartidaJugada | null => (cinta.entera ? { nivel: cfg.nivel, semilla: cinta.semilla, sillas: asientos.length, opciones: cfg.opciones, jugadas: cinta.jugadas } : null);
-  return { partida, asientos, vista, jugadas, silla, tapada, destapar: () => setTapada(false), juegan: fin ? [] : juegan, fin, ultima, jugar: (j: unknown) => aplicar(silla, j) };
+  return { partida, asientos, vista, jugadas, silla, tapada, destapar: () => setTapada(false), juegan: fin ? [] : juegan, fin, ultima, jugar: (j: unknown) => aplicar(silla, j), apura: () => ya.current?.() };
 }

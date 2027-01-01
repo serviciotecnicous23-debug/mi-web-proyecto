@@ -13,7 +13,7 @@ medallas y tabla, y en grupo: una familia o unos jóvenes alrededor de un teléf
 - `shared/preguntas-local.ts`: las reglas en un solo aparato. No dibuja ni mira la hora: con la misma semilla, lo mismo elegido y las
   mismas jugadas con su hora, sale la misma partida, también lo que hace la computadora. Cada cosa pasa a su hora exacta, aunque se
   mire tarde; por eso se puede pausar, guardar (la partida es JSON) y repetir en el servidor.
-- `shared/tribus.ts`: las doce tribus (emblema, color, su palabra de Génesis 49 y su lugar en el campamento de Números 2) y las reglas
+- `shared/tribus.ts`: las doce tribus (color, dibujo, su palabra de Génesis 49 y su lugar en el campamento de Números 2) y las reglas
   de sus ayudas. En línea siguen Judá, Benjamín, Neftalí y Zabulón, con las mismas funciones.
 - `shared/preguntas-hechos.ts`: lo que queda de una partida para su historia y sus medallas, igual en un aparato que en línea.
 - `shared/mesa/caminos-preguntas.ts`: la historia, los rangos, las misiones y las medallas de `tribus` y `esgrima`.

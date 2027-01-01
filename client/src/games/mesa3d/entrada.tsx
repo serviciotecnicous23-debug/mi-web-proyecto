@@ -1,7 +1,7 @@
 /**
  * La puerta de cada mesa 3D. Si el aparato no puede dibujar en 3D (o algo falla), se juega igual en la mesa plana de siempre.
  */
-import { Component, Suspense, lazy, type ComponentType, type ReactNode } from "react";
+import { Component, Suspense, lazy, useState, type ComponentType, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import type { VistaAjedrez } from "@shared/mesa/ajedrez";
 import type { DamasChinasVista, JugadaDamasChinas } from "@shared/mesa/damas-chinas";
@@ -16,6 +16,7 @@ import type { GeneralaVista, JugadaGenerala } from "@shared/mesa/generala";
 import type { JugadaBg, VistaBg } from "@shared/mesa/backgammon";
 import type { VistaGo } from "@shared/mesa/go";
 import type { JugadaJubileo, VistaJubileo } from "@shared/mesa/jubileo";
+import type { VistaCalzadas } from "@shared/mesa/calzadas";
 import type { VistaMancala } from "@shared/mesa/mancala";
 import type { VistaReversi } from "@shared/mesa/reversi";
 import type { VistaCarrera } from "./carrera-mesa";
@@ -33,11 +34,12 @@ class Seguro extends Component<{ plana: ReactNode; children: ReactNode }, { mal:
 /** Los juegos nuevos no tienen mesa plana. */
 const Sin3D = () => <p className="flex min-h-[220px] items-center justify-center px-6 text-center">Este aparato no puede mostrar la mesa en 3D. Prueba con otro navegador o con otro teléfono.</p>;
 
+const ESPERA = <p className="flex min-h-[220px] items-center justify-center gap-2"><Loader2 className="animate-spin" aria-hidden="true" /> Poniendo la mesa…</p>;
+
 function conPlana<P extends object>(Tres: ComponentType<P>, Plana: ComponentType<P> = Sin3D) {
   return function Mesa(props: P) {
-    const espera = <p className="flex min-h-[220px] items-center justify-center gap-2"><Loader2 className="animate-spin" aria-hidden="true" /> Poniendo la mesa…</p>;
-    const plana = <Suspense fallback={espera}><Plana {...props} /></Suspense>;
-    return hay3D() ? <Seguro plana={plana}><Suspense fallback={espera}><Tres {...props} /></Suspense></Seguro> : plana;
+    const plana = <Suspense fallback={ESPERA}><Plana {...props} /></Suspense>;
+    return hay3D() ? <Seguro plana={plana}><Suspense fallback={ESPERA}><Tres {...props} /></Suspense></Seguro> : plana;
   };
 }
 
@@ -59,6 +61,32 @@ export const GoMesa = conPlana<PantallaMesaProps<VistaGo, number>>(lazy(() => im
 export const MancalaMesa = conPlana<PantallaMesaProps<VistaMancala, number>>(lazy(() => import("./Maderas3D").then((m) => ({ default: m.Mancala3D }))));
 export const BackgammonMesa = conPlana<PantallaMesaProps<VistaBg, JugadaBg>>(lazy(() => import("./Backgammon3D").then((m) => ({ default: m.Backgammon3D }))));
 export const JubileoMesa = conPlana<PantallaMesaProps<VistaJubileo, JugadaJubileo>>(lazy(() => import("./Jubileo3D").then((m) => ({ default: m.Jubileo3D }))));
+// en «Restaurador de calzadas» se escoge entre la mesa 3D y el mapa plano, y este aparato se acuerda
+type PropsCalzadas = PantallaMesaProps<VistaCalzadas, string> & { cambia?: () => void };
+const CalzadasPlana = lazy(() => import("./CalzadasPlana").then((m) => ({ default: m.CalzadasPlana })));
+// si la 3D falló, no se ofrece volver a ella
+const CalzadasLas2 = conPlana<PropsCalzadas>(lazy(() => import("./Calzadas3D").then((m) => ({ default: m.Calzadas3D }))), (p) => <CalzadasPlana {...p} cambia={undefined} />);
+const CLAVE_PLANA = "calzadas-plana";
+function prefierePlana(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_PLANA) === "1";
+  } catch {
+    return false;
+  }
+}
+export function CalzadasMesa(props: PantallaMesaProps<VistaCalzadas, string>) {
+  const [plana, setPlana] = useState(prefierePlana);
+  if (!hay3D()) return <CalzadasLas2 {...props} />;
+  const cambia = () => {
+    setPlana(!plana);
+    try {
+      localStorage.setItem(CLAVE_PLANA, plana ? "0" : "1");
+    } catch {
+      /* sin permiso para guardar: vale por esta vez */
+    }
+  };
+  return plana ? <Suspense fallback={ESPERA}><CalzadasPlana {...props} cambia={cambia} /></Suspense> : <CalzadasLas2 {...props} cambia={cambia} />;
+}
 export const DamasMesa = conPlana<PantallaMesaProps<VistaDamas, number[]>>(
   lazy(() => import("./Fichas3D").then((m) => ({ default: m.Damas3D }))),
   lazy(() => import("../templo/mesa/Damas").then((m) => ({ default: m.DamasPantalla }))),

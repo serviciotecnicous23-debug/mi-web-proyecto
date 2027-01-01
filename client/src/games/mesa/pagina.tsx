@@ -2,7 +2,7 @@
  * Lo que llevan iguales las páginas de los juegos de mesa y de los de preguntas: la cabeza, las pestañas, los modos y el cuadro
  * del final.
  */
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, BookOpen, Check, Eye, Gem, Medal, Minus, Play, Plus, RotateCcw, Trophy, X } from "lucide-react";
 import { t, tf } from "@/idioma/contexto";
@@ -88,7 +88,15 @@ export function Nombres({ gente, setGente, min, max, cara, debajo, hueco = (n) =
 /** `cara`: en vez de la cara de siempre (el emblema de una tribu). */
 export type FilaFinal = { nombre: string; n: number; detalle: string; gano: boolean; cara?: ReactNode };
 export function Final({ gane, titulo, filas, premio, verso: v, mirar = "Tablero", sigue, otra, salir }: { gane: boolean; titulo: string; filas: FilaFinal[]; premio?: ReactNode; verso: { text: string; ref: string }; /** Cómo se llama lo que queda detrás de la ventana (null: nada que mirar). */ mirar?: string | null; sigue?: (() => void) | null; otra: (() => void) | null; salir: () => void }) {
-  const [ver, setVer] = useState(true);
+  const [ver, setVer] = useState(true), [listo, setListo] = useState(false);
+  // la mesa que todavía está contando el final (las regiones, la fiesta) lo dice con `data-contando`: el cuadro no la tapa
+  useLayoutEffect(() => {
+    if (listo) return;
+    const mira = () => document.querySelector("[data-contando]") || setListo(true), t = setInterval(mira, 200);
+    mira();
+    return () => clearInterval(t);
+  }, [listo]);
+  if (!listo) return null;
   return (
     <>
     {!ver && <button type="button" className="jm-ver" onClick={() => setVer(true)}><Trophy aria-hidden="true" /> Ver el resultado</button>}

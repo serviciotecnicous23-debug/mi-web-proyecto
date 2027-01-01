@@ -41,8 +41,9 @@ const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.
 // El motor 3D del personaje tampoco: es código de dibujo (sombreadores, nombres de animaciones) y el lema impreso en el
 // uniforme, que va en español como el de verdad. Los datos de los personajes ilustrados (actor/datos.ts) los escribe el
 // taller y solo traen medidas y versiones de las imágenes. Las costas y los ríos del atlas (tierra.ts) son dibujo, y
-// las erratas de la RV1960 (biblia-erratas.ts), trozos de versículos.
-const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^client\/src\/components\/academia\/atlas\/(tierra|dibujo)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|seo-juegos|sitemap|backup|vite|static|db|email|parecido|biblia-erratas)\.ts$/, /^shared\/schema\.ts$/];
+// las erratas de la RV1960 (biblia-erratas.ts), trozos de versículos. Lo que mira la computadora en «Restaurador de
+// calzadas» (calzadas-bot.ts) lleva nombres que solo ve el simulador.
+const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^client\/src\/components\/academia\/atlas\/(tierra|dibujo)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/(basta(-reglas)?|calzadas-bot)\.ts$/, /^server\/(ensure-schema|seo|seo-juegos|sitemap|backup|vite|static|db|email|parecido|biblia-erratas)\.ts$/, /^shared\/schema\.ts$/];
 
 const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes preguntas-hechos preguntas-local pueblo racha regalos registro regreso restauracion sabio sabio-columnas sabio-noche taller tribus".split(" ");
 const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo juegos-preguntas logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-columnas sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
@@ -53,6 +54,7 @@ function catalogoDe(rel: string): string | null {
   if (/\.test\.|__qa|\.d\.ts$/.test(rel)) return null;
   if ([...SOLO_ADMIN, ...CONTENIDO, ...NUNCA].some((r) => r.test(rel))) return null;
   if (rel.startsWith("client/src/games/")) return "juego";
+  if (rel === "client/src/pages/juegos-de-preguntas.tsx") return "juego"; // se abre con el catálogo de los juegos
   if (rel.startsWith("client/src/")) return "sitio";
   if (BANCOS.test(rel)) return "juego-banco";
   const base = path.basename(rel).replace(/\.tsx?$/, "");

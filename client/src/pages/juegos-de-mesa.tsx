@@ -152,7 +152,7 @@ function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inici
   const gane = !!p.fin && !varios && p.fin.ganadores.includes(0);
   return (
     <CintaCtx.Provider value={p.partida}>
-    <Mesa id={cfg.juego} vista={p.vista.v} en={p.vista.en} jugadas={p.jugadas} silla={p.silla} juegan={p.juegan} asientos={p.asientos.map((a) => ({ ...a, yo: a.n === p.silla }))} ultima={p.ultima} jugar={async (j) => p.jugar(j)} salir={salir} termino={!!p.fin}>
+    <Mesa id={cfg.juego} vista={p.vista.v} en={p.vista.en} jugadas={p.jugadas} silla={p.silla} juegan={p.juegan} asientos={p.asientos.map((a) => ({ ...a, yo: a.n === p.silla }))} ultima={p.ultima} jugar={async (j) => p.jugar(j)} apura={p.apura} salir={salir} termino={!!p.fin}>
       {p.tapada && !p.fin && (
         <div className="jm-tapa">
           <Cara nombre={nombres[p.silla]} n={p.silla} tam={104} />
@@ -162,7 +162,7 @@ function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inici
         </div>
       )}
       {fin && p.fin && (
-        <Final gane={gane || (varios && p.fin.ganadores.length > 0)} titulo={gane ? "¡Ganaste!" : conNombres(p.fin.titulo, nombres.map(sinRobot))} filas={p.asientos.map((a) => ({ nombre: a.nombre, n: a.n, detalle: p.fin!.detalle[a.n] ?? "", gano: p.fin!.ganadores.includes(a.n) })).sort((x, y) => Number(y.gano) - Number(x.gano))} premio={<>{gane && <PremioDeVitrina juego={cfg.juego} partida={p.partida()} />}{!varios && p.partida() && <LoGanado juego={cfg.juego} partida={p.partida()} capitulo={cfg.capitulo} alSaber={(g) => setPaso(!!g && !!(g.estrellas & 1))} />}</>} verso={cap ? { text: VERSOS_CAMINO[cap.ref], ref: cap.ref } : MESAS[cfg.juego].verso} sigue={paso && caps?.[cfg.capitulo! + 1] ? () => capitulo(cfg.capitulo! + 1) : null} otra={otra} salir={salir} />
+        <Final gane={gane || (varios && p.fin.ganadores.length > 0)} titulo={gane ? "¡Ganaste!" : conNombres(p.fin.titulo, nombres.map(sinRobot))} filas={p.asientos.map((a) => ({ nombre: a.nombre, n: a.n, detalle: p.fin!.detalle[a.n] ?? "", gano: p.fin!.ganadores.includes(a.n) })).sort((x, y) => Number(y.gano) - Number(x.gano) || p.fin!.puntos[y.n] - p.fin!.puntos[x.n])} premio={<>{gane && <PremioDeVitrina juego={cfg.juego} partida={p.partida()} />}{!varios && p.partida() && <LoGanado juego={cfg.juego} partida={p.partida()} capitulo={cfg.capitulo} alSaber={(g) => setPaso(!!g && !!(g.estrellas & 1))} />}</>} verso={cap ? { text: VERSOS_CAMINO[cap.ref], ref: cap.ref } : MESAS[cfg.juego].verso} sigue={paso && caps?.[cfg.capitulo! + 1] ? () => capitulo(cfg.capitulo! + 1) : null} otra={otra} salir={salir} />
       )}
     </Mesa>
     </CintaCtx.Provider>

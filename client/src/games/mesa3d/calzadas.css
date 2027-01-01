@@ -1,0 +1,459 @@
+/* «Restaurador de calzadas» (docs/calzadas.md): el mapa en medio, quienes juegan arriba y, abajo, la ficha de lo que se puede hacer.
+   De día, mesa clara y ficha de pergamino; en modo oscuro, es de noche y las ventanas están encendidas. */
+.m3[data-juego=calzadas]{--papel:#fdf4df;--papel-2:#f0deb8;--tinta-2:#33200f;--pluma:#77583a;--raya:#d8bd8c;--punto:#a85b06;--mal:#a33217;--boton:#fffaf0;container:cz/size}
+.m3[data-plana]{background:radial-gradient(120% 70% at 28% 8%,#fff3cf73,transparent 62%),#9a6a3c url(/arte-juegos/v1/mesa3d/t-roble.webp) center/640px}
+html.dark .m3[data-juego=calzadas]{--papel:#33271d;--papel-2:#211812;--tinta-2:#f7ead2;--pluma:#cdb692;--raya:#6a5236;--punto:#ffd27a;--mal:#ff9c80;--boton:#46362880}
+html.dark .m3[data-plana]{background:radial-gradient(110% 70% at 50% 44%,#33456a38,transparent 66%),linear-gradient(#0b0e1dc9,#120b08c9),#2a1a10 url(/arte-juegos/v1/mesa3d/t-nogal.webp) center/640px}
+.m3[data-plana]::after{background:radial-gradient(90% 62% at 50% 46%,transparent 62%,#2a12003d)}
+.cz-moldes{position:absolute}
+.cz{position:absolute;inset:0;z-index:1;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+.cz>:is(.m3-arriba,.m3-abajo){position:relative;inset:auto;grid-template-columns:minmax(0,1fr);gap:7px;padding-inline:10px}
+.cz>.m3-abajo{z-index:3}
+.cz button{touch-action:manipulation}
+@media(hover:hover){.cz button:not(:disabled):hover{filter:brightness(1.06)}}
+/* la lista del teclado tapa lo de arriba, no el mapa: ahí se ve cuál lugar se va eligiendo */
+.m3[data-juego=calzadas] .m3-lista:focus-within{grid-template-columns:repeat(2,minmax(0,1fr));top:62px;max-height:108px;overflow:auto}
+
+/* quienes juegan */
+.cz-gente{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:7px}
+.cz-persona{position:relative;display:flex;align-items:center;gap:7px;min-width:0;min-height:48px;padding:4px 9px 4px 5px;border-radius:17px;background:linear-gradient(110deg,color-mix(in srgb,var(--suyo) 78%,#1b1613),color-mix(in srgb,var(--hondo) 46%,#1b1613f0) 78%);color:#fff6e4;text-align:left;box-shadow:inset 0 0 0 1px #ffffff26,0 5px 12px -7px #000;transition:box-shadow .3s}
+.cz-persona[data-juega]{box-shadow:0 0 0 2.5px #ffe3a0,0 0 20px -1px #ffcf70}
+.cz-cara{position:relative;flex:none;border-radius:50%;box-shadow:0 0 0 2px #fff1d0}
+.cz-cara .cz-insignia{position:absolute;right:-6px;bottom:-5px}
+.cz-persona>span:not(.cz-cara){display:flex;flex:1;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.cz-persona b{overflow:hidden;min-width:0;font-size:14px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+.cz-persona strong{flex:none;font-size:22px;line-height:1;font-weight:850;font-variant-numeric:tabular-nums;color:#ffe9b5;text-shadow:0 1px 2px #0008}
+.cz-gente:is([data-son="3"],[data-son="4"]) .cz-persona{padding-right:6px}
+.cz-gente:is([data-son="3"],[data-son="4"]) .cz-persona>span:not(.cz-cara){display:grid;gap:1px}
+.cz-gente:is([data-son="3"],[data-son="4"]) b{font-size:12px}
+.cz-gente:is([data-son="3"],[data-son="4"]) strong{font-size:18px}
+.cz-gente[data-son="4"] .cz-persona{gap:5px;padding-inline:3px 2px}
+.cz-gente[data-son="4"] b{font-size:11.5px;letter-spacing:-.025em}
+.cz-gente[data-son="4"] .cz-cara>:first-child{width:31px!important;height:31px!important}
+.cz-persona .cz-ya{position:absolute;right:-3px;top:-4px;width:17px;height:17px;padding:3px;border-radius:50%;background:#3f9a4e;color:#fff;stroke-width:4}
+.cz-persona em{position:absolute;right:4px;top:40px;z-index:4;padding:1px 10px;border-radius:99px;background:#fff0c4;color:#7a3f04;font-size:17px;font-style:normal;font-weight:900;box-shadow:0 6px 14px -5px #000;pointer-events:none;animation:cz-salta 1.5s cubic-bezier(.2,.8,.3,1) both}
+@keyframes cz-salta{0%{opacity:0;transform:translateY(-10px) scale(.5)}16%{opacity:1;transform:translateY(5px) scale(1.16)}30%{transform:none}78%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+.cz-puntitos{display:inline-flex;gap:3px;font-style:normal}
+.cz-puntitos>i{width:9px;height:6px;border-radius:3px;background:#ffffff3d;transition:background .3s}
+.cz-puntitos>i[data-si]{background:#ffd873;box-shadow:0 0 5px #ffbf4a}
+.cz-piedras{width:100%}
+.cz-piedras>i{flex:0 1 13px;min-width:5px;height:11px;border-radius:3px;background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff40}
+.cz-piedras>i[data-si]{background:linear-gradient(#fff3d6,#d9bd88);box-shadow:inset 0 -2px #a8854f,0 1px 2px #0007}
+
+/* la cosecha, la casa de Dios y los encargos */
+.cz-marcador{display:flex;gap:5px}
+.cz-marcador>button{flex:none;min-width:0;height:44px;border-radius:15px;background:#1b1613d6;color:#f7efe2;box-shadow:inset 0 0 0 1px #e2bd8552,0 5px 12px -7px #000}
+.cz-marcador>:is(.cz-cosecha,.cz-etapa){display:grid;flex:1 1 0;align-content:center;justify-items:start;gap:3px;padding:0 4px 0 8px;line-height:1.1;text-align:left}
+.cz-marcador b{overflow:hidden;max-width:100%;font-size:12.2px;font-weight:750;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap}
+.cz-marcador span{display:flex;align-items:center;gap:3px;min-height:16px}
+.cz-marcador span>svg{width:15px;height:15px;color:#ffd873}
+.cz-etapa span>small{font-size:12.5px;font-weight:750;color:#bfe6ff}
+.cz-cosecha i{opacity:.42;line-height:0;transition:opacity .3s,transform .3s}
+.cz-cosecha i[data-va=si]{opacity:1;transform:scale(1.18)}
+.cz-cosecha i[data-va=ya]{opacity:.85;filter:grayscale(.9) brightness(.75)}
+.cz-etapa[data-llueve]{background:linear-gradient(#27597c,#173a55)!important}
+.cz-marcador>.cz-encargos{display:flex;gap:3px;padding:0;background:none;box-shadow:none}
+.cz-encargos>.cz-encargo{position:relative;display:grid;place-items:center;align-content:center;gap:2px;width:42px;border-radius:15px;background:#1b1613d6;line-height:1;box-shadow:inset 0 0 0 1px #e2bd8552,0 5px 12px -7px #000}
+.cz-encargo::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;background:conic-gradient(#ffd066 calc(var(--va)*1turn),transparent 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.cz-encargo>svg:first-of-type{width:19px;height:19px;color:#ffe3a6}
+.cz-encargo small{color:#f7efe2;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.cz-encargo[data-hecho]{background:linear-gradient(#f6dca6,#d9a95d)!important}
+.cz-encargo[data-hecho] small{color:#33210d}
+.cz-encargo[data-hecho]>svg:first-of-type{color:#33210d;stroke-width:3}
+.cz-encargo>.cz-insignia{position:absolute;right:-4px;top:-5px}
+
+/* el mapa: la tierra, lo que se marca encima y la lluvia */
+.cz-mapa{position:relative;z-index:2;min-height:0;margin-block:5px;container-type:size}
+.cz-rollo{display:grid;place-items:center;width:100%;height:100%}
+.cz-lienzo{position:relative;width:min(100cqw,calc(100cqh*var(--prop)));aspect-ratio:var(--prop);cursor:pointer;filter:drop-shadow(0 7px 9px #2a120066)}
+.cz-lienzo>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cz-marcas{pointer-events:none;animation:cz-aparece .3s .8s both}
+html.dark .cz-tierra{filter:brightness(.66) saturate(.86) hue-rotate(-6deg)}
+html.dark .cz-tierra .cz-ventana{fill:#ffd98a}
+html.dark .cz[data-llueve] .cz-tierra{filter:brightness(.72) saturate(1)}
+.cz[data-llueve] .cz-tierra{filter:saturate(1.16)}
+.cz-tierra{transition:filter .6s}
+/* al abrir se pone la mesa, de arriba abajo; después, cada losa sale del polvo cuando se explora */
+.cz-pone{animation:cz-pone .5s calc(var(--o)*55ms) cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes cz-pone{from{opacity:0;transform:translateY(-26px) scale(.9)}}
+.cz-sale{animation:cz-sale .5s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes cz-sale{0%{transform:scale(.06,1)}55%{transform:translateY(-16px) scale(1.06)}100%{transform:none}}
+:is(.cz-casa,.cz-obra,.cz-via,.cz-brota){transform-box:fill-box;transform-origin:50% 100%}
+.cz-casa{animation:cz-levanta .52s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes cz-levanta{0%{opacity:0;transform:translateY(-34px) scale(.7)}55%{opacity:1;transform:translateY(2px) scale(1.1,.9)}100%{transform:none}}
+.cz-obra{animation:cz-crece .9s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes cz-crece{from{opacity:.2;transform:scale(1,.5)}}
+.cz-via{transform-origin:50% 50%;animation:cz-tiende .4s ease-out both}
+@keyframes cz-tiende{from{opacity:0;transform:scale(.25)}}
+.cz-brota{animation:cz-tiende .6s .3s ease-out both}
+.cz-fuego{transform-origin:0 0;animation:cz-arde .5s ease-in-out infinite alternate}
+@keyframes cz-arde{from{transform:scale(1)}to{transform:scale(.94,1.1)}}
+.cz-brilla{animation:cz-late 1.1s ease-in-out infinite alternate}
+.cz-brilla path{fill:#ffe68a47;stroke:#8f5200;stroke-width:8;stroke-linejoin:round;stroke-opacity:.5}
+html.dark .cz-brilla path{fill:#ffe68a21}
+.cz-brilla path+path,html.dark .cz-brilla path+path{fill:none;stroke:#ffe27a;stroke-width:4.6;stroke-opacity:1}
+.cz-brilla[data-fuerte] path{fill:#ffdf6152}
+.cz-brilla[data-centro] path{fill:#ffdf6121}
+.cz-brilla[data-fuerte] path+path,html.dark .cz-brilla[data-fuerte] path+path{fill:none;stroke:#fff09a;stroke-width:6.4}
+@keyframes cz-late{from{opacity:.58}to{opacity:1}}
+.cz-apaga{fill:#170c04;opacity:.42}
+.cz-elegido path{fill:#ffffff24;stroke:#fff;stroke-width:7;stroke-linejoin:round;filter:drop-shadow(0 0 7px #ffdf6a)}
+.cz-elegido[data-no] path{stroke:#f3e0c2;stroke-width:4;opacity:.8}
+.cz-sombra{opacity:.78;animation:cz-flota .8s ease-in-out infinite alternate}
+@keyframes cz-flota{to{opacity:.5}}
+.cz-pasa>path{fill:none;stroke:var(--suyo);stroke-width:8;animation:cz-onda .8s ease-out both}
+@keyframes cz-onda{0%{opacity:0;stroke-width:20}25%{opacity:1}100%{opacity:0;stroke-width:3}}
+.cz-cae{animation:cz-cae .8s ease-out both}
+@keyframes cz-cae{0%{opacity:0;transform:translateY(-70px)}32%,62%{opacity:1;transform:translateY(-22px)}100%{opacity:0;transform:translateY(-30px)}}
+.cz-region{fill:var(--suyo);opacity:.5;animation:cz-onda2 .6s ease-out both}
+@keyframes cz-onda2{from{opacity:0}40%{opacity:.75}}
+/* un pueblo que se une: la luz recorre el camino, la gente va detrás y el pueblo se levanta */
+.cz-union>path{fill:none;stroke:#ffb52e;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;opacity:.5;animation:cz-recorre .7s ease-in both}
+.cz-union>path+path{stroke:#fff6c8;stroke-width:6.5;opacity:.95}
+@keyframes cz-recorre{from{stroke-dashoffset:1}}
+.cz-anda{opacity:0}
+.cz-senda{fill:none;stroke:#fff3b8;stroke-width:5;stroke-linecap:round;stroke-dasharray:.1 9.4;filter:drop-shadow(0 0 1.5px #3a2208) drop-shadow(0 0 1px #3a2208)}
+:is(.cz-alza,.cz-cayo,.cz-pendon){transform-box:fill-box;transform-origin:50% 100%}
+.cz-alza{animation:cz-alza .75s 1s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes cz-alza{0%{opacity:0;transform:scale(1,.15)}45%{opacity:1;transform:scale(1,1.12)}100%{transform:none}}
+.cz-cayo{animation:cz-cayo .2s 1.05s both}
+@keyframes cz-cayo{to{opacity:0}}
+.cz-letrero{position:absolute;translate:-50% -50%;padding:5px 18px;border-radius:99px;background:var(--hondo);color:#fff6e0;font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;white-space:nowrap;box-shadow:0 0 0 2px #ffe3a0,0 10px 24px -8px #000;pointer-events:none;animation:jb-golpe .3s ease-out}
+.cz-vuela{position:absolute;left:-14px;top:-14px;z-index:9;width:28px;height:28px;pointer-events:none;filter:drop-shadow(0 3px 4px #0008)}
+.cz-vuela[data-mas]{display:grid;place-items:center;left:-17px;top:-13px;width:34px;height:26px;border-radius:99px;background:var(--suyo);color:#fff6e0;font-size:16px;font-style:normal;font-weight:850;box-shadow:0 0 0 2px #ffe3a0}
+.cz-lluvia{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .7s;pointer-events:none;mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.cz[data-llueve] .cz-lluvia{opacity:.62}
+.cz-lluvia::before{content:"";position:absolute;inset:-170px -60px 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cg stroke='%23e6f6ff' stroke-width='1.6' stroke-linecap='round' opacity='.75'%3E%3Cpath d='M18 8l-5 24M62 30l-4 20M104 4l-5 26M36 74l-5 25M88 88l-4 21M14 124l-4 20M66 128l-5 24M110 62l-3 16'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 160px}
+.cz[data-llueve] .cz-lluvia::before{animation:cz-llueve .62s linear infinite}
+@keyframes cz-llueve{to{transform:translate(-32px,160px)}}
+.cz-tarjeta{position:absolute;inset:50% auto auto 50%;z-index:5;display:grid;justify-items:center;gap:2px;width:min(290px,88cqw);padding:12px 20px 16px;border-radius:30px;background:linear-gradient(#2e5c80f2,#16324af5);color:#fff;text-align:center;box-shadow:0 0 0 2px #ffe3a0,0 24px 50px -14px #000;pointer-events:none;translate:-50% -50%;animation:cz-tarjeta .42s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes cz-tarjeta{from{opacity:0;transform:scale(.7)}}
+.cz-tarjeta svg{width:min(190px,40cqh);height:min(132px,30cqh);overflow:visible}
+.cz-tarjeta h3{font-family:Georgia,"Times New Roman",serif;font-size:26px;line-height:1.1}
+.cz-tarjeta p{font-size:15.5px;line-height:1.35}
+.cz-tarjeta cite{color:#ffe3a0;font-size:13px;font-style:normal;font-weight:700}
+/* en la mesa en 3D va al pie del mapa: en medio se ve crecer la casa de Dios de verdad */
+.cz-tarjeta[data-abajo]{inset:auto auto 3px 50%;grid-template-columns:auto minmax(0,1fr);align-content:center;justify-items:start;column-gap:14px;width:min(346px,95cqw);min-height:96px;padding:9px 16px 10px 14px;border-radius:24px;background:linear-gradient(#2e5c80,#16324a);text-align:start;translate:-50% 0}
+.cz-tarjeta[data-abajo] svg{grid-row:1/4;align-self:center;width:84px;height:70px}
+.cz-tarjeta[data-abajo] h3{align-self:end;font-size:22px}
+.cz-tarjeta[data-abajo] p{font-size:14.5px;line-height:1.25}
+/* la mesa en 3D va detrás de todo: los toques del medio son para ella */
+.cz,.cz-mapa{pointer-events:none}
+.cz-rollo,.cz-vista,.cz>.m3-teclas{pointer-events:auto}
+/* en la fila corta del mapa, donde no tapa ningún lugar */
+.cz-vista{position:absolute;right:5px;top:calc(var(--fila) - 22px);z-index:4;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#1b1613c7;color:#ffe3a6;box-shadow:inset 0 0 0 1px #e2bd8566}
+.cz-vista svg{width:20px;height:20px}
+.cz-dicho{position:absolute;bottom:2px;left:50%;z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 5px;width:max-content;max-width:calc(100cqw - 24px);padding:6px 15px;border-radius:19px;background:#1b1613eb;color:#fff6e4;font-size:14.5px;line-height:1.3;box-shadow:0 0 0 1px #e2bd8566,0 9px 20px -9px #000;pointer-events:none;translate:-50% 0;animation:jb-golpe .22s ease-out}
+.cz-dicho[data-turno]{padding:8px 22px 8px 14px;background:linear-gradient(#ffe9b3,#dca445);color:#33210d;font-size:18px;box-shadow:0 0 0 2px #fff3cf,0 0 26px #ffcf70,0 9px 20px -9px #000;animation:cz-tarjeta .42s cubic-bezier(.2,.9,.3,1.4)}
+.cz-dicho[data-turno] .cz-nom{color:var(--hondo)}
+.cz-dicho[data-turno]>span{font-size:15px;font-weight:650}
+.cz-nom b,b.cz-nom{font-weight:800}
+.cz-dicho .cz-nom{color:color-mix(in srgb,var(--suyo) 45%,#fff)}
+.cz-dicho .cz-pesos i{color:#ffe9b3}
+/* el aviso de un pueblo de abajo sale arriba, para no taparlo mientras se levanta */
+.cz-dicho[data-sube]{top:0;bottom:auto}
+
+/* la ficha: siempre del mismo alto */
+.cz-ficha{position:relative;display:grid;align-content:space-between;width:100%;max-width:470px;height:126px;padding:7px 10px 10px;border-radius:25px;background:linear-gradient(var(--papel),var(--papel-2));color:var(--tinta-2);box-shadow:inset 0 0 0 1.5px #fff8,inset 0 0 0 2.5px var(--raya),0 12px 26px -12px #000}
+html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #000}
+.cz-titulo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 7px;min-height:26px;font-size:15px;line-height:1.25;text-align:center}
+.cz-titulo>b{font-weight:800}
+.cz-titulo>span,.cz-titulo>cite{color:var(--pluma);font-size:13.5px;font-style:normal}
+.cz-ficha .cz-nom{color:color-mix(in srgb,var(--suyo) 72%,var(--tinta-2))}
+.cz-ficha .cz-hechos>i{width:16px;height:8px;border-radius:5px;background:color-mix(in srgb,var(--pluma) 28%,transparent)}
+.cz-ficha .cz-hechos>i[data-si]{background:linear-gradient(#ffd362,#e09a1c);box-shadow:0 0 0 1px #a8660a}
+.cz-solo{align-self:center}
+.cz-trabajos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cz-trabajo,.cz-hace{position:relative;border-radius:16px;background:var(--boton);color:inherit;box-shadow:inset 0 0 0 1.5px var(--raya),0 3px 7px -4px #3a1c0080;transition:box-shadow .2s,opacity .2s}
+.cz-trabajo{display:grid;grid-template-rows:32px auto 17px;justify-items:center;align-items:center;height:77px;padding:4px 2px 4px;line-height:1.1}
+.cz-trabajo b{font-size:13.5px;font-weight:800}
+.cz-trabajo small{overflow:hidden;max-width:100%;color:var(--pluma);font-size:11.5px;text-overflow:ellipsis;white-space:nowrap}
+.cz-pieza{width:46px;height:34px;overflow:visible}
+.cz-trabajo[aria-pressed=true],.cz-hace[data-elige]{background:linear-gradient(#fff0c2,#f3cf83);color:#33200f;box-shadow:inset 0 0 0 2.5px #c9861c,0 5px 12px -5px #a8660a}
+:is(.cz-trabajo,.cz-hace):disabled{box-shadow:inset 0 0 0 1.5px var(--raya)}
+:is(.cz-trabajo,.cz-hace):disabled :is(.cz-pieza,.cz-bien){opacity:.38;filter:grayscale(.7)}
+:is(.cz-trabajo,.cz-hace):disabled b{opacity:.55}
+.cz-mas{display:inline-flex;align-items:center;gap:2px;color:var(--punto);font-size:17px;font-style:normal;font-weight:900;font-variant-numeric:tabular-nums}
+.cz-trabajo .cz-mas{position:absolute;right:5px;top:3px;font-size:14px}
+:is([aria-pressed=true],[data-elige]) .cz-mas{color:#8a4604}
+.cz-ficha :is([aria-pressed=true],[data-elige]) small{color:#6d4a18}
+.cz-ficha [data-elige] .cz-mas[data-encargo-si]{color:#1f6428}
+.cz-costo{display:inline-flex;align-items:center;gap:5px}
+.cz-costo i{display:inline-flex;align-items:center;gap:1px;font-size:13.5px;font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.cz-costo [data-falta]{color:var(--mal)}
+.cz-bien,.cz-insignia,.cz-losita{display:inline-block;flex:none;overflow:visible;vertical-align:-3px}
+.cz-donde{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;align-items:center;gap:9px;min-height:44px}
+/* a veces son tres renglones (el nombre, quiénes viven en la región y la nota) y tienen que caber sobre el botón */
+.cz-donde>span{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-width:0;font-size:17px;line-height:18px}
+.cz-donde .cz-nota{flex:1 0 100%;min-height:17px;line-height:17px}
+.cz-donde .cz-pesos{height:17px}
+.cz-donde>span>b{font-weight:800}
+.cz-donde>span>small{display:inline-flex;align-items:center;gap:1px;color:var(--pluma);font-size:13.5px;font-weight:700}
+.cz-donde>span>small svg{width:13px;height:13px}
+.cz-nota{display:flex;flex-wrap:wrap;align-items:center;gap:0 5px;min-height:19px;color:var(--pluma);font-size:13.5px;line-height:1.25}
+.cz-bolsa,.cz-pesos{display:inline-flex;align-items:center;gap:6px}
+.cz-bolsa{gap:4px;white-space:nowrap}
+.cz-bolsa .cz-losita{width:16px;height:17px}
+.cz-bolsa i{gap:1px!important}
+:is(.cz-bolsa,.cz-pesos) i{display:inline-flex;align-items:center;gap:2px;color:var(--tinta-2);font-size:13.5px;font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.cz-cierra{display:grid;place-items:center;align-self:start;width:44px;height:44px;margin:-5px -7px 0 -3px;border-radius:50%;color:var(--pluma)}
+.cz-cierra svg{width:20px;height:20px}
+.cz-acciones,.cz-dones{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:7px}
+.cz-hace{display:flex;align-items:center;gap:7px;min-width:0;height:55px;padding:3px 10px 3px 7px;text-align:left;line-height:1.15}
+.cz-hace .cz-pieza{flex:none;width:44px;height:40px}
+.cz-hace>span:not(.cz-gana){display:grid;flex:1;min-width:0}
+.cz-hace b{font-size:16px;font-weight:800}
+.cz-hace small{color:var(--pluma);font-size:12.5px}
+.cz-gana{display:grid;justify-items:end;line-height:1}
+.cz-gana .cz-mas{font-size:20px}
+.cz-gana .cz-mas[data-encargo-si]{font-size:13.5px;color:#2c7a35}
+.cz-gana .cz-mas svg{width:12px;height:12px;stroke-width:4}
+.cz-acciones[data-son="1"] .cz-hace{justify-content:center}
+/* si al cambiar bienes se pagan de los tres, los puntos suben a la esquina para que quepan */
+.cz-acciones:not([data-son="1"]) .cz-hace:has(.cz-costo i:nth-child(3)) .cz-gana{position:absolute;top:5px;right:9px}
+.cz-acciones[data-son="1"] .cz-hace>span:not(.cz-gana){flex:0 1 auto;min-width:110px}
+.cz-dones .cz-hace{gap:4px;height:50px;padding-inline:6px 4px}
+.cz-dones .cz-hace b{font-size:14.5px}
+.cz-dones .cz-hace small{display:flex;align-items:baseline;justify-content:space-between;gap:3px;font-size:12px;white-space:nowrap}
+.cz-dones .cz-mas{font-size:15px;line-height:1}
+.cz-hay{font-style:normal}
+.cz-ficha>.cz-nota{justify-content:center;text-align:center}
+.cz-cuento{font-size:14px;line-height:1.35}
+.cz-cuento cite{color:var(--pluma);font-size:13px;font-style:normal;font-weight:700;white-space:nowrap}
+.cz-ficha .m3-boton:not(.claro){background:var(--boton);color:inherit;box-shadow:inset 0 0 0 1.5px var(--raya)}
+.cz-espera{display:grid;grid-template:auto 34px/auto auto;align-items:center;align-self:center;justify-content:center;gap:4px 15px}
+.cz-espera p{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 5px;font-size:15px;line-height:1.2;text-align:center}
+.cz-espera>:first-child{box-shadow:0 0 0 3px var(--suyo)}
+.cz-espera>span{display:grid;justify-items:start;gap:3px;line-height:1.15}
+.cz-espera small{color:var(--pluma);font-size:13.5px;font-weight:700}
+.cz-espera strong{font-size:22px;font-weight:850}
+.cz-apura{position:absolute;right:10px;top:50%;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--boton);color:var(--pluma);box-shadow:inset 0 0 0 1px var(--raya);translate:0 -50%}
+.cz-apura svg{width:24px;height:24px}
+.cz-reparto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 9px}
+.cz-reparto li{display:flex;align-items:center;gap:6px;min-height:33px;padding:0 10px 0 5px;border-radius:12px;background:color-mix(in srgb,var(--suyo) 17%,var(--boton));font-size:14px;font-weight:750}
+.cz-reparto li>span[translate]{overflow:hidden;flex:1;text-overflow:ellipsis;white-space:nowrap}
+.cz-reparto li>:last-child{margin-left:auto}
+.cz-reparto small{color:var(--pluma);font-size:13px}
+.cz-reparto:is([data-son="1"],[data-son="2"]){grid-template-columns:minmax(0,1fr)}
+.cz-reparto:is([data-son="1"],[data-son="2"]) li{min-height:36px;font-size:16px}
+.cz-reparto:is([data-son="1"],[data-son="2"]) .cz-costo{gap:12px}
+.cz-reparto:is([data-son="1"],[data-son="2"]) .cz-costo i{font-size:17px}
+/* de a tres o cuatro no caben el nombre y los tres bienes: queda la insignia, que está también en su placa */
+.cz-reparto[data-que=cosecha]:is([data-son="3"],[data-son="4"]) li>span[translate]{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.cz-salieron{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:4px 5px}
+.cz-salieron li{display:inline-flex;align-items:baseline;gap:5px;padding:0 9px;border-radius:99px;background:var(--boton);font-size:13px;box-shadow:inset 0 0 0 1px var(--raya)}
+.cz-salieron b{color:var(--punto);font-weight:900}
+/* lo mío y los dos botones de siempre */
+.cz-fila{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr) minmax(0,1fr);gap:7px;width:100%;max-width:470px}
+.cz-bienes{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;min-width:0;height:50px;padding:0 7px;border-radius:18px;background:#1b1613e6;color:#fff6e4;box-shadow:inset 0 0 0 1px #e2bd8566}
+.cz-bienes span{display:flex;align-items:center;justify-content:center}
+.cz-bienes [data-bien]{position:relative;gap:2px}
+.cz-bienes b{font-size:20px;font-weight:850;font-variant-numeric:tabular-nums}
+.cz-bienes small{position:absolute;right:-1px;top:-7px;padding:0 4px;border-radius:9px;background:#3f8f49;color:#fff;font-size:11px;font-weight:800;line-height:15px}
+.cz-fila .m3-boton{min-width:0;height:50px;padding:0 6px;gap:5px;border-radius:18px;background:#1b1613e6;color:#fff6e4;font-size:15px;box-shadow:inset 0 0 0 1px #e2bd8566}
+.cz-fila .m3-boton.claro{background:linear-gradient(#ffe7ab,#dca445);color:#33210d;box-shadow:inset 0 1px #fff8,0 0 0 2px #fff0c2,0 0 18px -2px #ffd066}
+.cz-fila .m3-boton[aria-pressed=true]{background:linear-gradient(#7a3f10,#54270a);box-shadow:inset 0 0 0 2px #ffcf70}
+.cz-ayudar svg{width:20px;height:21px;overflow:visible}
+/* las hojas */
+.cz-telon{position:absolute;inset:0;z-index:5;background:#0d070357;animation:cz-aparece .2s both}
+@keyframes cz-aparece{from{opacity:0}}
+.jb-hoja.cz-hoja{max-height:min(80%,660px);background:linear-gradient(var(--papel),var(--papel-2));color:var(--tinta-2)}
+.jb-hoja.cz-hoja h3{font-family:Georgia,"Times New Roman",serif;font-size:21px}
+.jb-hoja.cz-hoja .jb-x{top:10px;right:12px;background:#0000;color:var(--pluma)}
+.cz-explica{max-width:44ch;margin-inline:auto;color:var(--pluma);font-size:14.5px;line-height:1.4;text-align:center}
+.jb-hoja.cz-hoja cite{display:block;color:var(--pluma);font-size:13px;font-style:normal;font-weight:650}
+.jb-hoja.cz-hoja .jb-quien small{display:flex;align-items:center;gap:5px;color:var(--pluma);font-size:14px;font-weight:700}
+.cz-etapas,.cz-lista{display:grid;gap:7px}
+:is(.cz-etapas,.cz-lista) li{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px 6px 9px;border-radius:17px;background:var(--boton);box-shadow:inset 0 0 0 1px var(--raya)}
+:is(.cz-etapas,.cz-lista) li>span:first-of-type{flex:1;min-width:0;line-height:1.25}
+:is(.cz-etapas,.cz-lista) b{font-size:15.5px;font-weight:800}
+.cz-etapas li>svg:first-child{flex:none;width:58px;height:48px;overflow:visible}
+.cz-etapas li>svg:last-child{width:21px;height:21px;color:var(--pluma)}
+.cz-etapas em{color:var(--punto);font-size:18px;font-style:normal;font-weight:900}
+.cz-etapas li:not([data-va])>svg:first-child{opacity:.38;filter:grayscale(.8)}
+.cz-etapas li[data-va=ya]>svg:last-child{color:#2f8f4e;stroke-width:3.4}
+.cz-etapas li[data-va=si]{box-shadow:inset 0 0 0 2.5px #d79a35}
+.cz-lista li>svg{flex:none;width:25px;height:25px;color:var(--punto)}
+.cz-lista li>.cz-losita{width:42px;height:44px;margin:-3px -3px -3px -4px}
+.cz-lista .cz-falta{display:flex;align-items:center;gap:4px;color:var(--tinta-2);font-size:13.5px;font-weight:650}
+.cz-lista .cz-pesos{flex-wrap:wrap;justify-content:flex-end;gap:4px 8px;max-width:112px}
+.cz-lista .cz-pesos [data-hecho] svg:last-child{width:15px;height:15px;color:#2f8f4e;stroke-width:4}
+.cz-lista li>small{color:var(--pluma);font-size:13.5px}
+.cz-tiene{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px}
+.cz-tiene>div{display:grid;justify-items:center;gap:5px;padding:8px 6px 10px;border-radius:17px;background:var(--boton);box-shadow:inset 0 0 0 1px var(--raya)}
+.cz-tiene small{color:var(--pluma);font-size:13px;font-weight:700}
+.cz-tiene span{display:flex;gap:11px}
+.cz-tiene i{display:inline-flex;align-items:center;gap:2px;font-size:18px;font-style:normal;font-weight:850}
+.cz-cuentas{display:grid;gap:1px;padding:5px 13px;border-radius:17px;background:var(--boton);box-shadow:inset 0 0 0 1px var(--raya)}
+.cz-cuentas>div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--raya);font-size:15px}
+.cz-cuentas>div:last-child{border:0}
+.cz-cuentas dd{font-weight:850;font-variant-numeric:tabular-nums}
+.cz-cuentas dd small{color:var(--pluma);font-weight:650}
+.cz-cuentas [data-nada] :is(dt,dd){opacity:.62}
+.cz-cuentas .cz-suma{font-size:18px;font-weight:850;color:var(--punto)}
+.cz-lista li[data-va]{box-shadow:inset 0 0 0 2.5px var(--suyo)}
+.cz-lista .cz-costo i{font-size:17px}
+/* una tableta de pie: todo igual, sin estirar las placas de lado a lado */
+.cz-gente,.cz-marcador{width:100%;max-width:560px;margin-inline:auto}
+/* lo ancho (una computadora, el teléfono acostado): quienes juegan a la izquierda, el mapa entero en medio y la ficha a la derecha */
+@container cz (min-width:1000px) or ((min-aspect-ratio:5/4) and (max-height:620px)){
+.cz{grid-template:minmax(0,1fr)/clamp(182px,24cqw,310px) minmax(0,1fr) clamp(236px,28cqw,372px);padding-inline:max(14px,var(--app-safe-left,0px)) max(14px,var(--app-safe-right,0px))}
+.cz>:is(.m3-arriba,.m3-abajo){padding-inline:0}
+.cz>.m3-arriba{align-content:start}
+.cz>.m3-abajo{grid-template:minmax(0,272px) auto/minmax(0,1fr);align-content:center;justify-items:stretch;padding-top:calc(max(10px,var(--app-safe-top,0px)) + 54px)}
+.cz-mapa{margin:0 12px;padding-block:max(8px,var(--app-safe-top,0px)) max(8px,var(--app-safe-bottom,0px))}
+.cz-gente{grid-auto-flow:row;grid-auto-columns:auto}
+.cz-gente:is([data-son="3"],[data-son="4"]) .cz-persona{gap:7px;padding-inline:5px 9px}
+.cz-gente:is([data-son="3"],[data-son="4"]) .cz-persona>span:not(.cz-cara){display:flex}
+.cz-gente:is([data-son="3"],[data-son="4"]) b{font-size:14px}
+.cz-gente:is([data-son="3"],[data-son="4"]) strong{font-size:22px}
+.cz-persona em{right:auto;left:calc(100% - 26px);top:7px}
+.cz-marcador{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.cz-marcador>:is(.cz-cosecha,.cz-etapa){grid-column:span 3}
+.cz-marcador>.cz-encargos{grid-column:1/-1;gap:5px}
+.cz-encargos>.cz-encargo{flex:1;width:auto}
+.cz-ficha,.cz-fila{max-width:none}
+.cz-ficha{height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr);align-content:stretch;gap:8px;padding:11px 12px 12px}
+.cz-trabajos{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:8px}
+.cz-trabajo{grid-template-rows:minmax(0,1fr) auto auto;height:auto;min-height:0;padding:5px 4px 6px}
+.cz-trabajo .cz-pieza{width:auto;max-width:72px;height:100%;min-height:0}
+.cz-acciones{grid-auto-flow:row;grid-auto-rows:minmax(0,62px);align-content:start}
+.cz-hace{height:auto;min-height:44px}
+.cz-dones .cz-hace{flex-direction:column;justify-content:center;gap:3px;height:auto;padding:5px 3px;text-align:center}
+.cz-dones .cz-hace>span{flex:none}
+.cz-dones .cz-hace small{display:grid;justify-items:center;gap:0}
+.cz-dones .cz-mas{min-height:16px}
+.cz-ficha[data-tipo=obra]{grid-template-rows:auto auto minmax(0,1fr)}
+.cz-pesos{flex-wrap:wrap}
+.cz-solo,.cz-espera{grid-row:1/-1}
+.cz-bolsa{flex-wrap:wrap}
+.cz-bolsa>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cz-reparto{grid-template-columns:minmax(0,1fr);align-content:start}
+.cz-ficha[data-tipo=cierre] .jb-dos{align-content:center}
+}
+/* una computadora: hay sitio para letras más grandes */
+@container cz (min-width:1000px) and (min-height:621px){
+.cz-persona{min-height:60px;padding-inline:8px 14px!important;border-radius:20px}
+.cz-gente .cz-persona b{font-size:16.5px!important}
+.cz-gente .cz-persona strong{font-size:27px!important}
+.cz-persona .cz-cara>:first-child{width:44px!important;height:44px!important}
+.cz-marcador>button{height:54px}
+.cz-marcador b{font-size:14.5px}
+.cz-encargo>svg:first-of-type{width:22px;height:22px}
+.cz-encargo small{font-size:12.5px}
+.cz-trabajo b{font-size:15.5px}
+.cz-trabajo small{font-size:13px}
+.cz-nota{font-size:14.5px}
+.cz-dones .cz-bien{width:46px;height:46px}
+.cz-dones .cz-hace b{font-size:16px}
+.cz-dones .cz-hace small{font-size:13.5px}
+.cz-dones .cz-mas{min-height:22px;font-size:20px}
+.cz-dicho{bottom:14px;font-size:16px}
+/* la lista para el teclado va al pie, para no tapar los puntos de nadie */
+.m3[data-juego=calzadas] .m3-lista:focus-within{top:auto;bottom:14px}
+}
+/* al terminar, «Ver el resultado» va debajo de lo que hay arriba o, en lo ancho, al pie de la ficha */
+@media(max-aspect-ratio:1/1){.jm-mesa[data-juego=calzadas] .jm-ver{top:calc(max(10px,var(--app-safe-top,0px)) + 164px)}}
+@media(min-width:1000px) and (min-height:621px){.jm-mesa[data-juego=calzadas] .jm-ver{inset:auto 14px 34px auto;justify-content:center;width:clamp(236px,28vw,372px);margin:0}}
+/* el teléfono acostado: el nombre del juego va en dos líneas, junto a la flecha, para no tapar el mapa */
+@media(min-aspect-ratio:5/4) and (max-height:620px){
+.jm-mesa[data-juego=calzadas]>header h1{max-width:128px;padding:5px 14px;font-size:13px;line-height:1.1;white-space:normal}
+}
+@container cz (min-aspect-ratio:5/4) and (max-height:620px){
+.cz>.m3-arriba{padding-top:calc(max(10px,var(--app-safe-top,0px)) + 50px);gap:5px}
+.cz-gente{gap:5px}
+.cz-gente:is([data-son="3"],[data-son="4"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.cz-gente:is([data-son="3"],[data-son="4"]) .cz-persona{padding-inline:4px 5px}
+.cz-gente:is([data-son="3"],[data-son="4"]) b{font-size:11.5px}
+.cz-gente:is([data-son="3"],[data-son="4"]) strong{font-size:17px}
+.cz-gente:is([data-son="3"],[data-son="4"]) .cz-persona>span:not(.cz-cara){display:grid;gap:0}
+.cz-persona{min-height:44px}
+.cz-persona .cz-cara>:first-child{width:31px!important;height:31px!important}
+.cz-marcador>:is(.cz-cosecha,.cz-etapa){padding-inline:7px 2px}
+.cz-cosecha span{gap:2px}
+.cz-marcador b{font-size:11.5px}
+.cz>.m3-abajo{gap:6px}
+.cz-fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cz-fila>.cz-bienes{grid-column:1/-1;height:40px}
+.cz-fila .m3-boton{height:44px;min-height:44px}
+.cz-ficha{gap:5px;padding:7px 9px 9px}
+.cz-trabajos{gap:6px}
+.cz-hace .cz-pieza{width:36px;height:32px}
+}
+/* poca altura (un teléfono pequeño, la ventana de la ciudad): se aprieta todo para que el mapa no se achique */
+@container cz (max-height:660px) and (max-aspect-ratio:5/4){
+.cz>:is(.m3-arriba,.m3-abajo){gap:5px;padding-inline:8px}
+.cz-persona{min-height:44px;border-radius:15px}
+.cz-persona .cz-cara>:first-child{width:31px!important;height:31px!important}
+.cz-persona em{top:35px}
+.cz-mapa{margin-block:2px}
+.cz-ficha{height:118px;padding:6px 8px 8px;border-radius:21px}
+.cz-trabajo{grid-template-rows:30px auto 16px;height:74px}
+.cz-hace{height:52px}
+.cz-fila :is(.cz-bienes,.m3-boton){height:46px;min-height:46px}
+}
+/* donde ya no cabe, el mapa conserva lugares del tamaño de un dedo y se arrastra hacia arriba y hacia abajo */
+@container cz (max-height:600px) and (max-aspect-ratio:5/4){
+.cz-rollo{overflow:hidden auto;place-items:start center;overscroll-behavior:contain;scrollbar-width:none;padding-block:5px;mask-image:linear-gradient(transparent,#000 9px,#000 calc(100% - 9px),transparent)}
+.cz-lienzo{width:max(244px,min(100cqw,100cqh*var(--prop)))}
+}
+/* la ventana de la ciudad */
+@container cz (max-height:540px) and (max-aspect-ratio:5/4){
+.cz>:is(.m3-arriba,.m3-abajo){gap:4px}
+.cz-persona,.cz-marcador>button{min-height:0;height:40px}
+.cz-persona em{top:30px}
+.cz-vista{top:0}
+.cz-tarjeta[data-abajo]{grid-template-columns:auto auto minmax(0,1fr);column-gap:8px;min-height:0;padding:5px 12px 7px 9px;border-radius:17px}
+.cz-tarjeta[data-abajo] svg{grid-row:1/3;width:48px;height:42px}
+.cz-tarjeta[data-abajo] h3{font-size:17px}
+.cz-tarjeta[data-abajo] p{grid-area:2/2/auto/4;font-size:13px;line-height:1.2}
+.cz-tarjeta[data-abajo] cite{grid-area:1/3;align-self:end;font-size:12px}
+.cz-ficha{height:106px;padding:5px 8px 7px}
+.cz-titulo{min-height:22px;font-size:14px}
+.cz-trabajo{grid-template-rows:25px auto 16px;height:66px;padding-block:3px}
+.cz-trabajo .cz-pieza{height:27px}
+.cz-donde{min-height:38px}
+.cz-donde>.cz-losita{width:36px;height:37px}
+/* quiénes viven en la región ya no cabe: está en «Encargos y regiones» */
+.cz-donde>span>.cz-pesos{display:none}
+.cz-nota:has(.cz-pesos>i:nth-child(3))>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cz-hace{height:48px}
+.cz-dones .cz-hace{height:44px}
+.cz-espera>:first-child{width:44px!important;height:44px!important}
+.cz-espera{grid-template-rows:auto 26px}
+.cz-reparto:is([data-son="1"],[data-son="2"]) li{min-height:32px}
+.cz-reparto li{min-height:30px}
+.cz-salieron li{padding:0 8px;font-size:12.5px}
+.cz-ficha .jb-dos .m3-boton{min-height:44px}
+.cz-fila :is(.cz-bienes,.m3-boton){height:44px;min-height:44px}
+.cz-dicho[data-turno]{padding-block:5px;font-size:16px}
+}
+@container cz (max-height:400px) and (max-aspect-ratio:5/4){.cz>.m3-abajo{display:none}}
+@container cz (max-width:350px){
+.cz-cuento{font-size:13.5px;line-height:1.22}
+/* «Las casas de al lado cosechan 1 más» tiene que caber en un renglón: llega hasta el borde de la X */
+.cz-donde .cz-nota{margin-right:-12px;font-size:12.5px}
+.cz-salieron li{padding:0 8px;font-size:12.5px}
+.cz-marcador{gap:4px}
+.cz-marcador>:is(.cz-cosecha,.cz-etapa){padding:0 2px 0 6px}
+.cz-marcador b{font-size:11.5px;letter-spacing:-.03em}
+.cz-cosecha span{gap:1px}
+.cz-cosecha .cz-insignia{width:14px;height:14px}
+.cz-encargos>.cz-encargo{width:38px}
+.cz-bienes{padding-inline:4px}
+.cz-bienes .cz-bien{width:21px;height:21px}
+.cz-gente{gap:5px}
+.cz-gente[data-son="4"] .cz-persona{gap:4px}
+.cz-gente[data-son="4"] .cz-cara>:first-child{width:25px!important;height:25px!important}
+.cz-gente[data-son="4"] b{font-size:10.5px}
+.cz-acciones:not([data-son="1"]) .cz-hace{gap:5px;padding-inline:5px 7px}
+.cz-acciones:not([data-son="1"]) .cz-pieza{width:34px}
+.cz-acciones:not([data-son="1"]) b{font-size:14.5px}
+.cz-bolsa>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cz-dones .cz-hace{padding-inline:8px 4px}
+.cz-dones .cz-hace b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* «Tienes 1» se alarga en otras lenguas: aquí queda solo el número, como en la fila de abajo */
+.cz-dones .cz-hace small{display:flex;align-items:center;gap:7px;font-size:0}
+.cz-hay::after{content:attr(data-n);font-size:17px;font-weight:800}
+}
+@media(prefers-reduced-motion:reduce){.cz *,.cz-lluvia::before,.jb-hoja.cz-hoja,.cz-telon{animation:none!important;transition:none!important}.cz-persona em{opacity:1}.cz-cayo{opacity:0}}
