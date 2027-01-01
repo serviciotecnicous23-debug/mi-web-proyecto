@@ -65,7 +65,7 @@ export const NOVEDADES: Novedad[] = [
     titulo: "Juega con otros, y hablen mientras juegan",
     puntos: [
       "🏁 «Jugar con otros»: en 28 juegos, hasta ocho personas reciben el mismo tablero al mismo tiempo, cada una en su teléfono. Ves por dónde va cada quien y al final sale el podio.",
-      "🎙 En las salas en línea pueden hablar con la voz. Es gratis, va directa de un teléfono a otro y no se graba.",
+      "🎙 En las salas en línea pueden hablar con la voz. Es gratis y no se graba.",
       "👏 También hay caritas y frases cortas, que salen en un globo junto a tu cara.",
       "✨ Los botones se hunden, sueltan chispas y suenan, y lo que sale bien se celebra.",
     ],

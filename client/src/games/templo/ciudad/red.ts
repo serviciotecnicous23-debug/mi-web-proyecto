@@ -7,6 +7,7 @@
 import { OTRO_SERVIDOR, RED_RUTA, type CasaVista, type RedEntra, type RedSale, type VecinoInfo } from "@shared/ciudad";
 import type { MensajeBarrio } from "@shared/barrio";
 import { vozRed } from "@/games/voz/voz-red";
+import { mandarVoz } from "../juegos-red";
 
 export type EstadoRed = "conectando" | "conectado" | "fuera";
 
@@ -72,6 +73,7 @@ export class RedCiudad {
       return;
     }
     this.ws = ws;
+    ws.binaryType = "arraybuffer";
     ws.onopen = () => {
       this.espera = 1000;
       this.abierta = Date.now();
@@ -79,6 +81,7 @@ export class RedCiudad {
       for (const f of this.esperan.splice(0)) f();
     };
     ws.onmessage = (e) => {
+      if (e.data instanceof ArrayBuffer) return vozRed.trozo(e.data);
       let m: RedEntra;
       try {
         m = JSON.parse(String(e.data));
@@ -205,8 +208,9 @@ export class RedCiudad {
     }
   };
 
-  /** Para las salas de juego (juegos-red.ts): desde cuándo está abierta, y abrir otra si el servidor dice que no la tiene. */
+  /** Para las salas de juego (juegos-red.ts): desde cuándo está abierta, mandar un trozo de voz y abrir otra si el servidor dice que no la tiene. */
   desde = () => this.abierta;
+  voz = (b: Uint8Array<ArrayBuffer>) => mandarVoz(this.ws, b);
   otraVez = (): Promise<void> => {
     if (this.cerrado || this.fuera) return Promise.resolve();
     const vieja = this.ws;

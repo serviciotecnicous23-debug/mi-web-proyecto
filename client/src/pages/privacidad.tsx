@@ -229,7 +229,7 @@ const SECCIONES: LegalSection[] = [
           mandarte avisos solo cuando los activas. Las fotos y los archivos los eliges tú: no ve los demás.
         </p>
         <p>
-          Lo que hablas en los juegos va directo de un teléfono a otro, cifrado: no pasa por nuestro servidor y no se graba.
+          Lo que hablas en los juegos va cifrado y no se graba. Va directo de un teléfono a otro; si una red no lo deja, pasa por nuestro servidor, que no lo guarda.
         </p>
       </>
     ),

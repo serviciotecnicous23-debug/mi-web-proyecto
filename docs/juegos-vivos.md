@@ -13,10 +13,21 @@ si es gratis) y que más juegos sean de varios.
 - Con «reducir movimiento» no se mueve nada.
 
 ## Hablar en las salas (`client/src/games/voz/`, `shared/voz.ts`)
-- **La voz es gratis y no pasa por la página**: va directa de un teléfono a otro, cifrada (WebRTC), hasta ocho personas. El servidor solo
-  lleva el recado con que se encuentran (`accion("voz")` en `server/juegos-grupo.ts`) y no guarda nada. Para encontrarse se usan
-  servidores STUN públicos; no hay servidor de relevo (TURN) porque ese sí cuesta: si una red no deja pasar la voz, lo dice y quedan las
-  frases.
+- **Dos caminos, hasta ocho personas.** El primero es directo de un teléfono a otro, cifrado (WebRTC); el servidor solo lleva el recado con
+  que se encuentran (`accion("voz")` en `server/juegos-grupo.ts`). Muchas redes de datos móviles no lo dejan: basta con que una de las dos
+  sea así. Por eso a dos personas se les quedó en «Conectando…» el 1-ene-2027.
+- **El segundo, por la página** (`relevo.ts`): si en un segundo no hay camino directo con alguien, la voz va en trozos de 40 ms, en binario,
+  por el mismo WebSocket del juego, y el servidor la reparte sin guardarla (`alHablar`). Mientras, se sigue buscando el directo; al
+  encontrarlo, el otro se calla. Cada pareja va por su lado: en una sala puede haber de los dos.
+  - Solo se manda mientras alguien habla (`Puerta`, en `sonido.ts`), y solo a quien le hace falta.
+  - Con Opus si los dos entienden (`r: 2`, familia de Chrome); si no, con una compresión propia que entiende cualquier teléfono (ADPCM).
+  - `relevo.worklet.js` aguanta los tropiezos de la red: guarda un colchón que crece o mengua, y si se atrasa mucho salta a lo último. Va a
+    la web tal cual, como archivo aparte: la seguridad de la página no deja armarlo al vuelo.
+- **Los datos.** El plan de Render trae 5 GB de salida al mes para toda la web y lo que pase se cobra. Una hora de charla entre dos gasta de
+  7 a 24 MB. Hay un tope de 500 MB al mes (`VOZ_MB_AL_MES` en el servidor lo cambia; 0 lo apaga) y la cuenta va en `game_voz_datos`. Al llegar
+  al tope queda solo el camino directo hasta el mes siguiente.
+- **Si algún día se queda corto**: un servidor de relevo de Cloudflare (TURN) trae 1000 GB al mes gratis. Luis crea la clave y la pega en
+  Render; en el código se agregaría a `CAMINOS` (`voz-red.ts`).
 - El micrófono se pide solo al tocar «Hablar». Con «Solo oír» no se pide.
 - `VOZ_EN_JUEGOS=no` en el servidor la apaga sin publicar de nuevo.
 - **Las frases y las caritas** (`FRASES_SALA`, `CARITAS` en `shared/juegos-grupo.ts`): no hay texto libre, así que no hay nada que vigilar.

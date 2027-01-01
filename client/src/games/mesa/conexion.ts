@@ -6,7 +6,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { OTRO_SERVIDOR, RED_RUTA, type RedEntra } from "@shared/ciudad";
 import type { PatioEstado, SalaAbierta } from "@shared/juegos-grupo";
-import { juegosRed, pedirJuegos, ponerConexion } from "@/games/templo/juegos-red";
+import { juegosRed, mandarVoz, pedirJuegos, ponerConexion } from "@/games/templo/juegos-red";
 import { sabioRed } from "@/games/templo/sabio-red";
 import { vozRed } from "@/games/voz/voz-red";
 import { useAuth } from "@/hooks/use-auth";
@@ -75,6 +75,7 @@ function abrir() {
   if (!usos || ws) return;
   const w = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${RED_RUTA}?mesa=1`);
   ws = w;
+  w.binaryType = "arraybuffer";
   w.onopen = () => {
     if (ws !== w) return;
     espera = 1000;
@@ -84,6 +85,7 @@ function abrir() {
     void juegosRed.cargar();
   };
   w.onmessage = (ev) => {
+    if (ev.data instanceof ArrayBuffer) return vozRed.trozo(ev.data);
     let m: RedEntra;
     try {
       m = JSON.parse(String(ev.data)) as RedEntra;
@@ -112,6 +114,7 @@ function abrir() {
 
 const laMia = {
   desde: () => abierta,
+  voz: (b: Uint8Array<ArrayBuffer>) => mandarVoz(ws, b),
   otraVez() {
     if (!usos) return Promise.resolve();
     // (si ya se está abriendo una, se espera a esa)
