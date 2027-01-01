@@ -232,6 +232,10 @@ export function useCabe(caja: RefObject<HTMLElement | null>, clave: string) {
       let k = 1;
       c.style.setProperty("--t", "1");
       while (sobra() && k > 0.6) c.style.setProperty("--t", (k -= 0.04).toFixed(2));
+      // una palabra larga («Nabucodonosor») que no cabe en su botón: se achican solo las respuestas, todas igual
+      const ops = c.querySelector<HTMLElement>(".jq-ops");
+      ops?.style.removeProperty("--t");
+      while (ops && k > 0.6 && [...ops.children].some((b) => b.scrollWidth > b.clientWidth + 1)) ops.style.setProperty("--t", (k -= 0.04).toFixed(2));
     };
     mide();
     // el traductor cambia los textos un momento después

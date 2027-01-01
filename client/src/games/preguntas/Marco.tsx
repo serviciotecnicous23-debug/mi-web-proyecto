@@ -37,9 +37,9 @@ export function Marco({ juego, nombre, ronda, salir, pausa, charla, citas, suena
   }, []);
   return createPortal(
     <div ref={caja} className="jq jm-mesa" data-juego={juego} data-testid="preguntas-abierta">
-      <header className="jq-cabeza">
+      <header className="jq-cabeza" data-charla={!!charla || undefined}>
         <button type="button" onClick={pausa ?? salir} aria-label={pausa ? "Pausa" : "Salir de la partida"} data-testid="preguntas-pausa">{pausa ? <Pause aria-hidden="true" /> : <ArrowLeft aria-hidden="true" />}</button>
-        <h1>{ronda ? <><span className="sr-only">{nombre}. </span>{tf(citas ? "Cita {0} de {1}" : "Pregunta {0} de {1}", ronda[0], ronda[1])}<i aria-hidden="true" style={{ width: `${(ronda[0] / ronda[1]) * 100}%` }} /></> : nombre}</h1>
+        <h1>{ronda ? <><span className="sr-only">{nombre}. </span><span className="jq-largo">{tf(citas ? "Cita {0} de {1}" : "Pregunta {0} de {1}", ronda[0], ronda[1])}</span><span className="jq-corto" translate="no" aria-hidden="true">{ronda[0]}/{ronda[1]}</span><i aria-hidden="true" style={{ width: `${(ronda[0] / ronda[1]) * 100}%` }} /></> : nombre}</h1>
         {charla}
         {document.fullscreenEnabled && <button type="button" className="jq-llena" onClick={() => void (llena ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})} aria-label={llena ? "Salir de la pantalla completa" : "Pantalla completa"}>{llena ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}</button>}
         <BotonSonido />

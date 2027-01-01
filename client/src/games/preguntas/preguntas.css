@@ -326,13 +326,33 @@
   .jq-juego[data-varios][data-fase=robo] .jq-grito{display:none}
   .jq-banderas li>span:not(.jq-emblema){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+/* donde no cabe «Pregunta 4 de 12» va «4/12»: acostado, y en línea (que lleva un botón más) en los más angostos */
+.jq-corto{display:none}
+@media(max-width:345px){
+  .jq-cabeza[data-charla] .jq-corto{display:inline}
+  .jq-cabeza[data-charla] .jq-largo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .jq-corto{display:inline}
+  .jq-largo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
 /* ---- acostado: la escena a un lado */
 @media(max-height:520px) and (orientation:landscape){
   .jq>.jq-juego{flex-direction:row}
   .jq>.jq-juego>.jq-escena{flex:1 1 38%;min-height:0;height:100%}
   .jq>.jq-juego>.jq-baja{flex:0 0 62%;max-height:100%;height:100%;align-content:safe center;margin:0 0 0 -20px;padding-block:10px max(10px,var(--app-safe-bottom));border-radius:28px 0 0 28px}
   .jq>.jq-juego[data-fase=fin]>.jq-escena{flex:1}
+  /* el encargo y su reloj, en la misma fila */
+  .jq>.jq-juego .jq-hoja:has(>.jq-mecha){grid-template-columns:auto minmax(112px,1fr);column-gap:12px}
+  .jq>.jq-juego .jq-hoja:has(>.jq-mecha)>:not(.jq-quien,.jq-mecha){grid-column:1/-1}
+  .jq>.jq-juego .jq-hoja:has(>.jq-mecha)>.jq-quien{font-size:calc(var(--t,1)*14.5px)}
+  .jq>.jq-juego .jq-pasa{min-height:38px}
   .jq .jq-ops{grid-template-columns:1fr 1fr}
+  /* (un versículo se reconoce mejor en dos renglones largos que en tres cortos) */
+  .jq .jq-ops[data-largas]{grid-template-columns:1fr;gap:calc(var(--t,1)*6px)}
+  .jq .jq-ops[data-largas] button{min-height:calc(var(--t,1)*46px);padding-block:4px;font-size:calc(var(--t,1)*15.5px)}
+  .jq .jq-ops[data-largas] button>span:not(.sr-only){-webkit-line-clamp:2}
+  .jq .jq-ops[data-largas] i{width:30px;height:30px;font-size:15px}
   .jq .jq-ops button{min-height:calc(var(--t,1)*50px);font-size:calc(var(--t,1)*16px)}
   .jq .jq-pregunta{font-size:calc(var(--t,1)*19px)}
   .jq .jq-sabe{grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}
@@ -342,8 +362,13 @@
   .jq .jq-juego[data-juego=tribus][data-varios][data-fase=robo] .jq-banderas{display:block}
   .jq.jm-mesa>.jq-cabeza{right:auto;width:38%;max-width:none;margin:0;gap:6px;padding-right:24px}
   .jq .jq-banderas[data-sueltas]{right:22px}
+  .jq .jq-banderas[data-sueltas] li{max-width:none}
+  .jq .jq-banderas[data-n="4"][data-sueltas] li{gap:4px;padding:3px 8px 3px 4px;font-size:12px}
+  .jq .jq-banderas[data-n="4"][data-sueltas] em{font-size:16px}
   .jq .jq-sabe[data-van] button{min-height:40px!important}
   .jq.jm-mesa>.jq-cabeza h1{font-size:12.5px;padding-inline:9px}
+  .jq.jm-mesa>.jq-cabeza h1:has(.jq-corto){font-size:15px;padding-inline:13px}
+  .jq.jm-mesa>.jq-cabeza[data-charla] h1:not(:has(.jq-corto)){position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%)}
   .jq .jq-juego[data-juego=quien] .mn-dichos{max-height:none;min-height:56px}
   .jq .jq-banderas:not([data-sueltas]){grid-template-columns:1fr;inset:auto 30px 12px 12px}
   .jq .jq-van{inset:auto 20px 10px 0}
