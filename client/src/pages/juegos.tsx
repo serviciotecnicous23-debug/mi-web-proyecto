@@ -14,7 +14,6 @@ import { CATALOGO, CLASES, aMedias, losDeHoy, victorias, type Clase } from "@/ga
 import { loginUrl } from "@/lib/login-redirect";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { GameShell } from "@/components/games/GameShell";
 import { GAMES_LIST, findGame, type GameDef } from "@/games/registry";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useSalasDeAmigos } from "@/games/mesa/conexion";
@@ -354,7 +353,7 @@ export default function JuegosPage() {
           </Link>
           <h1>{game.title}</h1>
         </div>
-        {Custom ? (
+        {Custom && (
           <Suspense
             fallback={
               <div className="flex h-[60vh] items-center justify-center rounded-3xl bg-[#1a0f20] text-amber-100">
@@ -364,8 +363,6 @@ export default function JuegosPage() {
           >
             <Custom game={game} />
           </Suspense>
-        ) : (
-          <GameShell game={game} />
         )}
       </div>
     </Layout>

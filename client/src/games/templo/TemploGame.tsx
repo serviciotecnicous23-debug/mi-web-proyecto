@@ -51,7 +51,7 @@ import { MisionesModal } from "./MisionesUI";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
-import { Leaderboard } from "@/components/games/GameShell";
+import { Leaderboard } from "@/components/games/Leaderboard";
 import type { GameDef } from "@/games/registry";
 import {
   HELPERS, HOW_TO, ITEMS, LESSONS, LESSON_ORDER, QUIZZES, RANKS, SPEAKERS, STATIONS, UPGRADES, quizById, upgradeCost, type Line,
