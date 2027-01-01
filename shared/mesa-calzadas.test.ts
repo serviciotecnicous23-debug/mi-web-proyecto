@@ -10,7 +10,7 @@ import { azarDeJugada } from "./mesa/repetir";
 const MONTE = 0, RUINAS = 1, CAMPO = 2;
 const sillas = (n: number, bot: NivelBot | null = null) => Array.from({ length: n }, (_, i) => ({ n: i, nombre: `J${i}`, bot }));
 /** Una mesa recién puesta, donde empieza J0 y no hay encargos que estorben las cuentas. */
-const mesa = (n = 2, cambia: Partial<EstadoCalzadas> = {}, op: Record<string, string> = {}): EstadoCalzadas => ({ ...C.estadoInicial(sillas(n), azarConSemilla(5), op), orden: sillas(n).map((x) => x.n), bienes: sillas(n).map(() => [...REGLAS.inicio]), encargos: [], cumplidos: [], ...cambia });
+const mesa = (n = 2, cambia: Partial<EstadoCalzadas> = {}, op: Record<string, string> = {}): EstadoCalzadas => ({ ...C.estadoInicial(sillas(n), azarConSemilla(5), op), orden: sillas(n).map((x) => x.n), bienes: sillas(n).map(() => [2, 2, 1]), encargos: [], cumplidos: [], ...cambia });
 type Lugar = { k?: number; de?: number; alto?: number; via?: number };
 const pon = (e: EstadoCalzadas, cosas: Record<number, Lugar>): EstadoCalzadas => {
   const f = structuredClone(e);
@@ -49,8 +49,11 @@ test("calzadas: el mapa está bien armado", () => {
     // la bolsa tiene un terreno para cada lugar cubierto
     const e = C.estadoInicial(sillas(n), azarConSemilla(1));
     assert.equal(bolsaPara(n).reduce((s, x) => s + x, 0), e.terreno.filter((k) => k < 0).length);
-    // quien juega de último empieza con un trigo más
-    assert.deepEqual(e.orden.map((a) => e.bienes[a]), e.orden.map((_, i) => (i === n - 1 ? REGLAS.ultimo : REGLAS.inicio)));
+    // cada quien empieza con lo de su puesto, le toque a quien le toque empezar
+    for (let s = 0; s < 8; s++) {
+      const q = C.estadoInicial(sillas(n), azarConSemilla(s));
+      assert.deepEqual(q.orden.map((a) => q.bienes[a]), REGLAS.inicio[n]);
+    }
   }
   // en el mapa chico se ven desde el principio las ruinas del norte, por donde llegaron
   assert.equal(REGIONES[M.region[M.ruinas!]].id, "mizpa");
@@ -195,15 +198,16 @@ test("calzadas: las regiones, la fiesta y quién gana", () => {
   assert.deepEqual([fiestaDe(e, 0, true), fiestaDe(e, 0, false), fiestaDe(e, 1, true)], [3, 2, 0]);
   const f = hace(e, "f");
   assert.ok(f.fin && C.turnoDe(f) === null && !C.jugadasValidas(f, 0).length);
+  // primero la fiesta, que es la última cosecha, y después las regiones
   const t = nuevos(e, f).map((q) => q.t);
-  assert.deepEqual([t.at(-2), t.at(-1)], ["fiesta", "fin"]);
-  assert.ok(t.filter((q) => q === "region").length >= 1);
+  assert.equal(t.slice(t.indexOf("fiesta")).join(" ").replace(/( region)+/, " region"), "fiesta region fin");
   const r = C.terminado(f)!;
   assert.deepEqual([r.ganadores, r.titulo], [[0], "¡Ganó J0!"]);
   assert.deepEqual(r.puntos, [puntosDe(f, 0), puntosDe(f, 1)]);
   // empate: gana quien ayudó en más cosechas y, si siguen iguales, ganan los dos
   const iguales = mesa(3, { fin: true, cuenta: [10, 10, 4].map((v) => CUENTA.map((_, i) => (i ? 0 : v))), veces: [2, 3, 5] });
   assert.deepEqual(ganadoresDe(iguales), [1]);
+  assert.deepEqual(C.terminado(iguales)!.detalle, ["10 puntos", "10 puntos · con ayuda en más cosechas", "4 puntos"]);
   assert.deepEqual(C.terminado({ ...iguales, veces: [3, 3, 5] })!.titulo, "¡Empate! J0 y J1.");
   assert.ok(C.porQueNo!(iguales, 0, "f"));
 });

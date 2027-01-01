@@ -38,10 +38,10 @@ export const ETAPAS: { id: string; nombre: string; ref: string }[] = [
   { id: "dedicacion", nombre: "La dedicación", ref: "Esdras 6:16" },
 ];
 
-/** Cada letra, la primera de su región; `*`, Jerusalén. Con dos personas el mapa es más chico, para que se encuentren. */
+/** Cada letra, la primera de su región; `_`, Jerusalén. Con dos personas el mapa es más chico, para que se encuentren. */
 const DIBUJOS = {
-  chico: ["KMMJ", "KMMJJ", "KMMJ", "KK*JJ", "KBTT", "BBBTT", "BBTT"],
-  grande: ["KMMMJ", "KMMJ", "KKMJJ", "KMMJ", "KK*JJ", "KBTJ", "BBBTT", "BBTT", "BBTTT"],
+  chico: ["KMMJ", "KMMJJ", "KMMJ", "KK_JJ", "KBTT", "BBBTT", "BBTT"],
+  grande: ["KMMMJ", "KMMJ", "KKMJJ", "KMMJ", "KK_JJ", "KBTJ", "BBBTT", "BBTT", "BBTTT"],
 };
 export type Mapa = {
   n: number;

@@ -29,6 +29,8 @@ export type PantallaMesaProps<V = unknown, J = unknown> = {
   ultima: MesaVista["ultima"];
   jugar: (j: J) => void;
   ocupado: boolean;
+  /** En este teléfono: que siga ya quien sigue, sin esperar a que se termine de ver lo anterior. */
+  apura?: () => void;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

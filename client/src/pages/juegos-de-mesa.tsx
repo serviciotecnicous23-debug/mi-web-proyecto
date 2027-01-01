@@ -180,11 +180,11 @@ function Juego({ id }: { id: string }) {
 // ---------------------------------------------------------------- la mesa (la misma para este teléfono y para en línea)
 type PropsDeMesa = {
   id: string; vista: unknown; en: number; jugadas: unknown[]; silla: number | null; juegan: number[]; asientos: Asientos; ultima: MesaVista["ultima"];
-  jugar: (j: unknown) => Promise<string | null>; salir: () => void; termino?: boolean; restante?: number | null;
+  jugar: (j: unknown) => Promise<string | null>; apura?: () => void; salir: () => void; termino?: boolean; restante?: number | null;
   /** En línea: los botones para hablar con los demás. */
   charla?: ReactNode; children?: ReactNode;
 };
-function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, salir, termino, restante, charla, children }: PropsDeMesa) {
+function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, apura, salir, termino, restante, charla, children }: PropsDeMesa) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
@@ -225,7 +225,7 @@ function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, 
       <div className="jm-tablero dark">
         <Suspense fallback={<p className="jm-espera"><Loader2 className="animate-spin" aria-hidden="true" /> Poniendo la mesa…</p>}>
           {Turnos ? (
-            <Turnos vista={vista} jugadas={jugadas} miAsiento={silla} juegan={juegan} asientos={asientos} ultima={ultima} jugar={(j) => void porTurno(j)} ocupado={ocupado || !meToca || !!termino} />
+            <Turnos vista={vista} jugadas={jugadas} miAsiento={silla} juegan={juegan} asientos={asientos} ultima={ultima} jugar={(j) => void porTurno(j)} apura={apura} ocupado={ocupado || !meToca || !!termino} />
           ) : Reloj ? (
             <Reloj vista={vista} nombres={asientos.map((a) => a.nombre)} bots={asientos.map((a) => !!a.bot)} jugar={mandar} recibidaEn={en} />
           ) : null}
@@ -298,7 +298,7 @@ function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inici
   const gane = !!p.fin && !varios && p.fin.ganadores.includes(0);
   return (
     <CintaCtx.Provider value={p.partida}>
-    <Mesa id={cfg.juego} vista={p.vista.v} en={p.vista.en} jugadas={p.jugadas} silla={p.silla} juegan={p.juegan} asientos={p.asientos.map((a) => ({ ...a, yo: a.n === p.silla }))} ultima={p.ultima} jugar={async (j) => p.jugar(j)} salir={salir} termino={!!p.fin}>
+    <Mesa id={cfg.juego} vista={p.vista.v} en={p.vista.en} jugadas={p.jugadas} silla={p.silla} juegan={p.juegan} asientos={p.asientos.map((a) => ({ ...a, yo: a.n === p.silla }))} ultima={p.ultima} jugar={async (j) => p.jugar(j)} apura={p.apura} salir={salir} termino={!!p.fin}>
       {p.tapada && !p.fin && (
         <div className="jm-tapa">
           <Cara nombre={nombres[p.silla]} n={p.silla} tam={104} />

@@ -1,8 +1,10 @@
 /* «Restaurador de calzadas» (docs/calzadas.md): el mapa en medio, quienes juegan arriba y, abajo, la ficha de lo que se puede hacer.
    De día, mesa clara y ficha de pergamino; en modo oscuro, es de noche y las ventanas están encendidas. */
-.m3[data-juego=calzadas]{--papel:#fdf4df;--papel-2:#f0deb8;--tinta-2:#33200f;--pluma:#77583a;--raya:#d8bd8c;--punto:#a85b06;--mal:#a33217;--boton:#fffaf0;container:cz/size;background:radial-gradient(120% 70% at 28% 8%,#fff3cf73,transparent 62%),#9a6a3c url(/arte-juegos/v1/mesa3d/t-roble.webp) center/640px}
-html.dark .m3[data-juego=calzadas]{--papel:#33271d;--papel-2:#211812;--tinta-2:#f7ead2;--pluma:#cdb692;--raya:#6a5236;--punto:#ffd27a;--mal:#ff9c80;--boton:#46362880;background:radial-gradient(110% 70% at 50% 44%,#33456a38,transparent 66%),linear-gradient(#0b0e1dc9,#120b08c9),#2a1a10 url(/arte-juegos/v1/mesa3d/t-nogal.webp) center/640px}
-.m3[data-juego=calzadas]::after{background:radial-gradient(90% 62% at 50% 46%,transparent 62%,#2a12003d)}
+.m3[data-juego=calzadas]{--papel:#fdf4df;--papel-2:#f0deb8;--tinta-2:#33200f;--pluma:#77583a;--raya:#d8bd8c;--punto:#a85b06;--mal:#a33217;--boton:#fffaf0;container:cz/size}
+.m3[data-plana]{background:radial-gradient(120% 70% at 28% 8%,#fff3cf73,transparent 62%),#9a6a3c url(/arte-juegos/v1/mesa3d/t-roble.webp) center/640px}
+html.dark .m3[data-juego=calzadas]{--papel:#33271d;--papel-2:#211812;--tinta-2:#f7ead2;--pluma:#cdb692;--raya:#6a5236;--punto:#ffd27a;--mal:#ff9c80;--boton:#46362880}
+html.dark .m3[data-plana]{background:radial-gradient(110% 70% at 50% 44%,#33456a38,transparent 66%),linear-gradient(#0b0e1dc9,#120b08c9),#2a1a10 url(/arte-juegos/v1/mesa3d/t-nogal.webp) center/640px}
+.m3[data-plana]::after{background:radial-gradient(90% 62% at 50% 46%,transparent 62%,#2a12003d)}
 .cz-moldes{position:absolute}
 .cz{position:absolute;inset:0;z-index:1;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
 .cz>:is(.m3-arriba,.m3-abajo){position:relative;inset:auto;grid-template-columns:minmax(0,1fr);gap:7px;padding-inline:10px}
@@ -68,8 +70,8 @@ html.dark .m3[data-juego=calzadas]{--papel:#33271d;--papel-2:#211812;--tinta-2:#
 .cz-marcas{pointer-events:none;animation:cz-aparece .3s .8s both}
 html.dark .cz-tierra{filter:brightness(.66) saturate(.86) hue-rotate(-6deg)}
 html.dark .cz-tierra .cz-ventana{fill:#ffd98a}
-html.dark .m3[data-llueve] .cz-tierra{filter:brightness(.72) saturate(1)}
-.m3[data-llueve] .cz-tierra{filter:saturate(1.16)}
+html.dark .cz[data-llueve] .cz-tierra{filter:brightness(.72) saturate(1)}
+.cz[data-llueve] .cz-tierra{filter:saturate(1.16)}
 .cz-tierra{transition:filter .6s}
 /* al abrir se pone la mesa, de arriba abajo; después, cada losa sale del polvo cuando se explora */
 .cz-pone{animation:cz-pone .5s calc(var(--o)*55ms) cubic-bezier(.2,.9,.3,1.2) both}
@@ -108,9 +110,9 @@ html.dark .cz-brilla path{fill:#ffe68a21}
 .cz-letrero{position:absolute;translate:-50% -50%;padding:5px 18px;border-radius:99px;background:var(--hondo);color:#fff6e0;font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;white-space:nowrap;box-shadow:0 0 0 2px #ffe3a0,0 10px 24px -8px #000;pointer-events:none;animation:jb-golpe .3s ease-out}
 .cz-vuela{position:absolute;left:-14px;top:-14px;z-index:9;width:28px;height:28px;pointer-events:none;filter:drop-shadow(0 3px 4px #0008)}
 .cz-lluvia{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .7s;pointer-events:none;mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
-.m3[data-llueve] .cz-lluvia{opacity:.62}
+.cz[data-llueve] .cz-lluvia{opacity:.62}
 .cz-lluvia::before{content:"";position:absolute;inset:-170px -60px 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cg stroke='%23e6f6ff' stroke-width='1.6' stroke-linecap='round' opacity='.75'%3E%3Cpath d='M18 8l-5 24M62 30l-4 20M104 4l-5 26M36 74l-5 25M88 88l-4 21M14 124l-4 20M66 128l-5 24M110 62l-3 16'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 160px}
-.m3[data-llueve] .cz-lluvia::before{animation:cz-llueve .62s linear infinite}
+.cz[data-llueve] .cz-lluvia::before{animation:cz-llueve .62s linear infinite}
 @keyframes cz-llueve{to{transform:translate(-32px,160px)}}
 .cz-tarjeta{position:absolute;inset:50% auto auto 50%;z-index:5;display:grid;justify-items:center;gap:2px;width:min(290px,88cqw);padding:12px 20px 16px;border-radius:30px;background:linear-gradient(#2e5c80f2,#16324af5);color:#fff;text-align:center;box-shadow:0 0 0 2px #ffe3a0,0 24px 50px -14px #000;pointer-events:none;translate:-50% -50%;animation:cz-tarjeta .42s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes cz-tarjeta{from{opacity:0;transform:scale(.7)}}
@@ -118,6 +120,17 @@ html.dark .cz-brilla path{fill:#ffe68a21}
 .cz-tarjeta h3{font-family:Georgia,"Times New Roman",serif;font-size:26px;line-height:1.1}
 .cz-tarjeta p{font-size:15.5px;line-height:1.35}
 .cz-tarjeta cite{color:#ffe3a0;font-size:13px;font-style:normal;font-weight:700}
+/* en la mesa en 3D va al pie del mapa: en medio se ve crecer la casa de Dios de verdad */
+.cz-tarjeta[data-abajo]{inset:auto auto 3px 50%;grid-template-columns:auto minmax(0,1fr);align-content:center;justify-items:start;column-gap:14px;width:min(346px,95cqw);min-height:96px;padding:9px 16px 10px 14px;border-radius:24px;background:linear-gradient(#2e5c80,#16324a);text-align:start;translate:-50% 0}
+.cz-tarjeta[data-abajo] svg{grid-row:1/4;align-self:center;width:84px;height:70px}
+.cz-tarjeta[data-abajo] h3{align-self:end;font-size:22px}
+.cz-tarjeta[data-abajo] p{font-size:14.5px;line-height:1.25}
+/* la mesa en 3D va detrás de todo: los toques del medio son para ella */
+.cz,.cz-mapa{pointer-events:none}
+.cz-rollo,.cz-vista,.cz>.m3-teclas{pointer-events:auto}
+/* en la fila corta del mapa, donde no tapa ningún lugar */
+.cz-vista{position:absolute;right:5px;top:calc(var(--fila) - 22px);z-index:4;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#1b1613c7;color:#ffe3a6;box-shadow:inset 0 0 0 1px #e2bd8566}
+.cz-vista svg{width:20px;height:20px}
 .cz-dicho{position:absolute;bottom:2px;left:50%;z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 5px;width:max-content;max-width:calc(100cqw - 24px);padding:6px 15px;border-radius:19px;background:#1b1613eb;color:#fff6e4;font-size:14.5px;line-height:1.3;box-shadow:0 0 0 1px #e2bd8566,0 9px 20px -9px #000;pointer-events:none;translate:-50% 0;animation:jb-golpe .22s ease-out}
 .cz-dicho[data-turno]{padding:8px 22px 8px 14px;background:linear-gradient(#ffe9b3,#dca445);color:#33210d;font-size:18px;box-shadow:0 0 0 2px #fff3cf,0 0 26px #ffcf70,0 9px 20px -9px #000;animation:cz-tarjeta .42s cubic-bezier(.2,.9,.3,1.4)}
 .cz-dicho[data-turno] .cz-nom{color:var(--hondo)}
@@ -126,7 +139,7 @@ html.dark .cz-brilla path{fill:#ffe68a21}
 .cz-dicho .cz-nom{color:color-mix(in srgb,var(--suyo) 45%,#fff)}
 
 /* la ficha: siempre del mismo alto */
-.cz-ficha{display:grid;align-content:space-between;width:100%;max-width:470px;height:126px;padding:9px 10px 10px;border-radius:25px;background:linear-gradient(var(--papel),var(--papel-2));color:var(--tinta-2);box-shadow:inset 0 0 0 1.5px #fff8,inset 0 0 0 2.5px var(--raya),0 12px 26px -12px #000}
+.cz-ficha{position:relative;display:grid;align-content:space-between;width:100%;max-width:470px;height:126px;padding:9px 10px 10px;border-radius:25px;background:linear-gradient(var(--papel),var(--papel-2));color:var(--tinta-2);box-shadow:inset 0 0 0 1.5px #fff8,inset 0 0 0 2.5px var(--raya),0 12px 26px -12px #000}
 html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #000}
 .cz-titulo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 7px;min-height:26px;font-size:15px;line-height:1.25;text-align:center}
 .cz-titulo>b{font-weight:800}
@@ -145,11 +158,10 @@ html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #00
 :is(.cz-trabajo,.cz-hace):disabled{box-shadow:inset 0 0 0 1.5px var(--raya)}
 :is(.cz-trabajo,.cz-hace):disabled :is(.cz-pieza,.cz-bien){opacity:.38;filter:grayscale(.7)}
 :is(.cz-trabajo,.cz-hace):disabled b{opacity:.55}
-.cz-falta{color:var(--mal)!important;font-weight:700}
 .cz-mas{display:inline-flex;align-items:center;gap:2px;color:var(--punto);font-size:17px;font-style:normal;font-weight:900;font-variant-numeric:tabular-nums}
 .cz-trabajo .cz-mas{position:absolute;right:5px;top:3px;font-size:14px}
 :is([aria-pressed=true],[data-elige]) .cz-mas{color:#8a4604}
-.cz-ficha :is([aria-pressed=true],[data-elige]) small:not(.cz-falta){color:#6d4a18}
+.cz-ficha :is([aria-pressed=true],[data-elige]) small{color:#6d4a18}
 .cz-ficha [data-elige] .cz-mas[data-encargo-si]{color:#1f6428}
 .cz-costo{display:inline-flex;align-items:center;gap:5px}
 .cz-costo i{display:inline-flex;align-items:center;gap:1px;font-size:13.5px;font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
@@ -179,6 +191,8 @@ html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #00
 .cz-gana .cz-mas[data-encargo-si]{font-size:13.5px;color:#2c7a35}
 .cz-gana .cz-mas svg{width:12px;height:12px;stroke-width:4}
 .cz-acciones[data-son="1"] .cz-hace{justify-content:center}
+/* si al cambiar bienes se pagan de los tres, los puntos suben a la esquina para que quepan */
+.cz-acciones:not([data-son="1"]) .cz-hace:has(.cz-costo i:nth-child(3)) .cz-gana{position:absolute;top:5px;right:9px}
 .cz-acciones[data-son="1"] .cz-hace>span:not(.cz-gana){flex:0 1 auto;min-width:110px}
 .cz-dones .cz-hace{gap:4px;height:50px;padding-inline:6px 4px}
 .cz-dones .cz-hace b{font-size:14.5px}
@@ -194,6 +208,8 @@ html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #00
 .cz-espera span{display:grid;justify-items:start;gap:3px;line-height:1.15}
 .cz-espera small{color:var(--pluma);font-size:13.5px;font-weight:700}
 .cz-espera strong{font-size:22px;font-weight:850}
+.cz-apura{position:absolute;right:10px;top:50%;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--boton);color:var(--pluma);box-shadow:inset 0 0 0 1px var(--raya);translate:0 -50%}
+.cz-apura svg{width:24px;height:24px}
 .cz-reparto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 9px}
 .cz-reparto li{display:flex;align-items:center;gap:6px;min-height:33px;padding:0 10px 0 5px;border-radius:12px;background:color-mix(in srgb,var(--suyo) 17%,var(--boton));font-size:14px;font-weight:750}
 .cz-reparto li>span[translate]{overflow:hidden;flex:1;text-overflow:ellipsis;white-space:nowrap}
@@ -312,6 +328,8 @@ html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #00
 .cz-dones .cz-hace small{font-size:13.5px}
 .cz-dones .cz-mas{min-height:22px;font-size:20px}
 .cz-dicho{bottom:14px;font-size:16px}
+/* la lista para el teclado va al pie, para no tapar los puntos de nadie */
+.m3[data-juego=calzadas] .m3-lista:focus-within{top:auto;bottom:14px}
 }
 /* al terminar, «Ver el resultado» va debajo de lo que hay arriba o, en lo ancho, al pie de la ficha */
 @media(max-aspect-ratio:1/1){.jm-mesa[data-juego=calzadas] .jm-ver{top:calc(max(10px,var(--app-safe-top,0px)) + 164px)}}
@@ -358,6 +376,12 @@ html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #00
 .cz>:is(.m3-arriba,.m3-abajo){gap:4px}
 .cz-persona,.cz-marcador>button{min-height:0;height:40px}
 .cz-persona em{top:30px}
+.cz-vista{top:0}
+.cz-tarjeta[data-abajo]{grid-template-columns:auto auto minmax(0,1fr);column-gap:8px;min-height:0;padding:5px 12px 7px 9px;border-radius:17px}
+.cz-tarjeta[data-abajo] svg{grid-row:1/3;width:48px;height:42px}
+.cz-tarjeta[data-abajo] h3{font-size:17px}
+.cz-tarjeta[data-abajo] p{grid-area:2/2/auto/4;font-size:13px;line-height:1.2}
+.cz-tarjeta[data-abajo] cite{grid-area:1/3;align-self:end;font-size:12px}
 .cz-rollo{overflow:hidden auto;place-items:start center;overscroll-behavior:contain;scrollbar-width:none;padding-block:5px;mask-image:linear-gradient(transparent,#000 9px,#000 calc(100% - 9px),transparent)}
 .cz-lienzo{width:max(244px,min(100cqw,100cqh*var(--prop)))}
 .cz-ficha{height:106px;padding:5px 8px 7px}
@@ -388,7 +412,9 @@ html.dark .cz-ficha{box-shadow:inset 0 0 0 1.5px #e2bd8559,0 12px 26px -12px #00
 .cz-bienes{padding-inline:4px}
 .cz-bienes .cz-bien{width:21px;height:21px}
 .cz-gente{gap:5px}
-.cz-gente[data-son="4"] .cz-cara>:first-child{width:28px!important;height:28px!important}
+.cz-gente[data-son="4"] .cz-persona{gap:4px}
+.cz-gente[data-son="4"] .cz-cara>:first-child{width:25px!important;height:25px!important}
+.cz-gente[data-son="4"] b{font-size:10.5px}
 .cz-acciones:not([data-son="1"]) .cz-hace{gap:5px;padding-inline:5px 7px}
 .cz-acciones:not([data-son="1"]) .cz-pieza{width:34px}
 .cz-acciones:not([data-son="1"]) b{font-size:14.5px}

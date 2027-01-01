@@ -8,8 +8,8 @@
  * - Aparte, se ayuda en la casa de Dios con un bien. Solo la primera ayuda de cada cosecha da puntos: no gana quien más da.
  * - Cuando todos jugaron viene la cosecha. Si entre todos completaron una etapa de la casa, llueve y todos recogen todo, también quien
  *   no ayudó (Mateo 5:45); si no, recogen la mitad (Hageo 1:6). Lo que se llevó a la obra no se pierde: queda para la que sigue.
- * - A las cinco cosechas, lo que le sobró a cada quien va a la obra (sin puntos: a veces alcanza para la dedicación) y se cuentan
- *   las regiones y las casas con calzada.
+ * - La última cosecha es una fiesta: lo que le sobró a cada quien va a la obra (sin puntos: a veces alcanza para la dedicación) y, en
+ *   vez de bienes, dan puntos las casas con calzada. Después se cuentan las regiones.
  *
  * Nada está escondido: el terreno sale de la bolsa al explorar (`bolsa`), así que ni la vista ni la computadora lo saben antes. Las
  * jugadas son textos cortos: «x12» explora, «c12» abre calzada, «k12» levanta casa, «a12» la hace aldea, «o0» ayuda con madera (1,
@@ -24,9 +24,8 @@ import { DESIERTO, FUENTE, JERUSALEN, RUINAS, bolsaPara, cuanto, mapaPara, type 
 
 export const REGLAS = {
   trabajos: 4,
-  inicio: [2, 2, 1] as Bienes,
-  /** Quien juega de último en la primera cosecha, que ya encuentra poco lugar junto a Jerusalén. */
-  ultimo: [2, 2, 2] as Bienes,
+  /** Con qué empieza cada quien, según cuántos son y en qué orden juegan la primera cosecha: así a todos les va parejo. */
+  inicio: { 2: [[2, 2, 1], [2, 2, 2]], 3: [[2, 2, 1], [2, 2, 0], [2, 2, 1]], 4: [[2, 2, 1], [2, 2, 0], [2, 2, 1], [3, 2, 1]] } as Record<number, Bienes[]>,
   casa: [1, 1, 0] as Bienes,
   aldea: [0, 1, 2] as Bienes,
   /** Los puntos: la calzada, la casa (y lo que suma en el desierto), la aldea, la primera ayuda y hallar una fuente o un desierto. */
@@ -98,8 +97,8 @@ export type EvCalzadas =
 export type VistaCalzadas = Mesa & { ev: number; eventos: (EvCalzadas & { n: number })[] };
 export type EstadoCalzadas = VistaCalzadas & { asientos: AsientoMesa[]; animaMs: number };
 
-/** Lo que dura cada cosa en la pantalla. */
-export const MS_C = { turno: 450, explora: 700, calzada: 450, casa: 600, aldea: 700, ayuda: 450, etapa: 1900, encargo: 1100, cosecha: 2600, sobra: 1100, region: 1100, fiesta: 1300, fin: 300 } as const;
+/** Lo que dura cada cosa en la pantalla: los trabajos, poco (entre cuatro se ven quince antes de que te toque). */
+export const MS_C = { turno: 300, explora: 500, calzada: 320, casa: 450, aldea: 550, ayuda: 350, etapa: 1800, encargo: 900, cosecha: 2400, sobra: 1100, fiesta: 1800, region: 1100, fin: 300 } as const;
 const EVENTOS = 40;
 type Anota = (x: EvCalzadas, ms: number) => void;
 
@@ -123,7 +122,7 @@ export function llega(e: Mesa, h: number): boolean {
 }
 /** El bien que más tiene, y el que menos. */
 export const masDe = (b: readonly number[]) => (b[0] >= b[1] && b[0] >= b[2] ? 0 : b[1] >= b[2] ? 1 : 2);
-export const menosDe = (b: readonly number[]) => (b[0] <= b[1] && b[0] <= b[2] ? 0 : b[1] <= b[2] ? 1 : 2);
+const menosDe = (b: readonly number[]) => (b[0] <= b[1] && b[0] <= b[2] ? 0 : b[1] <= b[2] ? 1 : 2);
 /** Lo que queda después de pagar, o null si no alcanza. Si falta un bien, 2 del que más haya valen por 1: esos cambios van a `cambios`. */
 export function pago(b: readonly number[], c: readonly number[], cambios?: [de: number, a: number][]): Bienes | null {
   const x: Bienes = [b[0] - c[0], b[1] - c[1], b[2] - c[2]];
@@ -162,7 +161,7 @@ export function repartoRegion(p: readonly number[]): number[] {
   const alto = Math.max(...p), solo = p.filter((v) => v === alto).length === 1, dos = Math.max(0, ...p.filter((v) => v < alto));
   return p.map((v) => (!v ? 0 : v === alto ? REGLAS.region[solo ? 0 : 2] : solo && v === dos ? REGLAS.region[1] : 0));
 }
-/** Lo que valen en la fiesta sus casas con calzada: 1 cada casa y 2 cada aldea; si en la última cosecha no llovió, la mitad. */
+/** Lo que valen sus casas con calzada en la última cosecha, que es fiesta: 1 cada casa y 2 cada aldea; si no llueve, la mitad. */
 export function fiestaDe(e: Mesa, a: number, entera = e.llueve): number {
   const k = e.casa.reduce((s, d, h) => s + (d === a && e.via[h] >= 0 ? e.alto[h] : 0), 0);
   return entera ? k : Math.ceil(k / 2);
@@ -333,15 +332,15 @@ function cuentaFinal(e: Mesa, anota: Anota) {
     anota({ t: "sobra", g }, MS_C.sobra);
     while (etapaDe(e) !== null && e.obra >= cupo(e)) completa(e, null, anota);
   }
+  const p = e.orden.map((_, a) => fiestaDe(e, a));
+  p.forEach((v, a) => suma(e, a, FIESTA, v));
+  anota({ t: "fiesta", entera: e.llueve, p }, MS_C.fiesta);
   presencia(e).forEach((c, r) => {
     const p = repartoRegion(c);
     if (!p.some((v) => v > 0)) return;
     p.forEach((v, a) => suma(e, a, REGION, v));
     anota({ t: "region", r, p }, MS_C.region);
   });
-  const p = e.orden.map((_, a) => fiestaDe(e, a));
-  p.forEach((v, a) => suma(e, a, FIESTA, v));
-  anota({ t: "fiesta", entera: e.llueve, p }, MS_C.fiesta);
   anota({ t: "fin", a: ganadoresDe(e) }, MS_C.fin);
 }
 /** Quién gana: más puntos y, si empatan, quien ayudó en más cosechas; si siguen iguales, ganan juntos. */
@@ -413,7 +412,7 @@ export const CALZADAS: JuegoDeMesa<EstadoCalzadas, string, VistaCalzadas> = {
     "Se trabaja junto a Jerusalén o junto a una calzada, sea de quien sea. Al explorar, el monte da madera, las ruinas dan piedra y el campo da trigo.",
     "La casa cuesta 1 madera y 1 piedra; la aldea, 1 piedra y 2 trigos. Si te falta un bien, 2 del que más tienes valen por 1.",
     "Antes de terminar puedes ayudar en la casa de Dios con 1 bien. Si entre todos completan la etapa, llueve y todos cosechan; si no, se recoge la mitad.",
-    "Cumple los encargos antes que los demás. Al final cuentan las regiones donde más casas tienes y tus casas con calzada. Gana quien suma más puntos.",
+    "Cumple los encargos antes que los demás. La última cosecha es fiesta: en vez de bienes, dan puntos tus casas con calzada. Después cuentan las regiones donde más casas tienes, y gana quien suma más puntos.",
   ],
   verso: VERSO,
   min: 2,
@@ -421,7 +420,7 @@ export const CALZADAS: JuegoDeMesa<EstadoCalzadas, string, VistaCalzadas> = {
   modo: "turnos",
   relojMs: 60_000,
   // son varias jugadas por turno: piensa poco en cada una
-  pensarMs: { facil: [300, 600], normal: [300, 600], dificil: [300, 600] },
+  pensarMs: { facil: [80, 200], normal: [80, 200], dificil: [80, 200] },
   ancha: true,
   opciones: [{ id: "cosechas", nombre: "La partida dura", valores: [{ id: "5", nombre: "Cinco cosechas" }, { id: "3", nombre: "Tres cosechas (corta)" }], inicial: "5" }],
   estadoInicial(asientos, azar, opciones) {
@@ -436,7 +435,7 @@ export const CALZADAS: JuegoDeMesa<EstadoCalzadas, string, VistaCalzadas> = {
     if (M.ruinas !== null) terreno[M.ruinas] = RUINAS;
     return {
       cosecha: 1, cosechas: opciones?.cosechas === "3" ? 3 : 5, orden: asientos.map((_, i) => (primero + i) % n), van: 0, trabajos: REGLAS.trabajos,
-      terreno, casa: por(-1), alto: por(0), via: por(-1), bolsa: bolsaPara(n), bienes: asientos.map((_, a) => [...((a + 1) % n === primero ? REGLAS.ultimo : REGLAS.inicio)]), cuenta: asientos.map(() => CUENTA.map(() => 0)), exploro: ceros(),
+      terreno, casa: por(-1), alto: por(0), via: por(-1), bolsa: bolsaPara(n), bienes: asientos.map((_, a) => [...REGLAS.inicio[n][(a - primero + n) % n]]), cuenta: asientos.map(() => CUENTA.map(() => 0)), exploro: ceros(),
       etapa: 0, obra: 0, llueve: false, ayudo: asientos.map(() => false), veces: ceros(), encargos: ids.slice(0, 3), cumplidos: [[], [], []], fin: false,
       asientos: asientos.map((x) => ({ ...x })), ev: 1, eventos: [{ t: "turno", a: primero, c: 1, n: 1 }], animaMs: MS_C.turno,
     };
@@ -457,7 +456,9 @@ export const CALZADAS: JuegoDeMesa<EstadoCalzadas, string, VistaCalzadas> = {
   terminado(e): ResultadoMesa | null {
     if (!e.fin) return null;
     const g = ganadoresDe(e), puntos = e.asientos.map((_, a) => puntosDe(e, a)), nombres = g.map((a) => e.asientos[a].nombre);
-    return { ganadores: g, puntos, detalle: puntos.map((p) => `${p} puntos`), titulo: g.length === 1 ? `¡Ganó ${nombres[0]}!` : `¡Empate! ${nombres.join(" y ")}.` };
+    // si otro llegó a los mismos puntos, la fila de quien ganó dice por qué
+    const porque = puntos.filter((p) => p === puntos[g[0]]).length > g.length;
+    return { ganadores: g, puntos, detalle: puntos.map((p, a) => (porque && g.includes(a) ? `${p} puntos · con ayuda en más cosechas` : `${p} puntos`)), titulo: g.length === 1 ? `¡Ganó ${nombres[0]}!` : `¡Empate! ${nombres.join(" y ")}.` };
   },
   vistaPara: ({ asientos: _a, animaMs: _m, ...v }) => v,
   jugadaDeBot: (e, _a, nivel, azar) => mejorJugada(e, nivel, azar),

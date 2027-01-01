@@ -20,7 +20,7 @@ export const AIRES = {
 /** Desde dónde se mira: `alto` en grados sobre la mesa (90: de arriba) y `giro` alrededor. */
 export type Mirada = { alto: number; giro: number };
 /** Lo que tapan los botones en cada orilla, en píxeles. */
-export type Orillas = { arriba: number; abajo: number; lados: number };
+export type Orillas = { arriba: number; abajo: number; lados: number; /** Cuánto queda corrido hacia la derecha el sitio de la mesa, si los lados no tapan lo mismo. */ corre?: number };
 type Pose = Mirada & { dist: number; dx: number; dy: number; mira: Vector3 };
 type Viva = { t: number; ms: number; espera: number; fn: (k: number) => void; fin?: () => void };
 
@@ -60,6 +60,8 @@ export class Escena {
   private previa?: Escena;
   private sombra: Texture;
   private rayo = new Raycaster();
+  /** Cuántos puntos de la pantalla se dibujan por cada punto de la página, a lo más (baja si el teléfono no da abasto). */
+  nitidez = 2;
   ancho = 1;
   alto = 1;
   /** Lo que se mueve solo (las llamas, una pelota): se llama en cada paso mientras esté puesto, y dice si hay que dibujar. */
@@ -105,7 +107,7 @@ export class Escena {
   mide(ancho: number, alto: number) {
     this.ancho = Math.max(1, ancho);
     this.alto = Math.max(1, alto);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.nitidez));
     this.renderer.setSize(this.ancho, this.alto, false);
     this.camara.aspect = this.ancho / this.alto;
     this.ponCamara();
@@ -211,7 +213,7 @@ export class Escena {
       if (Math.abs(s - 1) < 0.002) break;
       p.dist *= s;
     }
-    p.dx = -(x0 + x1) / 2;
+    p.dx = (2 * (o.corre ?? 0)) / this.ancho - (x0 + x1) / 2;
     p.dy = (o.abajo - o.arriba) / this.alto - (y0 + y1) / 2;
     return p;
   }
