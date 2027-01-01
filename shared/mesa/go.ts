@@ -151,7 +151,7 @@ export const GO: JuegoDeMesa<EstadoGo, number, VistaGo> = {
   min: 2,
   max: 2,
   modo: "turnos",
-  relojMs: 60_000,
+  relojMs: 90_000,
   pensarMs: { facil: [700, 1400], normal: [800, 1700], dificil: [900, 1900] },
   opciones: [
     { id: "tamano", nombre: "Tablero", valores: [{ id: "9", nombre: "9 × 9 (partida corta)" }, { id: "13", nombre: "13 × 13 (más larga)" }], inicial: "9" },

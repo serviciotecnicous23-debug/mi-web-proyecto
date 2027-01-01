@@ -2,7 +2,7 @@
 // juega, cómo termina, que la computadora en «difícil» no pierda y que el azar con semilla sea repetible.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { azarConSemilla, jugadaValida, mismaJugada, nombreDeBot, quienesJuegan, type AsientoMesa } from "./mesa";
+import { SIN_TIEMPO, azarConSemilla, jugadaValida, mismaJugada, nombreDeBot, opcionReloj, opcionesDeSala, opcionesElegidas, quienesJuegan, relojElegido, type AsientoMesa } from "./mesa";
 import { MESAS, ORDEN_MESAS, esMesa } from "./mesa/index";
 import { TRES_EN_RAYA, lineaGanadora, type EstadoTres } from "./mesa/tres-en-raya";
 
@@ -33,6 +33,42 @@ test("el registro de juegos de mesa", () => {
     assert.ok(j.min >= 1 && j.max >= j.min, id);
     assert.ok(j.relojMs >= 5_000, id);
     assert.ok(j.verso.text && j.verso.ref, id);
+  }
+});
+
+test("en una sala se elige el tiempo de cada jugada: el del juego, uno más largo o ninguno", () => {
+  for (const id of ORDEN_MESAS) {
+    const j = MESAS[id], op = opcionReloj(j), sala = opcionesDeSala(j);
+    assert.equal(relojElegido(j, {}), j.relojMs, id);
+    assert.equal(new Set(sala.map((o) => o.id)).size, sala.length, `${id}: dos opciones con el mismo nombre`);
+    assert.deepEqual(sala.slice(op ? 1 : 0), j.opciones ?? [], `${id}: lo propio del juego va después`);
+    if (j.relojPropio) {
+      assert.equal(op, null, id);
+      assert.equal(relojElegido(j, { reloj: SIN_TIEMPO }), j.relojMs, id);
+      continue;
+    }
+    assert.deepEqual(op!.valores.map((v) => v.id), [op!.inicial, op!.valores[1].id, SIN_TIEMPO], id);
+    assert.ok(Number(op!.valores[1].id) * 1000 > j.relojMs, id);
+    for (const v of op!.valores) assert.equal(relojElegido(j, { reloj: v.id }), v.id === SIN_TIEMPO ? null : Number(v.id) * 1000, id);
+    for (const malo of ["7", "", null, 60, {}]) assert.equal(relojElegido(j, { reloj: malo }), j.relojMs, id);
+    assert.equal(opcionesElegidas({ opciones: sala }, { reloj: SIN_TIEMPO }).reloj, SIN_TIEMPO);
+  }
+  // (pedido de Luis, 1-ene-2027)
+  assert.equal(MESAS.ajedrez.relojMs, 90_000);
+  assert.deepEqual(opcionReloj(MESAS.ajedrez)!.valores.map((v) => v.nombre), ["1 minuto y medio", "3 minutos", "Sin tiempo"]);
+});
+
+test("cuando se acaba el tiempo siempre hay una jugada para hacer sola", () => {
+  for (const id of ORDEN_MESAS) {
+    const j = MESAS[id];
+    if (j.relojPropio) continue;
+    const azar = azarConSemilla(4), sillas = Array.from({ length: Math.max(2, j.min) }, (_, n) => ({ n, nombre: `J${n}`, bot: null }));
+    let e = j.estadoInicial(sillas, azar, opcionesElegidas(j, {}), 0);
+    for (let k = 0; k < 120 && !j.terminado(e); k++) {
+      const a = quienesJuegan(j, e)[0], x = j.jugadaPorTiempo ? j.jugadaPorTiempo(e, a, azar) : j.jugadasValidas(e, a)[0];
+      assert.ok(x !== undefined && jugadaValida(j, e, a, x), `${id}, jugada ${k}: ${JSON.stringify(x)}`);
+      e = j.aplicar(e, a, x, azar, 0);
+    }
   }
 });
 

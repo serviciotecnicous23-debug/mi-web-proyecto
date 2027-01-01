@@ -26,6 +26,11 @@ test("una sala va y vuelve entera: mapas, conjuntos, infinitos, tildes y lo que 
   assert.ok(otra.sacados.has(9) && otra.partida.corredores.get(7)!.quienes.has("a"));
 });
 
+test("«sin tiempo» no se confunde con una partida de la versión anterior, que no lo decía", () => {
+  assert.equal(ida({ relojMs: null as number | null }).relojMs, null);
+  assert.ok(!("relojMs" in ida({ relojMs: undefined })));
+});
+
 test("los relojes y el azar no se guardan: no rompen la copia", () => {
   const reloj = setTimeout(() => {}, 1);
   clearTimeout(reloj);

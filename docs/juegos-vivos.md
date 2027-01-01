@@ -47,6 +47,28 @@ mismo tiempo, y gana quien haga más puntos.
 - Con los mismos puntos, en los de mente va antes quien terminó antes; en los de acción se comparte el puesto.
 - **Un juego nuevo de mente o de acción** se agrega a `VIVOS`; una prueba (`shared/vivo.test.ts`) avisa si falta.
 
+## El tiempo de cada jugada (pedido de Luis, 1-ene-2027)
+- **Quien abre la sala lo elige** (`opcionReloj` en `shared/mesa.ts`): el de siempre de ese juego (ajedrez, go y «Jubileo», minuto y medio),
+  uno más largo o «Sin tiempo». Los que llevan su propio reloj (lotería, basta…) no lo tienen. Contra la computadora y en el mismo
+  teléfono nunca hay reloj.
+- **Cuando se acaba, la jugada sale sola** (`jugadaPorTiempo`; en el ajedrez, la que haría la computadora en normal) y los dos teléfonos lo
+  dicen: `ultima.sola`.
+- **Los tiempos que manda la sala se cuentan desde que llegó** (`useJuegos().at`), no desde que cambió: el teléfono pregunta cada 15
+  segundos y llega la misma sala con menos tiempo. Hasta el 1-ene-2027 la página los restaba dos veces y el minuto se acababa a los 33
+  segundos, sin que nadie jugara hasta el minuto.
+- **Sin tiempo** (`enCalma` en `server/juegos-grupo.ts`): nadie sale por perder la señal y la partida espera un día después de la última
+  jugada. Con la flecha se puede salir y volver luego: en Juegos sale su tarjeta. Cuando ya no hay nadie mirándola, la sala sale de la
+  memoria y queda solo en la base (`dormir`), hasta que alguien de la partida vuelva.
+- Si a quien le toca se fue hace más de dos minutos, los que esperan pueden tocar «Que juegue la computadora» (`relevo`): juega por esa
+  persona, y en cuanto vuelve, el asiento es suyo otra vez.
+- Si la partida termina sin que alguien esté, su tarjeta sale en Juegos («Tu partida terminó») hasta que vea cómo quedó. Quien ya lo vio
+  sale de la sala al irse, como en las demás.
+- **A quien no está se le avisa** (`avisarAusentes` → `avisarPartida` en `server/avisos-juego.ts`): «Te toca jugar», si el turno le llegó
+  cuando ya se había ido, o «Tu partida terminó». Una sola vez por ausencia, a los 45 segundos. Queda en la campana, y suena en el teléfono
+  de quien tiene los avisos del sitio y no apagó los del juego; de noche (22 a 8 h de Texas) no suena. Al volver, el aviso se borra solo.
+- Una persona sigue estando en una sola sala: para entrar a otra deja su partida, y ahí sí se sienta la computadora. Mientras la suya la
+  espera, la pueden invitar a otras.
+
 ## Publicar sin cortar las partidas (`server/salas-guardadas.ts`)
 El 1-ene-2027 una publicación le cortó a Luis una partida de ajedrez: las salas vivían solo en la memoria del servidor, y cada publicación
 enciende uno nuevo. Desde entonces:
