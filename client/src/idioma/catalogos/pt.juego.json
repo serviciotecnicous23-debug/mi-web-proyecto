@@ -9344,7 +9344,6 @@
 "minutos":"minutos",
 "segundos":"segundos",
 "surcos":"sulcos",
-"La aplicación todavía no puede mandarte avisos al teléfono.":"O aplicativo ainda não consegue mandar avisos para o seu telefone.",
 "¡Tu casa creció!":"A sua casa cresceu!",
 "{0} corderos se quedaron":"{0} cordeiros ficaram",
 "✂️ Trasquilaste tus ovejas: +{0} de lana":"✂️ Você tosquiou suas ovelhas: +{0} de lã",
@@ -13411,4 +13410,5 @@
 "mañana":"manhã",
 "{0} va a tirar…":"{0} vai jogar os dados…",
 "{0} va en el tiro {1} de 3":"{0} está na jogada {1} de 3",
-"ahora":"agora"}
+"ahora":"agora",
+"Para recibir avisos en el teléfono, actualiza la aplicación en Google Play.":"Para receber notificações no celular, atualize o aplicativo no Google Play."}

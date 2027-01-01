@@ -9344,7 +9344,6 @@
 "minutos":"minutes",
 "segundos":"seconds",
 "surcos":"furrows",
-"La aplicación todavía no puede mandarte avisos al teléfono.":"The app can't send notifications to your phone yet.",
 "¡Tu casa creció!":"Your house has grown!",
 "{0} corderos se quedaron":"{0} lambs stayed",
 "✂️ Trasquilaste tus ovejas: +{0} de lana":"✂️ You sheared your sheep: +{0} wool",
@@ -13411,4 +13410,5 @@
 "mañana":"morning",
 "{0} va a tirar…":"{0} is about to roll…",
 "{0} va en el tiro {1} de 3":"{0} is on throw {1} of 3",
-"ahora":"now"}
+"ahora":"now",
+"Para recibir avisos en el teléfono, actualiza la aplicación en Google Play.":"To get notifications on your phone, update the app on Google Play."}

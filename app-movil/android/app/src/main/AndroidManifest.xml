@@ -43,6 +43,11 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- Los avisos que manda la web por Firebase (server/push-app.ts): el ícono, su color y el canal «Avisos». -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_aviso" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/aviso" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="avisos" />
+
         <!-- Los emojis de reserva se piden a los servicios de Google Play, y cuando esos servicios se actualizan Android cierra
              las apps que dependen de ellos: cortaría la radio. La página trae los suyos, así que no hacen falta. -->
         <provider
@@ -60,6 +65,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Los avisos: se pide al tocar «Activar avisos en este aparato», nunca antes. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Las notas de voz de los mensajes: se pide al grabar la primera, nunca antes. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

@@ -77,9 +77,9 @@ export function AvisosView() {
           <p className="rounded-xl bg-amber-100 px-3 py-2 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200" data-testid="avisos-sin-servidor">
             Los avisos todavía no están encendidos en el servidor del ministerio. En cuanto lo estén, los activas aquí.
           </p>
-        ) : enLaApp() ? (
+        ) : enLaApp() && !push.isSupported ? (
           <p className="rounded-xl bg-stone-100 px-3 py-2 dark:bg-stone-800" data-testid="avisos-en-la-app">
-            La aplicación todavía no puede mandarte avisos al teléfono.
+            Para recibir avisos en el teléfono, actualiza la aplicación en Google Play.
           </p>
         ) : !push.isSupported ? (
           <p className="rounded-xl bg-stone-100 px-3 py-2 dark:bg-stone-800" data-testid="avisos-sin-navegador">
