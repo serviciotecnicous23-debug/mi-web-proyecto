@@ -241,7 +241,7 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     grupo: "mente",
     niveles: { facil: "8 hechos, muy separados", normal: "10 hechos", dificil: "12, más seguidos" },
     como: [
-      "Arriba sale un hecho de la Biblia. Toca el lugar del cordón donde va: antes, después o entre dos.",
+      "Abajo sale un hecho de la Biblia. Llévalo con el dedo al lugar del cordón donde va, o toca el aro: antes, después o entre dos.",
       "Si aciertas, queda colgado con su cita. Varios seguidos valen más.",
       "Si fallas, se pone solo en su lugar, pero pierdes una oportunidad.",
       "El orden es el de los hechos, no el de los libros de la Biblia.",
@@ -408,8 +408,8 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     carpeta: "biblia",
     niveles: { facil: "Familias pequeñas", normal: "Más nombres, y uno que no es", dificil: "Las doce tribus, los reyes…" },
     como: [
-      "Cada árbol es una familia de la Biblia: los padres arriba y los hijos abajo. Toca un nombre y luego su lugar, o llévalo con el dedo.",
-      "Los dos nombres que van juntos en un mismo lugar son esposo y esposa.",
+      "Cada árbol es una familia de la Biblia: los padres junto al tronco y los hijos en las ramas. Lleva cada nombre a su lugar con el dedo, o toca el nombre y luego el lugar.",
+      "Los dos que van unidos por unos anillos son esposo y esposa.",
       "Dos hermanos que en el árbol no tienen hijos pueden ir uno en el lugar del otro.",
       "En «Normal» y «Difícil» sobran nombres que no son de esa familia: déjalos fuera.",
       "«Pista» pone un nombre en su lugar, sin puntos.",

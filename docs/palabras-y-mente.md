@@ -69,7 +69,8 @@ una partida jugada más rápido de lo que una persona puede tocar.
 | La portada de cada juego | `client/src/pages/juegos-de-mente.tsx` |
 | La mesa: reloj, pausa, pista, guardado, resultado | `client/src/games/mente/partida.tsx` |
 | Cada pantalla | `client/src/games/mente/<Juego>.tsx` (contrato en `tipos.ts`) |
-| El estilo (clases `mn-`) | `client/src/games/mente/mente.css` (lo común y la portada) `mente-2.css` (de `panes` en adelante) `mente-3.css` (los de la Biblia) y `mente-4.css` y `mente-5.css` (los de Aventura); la portada solo carga el primero |
+| El estilo (clases `mn-`) | `client/src/games/mente/mente.css` (lo común y la portada) `mente-2.css` (de `panes` en adelante) `mente-3.css` (los de la Biblia) y `mente-4.css` y `mente-5.css` (los de Aventura); `mente-6.css`, las escenas nuevas de Familias, Cordón y Trigo (31-dic-2026); la portada solo carga el primero |
+| Cómo se mueven las cosas en Familias, Cordón y Trigo | `client/src/games/mente/mueve.ts` (llegan volando, cuelgan del dedo, se corren para hacer lugar); el olivo, `olivo.ts`; el cordón y sus láminas, `cordon-hilo.ts` y `cordon-dibujos.ts`; el campo que se mece, `trigal.ts` |
 | Las pruebas | `shared/mente.test.ts`, `shared/mente-biblia.test.ts` (los datos: que ninguna pista valga para dos) y `client/src/games/catalogo.test.ts` |
 
 Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de la lengua de quien juega.
