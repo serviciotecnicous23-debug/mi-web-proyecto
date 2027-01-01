@@ -6,6 +6,8 @@ import { CUADROS, Grabadora, partidaDe, type Estado, type Inicio, type JuegoDeAc
 
 const MS = 1000 / CUADROS;
 export class Bucle<E extends Estado> {
+  /** El que está en marcha (las carreras en línea miran aquí los puntos y piden la cinta al acabarse el tiempo). */
+  static actual: Bucle<any> | null = null;
   readonly e: E;
   private g = new Grabadora();
   private junto = 0;
@@ -16,6 +18,7 @@ export class Bucle<E extends Estado> {
   /** Corre los cuadros que caben en `dt` milisegundos. Devuelve por dónde va el que sigue (de 0 a 1): se dibuja entre los dos. */
   corre(dt: number): number {
     const e = this.e;
+    Bucle.actual = this;
     if (this.pausa || e.fin !== null) return 1;
     this.junto += Math.min(dt, 50);
     while (this.junto >= MS && e.fin === null) {

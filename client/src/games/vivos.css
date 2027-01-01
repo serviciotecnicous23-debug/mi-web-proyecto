@@ -1,0 +1,51 @@
+/* Cómo entran y se mueven las pantallas comunes de los juegos (docs/juegos-vivos.md). Las chispas y los botones los pone chispa.ts. */
+@keyframes jv-llega{from{opacity:0;translate:0 18px}}
+@keyframes jv-brinca{0%{opacity:0;scale:.55}55%{opacity:1;scale:1.09}78%{scale:.97}}
+@keyframes jv-respira{from{scale:1}to{scale:1.07}}
+@keyframes jv-brillo{0%,62%{translate:-130% 0}100%{translate:230% 0}}
+@keyframes jv-late{50%{box-shadow:inset 0 1px 0 #ffffffb3,0 0 0 7px #ffc45c2e,0 12px 26px -8px #f0a02f}}
+@keyframes jv-halo{50%{box-shadow:0 0 0 2px var(--oro),0 0 34px 2px #e2bd85a6}}
+@keyframes jv-toca{0%{scale:.8}50%{scale:1.09}}
+@keyframes jv-golpe{from{opacity:1}to{opacity:0}}
+@keyframes jv-flama{50%{rotate:-7deg;scale:1.12}}
+
+/* ---- la lista de juegos: las tarjetas llegan una tras otra, y su pintura se acerca */
+.jg-todos>*{animation:jv-llega .42s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(min(var(--i,0),14)*28ms)}
+@media(hover:hover){.jg-todos a{transition:translate .3s cubic-bezier(.2,.8,.3,1)}.jg-todos a:hover{translate:0 -5px}}
+
+/* ---- la página de cada juego */
+.jm-cubierta{overflow:hidden}
+.jm-cubierta>img{animation:jv-respira 17s ease-in-out infinite alternate}
+.jm-cubierta::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(100deg,transparent,#fff3d82e 50%,transparent);animation:jv-brillo 8s 1.2s ease-in-out infinite backwards;pointer-events:none}
+.jm-cubierta h1{animation:jv-llega .6s .08s cubic-bezier(.2,.8,.3,1) backwards}
+.jm-cubierta p{animation:jv-llega .6s .18s cubic-bezier(.2,.8,.3,1) backwards}
+#jm-panel>*{animation:jv-llega .36s cubic-bezier(.2,.8,.3,1) backwards}
+#jm-panel>:nth-child(2){animation-delay:45ms}#jm-panel>:nth-child(3){animation-delay:90ms}#jm-panel>:nth-child(4){animation-delay:135ms}#jm-panel>:nth-child(5){animation-delay:.18s}#jm-panel>:nth-child(n+6){animation-delay:.22s}
+.jm-pega .jg-jugar{position:relative;overflow:hidden;animation:jv-late 2.6s 1.4s ease-in-out infinite}
+.jm-pega .jg-jugar::after{content:"";position:absolute;inset:0;width:38%;background:linear-gradient(100deg,transparent,#ffffffa6 50%,transparent);animation:jv-brillo 3.9s 1s ease-in-out infinite backwards;pointer-events:none}
+
+/* ---- el final: el título brinca y lo demás va llegando */
+.jm-final>div>*{animation:jv-llega .44s cubic-bezier(.2,.8,.3,1) backwards}
+.jm-final>div>:is(h2,.mn-total,.ac-total){animation-name:jv-brinca}
+.jm-final>div>:nth-child(1){animation-delay:.16s}.jm-final>div>:nth-child(2){animation-delay:.3s}.jm-final>div>:nth-child(3){animation-delay:.42s}.jm-final>div>:nth-child(4){animation-delay:.52s}.jm-final>div>:nth-child(5){animation-delay:.6s}.jm-final>div>:nth-child(n+6){animation-delay:.68s}
+/* el botón de seguir no se hace esperar */
+.jm-final>div>.jm-fin-pie{animation-delay:.2s}
+.jm-final li[data-gano]{animation:jv-toca .7s .75s cubic-bezier(.3,1.5,.5,1) backwards}
+
+/* ---- las mesas */
+.m3-turno:not([data-espera],[data-alerta]){animation:jv-toca .5s cubic-bezier(.3,1.5,.5,1)}
+.m3-placa[data-juega]{animation:jv-halo 1.9s ease-in-out infinite}
+.m3-boton.claro:not(:disabled){animation:jv-late 2.2s ease-in-out infinite}
+
+/* ---- palabras y mente: el tablero llega por partes, y la racha arde junto a los puntos */
+.mn-juego>div>*{animation:jv-llega .46s cubic-bezier(.2,.8,.3,1) backwards}
+.mn-juego>div>:nth-child(2){animation-delay:70ms}.mn-juego>div>:nth-child(3){animation-delay:.14s}.mn-juego>div>:nth-child(n+4){animation-delay:.2s}
+.mn-arriba{animation:jv-llega .4s backwards}
+.mn-racha{display:inline-flex;align-items:center;gap:2px;align-self:center;margin:-4px -9px -4px -2px;padding:3px 9px 3px 5px;border-radius:99px;background:var(--calor,#ffb02e);color:#2b1202;font-size:14.5px;font-weight:850;animation:jv-brinca .4s cubic-bezier(.3,1.5,.5,1)}
+.mn-racha svg{width:17px;height:17px;fill:#fff6dc;stroke-width:1.8;transform-origin:50% 90%;animation:jv-flama .7s ease-in-out infinite}
+.mn-golpe{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(130% 78% at 50% 50%,transparent 55%,#d3261b8c);opacity:0;animation:jv-golpe .55s ease-out}
+
+@media(prefers-reduced-motion:reduce){
+:is(.jg-todos>*,.jm-cubierta>img,.jm-cubierta::after,.jm-cubierta h1,.jm-cubierta p,#jm-panel>*,.jm-pega .jg-jugar,.jm-pega .jg-jugar::after,.jm-final>div>*,.jm-final li[data-gano],.m3-turno,.m3-placa,.m3-boton.claro,.mn-juego>div>*,.mn-arriba,.mn-racha,.mn-racha svg){animation:none!important}
+.jm-pega .jg-jugar::after,.jm-cubierta::after{display:none}
+}

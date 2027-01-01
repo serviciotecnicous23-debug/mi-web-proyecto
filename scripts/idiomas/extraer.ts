@@ -100,6 +100,10 @@ const esTrazoSvg = (n: string) =>
 const esEstilo = (n: string) => /^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url|min|max|clamp)\(|^\(?\d+(?:\.\d+)?% [-+] /i.test(n);
 /** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
+/** Cómo se mueve o se pinta una pieza desde el código («y 90deg», «brightness(1.16) saturate(1.14)», «40px {0}px», «left:{0}px;top:…»,
+ *  «translate3d(…)», «mn6-brota .5s {0}ms cubic-bezier(…)») y el nombre de una falla del navegador («NotSupportedError»). */
+const esMovimiento = (n: string) =>
+  /^(?:[xyz] )?-?[\d.{}]+deg$|^(?:brightness|saturate|contrast|grayscale|blur|drop-shadow|translate3d|translate[XYZ]|rotate[XYZ]|rotate3d|perspective)\(|^-?[\d.{}]+(?:px)? -?[\d.{}]+px$|^[a-z-]+:[^ ]*\{\d+\}[a-z%]*;|\bcubic-bezier\(|^[A-Z][A-Za-z]+Error$/.test(n);
 /** Un pedazo de una consulta a la base. */
 const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,|= \$\d+\)?$/.test(n);
 /** Un pedazo de un programa de la tarjeta de video (GLSL) o el nombre de una figura de three. */
@@ -122,7 +126,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (esEstilo(n)) return false;
-  if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
+  if (esTrazoSvg(n) || esDibujo(n) || esMovimiento(n)) return false; // un dibujo
   if (esConsulta(n) || esLetra(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
   if (/\S\|\S/.test(n)) return false; // una lista para comparar («Mateo|Marcos|Lucas»)
@@ -142,7 +146,7 @@ const ATRIB_NO = new Set(
   "className class href src srcSet id key type name role variant size to path style htmlFor target rel method action autoComplete inputMode lang dir accept pattern form viewBox d fill stroke transform points xmlns side align orientation mode as loading decoding fetchPriority crossOrigin preload sizes media value defaultValue icon tono color clase ruta slug motivo".split(" "),
 );
 const LLAMADAS_NO = new Set(
-  "cn clsx cva twMerge classNames matchMedia write require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString addListener nativo sabe".split(" "),
+  "cn clsx cva twMerge classNames matchMedia defineProperty write require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString addListener nativo sabe".split(" "),
 );
 const CLAVES_NO = new Set("className href src icon id key path url color testid slug ruta clase tono codigo valor tipo estado rol modo variant size to name value audio imagen video archivo sonido fondo emoji rootMargin".split(" "));
 
@@ -196,6 +200,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
     if (sola && !UTILIDADES.has(sola[1])) agregar(cat, sola[1], donde, "palabra");
     return;
   }
+  if (esMovimiento(patron)) return;
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (esEstilo(patron)) return;
   if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esLetra(patron) || esSombreador(patron)) return; // un dibujo, una letra, una consulta o la tarjeta de video

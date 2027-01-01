@@ -225,8 +225,11 @@ const SECCIONES: LegalSection[] = [
           dice esta política vale también ahí. No tiene anuncios ni rastreadores.
         </p>
         <p>
-          Te pide permiso para usar el micrófono solo cuando grabas una nota de voz, y para mandarte avisos solo cuando los
-          activas. Las fotos y los archivos los eliges tú: no ve los demás.
+          Te pide permiso para usar el micrófono solo cuando grabas una nota de voz o hablas mientras juegas en línea, y para
+          mandarte avisos solo cuando los activas. Las fotos y los archivos los eliges tú: no ve los demás.
+        </p>
+        <p>
+          Lo que hablas en los juegos va directo de un teléfono a otro, cifrado: no pasa por nuestro servidor y no se graba.
         </p>
       </>
     ),

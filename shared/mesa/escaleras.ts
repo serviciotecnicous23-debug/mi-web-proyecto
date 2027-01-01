@@ -131,8 +131,8 @@ function tirar(e: EstadoEscaleras, t: number, azar: Azar) {
     terminar(e, t);
     return;
   }
-  // el tiempo de la animación: las casillas, y el atajo si lo hay
-  const anima = 450 + m.camino.length * 260 + (m.atajo ? 1400 : 0);
+  // el tiempo de la animación: el dado que rueda, las casillas y, si lo hay, el atajo (trepar o resbalarse hasta el final)
+  const anima = 900 + m.camino.length * 260 + (m.atajo ? 2100 : 0);
   e.turno = (a + 1) % e.n;
   e.turnoHasta = t + anima + ESCALERAS.turnoMs;
   const nivel = e.bots[e.turno];

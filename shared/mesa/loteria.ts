@@ -346,7 +346,7 @@ export const loteria: ModuloMesa<EstadoLoteria, JugadaLoteria, LoteriaVista, Opc
       puestos,
       puntos: marcas,
       titulo,
-      detalle: e.marcas.map((_, a) => (e.ganadores.includes(a) ? "¡Lotería!" : faltan[a] === 1 ? "le faltó una" : `le faltaron ${faltan[a]}`)),
+      detalle: e.marcas.map((_, a) => (e.ganadores.includes(a) ? "¡Lotería!" : faltan[a] === 1 ? "Faltó una" : `Faltaron ${faltan[a]}`)),
     };
   },
 

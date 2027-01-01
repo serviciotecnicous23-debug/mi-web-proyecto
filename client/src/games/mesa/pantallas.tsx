@@ -9,7 +9,7 @@ type DeTurnos = LazyExoticComponent<ComponentType<PantallaMesaProps<any, any>>>;
 type ConReloj = LazyExoticComponent<ComponentType<PropsMesa<any, any>>>;
 
 /** Los que ya tienen su mesa en 3D: llenan la pantalla entera. */
-export const EN_3D = new Set(["ajedrez", "damas", "domino", "ludo", "parchis", "cuatro-en-raya", "tres-en-raya", "memoria", "backgammon", "reversi", "mancala", "go"]);
+export const EN_3D = new Set(["ajedrez", "damas", "domino", "ludo", "parchis", "cuatro-en-raya", "tres-en-raya", "memoria", "backgammon", "reversi", "mancala", "go", "jubileo", "damas-chinas", "generala", "escaleras"]);
 
 export const DE_TURNOS: Record<string, DeTurnos> = {
   ajedrez: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.AjedrezMesa }))),
@@ -23,12 +23,13 @@ export const DE_TURNOS: Record<string, DeTurnos> = {
   reversi: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.ReversiMesa }))),
   mancala: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.MancalaMesa }))),
   go: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.GoMesa }))),
+  jubileo: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.JubileoMesa }))),
 };
 export const CON_RELOJ: Record<string, ConReloj> = {
   loteria: lazy(() => import("@/games/templo/mesa/LoteriaUI").then((m) => ({ default: m.LoteriaUI }))),
-  generala: lazy(() => import("@/games/templo/mesa/GeneralaUI").then((m) => ({ default: m.GeneralaUI }))),
-  escaleras: lazy(() => import("@/games/templo/mesa/EscalerasUI").then((m) => ({ default: m.EscalerasUI }))),
-  "damas-chinas": lazy(() => import("@/games/templo/mesa/DamasChinasUI").then((m) => ({ default: m.DamasChinasUI }))),
+  generala: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.GeneralaMesa }))),
+  escaleras: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.EscalerasMesa }))),
+  "damas-chinas": lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.DamasChinasMesa }))),
   memoria: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.MemoriaMesa }))),
   basta: lazy(() => import("@/games/templo/mesa/BastaUI").then((m) => ({ default: m.BastaUI }))),
   dibuja: lazy(() => import("@/games/templo/mesa/DibujaUI").then((m) => ({ default: m.DibujaUI }))),

@@ -5,22 +5,24 @@
  * La sala (26-dic-2026): todos los juegos juntos y del mismo tamaño (games/catalogo.ts), con lo que quedó a medias arriba para
  * seguirlo, las salas de tus amistades y la comunidad. /juegos/mesa es la misma sala, con solo los de mesa.
  */
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type ComponentType, type LazyExoticComponent } from "react";
 import { Link, useLocation, useRoute } from "wouter";
-import { ArrowLeft, Check, Loader2, Medal, Play, Trophy, Users, Wifi } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Medal, Play, Search, Trophy, Users, Wifi, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { limpiarCodigo } from "@shared/juegos-grupo";
 import { CATALOGO, CLASES, aMedias, losDeHoy, victorias, type Clase } from "@/games/catalogo";
 import { loginUrl } from "@/lib/login-redirect";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { GameShell } from "@/components/games/GameShell";
 import { GAMES_LIST, findGame, type GameDef } from "@/games/registry";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useSalasDeAmigos } from "@/games/mesa/conexion";
 import { hoy } from "@/games/camino/avance-red";
 import { Tabla } from "@/games/camino/camino";
+import { t as tr } from "@/idioma/contexto";
+import { useChispa } from "@/games/chispa";
 import "./juegos.css";
+import "@/games/vivos.css";
 
 // Los juegos con pantalla propia se descargan solo al abrirlos (y una sola vez).
 const lazyGames = new Map<string, LazyExoticComponent<ComponentType<{ game: GameDef }>>>();
@@ -72,12 +74,16 @@ function Codigo() {
   );
 }
 
+/** Para buscar sin fijarse en tildes ni mayúsculas. */
+const llano = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function Sala({ inicial }: { inicial: Clase | "todos" }) {
   const { user } = useAuth();
   const { data, aplaudir } = useComunidad();
   const partida = usePartida();
   const salas = useSalasDeAmigos();
   const [ver, setVer] = useState(inicial);
+  const [busca, setBusca] = useState("");
   const [medias] = useState(aMedias);
   const [gane] = useState(victorias);
   const diarios = useMemo(() => (ver === "todos" ? [] : losDeHoy(hoy(), ver)), [ver]);
@@ -88,6 +94,9 @@ function Sala({ inicial }: { inicial: Clase | "todos" }) {
     if (c && b) c.scrollTo({ left: b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2, behavior: "auto" });
   }, [ver]);
   const de = (id: string) => CATALOGO.find((t) => t.id === id)!;
+  // al buscar se miran todos, estén en la carpeta que estén
+  const pide = llano(busca.trim());
+  const salen = CATALOGO.filter((t) => (pide ? llano(`${tr(t.nombre)} ${tr(t.texto)} ${t.nombre}`).includes(pide) : ver === "todos" || t.clase === ver));
   return (
     <div className="jg">
       <header className="jg-cabeza">
@@ -129,13 +138,18 @@ function Sala({ inicial }: { inicial: Clase | "todos" }) {
 
       <section aria-labelledby="jg-todos">
         <h2 id="jg-todos" className="sr-only">Todos los juegos</h2>
-        <div className="jg-clases" ref={carpetas} role="radiogroup" aria-label="Qué juegos ver">
-          <button type="button" role="radio" aria-checked={ver === "todos"} onClick={() => setVer("todos")} data-testid="ver-todos">Todos</button>
+        <label className="jg-busca">
+          <Search aria-hidden="true" />
+          <input type="search" value={busca} onChange={(ev) => setBusca(ev.target.value.slice(0, 40))} placeholder="Buscar un juego" aria-label="Buscar un juego" autoComplete="off" enterKeyHint="search" data-testid="juegos-buscar" />
+          {busca && <button type="button" onClick={() => setBusca("")} aria-label="Borrar"><X aria-hidden="true" /></button>}
+        </label>
+        <div className="jg-clases" ref={carpetas} role="radiogroup" aria-label="Qué juegos ver" hidden={!!pide}>
+          <button type="button" role="radio" aria-checked={ver === "todos"} onClick={() => setVer("todos")} data-testid="ver-todos">Todos <small>{CATALOGO.length}</small></button>
           {CLASES.map((c) => (
-            <button key={c.id} type="button" role="radio" aria-checked={ver === c.id} onClick={() => setVer(c.id)} data-testid={`ver-${c.id}`}><img src={`${ARTE}${c.arte}.webp`} alt="" width={34} height={34} />{c.nombre}</button>
+            <button key={c.id} type="button" role="radio" aria-checked={ver === c.id} onClick={() => setVer(c.id)} data-testid={`ver-${c.id}`}><img src={`${ARTE}${c.arte}.webp`} alt="" width={34} height={34} />{c.nombre} <small>{CATALOGO.filter((t) => t.clase === c.id).length}</small></button>
           ))}
         </div>
-        {diarios.length > 0 && (
+        {diarios.length > 0 && !pide && (
           <div className="jg-hoy">
             <h3>Los de hoy</h3>
             <p>Un tablero nuevo cada día, el mismo para todos.</p>
@@ -150,9 +164,10 @@ function Sala({ inicial }: { inicial: Clase | "todos" }) {
             </ul>
           </div>
         )}
-        <ul className="jg-todos">
-          {CATALOGO.filter((t) => ver === "todos" || t.clase === ver).map((t, i) => (
-            <li key={t.id}>
+        {!salen.length && <p className="jg-nota" role="status">Ningún juego se llama así.</p>}
+        <ul className="jg-todos" key={ver}>
+          {salen.map((t, i) => (
+            <li key={t.id} style={{ "--i": Math.min(i, 11) } as CSSProperties}>
               <Link href={t.ir} data-testid={`juego-${t.id}`}>
                 <img src={`${ARTE}${t.arte}.webp`} alt="" width={640} height={640} loading={i < 6 ? "eager" : "lazy"} />
                 {t.nuevo ? <em>Nuevo</em> : !!gane[t.id]?.g && <em data-gane title="Tus victorias contra la computadora"><Trophy aria-hidden="true" /> {gane[t.id].g}</em>}
@@ -246,7 +261,8 @@ function ComunidadJuegos({ data, aplaudir }: { data: Comunidad; aplaudir: (id: n
     <section className="jg-comunidad" data-testid="juegos-comunidad">
       <h2>Comunidad de juegos</h2>
       <div className="jg-tablas">
-        {data.juegos.map((j) => (
+        {/* la tabla del «Atrapa el fuego» de antes se sigue viendo si alguien dejó ahí su récord */}
+        {data.juegos.filter((j) => j.slug === GRANDE || j.jugadores > 0).map((j) => (
           <div key={j.slug} className="jg-tabla">
             <img src={`${ARTE}${j.slug === GRANDE ? "rank0" : juego(j.slug)?.arte ?? "narrador"}.webp`} alt="" width={64} height={64} loading="lazy" />
             <div>
@@ -295,6 +311,7 @@ const CARPETAS: Record<string, { clase: Clase; titulo: string }> = {
 };
 
 export default function JuegosPage() {
+  useChispa();
   const [enJuego, params] = useRoute<{ slug: string }>("/juegos/:slug");
   const carpeta = enJuego && Object.hasOwn(CARPETAS, params!.slug) ? CARPETAS[params!.slug] : null;
   const isGame = enJuego && !carpeta;
@@ -336,7 +353,7 @@ export default function JuegosPage() {
           </Link>
           <h1>{game.title}</h1>
         </div>
-        {Custom ? (
+        {Custom && (
           <Suspense
             fallback={
               <div className="flex h-[60vh] items-center justify-center rounded-3xl bg-[#1a0f20] text-amber-100">
@@ -346,8 +363,6 @@ export default function JuegosPage() {
           >
             <Custom game={game} />
           </Suspense>
-        ) : (
-          <GameShell game={game} />
         )}
       </div>
     </Layout>

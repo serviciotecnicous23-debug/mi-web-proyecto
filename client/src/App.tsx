@@ -153,6 +153,10 @@ function TituloDeLaRuta() {
 function IrAPracticar() {
   return <Redirect to="/academia/practicar" replace />;
 }
+/** (31-dic) El primer «Atrapa el fuego» se rehízo entre los de acción: su dirección de antes está compartida y abre el nuevo. */
+function IrAlFuego() {
+  return <Redirect to="/juegos/accion/fuego" replace />;
+}
 
 function Router() {
   return (
@@ -211,6 +215,7 @@ function Router() {
       <Route path="/juegos/aventura" component={JuegosPage} />
       <Route path="/juegos/aventura/:juego" component={JuegosDeMente} />
       <Route path="/juegos/arcade" component={JuegosPage} />
+      <Route path="/juegos/atrapa-el-fuego" component={IrAlFuego} />
       <Route path="/juegos/:slug" component={JuegosPage} />
       {PruebaMesa && <Route path="/mesa-prueba/:juego" component={PruebaMesa} />}
       <Route path="/finanzas" component={FinanzasPage} />

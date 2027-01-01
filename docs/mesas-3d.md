@@ -19,6 +19,13 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
   en raya. `memoria-mesa.ts`, `Memoria3D.tsx`: las cartas, con sus caras dibujadas en el idioma de cada quien.
 - `maderas-mesas.ts`, `Maderas3D.tsx`: el reversi, el go y el mancala. `backgammon-mesa.ts`, `Backgammon3D.tsx`: el estuche del
   backgammon. En el teléfono parado, el mancala y el backgammon se giran para que tu lado quede siempre abajo a la derecha.
+- `jubileo-mesa.ts`, `Jubileo3D.tsx`, `caminante.ts`: el juego de las tierras de Jerusalén (ver `jubileo.md`).
+- `damas-chinas-mesa.ts`, `DamasChinas3D.tsx`: la estrella de madera con canicas de vidrio; tu punta queda siempre cerca de ti.
+- `escaleras-mesa.ts`, `escaleras-serpientes.ts`, `Escaleras3D.tsx`: la escalinata de cien losas; las personas (`caminante.ts`) caminan, trepan
+  y se resbalan, y la cámara las sigue. Tocar una escalera o una serpiente dice lo que enseña.
+- `generala-mesa.ts`, `generala-dados.ts`, `Generala3D.tsx`: el vaso, los dados con peso, la bandeja donde se guardan y la planilla.
+- `destellos.ts`: las chispas dentro de una mesa. La Lotería no es una mesa en 3D: su pantalla es `templo/mesa/LoteriaUI.tsx` con `loteria.css`.
+- **Un solo reloj** (`Escena.cuadro`): mientras se avanza, `raf` sigue puesto. Lo que se pida adentro no debe abrir otro: se acumulaban y trababan la mesa.
 - `entrada.tsx`: abre la mesa en 3D cuando hace falta (no pesa en el resto de la web). Si el aparato no puede con el 3D, abre la
   pantalla plana de antes, que por eso sigue en `games/templo/mesa/`.
 
@@ -66,3 +73,9 @@ Las piedras, las maderas y los fondos se pintaron con FLUX.2 Klein 4B y las piez
 todo en la computadora de Luis (`docs/arte-de-los-juegos.md`). Se empacan con `arte-mesa3d.py`, `empaca-ajedrez.py` y
 `empaca-ajedrez.mjs`, en `herramientas-remodelacion/`. Están en `client/public/arte-juegos/v1/mesa3d/` y, como todo el arte, no se
 pisan: una versión nueva lleva otro nombre.
+
+## Dentro de la ciudad
+La ventana de la ciudad es más chica que la pantalla: allí la mesa mide lo que queda de ventana (`.mesa-fondo > .m3` en
+`templo/mesa/mesa.css`, con `cqh` de `.tpl-capa`), para que el nombre, el reloj y los botones se vean sin bajar y asome la fila
+de hablar. Una hoja larga deja sus botones de decidir pegados abajo (`.jb-hoja > .jb-dos:last-child`). Una mesa nueva se prueba
+también ahí: nada puede salirse de la mesa a 323 × 430.

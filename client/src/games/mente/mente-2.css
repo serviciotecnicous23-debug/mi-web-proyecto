@@ -1,4 +1,4 @@
-/* Los siete de la segunda entrega: panes, piedras, redes, cordón, asientos, mosaicos y rompecabezas. Lo común está en mente.css. */
+/* Los de la segunda entrega: piedras, redes, cordón, asientos, mosaicos y rompecabezas. Lo común está en mente.css. */
 .mn-mandos .mn-si{flex:1;max-width:260px;background:linear-gradient(#ffe29a,#f2ab35);color:#3a2004;font-size:16px;font-weight:800}
 .mn-mandos .mn-si:disabled{background:var(--velo);color:#fff8ec}
 .mn-dos button{flex:1;max-width:220px;padding:0 10px}
@@ -6,42 +6,6 @@
 .mn-titulo b{display:block;font-size:20px}
 .mn-titulo small{margin-top:2px}
 
-/* ---- cinco panes y dos peces */
-.mn-panes{display:flex;flex-direction:column;gap:8px}
-.mn-multitud{display:grid;gap:7px;width:100%;max-width:640px;margin-inline:auto;padding:9px 14px 7px;border-radius:22px;background:var(--velo)}
-.mn-multitud p{display:flex;align-items:baseline;gap:7px;font-size:14.5px;font-weight:700;color:#ecdcc4}
-.mn-multitud p svg{align-self:center;width:20px;height:20px;color:#ffcf6b}
-.mn-multitud p b{font-size:22px;line-height:1.1;font-weight:800;color:#ffcf6b;font-variant-numeric:tabular-nums}
-.mn-barra{height:9px;border-radius:9px;background:#fff8ec33;overflow:hidden}
-.mn-barra i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#f2ab35,#ffe29a);transition:width .7s cubic-bezier(.2,.8,.3,1)}
-.mn-doce{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;max-width:420px}
-.mn-doce img{width:100%;aspect-ratio:1;object-fit:contain;opacity:.42;filter:saturate(.4)}
-.mn-doce img[data-si]{opacity:1;filter:none;animation:mn-late .5s}
-.mn-dichas{display:flex;flex:1;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:6px;min-height:0;width:100%;max-width:640px;margin-inline:auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;mask-image:linear-gradient(#000 86%,#0000)}
-.mn-dichas li{padding:5px 13px;border-radius:99px;background:#fff8e8;color:#2c1a0d;font-size:15px;line-height:1.35;font-weight:750;animation:mn-cae .3s both}
-.mn-dichas li[data-larga]{background:linear-gradient(#ffe9ae,#f2bd58)}
-.mn-dichas li[data-ayuda]{background:#dcebf7}
-.mn-dichas li[data-falto]{background:#1a100cd9;color:#ffc9a8}
-.mn-panera{display:grid;gap:7px;width:100%;max-width:520px;margin-inline:auto}
-.mn-armada{display:flex;align-items:center;justify-content:center;gap:3px;min-height:46px;padding:3px 12px;border-radius:18px;background:#fff8e8;color:#2c1a0d;text-align:center;box-shadow:0 10px 20px -14px #000}
-.mn-armada span{padding-right:4px;font-size:15px;line-height:1.25;font-weight:700;color:#7a5b40}
-.mn-armada b{min-width:21px;font-size:26px;line-height:1.2;font-weight:800;animation:mn-cae .15s}
-.mn-armada b[data-hueco]{align-self:flex-end;width:18px;min-width:0;height:3px;margin:0 1px 8px;border-radius:3px;background:#b98d55}
-.mn-armada[data-mal]{background:#ffe3d8;animation:mn-sacude .4s}
-.mn-armada[data-mal] span{color:#8c1c0c}
-.mn-panecillos{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px 0;align-items:center;touch-action:manipulation}
-.mn-panecillos button{position:relative;display:grid;place-items:center;grid-column:span 4;filter:drop-shadow(0 6px 6px #0008);transition:scale .1s}
-.mn-panecillos button:active{scale:.92}
-.mn-panecillos button>*{grid-area:1/1}
-.mn-panecillos button:first-child{grid-column:4/8}
-.mn-panecillos button:nth-child(2){grid-column:9/13}
-.mn-panecillos button:nth-child(3){grid-column:14/18}
-.mn-panecillos button:nth-child(-n+3) img{width:118%;max-width:none}
-.mn-panecillos button[data-pez]{grid-column:span 6}
-.mn-panecillos img{width:112%;max-width:none;pointer-events:none}
-.mn-panecillos button[data-pez] img{width:100%;aspect-ratio:2.2}
-.mn-panecillos b{font-size:clamp(29px,4.3svh,40px);line-height:1;font-weight:850;color:#2b1606;-webkit-text-stroke:7px #fffaf0;paint-order:stroke fill}
-.mn-panecillos button:disabled{opacity:1}
 
 /* ---- doce piedras */
 .mn-jordan{display:flex;flex-direction:column;gap:8px}
@@ -238,12 +202,9 @@
 .mn-puzle .mn-hueco{flex-basis:min(calc(100vw - 16px),52svh)}
 .mn-malla button{height:50px}
 .mn-malla{gap:5px 6px}
-.mn-doce{max-width:300px}
 }
 /* acostado o en la computadora */
 @media(min-width:900px) and (orientation:landscape),(max-height:560px) and (orientation:landscape){
-.mn-panes{display:grid;grid-template-columns:minmax(0,1fr) min(480px,48vw);grid-template-rows:auto minmax(0,1fr);gap:8px 24px}
-.mn-panera{grid-area:1/2/3/3;align-self:center}
 .mn-jordan{display:grid;grid-template-columns:minmax(0,1fr) min(520px,50vw);grid-template-rows:auto minmax(0,1fr);gap:8px 24px}
 .mn-jordan .mn-camino{grid-area:1/1/3/2;align-content:safe center}
 .mn-jordan .mn-orilla{grid-area:1/2}
@@ -280,11 +241,6 @@
 .mn-letras button{flex-basis:78px;height:80px;font-size:40px}
 }
 @media(max-height:560px) and (orientation:landscape){
-.mn-multitud{padding:6px 12px 4px;gap:4px}
-.mn-armada{min-height:40px}
-.mn-panecillos b{font-size:27px}
-.mn-panecillos button:nth-child(-n+3) img{width:100%}
-.mn-panecillos img{width:96%}
 .mn-orilla{padding:5px 12px;gap:4px;grid-template-columns:auto 1fr;align-items:center}
 .mn-orilla p{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 9px}
 .mn-meta b{width:29px;height:30px;font-size:18px}

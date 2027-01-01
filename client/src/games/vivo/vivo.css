@@ -1,0 +1,114 @@
+/* «Todos a la vez» (games/vivo/Vivo.tsx): la tira de la carrera arriba, el juego debajo, la tabla mientras se espera y el podio. */
+html{--vv:calc(54px + var(--app-safe-top,0px))}
+/* el juego empieza donde acaba la tira (la cámara del teléfono ya la esquivó ella) */
+html[data-carrera] :is(.mn,.ac){top:var(--vv);--app-safe-top:0px}
+.vv{--papel:#fffdf8;--tinta:#24160d;--suave:#6f5b4b;--hueso:#efe3d2;--sombra:0 14px 30px -20px #3a1f0b80}
+.dark .vv{--papel:#191a22;--tinta:#f6efe6;--suave:#b9aea2;--hueso:#262733;--sombra:0 14px 30px -20px #000}
+.vv button:focus-visible{outline:3px solid #f2c879;outline-offset:2px}
+.vv-fondo{position:fixed;inset:0;z-index:59;width:100%;height:100%;object-fit:cover;background:#1b0f26}
+
+/* ---- la tira */
+.vv-tira{position:fixed;inset:0 0 auto;z-index:62;display:flex;align-items:center;gap:8px;height:var(--vv);padding:var(--app-safe-top,0px) max(9px,var(--app-safe-right,0px)) 0 max(9px,var(--app-safe-left,0px));background:linear-gradient(#3b1d52,#210f2f);color:#fff;box-shadow:0 7px 20px -8px #000d;user-select:none;-webkit-user-select:none}
+.vv-tira time{flex:none;min-width:48px;font-size:19px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;transition:color .3s}
+.vv-tira time[data-poco]{color:#ffc14d}
+.vv-tira time[data-ya]{color:#ff9a83;animation:vv-late .5s ease-in-out infinite alternate}
+@keyframes vv-late{to{scale:1.16}}
+.vv-sitio{flex:1}
+.vv-puesto{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;background:#8a7a9440;font-size:14.5px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.vv-tira .vv-puesto{background:#ffffff2b;animation:vv-brinca .5s cubic-bezier(.2,1.7,.4,1)}
+.vv .vv-puesto[data-n="1"]{background:linear-gradient(#ffe796,#eba82c);color:#3a2004}
+.vv .vv-puesto[data-n="2"]{background:linear-gradient(#f4f6fa,#aab4c3);color:#1e2530}
+.vv .vv-puesto[data-n="3"]{background:linear-gradient(#f3c096,#bb6f36);color:#2b1204}
+@keyframes vv-brinca{from{opacity:0;scale:.2}}
+.vv-pista{position:relative;flex:1;min-width:0;height:46px;margin:0 4px 0 2px;padding:0;list-style:none}
+.vv-pista::before{content:"";position:absolute;inset:18px 0 auto;height:10px;border-radius:9px;background:radial-gradient(circle,#ffe3a870 1.6px,transparent 2px) 0/14px 100%,linear-gradient(90deg,#ffffff14,#ffcf6b4d)}
+.vv-pista>svg{position:absolute;right:-3px;top:2px;width:18px;height:18px;color:#ffcf6b;fill:#ffcf6b}
+.vv-pista li{position:absolute;top:6px;left:calc(var(--p)*(100% - 38px));transition:left .9s cubic-bezier(.3,1.1,.4,1)}
+.vv-pista li[data-yo]{z-index:20;top:4px}
+.vv-pista li[data-yo] .mesa-cara{box-shadow:0 0 0 3px #ffcf6b,0 0 14px #ffcf6b99}
+.vv-pista i{position:absolute;right:-4px;bottom:-3px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#1f8a50;animation:vv-brinca .4s cubic-bezier(.2,1.7,.4,1)}
+.vv-pista i svg{width:12px;height:12px;stroke-width:3.5}
+.vv-tira .ch-arriba{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff24}
+.vv-tira .ch-arriba[data-abierto]{background:#1f7a4a}
+.vv-tira .ch-arriba svg{width:21px;height:21px}
+
+/* ---- la salida: del todo opaca, para que nadie vea el tablero antes */
+.vv-salida{position:fixed;inset:var(--vv) 0 0;z-index:61;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 42%,#6a3272,#1d0e28 74%);color:#fff;text-align:center;user-select:none}
+.vv-salida h1{font-size:36px;line-height:1.1;font-weight:700;text-wrap:balance;animation:vv-brinca .5s cubic-bezier(.2,1.4,.4,1) backwards}
+.vv-salida p{margin-top:8px;font-size:17px;color:#ead8f2}
+.vv-salida ul{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 20px;max-width:380px;margin:30px auto 0;padding:0;list-style:none}
+.vv-salida li{display:grid;justify-items:center;gap:8px;width:82px;animation:vv-brinca .5s calc(var(--i)*120ms + .25s) cubic-bezier(.2,1.7,.4,1) backwards}
+.vv-salida li b{max-width:100%;overflow:hidden;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+.vv-n{font-size:min(48vw,40vh,220px);font-weight:900;line-height:1;color:#ffd476;text-shadow:0 10px 50px #ff9d2e8c;animation:vv-n .98s cubic-bezier(.2,.9,.3,1) both}
+@keyframes vv-n{0%{opacity:0;scale:2.1}24%{opacity:1;scale:.94}34%,72%{opacity:1;scale:1}to{opacity:0;scale:.72}}
+
+/* ---- lo que pasa en la carrera */
+.vv-grito{position:fixed;inset:calc(var(--vv) + 62px) 16px auto;z-index:62;text-align:center;pointer-events:none}
+.vv-grito span{display:inline-block;padding:10px 21px;border-radius:99px;background:#231131f2;color:#fff;box-shadow:0 10px 26px -8px #000;font-size:17px;line-height:1.25;font-weight:850;animation:vv-grito 1.9s cubic-bezier(.2,.9,.3,1) both}
+.vv-grito [data-tono=bien]{background:linear-gradient(#ffe08a,#f0aa30);color:#3a2004}
+.vv-grito [data-tono=mal]{background:#9b3525}
+@keyframes vv-grito{0%{opacity:0;translate:0 -16px;scale:.7}12%{opacity:1;translate:0;scale:1.07}20%,82%{opacity:1;translate:0;scale:1}to{opacity:0;translate:0 -14px}}
+.vv .vv-menu{position:fixed;inset:var(--vv) 0 0;z-index:61;align-content:safe center;overflow-y:auto;color:#fff}
+
+.vv-mal{position:fixed;inset:var(--vv) 0 0;z-index:61;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;background:#1b0f26f2;color:#fff;font-size:18px;font-weight:700;text-align:center}
+.vv-mal .jg-jugar{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 26px}
+
+/* ---- mientras los demás terminan */
+.vv-espera{position:fixed;inset:auto 0 0;z-index:61;width:min(440px,100%);max-height:calc(100dvh - var(--vv) - 20px);margin:0 auto;overflow-y:auto;padding:20px 18px calc(18px + var(--app-safe-bottom,0px));border-radius:32px 32px 0 0;background:var(--papel);color:var(--tinta);box-shadow:0 -18px 50px -12px #000b;text-align:center;animation:vv-sube .5s cubic-bezier(.2,1,.3,1) both}
+@keyframes vv-sube{from{translate:0 100%}}
+.vv-espera h2{font-size:31px;line-height:1.1;font-weight:700}
+.vv-espera ol{position:relative;height:calc(var(--n)*54px);margin:14px 0 6px;padding:0;list-style:none}
+.vv-espera li{position:absolute;inset:calc(var(--y)*54px) 0 auto;display:flex;align-items:center;gap:10px;height:48px;padding:0 17px 0 9px;border-radius:99px;background:var(--hueso);font-size:16px;text-align:left;transition:top .55s cubic-bezier(.3,1.2,.4,1)}
+.vv-espera li[data-yo]{background:#ffdf97;color:#33190a}
+.vv-espera li>span:not(.vv-puesto){flex:1;min-width:0;overflow:hidden;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.vv-espera li>b:last-child{font-weight:900;font-variant-numeric:tabular-nums}
+.vv-espera li>svg{flex:none;width:19px;height:19px;color:#1f8a50;stroke-width:3.2}
+.vv-espera li>i{flex:none;width:9px;height:9px;margin-right:4px;border-radius:50%;background:#e2963a;animation:vv-punto .8s ease-in-out infinite alternate}
+@keyframes vv-punto{to{opacity:.25}}
+.vv-espera p{display:flex;align-items:center;justify-content:center;gap:8px;min-height:30px;font-size:15px;font-weight:650;color:var(--suave)}
+.vv-espera p svg{width:18px;height:18px}
+.vv-espera .jg-jugar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:10px;font-size:17px}
+.vv-espera small{display:block;margin-top:7px;font-size:13.5px;color:var(--suave)}
+
+/* ---- el podio */
+.vv .vv-final{top:var(--vv);color:var(--tinta)}
+.vv-final>div{max-height:100%}
+.vv-final h2{outline:none}
+.vv-final .vv-podio{display:grid;grid-template-columns:1fr 1.14fr 1fr;align-items:end;gap:8px;margin:16px 0 12px}
+.vv-final .vv-podio[data-son="2"]{grid-template-columns:1fr 1.14fr;max-width:280px;margin-inline:auto}
+.vv-final .vv-podio[data-son="1"]{grid-template-columns:1fr;max-width:150px;margin-inline:auto}
+.vv-final .vv-podio li{display:grid;justify-items:center;gap:5px;min-width:0;padding:0;border-radius:0;background:none;color:inherit;text-align:center}
+.vv-podio li[data-lugar="1"]{order:2;--va:.85s}.vv-podio li[data-lugar="2"]{order:1;--va:.45s}.vv-podio li[data-lugar="3"]{order:3;--va:.1s}
+.vv-podio .mesa-cara{animation:vv-cae .6s calc(var(--va) + .3s) cubic-bezier(.3,1.5,.5,1) backwards}
+@keyframes vv-cae{from{opacity:0;translate:0 -70px}}
+.vv-podio li>b{max-width:100%;overflow:hidden;font-size:15.5px;text-overflow:ellipsis;white-space:nowrap}
+.vv-podio li[data-yo]>b{color:#a85a00}
+.dark .vv-podio li[data-yo]>b{color:#ffc873}
+.vv-podio li>div{display:grid;place-content:center;justify-items:center;gap:2px;width:100%;border-radius:20px 20px 12px 12px;box-shadow:inset 0 3px 0 #ffffff8c,inset 0 -14px 24px -14px #0005;animation:vv-alza .65s var(--va) cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes vv-alza{from{clip-path:inset(100% 0 0);translate:0 30px}to{clip-path:inset(0)}}
+.vv-podio li[data-lugar="1"]>div{height:128px;background:linear-gradient(#ffe796,#e79c1f);color:#3a2004}
+.vv-podio li[data-lugar="2"]>div{height:96px;background:linear-gradient(#f4f6fa,#9faabb);color:#1e2530}
+.vv-podio li[data-lugar="3"]>div{height:74px;background:linear-gradient(#f3c096,#ad5f28);color:#2b1204}
+.vv-podio li>div>b{font-size:34px;font-weight:900;line-height:1}
+.vv-podio li[data-lugar="1"]>div>b{font-size:46px}
+.vv-podio li>div>span{font-size:16px;font-weight:850;font-variant-numeric:tabular-nums}
+.vv-final .vv-podio small{font-size:13px;line-height:1.25;color:var(--suave)}
+.vv-final .vv-demas{gap:6px;margin:4px 0 12px}
+.vv-final .vv-demas li{gap:10px;padding:5px 17px 5px 9px;font-size:15.5px}
+.vv-final .vv-demas li[data-yo]{background:#ffdf97;color:#33190a}
+.vv-final .vv-demas span{flex:1;display:block;overflow:hidden;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.vv-aguarda{padding:14px 10px 4px;font-weight:700;color:var(--suave)}
+
+@media(min-width:700px){
+  .vv-tira{padding-inline:max(18px,calc(50vw - 590px));gap:14px}
+  .vv-espera{bottom:24px;border-radius:32px}
+}
+/* acostado, la tira gasta menos */
+@media(orientation:landscape) and (max-height:500px){
+  html{--vv:calc(46px + var(--app-safe-top,0px))}
+  .vv-tira .ch-arriba{width:40px;height:40px}
+  .vv-grito{top:calc(var(--vv) + 8px)}
+  .vv-espera{inset:auto 10px 10px auto;margin:0;border-radius:28px}
+  .vv-final .vv-podio li[data-lugar="1"]>div{height:92px}.vv-final .vv-podio li[data-lugar="2"]>div{height:74px}.vv-final .vv-podio li[data-lugar="3"]>div{height:60px}
+}
+@media(prefers-reduced-motion:reduce){.vv *,.vv-tira *{animation:none!important;transition:none!important}}
