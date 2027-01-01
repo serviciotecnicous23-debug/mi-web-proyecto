@@ -19,6 +19,7 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
   en raya. `memoria-mesa.ts`, `Memoria3D.tsx`: las cartas, con sus caras dibujadas en el idioma de cada quien.
 - `maderas-mesas.ts`, `Maderas3D.tsx`: el reversi, el go y el mancala. `backgammon-mesa.ts`, `Backgammon3D.tsx`: el estuche del
   backgammon. En el teléfono parado, el mancala y el backgammon se giran para que tu lado quede siempre abajo a la derecha.
+- `jubileo-mesa.ts`, `Jubileo3D.tsx`, `caminante.ts`: el juego de las tierras de Jerusalén (ver `jubileo.md`).
 - `entrada.tsx`: abre la mesa en 3D cuando hace falta (no pesa en el resto de la web). Si el aparato no puede con el 3D, abre la
   pantalla plana de antes, que por eso sigue en `games/templo/mesa/`.
 
