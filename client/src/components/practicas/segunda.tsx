@@ -1,7 +1,8 @@
 // La segunda oportunidad (31-dic, docs/academia-practicas.md): al terminar la práctica de una lección, con la nota ya
-// guardada, lo que se falló vuelve para corregirlo, en otra de sus formas o en otro orden, y como mucho dos vueltas. Cada
-// vuelta la juega el mismo reproductor (`segunda`, en ./reproductor); aquí están qué se juega en ella, su portada y lo que
-// queda dicho en el resultado. Nada de esto cuenta: el servidor corrige, pero no guarda nada. Se puede dejar cuando se quiera.
+// guardada, lo que se falló vuelve para corregirlo, en otra de sus formas o en otro orden si se puede, y como mucho dos
+// vueltas. Cada una la juega el mismo reproductor (`segunda`, en ./reproductor); aquí están qué se juega en ella, su
+// portada y lo que queda dicho en el resultado. Nada de esto cuenta: el servidor corrige, pero no guarda nada. Se puede
+// dejar cuando se quiera.
 import { motion, useReducedMotion } from "motion/react";
 import { CircleCheckBig, RotateCcw } from "lucide-react";
 import type { IntentoVista, ParaSegunda } from "@shared/practicas";
@@ -46,8 +47,8 @@ export function PortadaSegunda({ k, items }: { k: number; items: IntentoVista["i
       <p className="mt-2 ac-texto text-ac-texto-2 max-w-md mx-auto text-balance">
         {k === 1
           ? n === 1
-            ? "Vuelve 1 actividad, en otra forma o en otro orden."
-            : `Vuelven ${n} actividades, en otra forma o en otro orden.`
+            ? "Vuelve 1 actividad para que la corrijas."
+            : `Vuelven ${n} actividades para que las corrijas.`
           : n === 1
             ? "Queda 1 actividad por corregir. Es la última vuelta."
             : `Quedan ${n} actividades por corregir. Es la última vuelta.`}
@@ -67,7 +68,7 @@ export function PortadaSegunda({ k, items }: { k: number; items: IntentoVista["i
         <CircleCheckBig className="w-6 h-6 shrink-0 text-ac-bien-t" aria-hidden />
         <div>
           <p className="ac-h-tarjeta">Tu nota ya está guardada</p>
-          <p className="mt-0.5 text-[14px] leading-[20px] text-ac-texto-2">Cuenta tu primera respuesta. Este repaso es para aprender: no cambia tu nota, tus puntos, tus estrellas ni tu racha.</p>
+          <p className="mt-0.5 text-[14px] leading-[20px] text-ac-texto-2">Es la de tus primeras respuestas. Este repaso es solo para aprender: no cambia tu nota, tus puntos, tus estrellas ni tu racha.</p>
         </div>
       </div>
     </motion.div>

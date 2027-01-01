@@ -129,6 +129,15 @@ test("explica: se corrige con la clave y devuelve la respuesta modelo", () => {
   assert.equal(flojo.devolucion.bien, false);
 });
 
+test("una respuesta enorme, mandada a mano, no se compara (detenía al servidor); una lección entera pegada, sí se corrige", () => {
+  const completa = act("n1-salvacion-1", "a2");
+  const e = nuevoEstado("n1-salvacion-1", completa, 0, 123);
+  for (const huecos of [Array<string>(100_000).fill("a"), ["a".repeat(100_000)]]) assert.throws(() => contestar(completa, e, { pieza: "completa", huecos }), /demasiado largo/);
+  const explica = act("n1-salvacion-1", "a6");
+  const r = contestar(explica, nuevoEstado("n1-salvacion-1", explica, 0, 1), { pieza: "explica", texto: "Dios nos salva por su gracia. ".repeat(1000) });
+  assert.equal(r.devolucion.terminada, true);
+});
+
 // las piezas de los niveles siguientes, con actividades de ejemplo
 const linea: Actividad = {
   id: "x1", objetivo: 0, pieza: "linea",

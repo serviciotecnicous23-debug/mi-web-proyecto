@@ -1282,6 +1282,11 @@ export function Reproductor({
 
   /** Al tocar «Salir» o el botón atrás: true si se puede cerrar ya; si hay respuestas, pregunta antes. */
   const quiereSalir = (): boolean => {
+    // (con «Así se juega» abierta, el botón atrás cierra solo la explicación)
+    if (ayuda) {
+      cerrarAyuda();
+      return false;
+    }
     // (en la segunda oportunidad no hay nada que perder: la nota ya está guardada, y al salir se ve el resultado)
     if (segunda || resultado || portada || ((n === 0 || modalidad === "cajas") && !devolucion && paso === 0 && hechas.every((h) => !h))) return true;
     confirmar({
@@ -1311,6 +1316,8 @@ export function Reproductor({
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
+      // (el botón que se usó ya no está: el tabulador sigue en esta ventana, no en la página que quedó tapada)
+      if (e.key === "Tab" && document.activeElement === document.body) marco.current?.focus({ preventScroll: true });
       if (ayuda || e.key !== "Enter" || e.shiftKey || (e.target as HTMLElement)?.tagName === "TEXTAREA" || (e.target as HTMLElement)?.tagName === "BUTTON") return;
       if (devolucion) {
         e.preventDefault();
@@ -1389,7 +1396,7 @@ export function Reproductor({
       className="fixed inset-0 z-50 bg-ac-fondo text-ac-texto font-ac-ui flex flex-col isolate outline-none"
       role="dialog"
       aria-modal="true"
-      aria-label={intento.titulo}
+      aria-label={segunda ? "Segunda oportunidad" : intento.titulo}
       data-testid="reproductor"
       data-modalidad={modalidad}
       data-segunda={segunda?.k}

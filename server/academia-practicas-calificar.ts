@@ -109,8 +109,17 @@ export function deOtraForma(a: Actividad, e: EstadoItem, r: RespuestaPractica): 
  */
 export const vuelve = (a: Actividad, e: EstadoItem) => e.terminada && a.pieza !== "explica" && !corregida(e.puntaje);
 
-/** Todo lo que se mezcla en una actividad, para saber si dos salieron iguales. */
-const mezclada = (a: Actividad, e: EstadoItem) => JSON.stringify([formatoDe(a, e), e.orden, e.banco, e.rondas]);
+/**
+ * Lo primero que se ve de una actividad, para que no vuelva igual que como se falló. (Se compara lo que se ve y no lo guardado:
+ * la base cambia el orden de las claves, y en un escenario o un caso podía cambiar solo una pregunta de más adelante.)
+ */
+function comoEmpieza(a: Actividad, e: EstadoItem): string {
+  try {
+    return JSON.stringify(vistaDe(a, { ...e, paso: 0, escena: (versionDe(a, e) as any).escenas?.[0].id }));
+  } catch {
+    return ""; // (se publicó con otras preguntas después de que la falló: no hay con qué compararla)
+  }
+}
 
 /**
  * Una actividad que se falló, armada para su vuelta (la 1, la 2…): cada vez en otra de sus formas y, si su pieza no tiene
@@ -123,11 +132,11 @@ export function otraVez(a: Actividad, e: EstadoItem, vuelta: number, semilla: nu
   const formas = tomar(posibles.filter((f) => f !== antes), posibles.length, semilla, "segunda");
   // (la que ya jugó queda para cuando no hay otra; una retirada, nunca)
   if (posibles.includes(antes) || !formas.length) formas.push(antes);
-  const yaVistas = [e, ...(vuelta > 1 ? [otraVez(a, e, vuelta - 1, semilla, sirve)] : [])].map((x) => mezclada(a, x));
+  const yaVistas = [e, ...(vuelta > 1 ? [otraVez(a, e, vuelta - 1, semilla, sirve)] : [])].map((x) => comoEmpieza(a, x));
   let otra = e;
   for (let k = 0; k < 8; k++) {
     otra = nuevoEstado(e.leccion, a, version, semilla + vuelta * 101 + k * 7919, formas[(vuelta - 1) % formas.length]);
-    if (!yaVistas.includes(mezclada(a, otra))) break;
+    if (!yaVistas.includes(comoEmpieza(a, otra))) break;
   }
   return otra;
 }
@@ -1405,6 +1414,8 @@ function corregirCompleta(v: any, dadas: string[], escrita: boolean): Calificado
 export function contestar(a: Actividad, e: EstadoItem, r: RespuestaPractica): { devolucion: Devolucion; estado: EstadoItem } {
   if (e.terminada) throw new Error("Esa actividad ya terminó.");
   if (r.pieza !== a.pieza) throw new Error("La respuesta no corresponde a la actividad.");
+  // (mandada a mano puede traer millones de letras, y compararlas detiene al servidor; una lección entera no llega a tanto)
+  if (JSON.stringify(r).length > 100_000) throw new Error("Es demasiado largo.");
   const v: any = versionDe(a, e);
   const f = formatoDe(a, e);
   const total = e.total ?? pasosDe(a, e.version);

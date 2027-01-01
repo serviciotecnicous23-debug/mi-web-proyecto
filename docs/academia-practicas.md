@@ -30,8 +30,9 @@ evidencia de cada decisión, está en el documento «Motor de prácticas de la A
   toda la parte (casi siempre el «Para la vida»), no se ofrece: ya la ve en «Lo dice la lección». En el reto de dominio
   tampoco. La actividad vuelve con el tutor, que la corrige con el alumno.
 - **La segunda oportunidad** (31-dic, `segunda.tsx`): lo que salió con menos del 80 % vuelve al final de la misma
-  práctica, en otra de sus formas o, si su pieza no tiene otra, con todo en otro orden. Lo que se vuelve a fallar tiene
-  una vuelta más, y ahí termina (`PRACTICAS.vueltasSegunda`: 2): la corrección lo explica, como siempre, y queda para el
+  práctica, en otra de sus formas o, si su pieza no tiene otra, con todo en otro orden (un pasaje o un viaje en el mapa
+  no tienen nada que mezclar y vuelven iguales: por eso la portada no lo promete). Lo que se vuelve a fallar tiene una
+  vuelta más, y ahí termina (`PRACTICAS.vueltasSegunda`: 2): la corrección lo explica, como siempre, y queda para el
   tutor. Antes sale «Vamos a repasar lo que faltó», y el resultado dice cuántas corrigió.
   - **No cambia nada de lo que cuenta**: ni la nota, ni los puntos, ni las estrellas, ni la racha, ni lo que espera con el
     tutor (que da sus puntos al corregirlo con él). Vale la primera respuesta, y se le dice antes y después.
@@ -82,7 +83,8 @@ también se arrastra), sonidos cortos que se apagan con un toque y respeto por �
 - **La primera vez** que el alumno se encuentra con una forma, «Así se juega» se la explica paso a paso (se guarda en el
   teléfono); después la vuelve a ver tocando la etiqueta de la actividad. Desde el 31-dic la presenta su compañero (la
   llama, si practica sin él, o su tutor en el repaso) con una frase propia de esa forma (`dice` en `FORMAS`,
-  `asi-se-juega.tsx`), en su propio renglón: no tapa los pasos. Con el teléfono acostado solo van los pasos.
+  `asi-se-juega.tsx`), en su propio renglón: no tapa los pasos. Con el teléfono acostado solo van los pasos. El botón
+  «atrás» del teléfono cierra solo la explicación, no la práctica.
 - **Las modalidades** (`MODALIDADES`, una por intento, al azar; `modalidadesPara`): el camino de la llama; la escalera
   de fuego (cada acierto sube un escalón y cada error baja uno; arriba, 25 puntos); la racha encendida (×2 desde 3
   seguidas y ×3 desde 6); contra el reloj (5 puntos de más si responde bien en menos de 20 segundos; nunca en la que

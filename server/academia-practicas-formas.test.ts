@@ -742,6 +742,9 @@ function jugarOtraVez(a: Actividad, fallada: EstadoItem, vuelta: number, semilla
   }
 }
 
+/** (El pasaje no tiene nada que mezclar, un viaje en el mapa va en su orden y las afirmaciones, una tras otra.) */
+const hayQueMezclar = (e: EstadoItem) => !!e.rondas || (e.banco?.length ?? 0) > 1 || Object.entries(e.orden).some(([k, o]) => k !== "preguntas" && o.length > 2);
+
 test("la segunda oportunidad: lo fallado vuelve en otra de sus formas o, si no tiene otra, con todo en otro orden, y se puede acertar", () => {
   let otras = 0;
   let mismas = 0;
@@ -764,9 +767,7 @@ test("la segunda oportunidad: lo fallado vuelve en otra de sus formas o, si no t
           if (e.formato !== fallada.formato) otras++;
           else {
             mismas++;
-            // (el pasaje no tiene nada que mezclar, un viaje en el mapa va en su orden y las afirmaciones, una tras otra)
-            const hayQueMezclar = !!e.rondas || (e.banco?.length ?? 0) > 1 || Object.entries(e.orden).some(([k, o]) => k !== "preguntas" && o.length > 2);
-            if (hayQueMezclar) assert.notDeepEqual([e.orden, e.banco, e.rondas], [fallada.orden, fallada.banco, fallada.rondas], `${donde}: volvió igual`);
+            if (hayQueMezclar(e)) assert.notDeepEqual([e.orden, e.banco, e.rondas], [fallada.orden, fallada.banco, fallada.rondas], `${donde}: volvió igual`);
           }
           const bien = jugarOtraVez(a, fallada, vuelta, semilla, true, donde);
           if (bien) {
@@ -778,6 +779,32 @@ test("la segunda oportunidad: lo fallado vuelve en otra de sus formas o, si no t
     }
   }
   assert.ok(otras > 1000 && mismas > 100, `en otra forma ${otras}, en la misma ${mismas}`);
+});
+
+test("lo que vuelve en su misma forma nunca empieza igual que como se falló, tampoco con lo guardado como lo devuelve la base", () => {
+  // (jsonb guarda las claves de cada objeto por largo y después por letra)
+  const deLaBase = (x: EstadoItem): EstadoItem =>
+    JSON.parse(JSON.stringify(x), (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => p.length - q.length || (p < q ? -1 : 1))) : v));
+  let probadas = 0;
+  for (const p of TODAS_LAS_PRACTICAS) {
+    for (const [leccion, actividades] of Object.entries(p.lecciones)) {
+      for (const a of actividades) {
+        const formas = formatosPosibles(a, 0, "cuenta");
+        if (a.pieza === "explica" || formas.length > PRACTICAS.vueltasSegunda) continue;
+        // se jugó justo en el orden que le tocaría a la vuelta en que se repite su forma (la 1 si no tiene otra; si no, la 2)
+        const vuelta = formas.length;
+        const jugada = nuevoEstado(leccion, a, 0, 5 + vuelta * 101, formas[0]);
+        if (!hayQueMezclar(jugada)) continue;
+        const fallada = deLaBase({ ...jugada, paso: 9, escena: null, terminada: true, puntajes: [0], puntaje: 0 });
+        const e = otraVez(a, fallada, vuelta, 5);
+        assert.equal(e.formato, jugada.formato, `${leccion}/${a.id}`);
+        assert.notDeepEqual(vistaDe(a, e), vistaDe(a, jugada), `${leccion}/${a.id} ${e.formato}: empieza igual`);
+        assert.deepEqual(otraVez(a, fallada, vuelta, 5), e, `${leccion}/${a.id}: no sale igual al rehacerla`);
+        probadas++;
+      }
+    }
+  }
+  assert.ok(probadas > 500, `solo ${probadas}`);
 });
 
 test("con la segunda oportunidad o sin ella, la nota, los puntos y lo guardado son los mismos", () => {
@@ -822,6 +849,14 @@ test("la segunda oportunidad con una práctica a medias, de antes de las formas 
   // en una que ya se retiró: nunca vuelve en ella
   const pares = de("n1-salvacion-1", "relaciona") ?? TODAS_LAS_PRACTICAS.flatMap((p) => Object.values(p.lecciones).flat()).find((x) => x.pieza === "relaciona")!;
   for (const vuelta of [1, 2, 3, 4, 5]) assert.ok(!FORMATOS_RETIRADOS.includes(otraVez(pares, { ...nuevoEstado("n1-salvacion-1", pares, 0, 3, "memoria"), terminada: true, puntaje: 0 }, vuelta, 5).formato!));
+  // con otras preguntas publicadas después de que la falló (su orden guardado ya no les sirve): vuelve con las de hoy
+  for (const pieza of ["escenario", "caso", "situacion", "error"]) {
+    const [leccion, b] = TODAS_LAS_PRACTICAS.flatMap((p) => Object.entries(p.lecciones)).flatMap(([l, as]) => as.map((x) => [l, x] as const)).find(([, x]) => x.pieza === pieza)!;
+    for (const orden of [{}, { opciones: [9, 8], frases: [9, 8], "paso:0": [9, 8] }]) {
+      const deAyer: EstadoItem = { ...nuevoEstado(leccion, b, 0, 3), orden, escena: "ya-no-existe", terminada: true, puntaje: 0 };
+      for (const vuelta of [1, 2]) assert.equal(vistaDe(b, otraVez(b, deAyer, vuelta, 5)).pieza, pieza);
+    }
+  }
   // un teléfono que solo conoce la forma que jugó la recibe otra vez, en otro orden
   const sola = otraVez(a, { ...e, terminada: true, puntaje: 0 }, 1, 5, (f) => f === "banco");
   assert.equal(sola.formato, "banco");

@@ -114,7 +114,7 @@ En lo que más pesa para aprender estamos a la altura o por encima:
 Cómo funciona cada cosa está en docs/academia-practicas.md, sección 1.
 
 - **La segunda oportunidad** (`segunda.tsx`): lo que salió mal o a medias vuelve al final de la misma práctica, en otra
-  forma o en otro orden, y como mucho dos vueltas. En Duolingo la lección no termina hasta acertarlo todo; aquí hay tope
+  forma o en otro orden si se puede, y como mucho dos vueltas. En Duolingo la lección no termina hasta acertarlo todo; aquí hay tope
   para que nadie quede atrapado, y se puede saltar. No cambia la nota ni da puntos: se le dice antes y después.
 - **El compañero explica «Así se juega»**: una frase corta por cada forma, sin tapar los pasos.
 - **Los personajes reaccionan al tocar** (gesto `asoma`): el compañero se inclina a mirar lo que se toca, y en los alfabetos
