@@ -15,6 +15,13 @@ Los juegos de mesa (26-dic-2026, segunda entrega) usan además:
 - `mesa/`: las piezas recortadas. `aj-` ajedrez, `da-` damas, `cu-` cuatro en raya, `tr-` tres en raya, `pe-` parchís, `ca-` canicas,
   `lo-<id>` las 54 cartas de la lotería (también en Memoria y en «Basta») y `tx-` las maderas, el paño, la piedra y el papel.
 
+Lo pintado para los juegos hechos de nuevo (31-dic-2026), también con FLUX.2 Klein 4B y recortado con BiRefNet:
+- `jubileo/`: los lugares del tablero, las tarjetas y las monedas (ver `jubileo.md`).
+- `mesa-damas-chinas-2`, `mesa-escaleras-2` y `mesa-generala-2`: las portadas de las mesas que ahora son 3D.
+- `mente/hecho-*`: las láminas del cordón de grana. `mente/trigo-*`: la gavilla, las espigas y las cestas.
+- `mente/panes-grupo1` a `4`: la gente sentada en círculo; `panes-muchacho`, el de los cinco panes; `f-panes-2-*`, la ladera junto al mar.
+- Un fondo nuevo para un juego de palabras no pisa el publicado: se guarda con otro nombre y se pone en `fondo` (`mente/juegos.ts`).
+
 ## «¿Quién es sabio?», pintado y en movimiento
 El concurso (26-dic-2026, tercera entrega) ya no arma su estudio con figuras de código: cada momento del programa es una pintura
 que se mueve. Están en `client/public/arte-juegos/v1/sabio/`:
