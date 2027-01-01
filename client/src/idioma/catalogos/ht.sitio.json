@@ -4282,7 +4282,6 @@
 "La fecha para enviarlo no es válida.":"Dat pou voye li a pa valab.",
 "La fecha para quitarlo tiene que ser después de la de publicarlo.":"Dat pou retire li a dwe apre dat pou pibliye li a.",
 "La ficha ministerial ha sido aprobada.":"Fich ministè a apwouve.",
-"La ficha ministerial, tu iglesia, lo que pediste y cómo llegaste.":"Fich ministè a, legliz ou, sa ou te mande ak kijan ou te rive.",
 "La firma":"Siyati a",
 "La firma sale sobre el nombre del maestro: escríbelo también.":"Siyati a soti sou non pwofesè a: ekri li tou.",
 "La flecha dice cuántos puestos subió o bajó cada uno en los últimos siete días.":"Flèch la di konbyen plas chak moun monte oswa desann nan sèt dènye jou yo.",
@@ -8901,4 +8900,9 @@
 "Es la de tus primeras respuestas. Este repaso es solo para aprender: no cambia tu nota, tus puntos, tus estrellas ni tu racha.":"Se nòt premye repons ou yo. Revizyon sa a se pou aprann sèlman: li pa chanje ni nòt ou, ni pwen ou, ni zetwal ou, ni seri ou.",
 "Vuelve 1 actividad para que la corrijas.":"1 aktivite ap tounen pou ou korije l.",
 "Vuelven {0} actividades para que las corrijas.":"{0} aktivite ap tounen pou ou korije yo.",
-"Notificaciones - {0} sin leer":"Notifikasyon - {0} pou li"}
+"Notificaciones - {0} sin leer":"Notifikasyon - {0} pou li",
+"Guion del programa":"Tèks pwogram nan",
+"Mensajes de los oyentes":"Mesaj moun k ap koute yo",
+"La ficha ministerial, tu iglesia, lo que pediste, cómo llegaste y tus guiones de la radio.":"Fich ministè a, legliz ou, sa ou te mande, kijan ou te rive ak tèks ou yo pou radyo a.",
+"Si le escribes a la radio:":"Si ou ekri radyo a:",
+"tu mensaje y, si quieres, tu nombre y tu ciudad. No hace falta cuenta: tu navegador guarda una clave para mostrarte la respuesta. Solo lo lee el equipo de la radio, y lo dice al aire solo si tú lo permites. Se borra a los 30 días del último mensaje, o antes si tocas «Borrar mi conversación».":"mesaj ou a epi, si ou vle, non ou ak vil ou. Ou pa bezwen kont: navigatè ou a kenbe yon kle pou l ka montre ou repons lan. Se ekip radyo a sèlman ki li l, epi yo pale sou li nan radyo a sèlman si ou pèmèt sa. Li efase 30 jou apre dènye mesaj la, oswa pi bonè si ou peze «Borrar mi conversación» (efase konvèsasyon mwen an)."}

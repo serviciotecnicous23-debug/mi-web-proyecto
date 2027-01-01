@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ErrorRegistro, useAuth } from "@/hooks/use-auth";
 import { useLocation, Link } from "wouter";
 import { postLoginPath, trasRegistrarse } from "@/lib/login-redirect";
-import { enLaRadio } from "@/lib/incrustado";
+import { enLaCabina, enLaRadio } from "@/lib/incrustado";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { paisProbable } from "@/lib/pais-probable";
 import { usuarioDesde, usuarioQueTrae } from "@/lib/usuario-sugerido";
@@ -149,7 +149,7 @@ export function LoginPage() {
       <div className="pg-pie">
         <p>¿Todavía no tienes cuenta?</p>
         <Link href={conVuelta("/registro")} state={{ borrador }} replace className="pg-suave mt-1" data-todo data-testid="link-to-register">Crear mi cuenta gratis</Link>
-        <Link href={enLaRadio() ? "/juegos" : "/"} className="pg-enlace mt-1">{enLaRadio() ? "Volver a los juegos" : "Volver al inicio"}</Link>
+        {!enLaCabina() && <Link href={enLaRadio() ? "/juegos" : "/"} className="pg-enlace mt-1">{enLaRadio() ? "Volver a los juegos" : "Volver al inicio"}</Link>}
       </div>
     </HojaDeCuenta>
   );
@@ -472,7 +472,7 @@ export function RegisterPage() {
               </form>
             </Form>
           <div className="pg-pie">
-            <Link href={enLaRadio() ? "/juegos" : "/"} className="pg-enlace">{enLaRadio() ? "Volver a los juegos" : "Volver al inicio"}</Link>
+            {!enLaCabina() && <Link href={enLaRadio() ? "/juegos" : "/"} className="pg-enlace">{enLaRadio() ? "Volver a los juegos" : "Volver al inicio"}</Link>}
           </div>
         </section>
       </main>

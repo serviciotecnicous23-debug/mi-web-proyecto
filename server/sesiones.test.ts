@@ -97,5 +97,5 @@ test("una cuenta desactivada no conserva ninguna puerta abierta: ni la sesión, 
   const rutas = readFileSync("server/routes.ts", "utf8").replace(/\r\n/g, "\n");
   assert.match(rutas, /if \(!user \|\| esCuentaEliminada\(user\) \|\| estaDesactivada\(user\)\) return done\(null, false\);/);
   const cerrar = rutas.slice(rutas.indexOf("const cerrarSesiones = async"), rutas.indexOf("return cerradas;"));
-  assert.match(cerrar, /cerrarChatDe\(userId\);\n\s+if \(!salvo\) sacarCuentaDeLaCiudad\(userId\);/, "al cambiar la contraseña, el aparato que se queda sigue en la ciudad");
+  assert.match(cerrar, /cerrarChatDe\(userId\);\n\s+cerrarCabinaDe\(userId\);\n\s+if \(!salvo\) sacarCuentaDeLaCiudad\(userId\);/, "al cambiar la contraseña, el aparato que se queda sigue en la ciudad");
 });

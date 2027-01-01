@@ -31,6 +31,9 @@ const SOLO_ADMIN = [
   // el inicio del panel general, las visitas que cuenta la web y cómo llegó cada persona
   /^(shared|server)\/(account-deletion|admin-(resumen|miembros)|visitas|ratos|actividad|miembros|miembros-origen|de-donde-viene|historial|fallos|textos-panel|app-panel|avisos-panel|eventos-panel|cursos-panel|alianzas-panel|radio|radio-ahora|contacto|excel|informe|finanzas|suscripciones)\.ts$/,
   /^client\/src\/lib\/buscar-panel\.ts$/,
+  // la Cabina de la radio: el guion y los mensajes que lee quien transmite
+  /^client\/src\/(pages\/cabina-[\w-]+\.tsx$|components\/cabina\/)/,
+  /^(shared|server)\/cabina-[\w-]+\.ts$/,
 ];
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.
 const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.ts$/];

@@ -4282,7 +4282,6 @@
 "La fecha para enviarlo no es válida.":"La date d'envoi n'est pas valide.",
 "La fecha para quitarlo tiene que ser después de la de publicarlo.":"La date de retrait doit être postérieure à la date de publication.",
 "La ficha ministerial ha sido aprobada.":"La fiche ministérielle a été approuvée.",
-"La ficha ministerial, tu iglesia, lo que pediste y cómo llegaste.":"La fiche ministérielle, votre église, vos demandes et comment vous êtes arrivé.",
 "La firma":"La signature",
 "La firma sale sobre el nombre del maestro: escríbelo también.":"La signature apparaît au-dessus du nom de l'enseignant : écrivez-le aussi.",
 "La flecha dice cuántos puestos subió o bajó cada uno en los últimos siete días.":"La flèche indique de combien de places chacun a monté ou descendu ces sept derniers jours.",
@@ -8900,4 +8899,9 @@
 "Es la de tus primeras respuestas. Este repaso es solo para aprender: no cambia tu nota, tus puntos, tus estrellas ni tu racha.":"C'est celle de vos premières réponses. Cette révision sert seulement à apprendre : elle ne change ni votre note, ni vos points, ni vos étoiles, ni votre série.",
 "Vuelve 1 actividad para que la corrijas.":"1 activité revient pour que vous la corrigiez.",
 "Vuelven {0} actividades para que las corrijas.":"{0} activités reviennent pour que vous les corrigiez.",
-"Notificaciones - {0} sin leer":"Notifications - {0} non lus"}
+"Notificaciones - {0} sin leer":"Notifications - {0} non lus",
+"Guion del programa":"Script de l'émission",
+"Mensajes de los oyentes":"Messages des auditeurs",
+"La ficha ministerial, tu iglesia, lo que pediste, cómo llegaste y tus guiones de la radio.":"La fiche ministérielle, votre église, vos demandes, comment vous êtes arrivé et vos scripts de la radio.",
+"Si le escribes a la radio:":"Si vous écrivez à la radio :",
+"tu mensaje y, si quieres, tu nombre y tu ciudad. No hace falta cuenta: tu navegador guarda una clave para mostrarte la respuesta. Solo lo lee el equipo de la radio, y lo dice al aire solo si tú lo permites. Se borra a los 30 días del último mensaje, o antes si tocas «Borrar mi conversación».":"votre message et, si vous le souhaitez, votre nom et votre ville. Pas besoin de compte : votre navigateur garde une clé pour vous montrer la réponse. Seule l'équipe de la radio le lit, et elle n'en parle à l'antenne que si vous le permettez. Il est supprimé 30 jours après le dernier message, ou plus tôt si vous touchez « Borrar mi conversación » (supprimer ma conversation)."}
