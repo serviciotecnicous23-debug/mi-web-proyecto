@@ -147,7 +147,8 @@ export class MesaJubileo extends MesaTablero {
       this.fijo.add(v);
       this.velos.push(v);
       const t = new Mesh(new BoxGeometry(0.9, 0.07, 0.13), m.liso("#ffffff", { pulido: 0.45 }));
-      t.position.copy(centro(c, -K / 2 + 0.085)).setY(ALTO + 0.03);
+      // en el marco de madera, junto a la casilla: así no tapa el nombre
+      t.position.copy(centro(c, -K / 2 - 0.13)).setY(0.15);
       t.rotation.y = (ladoDe(c) * Math.PI) / 2;
       t.visible = false;
       t.castShadow = true;
@@ -640,7 +641,8 @@ function esquinas(): BufferGeometry {
   const p = centro(0), c = centro(CARCEL), g: BufferGeometry[] = [], y = ALTO;
   for (const s of [-1, 1]) g.push(caja(0.34, 0.95, 0.34, p.x + s * 0.6, y, p.z - 0.5, "#e6d3a9"), caja(0.42, 0.08, 0.42, p.x + s * 0.6, y + 0.95, p.z - 0.5, "#f0e2c4"), ...[-1, 1].map((k) => caja(0.13, 0.11, 0.38, p.x + s * 0.6 + k * 0.12, y + 1.03, p.z - 0.5, "#e6d3a9")));
   g.push(caja(0.9, 0.26, 0.26, p.x, y + 0.72, p.z - 0.5, "#dcc698"), caja(0.94, 0.06, 0.3, p.x, y + 0.98, p.z - 0.5, "#f0e2c4"));
-  g.push(caja(1.02, 0.08, 1.02, c.x - 0.3, y, c.z - 0.32, "#8f8272"), caja(1.02, 0.09, 1.02, c.x - 0.3, y + 0.92, c.z - 0.32, "#a89a86"));
+  g.push(caja(1.02, 0.08, 1.02, c.x - 0.3, y, c.z - 0.32, "#8f8272"));
+  for (const s of [-1, 1]) g.push(caja(1.02, 0.09, 0.1, c.x - 0.3, y + 1.24, c.z - 0.32 + s * 0.46, "#a89a86"), caja(0.1, 0.09, 0.82, c.x - 0.3 + s * 0.46, y + 1.24, c.z - 0.32, "#a89a86"));
   return junta(...g);
 }
 /** Las rejas de la cárcel. */
@@ -648,8 +650,10 @@ function reja(): BufferGeometry {
   const c = centro(CARCEL), g: BufferGeometry[] = [];
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
     const t = -0.44 + i * 0.176;
-    g.push(mueve(new CylinderGeometry(0.02, 0.02, 0.86, 8), c.x - 0.3 + t, ALTO + 0.5, c.z - 0.32 + s * 0.46), mueve(new CylinderGeometry(0.02, 0.02, 0.86, 8), c.x - 0.3 + s * 0.46, ALTO + 0.5, c.z - 0.32 + t));
+    g.push(mueve(new CylinderGeometry(0.02, 0.02, 1.18, 8), c.x - 0.3 + t, ALTO + 0.66, c.z - 0.32 + s * 0.46), mueve(new CylinderGeometry(0.02, 0.02, 1.18, 8), c.x - 0.3 + s * 0.46, ALTO + 0.66, c.z - 0.32 + t));
   }
+  // el techo también es de barrotes: desde arriba se ve quién está adentro
+  for (const t of [-0.23, 0, 0.23]) g.push(mueve(new CylinderGeometry(0.018, 0.018, 0.9, 8).rotateX(Math.PI / 2), c.x - 0.3 + t, ALTO + 1.28, c.z - 0.32));
   return junta(...g);
 }
 function monton(): BufferGeometry {
