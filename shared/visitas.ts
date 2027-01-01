@@ -55,7 +55,7 @@ export function parteDe(ruta: string): ParteWeb | null {
 
 /** Los paneles no suman visitas de la web, pero quien trabaja en ellos también entró hoy: se anota su día y nada más. */
 export const EN_UN_PANEL = "panel";
-const PANELES = new Set(["admin", "finanzas", "maestro", "mi-iglesia", "planillas", "reportes"]);
+const PANELES = new Set(["admin", "cabina", "finanzas", "maestro", "mi-iglesia", "planillas", "reportes"]);
 /** Lo que se avisa al abrir una dirección: su parte de la web, que es un panel, o nada. */
 export function avisoDe(ruta: string): ParteWeb | typeof EN_UN_PANEL | null {
   return parteDe(ruta) ?? (PANELES.has(ruta.split(/[?#]/)[0].replace(/^\/+/, "").split("/")[0].toLowerCase()) ? EN_UN_PANEL : null);

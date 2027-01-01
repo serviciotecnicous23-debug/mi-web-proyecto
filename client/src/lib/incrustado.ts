@@ -9,7 +9,7 @@
  * (la cookie es SameSite=Lax) ni deja ver la partida del teléfono: se entra, pero sin cuenta, sin
  * avance y sin Jerusalén en línea. Para ese caso están `radioDeOtroSitio()` y la radio oficial.
  */
-import { RADIO_OFFICIAL_URL } from "@shared/radio";
+import { LEGACY_AZURACAST_BASE_URL, RADIO_OFFICIAL_URL } from "@shared/radio";
 
 const CLAVE = "af-incrustado";
 const CLAVE_ORIGEN = "af-incrustado-origen";
@@ -49,21 +49,23 @@ function origenDeArriba(pedido: boolean): string {
   return (pedido && document.referrer) || leer(CLAVE_ORIGEN) || "";
 }
 
-function calcular(): { radio: boolean; otroSitio: boolean } {
-  if (typeof window === "undefined") return { radio: false, otroSitio: false };
+function calcular(): { radio: boolean; cabina: boolean; otroSitio: boolean; arriba?: string } {
+  if (typeof window === "undefined") return { radio: false, cabina: false, otroSitio: false };
   // fuera de un marco nunca hay modo incrustado (aunque el enlace traiga el parámetro)
   if (window.self === window.top) {
     guardar(CLAVE, null);
     guardar(CLAVE_ORIGEN, null);
-    return { radio: false, otroSitio: false };
+    return { radio: false, cabina: false, otroSitio: false };
   }
-  const pedido = new URLSearchParams(window.location.search).get("incrustado") === "radio";
+  const donde = new URLSearchParams(window.location.search).get("incrustado");
+  const pedido = donde === "radio" || donde === "cabina";
   const arriba = origenDeArriba(pedido);
   if (pedido) {
-    guardar(CLAVE, "radio");
+    guardar(CLAVE, donde);
     if (arriba) guardar(CLAVE_ORIGEN, arriba);
   }
-  const radio = pedido || leer(CLAVE) === "radio";
+  const cabina = donde === "cabina" || (!pedido && leer(CLAVE) === "cabina");
+  const radio = pedido || cabina || leer(CLAVE) === "radio";
   let otroSitio = false;
   if (radio && arriba) {
     try {
@@ -72,7 +74,7 @@ function calcular(): { radio: boolean; otroSitio: boolean } {
       otroSitio = false;
     }
   }
-  return { radio, otroSitio };
+  return { radio, cabina, otroSitio, arriba };
 }
 
 const valor = calcular();
@@ -80,6 +82,22 @@ const valor = calcular();
 /** ¿La web está dentro de la radio? (se decide una vez al cargar y se recuerda en la pestaña) */
 export function enLaRadio(): boolean {
   return valor.radio;
+}
+
+/** ¿Es una de las dos partes de la Cabina que son páginas de la web: el guion (/cabina/guion?incrustado=cabina) o los mensajes? */
+export function enLaCabina(): boolean {
+  return valor.cabina;
+}
+
+/** El origen de la página de la radio que nos muestra (para hablar con ella por postMessage): solo si es la nuestra. */
+export function origenDeLaRadio(): string | null {
+  try {
+    const { origin, hostname } = new URL(valor.arriba || "");
+    const esNuestra = [RADIO_OFFICIAL_URL, LEGACY_AZURACAST_BASE_URL].includes(origin);
+    return esNuestra || (import.meta.env.DEV && /(?:^|\.)localhost$|^127\./.test(hostname)) ? origin : null;
+  } catch {
+    return null;
+  }
 }
 
 /** ¿La radio que nos muestra está en otro sitio (su dirección antigua)? Ahí no se guarda la sesión. */

@@ -40,6 +40,7 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["friendships", (id) => sql`requester_id = ${id} OR addressee_id = ${id}`],
   ["notifications", (id) => sql`user_id = ${id}`],
   ["push_subscriptions", (id) => sql`user_id = ${id}`],
+  ["radio_guiones", (id) => sql`user_id = ${id}`],
   // su lugar en el ministerio: la ficha, la iglesia, lo que pidió y a qué dijo que iba
   ["teacher_profiles", (id) => sql`user_id = ${id}`],
   ["teacher_requests", (id) => sql`user_id = ${id}`],

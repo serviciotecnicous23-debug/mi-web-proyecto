@@ -38,6 +38,8 @@ export const TITULOS = {
   "/login": conMarca("Iniciar sesión"),
   // Las demás: solo el título de la pestaña.
   "/radio-live-scene": conMarca("Pantalla de la radio en vivo"),
+  "/cabina/guion": conMarca("Guion del programa"),
+  "/cabina/mensajes": conMarca("Mensajes de los oyentes"),
   "/capacitaciones/:id": conMarca("Curso"),
   "/aula/:id": conMarca("Aula virtual"),
   "/forgot-password": conMarca("Recuperar la contraseña"),
