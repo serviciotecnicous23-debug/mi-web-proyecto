@@ -25,7 +25,7 @@ import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
 import { VIVOS, esVivo, portadaDeVivo } from "@shared/vivo";
 import { NIVELES_BOT, opcionesDeSala, opcionesElegidas, type NivelBot } from "@shared/mesa";
 import { MesaFinal, MesaJuego, useMusicaDeJuego } from "./mesa";
-import { Confeti } from "./mesa/vida";
+import { Confeti, useYaConto } from "./mesa/vida";
 import { VozDeLaSala, conQuien } from "@/games/voz/Charla";
 import {
   CARITAS, FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, SALA_MAX, VERSO_PATIO,
@@ -790,10 +790,12 @@ function ResultadoView({ sala }: { sala: SalaVista }) {
   const [ocupado, setOcupado] = useState(false);
   const yaSono = useRef(false);
   const gane = !!r?.puestos.find((x) => x.yo)?.gano;
+  // la mesa cuenta primero cómo terminó (el jaque mate), y el resultado sale después
+  const listo = useYaConto();
   // al ganar, confeti (una vez, al llegar el resultado)
   const [confeti, setConfeti] = useState(0);
   useEffect(() => {
-    if (!r || yaSono.current) return;
+    if (!r || !listo || yaSono.current) return;
     yaSono.current = true;
     if (gane) {
       audio?.trumpet(true);
@@ -801,7 +803,7 @@ function ResultadoView({ sala }: { sala: SalaVista }) {
     } else audio?.page();
     // el golpe corto de la banda sonora al ganar o perder
     window.dispatchEvent(new CustomEvent("jer-golpe", { detail: gane ? "victoria" : "derrota" }));
-  }, [r, gane, audio]);
+  }, [r, gane, audio, listo]);
   const prenda = useMemo(() => (r?.mio?.prenda ? PRENDAS_JUEGOS.find((p) => p.id === r.mio!.prenda) : null), [r]);
   if (!r) return null;
   async function hacer(ruta: string, body: unknown = {}) {
@@ -813,8 +815,9 @@ function ResultadoView({ sala }: { sala: SalaVista }) {
   return (
     <div className="relative space-y-3" data-testid="juegos-resultado">
       <Confeti disparo={confeti} />
-      <Antesala juego={r.juego} mesa={sala.mesa} icono={r.juego === "muro" ? (r.cumplido ? "🧱" : "⏳") : "🏆"} titulo={<ConIcono texto={r.titulo} />} apagada={r.cumplido === false} testid="juegos-resultado-titulo" />
+      {listo && <Antesala juego={r.juego} mesa={sala.mesa} icono={r.juego === "muro" ? (r.cumplido ? "🧱" : "⏳") : "🏆"} titulo={<ConIcono texto={r.titulo} />} apagada={r.cumplido === false} testid="juegos-resultado-titulo" />}
       {r.juego === "mesa" && <MesaFinal r={r} />}
+      {listo && <>
       {r.tribus && (
         <div className="grid grid-cols-2 gap-2 min-[520px]:grid-cols-4">
           {[...r.tribus].sort((a, b) => b.puntos - a.puntos).map((t) => (
@@ -884,6 +887,7 @@ function ResultadoView({ sala }: { sala: SalaVista }) {
         </Button>
       </div>
       <Frases sala={sala} compacto />
+      </>}
     </div>
   );
 }

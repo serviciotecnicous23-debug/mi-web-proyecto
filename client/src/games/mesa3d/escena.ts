@@ -21,7 +21,7 @@ export const AIRES = {
 export type Mirada = { alto: number; giro: number };
 /** Lo que tapan los botones en cada orilla, en píxeles. */
 export type Orillas = { arriba: number; abajo: number; lados: number; /** Cuánto queda corrido hacia la derecha el sitio de la mesa, si los lados no tapan lo mismo. */ corre?: number };
-type Pose = Mirada & { dist: number; dx: number; dy: number; mira: Vector3 };
+export type Pose = Mirada & { dist: number; dx: number; dy: number; mira: Vector3 };
 type Viva = { t: number; ms: number; espera: number; fn: (k: number) => void; fin?: () => void };
 
 export const suave = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
@@ -42,6 +42,9 @@ export function hay3D(): boolean {
     }
   return puede;
 }
+
+/** Por dónde va `s` entre `a` y `b`: de 0 a 1, sin pasarse. */
+export const tramo = (s: number, a: number, b: number) => Math.min(1, Math.max(0, (s - a) / (b - a)));
 
 export class Escena {
   readonly scene = new Scene();
@@ -180,11 +183,19 @@ export class Escena {
   }
 
   // ---------------------------------------------------------------- la cámara
+  private golpe = { cerca: 0, ladeo: 0 };
+  /** Un golpe se siente también en la cámara: se echa encima de pronto (`cerca`, de 0 a 1) y se ladea. No cambia el encuadre. */
+  empuja(cerca: number, ladeo: number) {
+    if (!cerca && !ladeo && !this.golpe.cerca && !this.golpe.ladeo) return;
+    this.golpe = { cerca, ladeo };
+    this.ponCamara();
+  }
   private ponCamara(p: Pose = this.pose, c: PerspectiveCamera = this.camara) {
-    const a = p.alto * RAD, g = p.giro * RAD;
-    c.position.set(Math.sin(g) * Math.cos(a), Math.sin(a), Math.cos(g) * Math.cos(a)).multiplyScalar(p.dist).add(p.mira);
+    const a = p.alto * RAD, g = p.giro * RAD, suya = c === this.camara;
+    c.position.set(Math.sin(g) * Math.cos(a), Math.sin(a), Math.cos(g) * Math.cos(a)).multiplyScalar(p.dist * (suya ? 1 - this.golpe.cerca : 1)).add(p.mira);
     c.up.set(-Math.sin(g) * Math.sin(a), Math.cos(a), -Math.cos(g) * Math.sin(a));
     c.lookAt(p.mira);
+    if (suya && this.golpe.ladeo) c.rotateZ(this.golpe.ladeo);
     c.updateProjectionMatrix();
     c.projectionMatrix.elements[8] -= p.dx;
     c.projectionMatrix.elements[9] -= p.dy;
@@ -193,7 +204,7 @@ export class Escena {
     this.sucio = true;
   }
   /** Se acerca o se aleja hasta que todos los `puntos` quepan entre las orillas, vistos desde ahí. */
-  private resuelve(puntos: Vector3[], m: Mirada, o: Orillas): Pose {
+  resuelve(puntos: Vector3[], m: Mirada, o: Orillas): Pose {
     const c = this.camara.clone();
     const mira = puntos.reduce((s, p) => s.add(p), new Vector3()).divideScalar(puntos.length);
     const p: Pose = { ...m, dist: 20, dx: 0, dy: 0, mira };
@@ -225,15 +236,21 @@ export class Escena {
     this.ponCamara(this.resuelve(puntos, m, o), c);
     return sitios.map((p) => this.proyecta(p, c));
   }
+  /** Desde dónde se mira ahora, para volver ahí después de acercarse a algo (`lleva`). */
+  get vista(): Pose {
+    return { ...this.pose, mira: this.pose.mira.clone() };
+  }
   encuadra(puntos: Vector3[], m: Mirada, o: Orillas, ms = 850) {
-    const a = { ...this.pose, mira: this.pose.mira.clone() };
-    const b = this.resuelve(puntos, m, o);
+    this.lleva(this.resuelve(puntos, m, o), ms);
+  }
+  lleva(b: Pose, ms = 850, fin?: () => void) {
+    const a = this.vista;
     if (this.camaraViva) this.vivas.delete(this.camaraViva);
     this.camaraViva = this.anima(ms, (k0) => {
       const k = suave(k0);
       this.pose = { alto: mezcla(a.alto, b.alto, k), giro: mezcla(a.giro, b.giro, k), dist: mezcla(a.dist, b.dist, k), dx: mezcla(a.dx, b.dx, k), dy: mezcla(a.dy, b.dy, k), mira: new Vector3().lerpVectors(a.mira, b.mira, k) };
       this.ponCamara();
-    }, () => (this.camaraViva = null));
+    }, () => ((this.camaraViva = null), fin?.()));
     if (ms <= 0) this.avanza(0);
   }
   /** Se acerca de a poco a ese encuadre, cuadro por cuadro, para seguir a alguien que camina (`k`: cuánto se acerca ahora, de 0 a 1). */

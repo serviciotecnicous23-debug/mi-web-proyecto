@@ -197,12 +197,16 @@
 .mesa-fondo:has(> .m3) { padding: 0; border-radius: 20px; background: none; }
 .mesa-fondo > .m3 { height: max(100cqh - 168px, min(86cqh, 430px)); min-height: 0; border-radius: 20px; }
 .mesa-fondo[data-testid="mesa-final"] > .m3 { height: min(58cqh, 430px); }
+.mesa-fondo[data-testid="mesa-final"] > .m3[data-juego="ajedrez"] { height: min(76cqh, 500px); }
 @media (min-width: 640px) { .mesa-fondo > .m3 { height: max(100cqh - 184px, min(86cqh, 430px)); } }
 /* en la ventana del teléfono la mesa es más angosta que la pantalla: los botones se aprietan un poco para no salirse */
 @media (max-width: 480px) {
   .mesa-fondo .esc-fila { gap: 6px; }
   .mesa-fondo .esc-tirar { padding-inline: 12px; font-size: 15px; }
   .mesa-fondo .esc-fila .m3-vista button { padding: 0 8px; font-size: 13px; }
+  .mesa-fondo [data-juego="ajedrez"] .m3-fila { gap: 4px; }
+  .mesa-fondo [data-juego="ajedrez"] .m3-vista button { padding: 0 6px; font-size: 13px; }
+  .mesa-fondo [data-juego="ajedrez"] .m3-fila[data-orilla] > .m3-boton { min-width: 38px; padding-inline: 8px; }
   .mesa-fondo .gn-modo { padding: 0 10px; }
   .mesa-fondo .jb-hoja { max-height: 86%; }
   .mesa-fondo .jb-dos .m3-boton { gap: 6px; padding: 0 10px; font-size: 15px; }

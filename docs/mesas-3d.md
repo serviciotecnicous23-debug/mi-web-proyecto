@@ -9,7 +9,8 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
   de cada lugar (tarde, jardín, mañana, noche). Dibuja solo cuando algo cambia (`pide()`), para no gastar batería.
 - `materiales.ts` y `geometria.ts`: la piedra, la madera, el metal y el vidrio, y las formas torneadas, los marcos y las losas.
 - `Lienzo.tsx`: pone una mesa en la página, mide el lugar libre entre los botones (`data-orilla`) y pasa los toques.
-- `ajedrez-piezas.ts`, `ajedrez-mesa.ts`, `Ajedrez3D.tsx`: los seis juegos de piezas, la mesa y sus botones.
+- `ajedrez-piezas.ts`, `ajedrez-mesa.ts`, `Ajedrez3D.tsx`: los seis juegos de piezas, la mesa y sus botones. Las piezas que pelean y se
+  rompen están en `batalla.ts`, `remates.ts`, `pedazos.ts`, `derrumbe.ts` y `polvo.ts` (ver «El ajedrez que se rompe»).
 - `domino-mesa.ts`, `Domino3D.tsx`: las fichas, los atriles, el pozo y el marcador.
 - `tablero3d.ts`: lo común de las mesas con sitios para tocar (elegir con el dedo, arrastrar, marcas verdes, cámara, saltos).
 - `dados.ts`: el dado de marfil. `comun3d.tsx`: los botones y la fila de los que juegan.
@@ -42,9 +43,42 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - Vista 3D y vista desde arriba. Todo se puede hacer también con el teclado: hay botones ocultos con nombre para cada casilla o ficha.
 - Con «reducir movimiento», las animaciones duran cero.
 - Si la mesa cuenta lo que hacen los demás, que se pueda apurar: `apura` (en `PantallaMesaProps`; en línea no viene) hace ya lo que la
-  partida estaba esperando. Y si al final cuenta los puntos, lleva `data-contando` mientras tanto: el cuadro de quién ganó la espera.
+  partida estaba esperando. Y si al final cuenta los puntos o cómo fue el mate, lleva `data-contando` mientras tanto: el cuadro de quién
+  ganó la espera, afuera y en la ciudad (`useYaConto`, en `templo/mesa/vida.tsx`).
+- Si una jugada tarda en verse, la regla lo dice con `esperaMs` (`shared/mesa.ts`): el reloj y la computadora empiezan después.
+- Un material con `onBeforeCompile` que lleve un número escrito en su código necesita su `customProgramCacheKey` (como `vidrio`, en
+  `materiales.ts`): sin eso, todos salen con el del primero que se dibuje.
 - Probar a 375×812, 812×375 y 1280×800.
 - En desarrollo, `window.__m3` es la mesa que se ve; con la pestaña oculta, `__m3.avanza(50)` la mueve a mano.
+
+## El ajedrez que se rompe
+Pedido de Luis del 1-ene-2027: que al comer se vea el golpe con calma, que la pieza se rompa de verdad, que se entienda el mate y que
+todo sea «agresivo y divertido».
+- Tres vistas: «Batalla» (la cámara baja y cada pieza ataca a su manera, de 3,5 a 5 s), «3D» y «Cenital» (se rompe de una vez, 1,15 s). Un
+  toque en la mesa termina lo que se esté viendo (`Escena.apura`); con «reducir movimiento» no hay duelo. En los dos casos el golpe se
+  oye (`resumen` del `Acto`).
+- `pedazos.ts` corta la figura en pedazos cerrados, con lo de adentro de otro tono (`tine`), una sola vez por pieza y color. El primer
+  corte es el del alfil (`TAJO`, `BAJADA`): por ahí se parte siempre en dos. La madera se abre a lo largo (`veta`).
+- `derrumbe.ts` los hace caer: pesan, ruedan sobre sus puntas y se apartan de las vecinas. Un cuerpo de varios pedazos se parte solo si el
+  golpe pasa de `dura`. `polvo.ts` es el polvo.
+- Cada pieza sabe dos ataques: el de siempre (`batalla.ts`) y el remate (`remates.ts`). El peón embiste o salta tres veces encima; el
+  caballo aplasta o cocea; el alfil da un tajo o tres; la torre atropella o se le tira encima; la dama se eleva y la tuerce o la abofetea
+  y la revienta en el aire; el rey golpea dos veces o pisa tan fuerte que la hace volar. Cuál toca sale de la posición (`conOtro`, en
+  `ajedrez-mesa.ts`): los dos teléfonos y la repetición ven lo mismo.
+- `batalla.ts` es la coreografía: `camina`, `duelo`, `rapido`, `corona` y `caida` (el rey). `duelo` arma el `Escenario` (quién, dónde y las
+  piezas de siempre: `quiebra`, `revienta`, `arranca`, `raja`, `sacude`, `viento`…) y cada ataque devuelve un `Acto`: cuándo pasa cada cosa
+  (`hechos`), qué se mueve (`va`) y cómo queda todo (`cierra`). Al terminar no queda nada suelto en la mesa.
+- Lo que le da fuerza a un golpe: el instante congelado (`golpes`), el trozo en cámara lenta (`lentas`: desde, hasta y a qué paso), la cámara
+  que se echa encima (`Escena.empuja`, por `sacude`), la losa rajada y las vecinas que brincan. Lo que le da gracia: la víctima se asusta y
+  tiembla, sus compañeras también, y la que gana se luce (`GESTOS`, desde `gesto`) mientras las suyas festejan.
+- El sonido (`batallaSonido`) se hace para la bocina de un teléfono, que casi no da nada por debajo de 400 Hz: cada golpe lleva su parte
+  honda y también su chasquido y su cuerpo entre 400 y 3000 Hz. Que el pico no pase de 1.
+- `MesaAjedrez.acerca` escoge el ángulo que menos piezas tapan (`MARCOS`: cuánto abarca cada ataque). Si cambia lo que dura un ataque, se
+  cambia también `esperaMs`: el más largo, la dama de punta a punta, aterriza a los 5 s.
+- El mate lo cuenta `MesaAjedrez.final` con lo que dice `sinSalida` (`shared/mesa/ajedrez.ts`): quién da el jaque, qué casillas están
+  cerradas y quién cierra cada una. Las frases son de `fraseDelFinal`, iguales en la mesa plana. «Ver el mate» lo repite desde la
+  última jugada (`antesDeLaUltima`). En la ciudad se cuenta al abrir el resultado (`contar`).
+- Pruebas: `pedazos.test.ts` y `shared/mesa-clasicos.test.ts`.
 
 ## Cómo piensa la computadora
 Las reglas y las jugadas de la computadora están en `shared/mesa/`, sin nada de pantalla, y se prueban solas (`shared/mesa-nuevos.test.ts`).
