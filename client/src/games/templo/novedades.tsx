@@ -14,6 +14,41 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2027-01-01-calzadas",
+    fecha: "1 de enero de 2027",
+    titulo: "Nuevo juego de mesa: «Restaurador de calzadas»",
+    puntos: [
+      "🏘 Las familias vuelven de Babilonia y hallan Judá en ruinas. Explora alrededor de Jerusalén, abre calzadas y levanta casas hasta hacerlas aldeas.",
+      "🤝 Nadie ataca ni quita nada. Tus vecinos también cosechan, tu calzada les sirve a otros, y entre todos reedifican la casa de Dios.",
+      "📜 Siete capítulos que cuentan Jeremías, Esdras, Hageo, Nehemías y Zacarías.",
+      "👥 De dos a cuatro: contra la computadora, en el mismo teléfono o en línea. Está en Juegos, en «De mesa».",
+    ],
+  },
+  {
+    id: "2027-01-01-preguntas",
+    fecha: "1 de enero de 2027",
+    titulo: "Juegos de preguntas para jugar juntos",
+    puntos: [
+      "🏕 «Las doce tribus»: responde con tu tribu, y si otra falla, róbale la pregunta. Con cada acierto crece tu campamento.",
+      "📖 «Esgrima bíblica»: sale una cita, y hay que hallar su versículo antes que los demás. Hay más de trescientos, y puedes escoger la parte de la Biblia.",
+      "🔎 «Con la Biblia en la mano»: la pantalla dice la cita, todos la buscan en su Biblia y quien la halla primero la lee en voz alta.",
+      "🎭 «¿Quién soy?» ahora también es para varios: quien reconoce al personaje toca «¡Lo sé!» antes que los demás.",
+      "📺 Contra la computadora, todos en un teléfono o una pantalla grande, o cada uno en el suyo. Están en Juegos, en «De la Biblia».",
+    ],
+  },
+  {
+    id: "2027-01-01-carros",
+    fecha: "1 de enero de 2027",
+    titulo: "Juego nuevo de carreras: «Los carros de Salomón»",
+    puntos: [
+      "🐎 Lleva un carro de dos caballos. Pon el dedo y corren; levántalo antes de la curva para no patinar. Está en Juegos, en Arcade.",
+      "🏛 Tres pistas, y cada una también al revés: la llanura de Meguido, el valle de Jezreel y el estadio de Corinto.",
+      "🌾 Cambia de huella para recoger cebada, corre detrás de otro carro y, cuando tus caballos tengan el aliento lleno, ¡arre!",
+      "📜 Siete viajes de la Biblia, sobre ruedas y a pie, contados por José, David, Salomón, Elías, Mardoqueo, Felipe y Pablo.",
+      "⏱ Tu mejor carrera corre contigo, transparente, para que la superes. También sirve en «Jugar con otros».",
+    ],
+  },
+  {
     id: "2027-01-01-sin-prisa",
     fecha: "1 de enero de 2027",
     titulo: "En línea, sin prisa",
@@ -31,7 +66,7 @@ export const NOVEDADES: Novedad[] = [
       "🏘 Da la vuelta a Jerusalén comprando casas, puertas y caminos. Con las tres de un color levantas casas y hasta un palacio, y quien caiga ahí te paga.",
       "🤝 Haz tratos, gana subastas, empeña una tierra si te falta dinero y sal de la cárcel con dobles.",
       "🎺 Cada vuelta enciende una lámpara. Con siete suena la bocina del jubileo: las tierras empeñadas vuelven a su dueño y por una ronda nadie cobra.",
-      "👥 De dos a seis: contra la computadora, en el mismo teléfono o en línea. Está en Juegos, en Clásicos.",
+      "👥 De dos a seis: contra la computadora, en el mismo teléfono o en línea. Está en Juegos, en «De mesa».",
     ],
   },
   {

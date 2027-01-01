@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CerrarConAtras } from "@/components/cerrar-con-atras";
 import { useConfirmar } from "@/components/confirmar";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter,
   DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
-import { Video, VideoOff, Radio, PhoneOff, Loader2 } from "lucide-react";
+import { VideoOff, Radio, PhoneOff, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import "./pagina/pagina.css";
 import "./pagina/sala.css";
-import { useLiveRoom, useStartLiveRoom, useStopLiveRoom, useTrackLiveJoin } from "@/hooks/use-users";
-import { salaDeVideo } from "@/lib/en-la-app";
+import { CambiarEnlace, EntrarALaSala, useDondeSeReunen } from "@/components/sala-de-video";
+import { useLiveRoom, useSalasResponden, useStartLiveRoom, useStopLiveRoom, useTrackLiveJoin } from "@/hooks/use-users";
+import { api, buildUrl } from "@shared/routes";
 
 interface LiveRoomProps {
   /** Context type: "prayer" | "event" | "live" */
@@ -30,20 +32,6 @@ interface LiveRoomProps {
   /** Description shown in the start dialog */
   startDescription?: string;
 }
-
-/** Lo que trae una sala de video y lo que conviene saber antes de abrirla (también en LiveClassroom y comunidad/cita.tsx). */
-export const LoDeLaSala = () => (
-  <>
-    <ul>
-      <li>Video y audio en tiempo real</li>
-      <li>Chat de texto integrado</li>
-      <li>Compartir pantalla</li>
-      <li>Levantar la mano</li>
-      <li>Gratis, con Jitsi Meet</li>
-    </ul>
-    <p>Se abre en su propia pestaña. A quien la inicia, Jitsi le pide entrar con su cuenta de Google; los demás entran sin cuenta. Si pasa de hora y media puede cerrarse: se vuelve a entrar con el mismo botón.</p>
-  </>
-);
 
 export default function LiveRoom({
   context,
@@ -66,14 +54,22 @@ export default function LiveRoom({
 
   const isLive = liveState?.isLive;
   const roomName = liveState?.roomName;
+  // también si está abierta y llega sin su nombre, como a una visita: al preguntar, la página se entera de que la sesión terminó
+  const responde = useSalasResponden(canManage || (!!isLive && !liveState?.enlace));
+  const donde = useDondeSeReunen(responde);
+  // si otra persona la abre antes, esta ventana se cierra: así no vuelve a salir sola cuando la terminen
+  useEffect(() => { if (isLive) setShowStartDialog(false); }, [isLive]);
 
   const handleStart = () => {
+    const enlace = donde.leer();
+    if (enlace === undefined) return;
     startLive.mutate(
-      { context, contextId, title: classTitle || roomTitle },
+      { context, contextId, title: classTitle || roomTitle, enlace },
       {
         onSuccess: () => {
           setShowStartDialog(false);
           setClassTitle("");
+          donde.limpiar();
         },
       }
     );
@@ -99,15 +95,13 @@ export default function LiveRoom({
             </p>
           </div>
         </header>
-        <a className="pg-boton" data-todo="" href={salaDeVideo(roomName, { nombre: userName, escucha: !canManage })} target="_blank" rel="noopener noreferrer"
-          onClick={() => trackJoin.mutate({ context, contextId: String(contextId) })} data-testid="link-sala-de-video">
-          <Video aria-hidden="true" /><span>{joinLabel}</span>
-        </a>
-        <small>Se abre en otra pestaña, con cámara y micrófono</small>
+        <EntrarALaSala sala={liveState} responde={responde} dirige={canManage} nombre={userName} texto={joinLabel}
+          alEntrar={() => trackJoin.mutate({ context, contextId: String(contextId) })} prueba="link-sala-de-video" />
         {canManage && (
           <div className="sv-pie">
+            <CambiarEnlace sala={liveState} responde={responde} url={buildUrl(api.liveRoom.enlace.path, { context, contextId })} clave={[api.liveRoom.get.path, context, contextId]} />
             <button type="button" className="pg-suave" data-tono="mal" disabled={stopLive.isPending}
-              onClick={() => pedir({ titulo: "¿Terminar la sala?", detalle: "Deja de verse en la página. Para sacar a todos, termina también la reunión en Jitsi.", boton: "Terminar la sala", accion: () => stopLive.mutate({ context, contextId }) })}>
+              onClick={() => pedir({ titulo: "¿Terminar la sala?", detalle: liveState.enlace ? "Deja de verse en la página. Para sacar a todos, termina también tu reunión." : "Deja de verse en la página. Para sacar a todos, termina también la reunión en Jitsi.", boton: "Terminar la sala", accion: () => stopLive.mutate({ context, contextId }) })}>
               {stopLive.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <PhoneOff aria-hidden="true" />}<span>Finalizar Sala</span>
             </button>
           </div>
@@ -133,6 +127,7 @@ export default function LiveRoom({
             <button type="button" className="pg-suave" data-todo=""><Radio aria-hidden="true" /><span>{startLabel}</span></button>
           </DialogTrigger>
           <DialogContent className="pg-ventana">
+            <CerrarConAtras alCerrar={() => setShowStartDialog(false)} />
             <DialogHeader>
               <DialogTitle>{startLabel}</DialogTitle>
               <DialogDescription>{startDescription}</DialogDescription>
@@ -142,10 +137,7 @@ export default function LiveRoom({
                 <Label htmlFor="roomTitle">Título de la Sala (opcional)</Label>
                 <Input id="roomTitle" placeholder={roomTitle} value={classTitle} maxLength={120} onChange={(e) => setClassTitle(e.target.value)} />
               </div>
-              <div className="sv-incluye">
-                <b>Lo que incluye la sala:</b>
-                <LoDeLaSala />
-              </div>
+              {donde.campos}
             </div>
             <DialogFooter>
               <button type="button" className="pg-suave" onClick={() => setShowStartDialog(false)}>Cancelar</button>

@@ -358,14 +358,18 @@ export const api = {
     get: { method: "GET" as const, path: "/api/courses/:courseId/live-classroom" as const },
     start: { method: "POST" as const, path: "/api/courses/:courseId/live-classroom/start" as const },
     stop: { method: "POST" as const, path: "/api/courses/:courseId/live-classroom/stop" as const },
+    enlace: { method: "PATCH" as const, path: "/api/courses/:courseId/live-classroom/enlace" as const },
   },
   // ========== SALAS EN VIVO GENERICAS (Oracion, Eventos, En Vivo) ==========
   liveRoom: {
     get: { method: "GET" as const, path: "/api/live-room/:context/:contextId" as const },
     start: { method: "POST" as const, path: "/api/live-room/:context/:contextId/start" as const },
     stop: { method: "POST" as const, path: "/api/live-room/:context/:contextId/stop" as const },
+    enlace: { method: "PATCH" as const, path: "/api/live-room/:context/:contextId/enlace" as const },
     join: { method: "POST" as const, path: "/api/live-room/:context/:contextId/join" as const },
     leave: { method: "POST" as const, path: "/api/live-room/:context/:contextId/leave" as const },
+    /** ¿Contesta el servicio gratis de las salas? */
+    servicio: { method: "GET" as const, path: "/api/live-room/servicio" as const },
   },
   // ========== CALENDARIO UNIFICADO ==========
   calendar: {

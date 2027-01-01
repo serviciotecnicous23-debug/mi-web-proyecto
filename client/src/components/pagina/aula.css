@@ -38,7 +38,7 @@
 .au-vivo{box-shadow:var(--pg-sombra),inset 0 0 0 2px var(--pg-mal-t)!important}
 .au-vivo-cabeza{display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:10px}
 .au-vivo>.pg-h2{margin-top:4px;overflow-wrap:anywhere}
-.au-vivo>:is(.pg-boton,.pg-suave){margin-top:12px}
+.au-vivo>:is(.sv-entrar,.sv-pie){margin-top:12px}
 
 /* ---- las pestañas: en el teléfono, dos renglones de botones grandes (ninguna se esconde ni se parte) */
 .au .au-cuerpo{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
@@ -102,15 +102,10 @@
 :is(.au,.au-ventana) input[type='file']{height:auto;min-height:52px;border:0;border-radius:15px;background:var(--pg-sup-2);padding:8px;font:550 14px/20px var(--font-sans)}
 :is(.au,.au-ventana) input[type='file']::file-selector-button{min-height:36px;margin-right:10px;border-radius:11px;background:var(--pg-pri-suave);padding:0 12px;font:700 14px var(--font-sans);color:var(--pg-pri-texto)}
 :is(.au,.au-ventana) .au-ayuda{font:500 14px/19px var(--font-sans);color:var(--pg-texto-2);text-align:center}
-.au-vivo>.au-ayuda{margin-top:8px}
 :is(.au,.au-ventana) .au-adjunto{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;overflow-wrap:anywhere}
 .au-adjunto>a{min-width:0;overflow-wrap:anywhere}
 .au-ventana .au-fijar{align-items:center}
 .au-ventana .au-fijar>label{flex:1;cursor:pointer}
-.au-incluye{border-radius:16px;background:var(--pg-sup-2);padding:12px 14px;font:500 14.5px/21px var(--font-sans)}
-.au-incluye>p:first-child{font-weight:750}
-.au-incluye>p+ul+p{margin-top:8px;color:var(--pg-texto-2)}
-.au-incluye>ul{margin-top:4px;padding-left:18px;list-style:disc;color:var(--pg-texto-2)}
 
 /* ---- lo que viene de piezas comunes: el adjunto y las materias de la academia */
 .au .media-open{display:inline-flex;min-height:44px;align-items:center;font-size:14px}

@@ -49,7 +49,7 @@ function mezclar<T>(lista: T[], seed: number): T[] {
 }
 
 /** Las 10 preguntas de la semana (las mismas para todos). */
-function preguntasDe(semana: string) {
+export function preguntasDe(semana: string) {
   return mezclar(BANCO, semilla(`concurso:${semana}`)).slice(0, CONCURSO_PREGUNTAS);
 }
 /**

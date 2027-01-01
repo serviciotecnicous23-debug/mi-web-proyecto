@@ -16,7 +16,7 @@ import { juegosRed, useJuegos } from "../juegos-red";
 import { fijarCaras } from "./vida";
 import { portadaMesa } from "../../mesa/portadas";
 import { SeEspera, enReloj, leQuedan, useAvisosDeMesa } from "../../mesa/tiempo";
-import { AjedrezMesa, BackgammonMesa, CuatroMesa, DamasMesa, DominoMesa, GoMesa, JubileoMesa, LudoMesa, MancalaMesa, ParchisMesa, ReversiMesa, TresMesa } from "../../mesa3d/entrada";
+import { AjedrezMesa, BackgammonMesa, CalzadasMesa, CuatroMesa, DamasMesa, DominoMesa, GoMesa, JubileoMesa, LudoMesa, MancalaMesa, ParchisMesa, ReversiMesa, TresMesa } from "../../mesa3d/entrada";
 import { PANTALLAS_TRADICIONALES } from "./Tradicionales";
 import { Ico } from "../iconos";
 import { Portadita } from "../ui";
@@ -31,6 +31,8 @@ export type PantallaMesaProps<V = unknown, J = unknown> = {
   ultima: MesaVista["ultima"];
   jugar: (j: J) => void;
   ocupado: boolean;
+  /** En este teléfono: que siga ya quien sigue, sin esperar a que se termine de ver lo anterior. */
+  apura?: () => void;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -47,6 +49,7 @@ export const PANTALLAS_MESA: Record<string, ComponentType<PantallaMesaProps<any,
   mancala: MancalaMesa,
   go: GoMesa,
   jubileo: JubileoMesa,
+  calzadas: CalzadasMesa,
   ...PANTALLAS_TRADICIONALES,
 };
 

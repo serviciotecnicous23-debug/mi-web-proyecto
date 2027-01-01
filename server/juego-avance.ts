@@ -17,6 +17,7 @@ import { leePartida, rejuega } from "@shared/mesa/hechos";
 import { publicName } from "./games";
 import { diaClave } from "./jerusalen";
 import { abrirSello, type Sellado } from "./sello";
+import "./juegos-preguntas"; // de aquí salen las preguntas al repetir una partida
 
 export const JUEGO_AVANCE_SQL = `
 CREATE TABLE IF NOT EXISTS "juego_avance" (

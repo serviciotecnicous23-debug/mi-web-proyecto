@@ -144,7 +144,8 @@ export function sumar(juego: string, c: Camino, antes: Avance | null, h: Hechos,
   }
   const cap = o.capitulo ?? null, k = cap !== null ? c.historia?.capitulos[cap] : undefined;
   if (cap !== null && k && abierto(a, cap, c)) {
-    const bits = gano === 1 || (gano && k.nivel === "dificil" && juego === "tres-en-raya") ? 1 | (cumple(c, k.metas[0], x[k.metas[0][0]]) ? 2 : 0) | (cumple(c, k.metas[1], x[k.metas[1][0]]) ? 4 : 0) : 0;
+    // (en las tribus se suma de cien en cien: quien lo acertaba todo empataba una de cada dos en difícil, y repetía el capítulo)
+    const bits = gano === 1 || (gano && (juego === "tribus" || (k.nivel === "dificil" && juego === "tres-en-raya"))) ? 1 | (cumple(c, k.metas[0], x[k.metas[0][0]]) ? 2 : 0) | (cumple(c, k.metas[1], x[k.metas[1][0]]) ? 4 : 0) : 0;
     const tenia = a.historia[cap] ?? 0;
     while (a.historia.length <= cap) a.historia.push(0);
     a.historia[cap] = tenia | bits;

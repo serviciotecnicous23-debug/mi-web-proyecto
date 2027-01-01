@@ -19,6 +19,7 @@ import type { Camino } from "./caminos";
 import type { AsientoMesa, MesaVista, NivelBot } from "./mesa";
 import type { Inicio } from "./arcade/base";
 import type { VozVista } from "./voz";
+import { PUNTOS_TRIBUS, tribuDe, type ClaseAyuda, type Tribu } from "./tribus";
 
 // ---------------------------------------------------------------- los juegos
 /**
@@ -75,6 +76,7 @@ export const JUEGOS: Record<JuegoId, JuegoDef> = {
     como: [
       "De 2 a 4 tribus. Cada tribu responde su pregunta en su turno: la primera respuesta de la tribu es la que vale.",
       "Si la tribu falla o se acaba el tiempo, las demás tribus pueden robarla: la primera que acierta se la lleva.",
+      "Mientras contesta otra tribu, escoge la tuya: si falla, la robas enseguida.",
       "Acertar en tu turno vale 100 puntos; robar, 50. Gana la tribu con más puntos.",
     ],
     verso: { text: "Y allá subieron las tribus, las tribus de JAH, Conforme al testimonio dado a Israel, Para alabar el nombre de Jehová.", ref: "Salmos 122:4" },
@@ -284,15 +286,9 @@ export const GRACIA_MS = 1500;
 
 export const ESGRIMA = { rondas: 10, segundos: 20, ventanaMs: 3000, primero: 3, acierto: 1 } as const;
 
-export type TribuDef = { nombre: string; icono: string; color: string; ref: string };
-/** Las tribus de los equipos, con su bendición de Génesis 49. */
-export const TRIBUS_EQUIPOS: TribuDef[] = [
-  { nombre: "Judá", icono: "🦁", color: "#b8432f", ref: "Génesis 49:9" },
-  { nombre: "Benjamín", icono: "🐺", color: "#3b6fb6", ref: "Génesis 49:27" },
-  { nombre: "Neftalí", icono: "🦌", color: "#3f8f4f", ref: "Génesis 49:21" },
-  { nombre: "Zabulón", icono: "⛵", color: "#c99024", ref: "Génesis 49:13" },
-];
-export const TRIBUS = { turnos: 12, segundos: 25, roboSegundos: 12, puntos: 100, puntosRobo: 50, minEquipos: 2, maxEquipos: 4 } as const;
+/** Las tribus de los equipos en las salas: cuatro de las doce (shared/tribus.ts), cada una con una ayuda distinta. */
+export const TRIBUS_EQUIPOS: readonly Tribu[] = ["juda", "benjamin", "neftali", "zabulon"].map((id) => tribuDe(id)!);
+export const TRIBUS = { turnos: 12, segundos: 25, roboSegundos: 12, puntos: PUNTOS_TRIBUS.turno, puntosRobo: PUNTOS_TRIBUS.robo, minEquipos: 2, maxEquipos: 4 } as const;
 
 export const QUIEN = { rondas: 6, pistas: 5, pistaMs: 7000, finalMs: 8000, puntos: [100, 80, 60, 40, 20], opciones: 6 } as const;
 /** Los puntos de «¿Quién soy?» según cuántas pistas se veían al responder (1 a 5). */
@@ -301,6 +297,15 @@ export const puntosQuien = (pistas: number) => QUIEN.puntos[Math.max(1, Math.min
 export const pistasVistas = (ms: number) => Math.max(1, Math.min(QUIEN.pistas, 1 + Math.floor(Math.max(0, ms) / QUIEN.pistaMs)));
 /** Lo que dura una ronda de «¿Quién soy?» (la última pista queda unos segundos). */
 export const QUIEN_RONDA_MS = (QUIEN.pistas - 1) * QUIEN.pistaMs + QUIEN.finalMs;
+
+/** Los compañeros de la computadora en los juegos de preguntas: cuánto tardan en contestar (ms) y cuántas veces aciertan. */
+export const BOT_PREGUNTA: Record<NivelBot, { ms: [number, number]; acierta: number }> = {
+  facil: { ms: [7000, 15000], acierta: 0.45 },
+  normal: { ms: [5000, 11500], acierta: 0.68 },
+  dificil: { ms: [3000, 8000], acierta: 0.86 },
+};
+/** En «¿Quién soy?», cuántas pistas esperan para contestar. */
+export const BOT_PISTAS: Record<NivelBot, [number, number]> = { facil: [4, 5], normal: [3, 4], dificil: [2, 3] };
 
 export const CARRERA = {
   puntos: 5,
@@ -470,7 +475,8 @@ export type EsgrimaVista = {
   restanteMs: number;
   segundos: number;
   /** «cita»: sale la cita y las opciones son versículos; «verso»: sale el versículo y las opciones son citas. */
-  pregunta: { modo: "cita" | "verso"; muestra: string; opciones: string[] } | null;
+  /** `enteras`: el versículo entero de cada opción (las largas van cortadas con «…», y así solo está en español). */
+  pregunta: { modo: "cita" | "verso"; muestra: string; opciones: string[]; enteras?: string[] } | null;
   miRespuesta: string | null;
   respondieron: number;
   /** Ya acertó alguien: la ronda se cierra en unos segundos. */
@@ -489,7 +495,8 @@ export type EsgrimaVista = {
   tabla: { pj: number; nombre: string; puntos: number; yo: boolean }[];
 };
 
-export type TribuVista = { n: number; nombre: string; icono: string; color: string; puntos: number; miembros: string[] };
+/** `ayuda`: la suya para toda la partida; `gastada`: ya la usó. `aciertos`: cuántas preguntas se llevó (su campamento crece con cada una). */
+export type TribuVista = Pick<Tribu, "id" | "nombre" | "icono" | "color" | "ref" | "ayuda"> & { n: number; puntos: number; miembros: string[]; gastada: boolean; aciertos: number };
 export type TribusVista = {
   juego: "tribus";
   turno: number;
@@ -503,14 +510,18 @@ export type TribusVista = {
   puedoResponder: boolean;
   /** Mi tribu ya respondió en esta fase (y qué). */
   respondioMiTribu: string | null;
-  pregunta: { texto: string; opciones: string[]; quitada: string | null } | null;
+  /** `opciones`: las que se pueden elegir; `todas`: también las quitadas y las que ya se fallaron. `vale`: lo que da acertarla ahora. */
+  pregunta: { texto: string; opciones: string[]; quitada: string | null; todas: string[]; vale: number } | null;
+  /** La ayuda que se usó en esta pregunta, y si yo puedo usar ahora la de mi tribu. */
+  ayuda: ClaseAyuda | null;
+  puedoAyuda: boolean;
   revelado: {
     texto: string;
     correcta: string;
     explica: string;
     ref: string;
     /** Quién se llevó los puntos: la tribu del turno, una que robó, o ninguna. */
-    gano: { tribu: number; como: "turno" | "robo" } | null;
+    gano: { tribu: number; como: "turno" | "robo"; puntos: number } | null;
     falloTurno: string | null;
   } | null;
   tribus: TribuVista[];
@@ -528,7 +539,9 @@ export type QuienVista = {
   opciones: string[];
   miRespuesta: string | null;
   respondieron: number;
+  /** `id`: su retrato (arte-juegos/v1/retratos), que solo se sabe al revelar. */
   revelado: {
+    id?: string;
     nombre: string;
     verso: Verso;
     aciertos: { nombre: string; pistas: number; puntos: number }[];

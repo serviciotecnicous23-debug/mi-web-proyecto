@@ -353,7 +353,7 @@ function Espera({ van, hasta, cierra, fase, otro }: { van: Van; hasta: number; c
 }
 
 // ---------------------------------------------------------------- el podio
-const COMO_LE_FUE = (x: NonNullable<ResultadoVista["vivo"]>[number] | undefined) => (!x?.entrego ? <small>No alcanzó a entregar</small> : x.fin === 1 ? <small>{tf("Lo terminó en {0}", reloj(x.ms))}</small> : null);
+const COMO_LE_FUE = (x: NonNullable<ResultadoVista["vivo"]>[number] | undefined) => (!x?.entrego ? <small>No alcanzó a entregar</small> : x.fin === 1 && x.ms ? <small>{tf("Lo terminó en {0}", reloj(x.ms))}</small> : null);
 function Podio({ r, sala, id, salir, otra }: { r: ResultadoVista; sala: SalaVista; id: string; salir: () => void; otra: () => void }) {
   const yo = r.puestos.find((x) => x.yo), gane = !!yo?.gano, tres = r.puestos.slice(0, 3), demas = r.puestos.slice(3), primero = useRef<HTMLLIElement>(null), titulo = useRef<HTMLHeadingElement>(null);
   const silla = (pj: number, k: number) => { const i = sala.miembros.findIndex((m) => m.pj === pj); return i < 0 ? k : i; };

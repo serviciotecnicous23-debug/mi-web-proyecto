@@ -6,8 +6,8 @@ import { Link } from "wouter";
 import { Bell, Check, CircleHelp, ExternalLink, LogIn, Radio, UsersRound, Video, X, type LucideIcon } from "lucide-react";
 import { Campo, Linea, VentanaLado } from "@/components/admin/campos";
 import { Foto } from "@/components/comunidad/publicacion";
-import { LoDeLaSala } from "@/components/LiveRoom";
-import { useStartLiveRoom } from "@/hooks/use-users";
+import { useDondeSeReunen } from "@/components/sala-de-video";
+import { useSalasResponden, useStartLiveRoom } from "@/hooks/use-users";
 import { loginUrl } from "@/lib/login-redirect";
 import "./cita.css";
 
@@ -120,6 +120,7 @@ export function IniciarSala({ contexto, titulo, detalle, tituloVentana, detalleV
   const [abierta, setAbierta] = useState(false);
   const [nombre, setNombre] = useState("");
   const iniciar = useStartLiveRoom();
+  const donde = useDondeSeReunen(useSalasResponden());
   return (
     <section className="ci-sala" aria-label={titulo} data-testid="iniciar-sala">
       <i aria-hidden="true"><Radio /></i>
@@ -133,10 +134,7 @@ export function IniciarSala({ contexto, titulo, detalle, tituloVentana, detalleV
                 <Campo id="ci-sala-nombre" nombre="Nombre de la sala" opcional>
                   <Linea id="ci-sala-nombre" valor={nombre} alCambiar={setNombre} tope={100} pista={nombrePorDefecto} testId="input-sala-nombre" />
                 </Campo>
-                <div className="ps-tarjeta ci-incluye">
-                  <p className="ci-rotulo">Lo que incluye la sala</p>
-                  <LoDeLaSala />
-                </div>
+                {donde.campos}
               </>
             ),
             pie: (
@@ -146,17 +144,19 @@ export function IniciarSala({ contexto, titulo, detalle, tituloVentana, detalleV
                   type="button"
                   className="ps-boton"
                   disabled={iniciar.isPending}
-                  onClick={() =>
+                  onClick={() => {
+                    const enlace = donde.leer();
+                    if (enlace === undefined) return;
                     iniciar.mutate(
-                      { context: contexto, contextId: "main", title: nombre.trim() || nombrePorDefecto },
+                      { context: contexto, contextId: "main", title: nombre.trim() || nombrePorDefecto, enlace },
                       {
                         onSuccess: () => {
                           cerrar();
                           window.scrollTo({ top: 0, behavior: "smooth" });
                         },
                       },
-                    )
-                  }
+                    );
+                  }}
                   data-testid="button-iniciar-sala-ahora"
                 >
                   <Radio aria-hidden="true" />{iniciar.isPending ? "Iniciando…" : "Iniciar ahora"}

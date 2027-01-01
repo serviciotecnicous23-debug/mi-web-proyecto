@@ -16,7 +16,7 @@ const meta = (titulo: string, texto: string, tarjeta: string): MetaDeJuego => ({
 
 const TODOS = "Juegos de la Biblia, de mesa, de palabras, de aventura y de acción, solo o con tus hermanos";
 /** Las carpetas, con el título que pone cada página. */
-const CARPETAS: Record<string, string> = { mesa: "Juegos de mesa", mente: "Palabras y mente", arcade: "Arcade", accion: "Arcade", biblia: "De la Biblia", aventura: "Aventura" };
+const CARPETAS: Record<string, string> = { mesa: "Juegos de mesa", mente: "Palabras y mente", arcade: "Arcade", accion: "Arcade", biblia: "De la Biblia", preguntas: "De la Biblia", aventura: "Aventura" };
 
 /** `path`: ya normalizada (sin consulta ni barra del final). `completa` lleva la consulta: «Jerusalén en línea» es el templo con `?ir=ciudad`. */
 export function metaDeJuego(path: string, completa = path): MetaDeJuego | null {

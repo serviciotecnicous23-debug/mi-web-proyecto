@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { MESAS, ORDEN_MESAS } from "../../../shared/mesa/index";
+import { JUEGOS } from "../../../shared/juegos-grupo";
+import { CAMINOS } from "../../../shared/mesa/caminos";
 import { ACCION } from "../../../shared/arcade/todos";
 import { MENTE } from "../../../shared/mente/todos";
 import { JUEGOS_DE_ACCION } from "./accion/juegos";
@@ -31,6 +33,12 @@ test("están todos los de palabras y mente, con su nombre, sus fondos y su table
     assert.deepEqual([t.nombre, t.ir, t.clase, !!t.hoy, j.id], [j.nombre, `/juegos/${j.carpeta ?? "mente"}/${t.id}`, carpetas[j.carpeta ?? "mente"], !!j.deHoy, t.id]);
     for (const f of ["alto", "ancho"]) assert.ok(existsSync(new URL(`../../public/arte-juegos/v1/mente/f-${t.id}-${f}.webp`, import.meta.url)), `${t.id}: fondo ${f}`);
   }
+});
+
+test("los de preguntas entre varios se llaman como en las salas y tienen su camino", () => {
+  const de = CATALOGO.filter((t) => t.ir.startsWith("/juegos/preguntas/"));
+  assert.deepEqual(de.map((t) => t.id).sort(), ["esgrima", "tribus"]);
+  for (const t of de) assert.deepEqual([t.nombre, t.ir, t.clase, !!CAMINOS[t.id]?.historia], [JUEGOS[t.id as "tribus"].nombre, `/juegos/preguntas/${t.id}`, "preguntas", true]);
 });
 
 test("ninguno se repite, todos tienen imagen y su clase existe", () => {

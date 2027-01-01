@@ -35,6 +35,7 @@ test("de qué es un enlace de reunión", () => {
   assert.equal(plataformaDelEnlace("https://us02web.zoom.us/j/123"), "Zoom");
   assert.equal(plataformaDelEnlace("https://meet.google.com/abc-defg-hij"), "Google Meet");
   assert.equal(plataformaDelEnlace("https://youtu.be/xyz"), "YouTube");
+  for (const enlace of ["https://call.whatsapp.com/video/abc", "https://chat.whatsapp.com/abc", "https://wa.me/abc"]) assert.equal(plataformaDelEnlace(enlace), "WhatsApp", enlace);
   assert.equal(plataformaDelEnlace("https://ejemplo.com/sala"), null);
   assert.equal(plataformaDelEnlace(null), null);
 });

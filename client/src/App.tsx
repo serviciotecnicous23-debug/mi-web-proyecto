@@ -73,6 +73,7 @@ const PlanillasPage = lazy(() => import("@/pages/planillas"));
 const JuegosPage = lazy(() => import("@/pages/juegos"));
 const QuienEsSabio = lazy(() => import("@/pages/quien-es-sabio"));
 const JuegosDeMesa = lazy(() => import("@/pages/juegos-de-mesa"));
+const JuegosDePreguntas = lazy(() => import("@/pages/juegos-de-preguntas"));
 const JuegosDeAccion = lazy(() => import("@/pages/juegos-de-accion"));
 const JuegosDeMente = lazy(() => import("@/pages/juegos-de-mente"));
 // solo en desarrollo: las mesas del patio corriendo en el navegador (no existe en la web publicada)
@@ -207,6 +208,8 @@ function Router() {
       <Route path="/juegos/mesa" component={JuegosPage} />
       <Route path="/juegos/mesa/:juego" component={JuegosDeMesa} />
       <Route path="/juegos/mesa/sala/:codigo" component={JuegosDeMesa} />
+      <Route path="/juegos/preguntas" component={JuegosPage} />
+      <Route path="/juegos/preguntas/:juego" component={JuegosDePreguntas} />
       <Route path="/juegos/accion/:juego" component={JuegosDeAccion} />
       <Route path="/juegos/mente" component={JuegosPage} />
       <Route path="/juegos/mente/:juego" component={JuegosDeMente} />

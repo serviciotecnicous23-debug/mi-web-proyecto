@@ -43,6 +43,7 @@ export const VIVOS: Record<string, DefVivo> = {
   salterio: { nombre: "El salterio", clase: "accion", minutos: 3 },
   canaan: { nombre: "Rumbo a la tierra prometida", clase: "accion", minutos: 5, opciones: { gente: "1" } },
   fuego: { nombre: "Atrapa el fuego", clase: "accion", minutos: 3 },
+  carros: { nombre: "Los carros de Salomón", clase: "accion", minutos: 5 },
 };
 export const esVivo = (x: unknown): x is string => typeof x === "string" && Object.hasOwn(VIVOS, x);
 /** La sala que se abre con un juego desde su página. */

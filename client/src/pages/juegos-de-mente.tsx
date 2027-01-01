@@ -2,7 +2,7 @@
  * Los juegos de palabras y mente (/juegos/mente/…, pedido de Luis, 27-dic-2026): sopa de letras, crucigrama y los demás, todos con
  * la Biblia. También los de las carpetas «De la Biblia» (/juegos/biblia/…) y «Aventura» (/juegos/aventura/…), que usan el mismo motor. Cada uno con su portada, el tablero del día, su historia, sus misiones y sus récords.
  */
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link, Redirect, useRoute } from "wouter";
 import { ArrowLeft, BookOpen, CalendarCheck, Check, ChevronRight, Languages, Medal, Play, Swords, Trophy } from "lucide-react";
 import { idiomaActual, t, tf, useIdioma, usarCatalogo } from "@/idioma/contexto";
@@ -27,6 +27,8 @@ import "@/games/vivos.css";
 import "./juegos-de-mesa.css";
 import "@/games/accion/accion.css";
 import "@/games/mente/mente.css";
+
+const Varios = lazy(() => import("@/games/preguntas/Varios").then((m) => ({ default: m.Varios })));
 
 const ARTE = "/arte-juegos/v1/";
 const CARPETAS: Record<string, string> = { mente: "Palabras y mente", biblia: "De la Biblia", aventura: "Aventura" };
@@ -155,6 +157,7 @@ function Juego({ d }: { d: DefMente }) {
                 </div>
                 <div className="jm-pega"><button type="button" className="jg-jugar jm-ya" onClick={() => (porReto ? acepta() : jugar())} data-testid="mente-jugar"><Play aria-hidden="true" /> {porReto ? "Aceptar el reto" : "Jugar"}</button></div>
                 <ConOtros juego={d.id} />
+                {d.id === "soy" && <Suspense fallback={null}><Varios /></Suspense>}
                 <details className="jm-como"><summary>Cómo se juega</summary><ul>{d.como.map((l) => <li key={l}>{l}</li>)}</ul></details>
               </>
             )}

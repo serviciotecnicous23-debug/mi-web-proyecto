@@ -20,7 +20,7 @@ export const AIRES = {
 /** Desde dónde se mira: `alto` en grados sobre la mesa (90: de arriba) y `giro` alrededor. */
 export type Mirada = { alto: number; giro: number };
 /** Lo que tapan los botones en cada orilla, en píxeles. */
-export type Orillas = { arriba: number; abajo: number; lados: number };
+export type Orillas = { arriba: number; abajo: number; lados: number; /** Cuánto queda corrido hacia la derecha el sitio de la mesa, si los lados no tapan lo mismo. */ corre?: number };
 type Pose = Mirada & { dist: number; dx: number; dy: number; mira: Vector3 };
 type Viva = { t: number; ms: number; espera: number; fn: (k: number) => void; fin?: () => void };
 
@@ -62,6 +62,8 @@ export class Escena {
   private previa?: Escena;
   private sombra: Texture;
   private rayo = new Raycaster();
+  /** Cuántos puntos de la pantalla se dibujan por cada punto de la página, a lo más (baja si el teléfono no da abasto). */
+  nitidez = 2;
   ancho = 1;
   alto = 1;
   /** Lo que se mueve solo (las llamas, una pelota): se llama en cada paso mientras esté puesto, y dice si hay que dibujar. */
@@ -107,7 +109,7 @@ export class Escena {
   mide(ancho: number, alto: number) {
     this.ancho = Math.max(1, ancho);
     this.alto = Math.max(1, alto);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.nitidez));
     this.renderer.setSize(this.ancho, this.alto, false);
     this.camara.aspect = this.ancho / this.alto;
     this.ponCamara();
@@ -213,9 +215,15 @@ export class Escena {
       if (Math.abs(s - 1) < 0.002) break;
       p.dist *= s;
     }
-    p.dx = -(x0 + x1) / 2;
+    p.dx = (2 * (o.corre ?? 0)) / this.ancho - (x0 + x1) / 2;
     p.dy = (o.abajo - o.arriba) / this.alto - (y0 + y1) / 2;
     return p;
+  }
+  /** Dónde se verán esos sitios, en píxeles, cuando la cámara termine de llegar a ese encuadre. */
+  llegara(sitios: Vector3[], puntos: Vector3[], m: Mirada, o: Orillas): { x: number; y: number }[] {
+    const c = this.camara.clone();
+    this.ponCamara(this.resuelve(puntos, m, o), c);
+    return sitios.map((p) => this.proyecta(p, c));
   }
   encuadra(puntos: Vector3[], m: Mirada, o: Orillas, ms = 850) {
     const a = { ...this.pose, mira: this.pose.mira.clone() };
@@ -267,8 +275,8 @@ export class Escena {
     return this.rayo.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -altura), new Vector3()) ?? new Vector3();
   }
   /** Dónde se ve un punto, en píxeles dentro del lienzo. */
-  proyecta(p: Vector3): { x: number; y: number } {
-    const v = p.clone().project(this.camara);
+  proyecta(p: Vector3, c: PerspectiveCamera = this.camara): { x: number; y: number } {
+    const v = p.clone().project(c);
     return { x: ((v.x + 1) / 2) * this.ancho, y: ((1 - v.y) / 2) * this.alto };
   }
 

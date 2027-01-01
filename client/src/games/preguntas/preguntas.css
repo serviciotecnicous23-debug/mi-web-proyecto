@@ -1,0 +1,460 @@
+/* Los juegos de preguntas: «Las doce tribus», «Esgrima bíblica» y «¿Quién soy?» entre varios. Las mismas pantallas a pantalla
+   entera (.jq, el Marco) y dentro de la ventana de la ciudad (.jq-dentro). `--t` achica la letra si algo no cabe (useCabe). */
+.jq,.jq-juego,.jq-elige,.jq-doce{--jq-papel:#fffbf2;--jq-tinta:#2a1809;--jq-suave:#785b40;--jq-fondo:#e7cfa4;--jq-tabla:#fffdf8;--jq-sombra:#5a35122e;--jq-bien:#2c8a4b;--jq-mal:#b13c2c;--jq-oro:#f2b33d}
+.dark :is(.jq,.jq-juego,.jq-elige,.jq-doce),.jq.dark{--jq-papel:#232848;--jq-tinta:#fbf3e4;--jq-suave:#c3bdd6;--jq-fondo:#141a36;--jq-tabla:#2c3259;--jq-sombra:#00000080;--jq-bien:#36a35c;--jq-mal:#d2604c}
+.jq.jm-mesa{overflow:hidden;padding:0;background:var(--jq-fondo);color:var(--jq-tinta)}
+.jq.jm-mesa>*{max-width:none}
+.jq-juego{display:flex;flex-direction:column;position:relative;color:var(--jq-tinta)}
+.jq-juego *{min-width:0}
+.jq>.jq-juego{flex:1;min-height:0}
+
+/* ---- arriba: pausa, en cuál va y el sonido */
+.jq.jm-mesa>.jq-cabeza{position:absolute;inset:0 0 auto;z-index:6;display:flex;align-items:center;gap:8px;padding:max(10px,var(--app-safe-top)) max(12px,var(--app-safe-right)) 0 max(12px,var(--app-safe-left));pointer-events:none}
+.jq.jm-mesa>.jq-cabeza>*{pointer-events:auto}
+.jq.jm-mesa>.jq-cabeza>button{background:#1d1012b8}
+.jq.jm-mesa>.jq-cabeza h1{position:relative;width:auto;height:auto;clip-path:none;color:#fff;flex:0 1 auto;margin-right:auto;padding:10px 18px 13px;overflow:hidden;background:#1d1012b8;font-size:15.5px;font-variant-numeric:tabular-nums}
+.jq-cabeza h1>i{position:absolute;left:0;bottom:0;height:4px;border-radius:0 9px 9px 0;background:var(--jq-oro);transition:width .6s}
+.jq.jm-mesa>.jq-cabeza>button:last-child{margin-left:0}
+.jq-cabeza svg{width:21px;height:21px}
+@media(hover:none),(max-width:899px){.jq.jm-mesa>.jq-cabeza>.jq-llena{display:none}}
+@media(max-width:350px){.jq.jm-mesa>.jq-cabeza h1{padding-inline:11px;font-size:13.5px}}
+
+/* ---- la escena */
+.jq-escena{position:relative;flex:1 1 0;min-height:25dvh;isolation:isolate;container-type:size;background:var(--jq-fondo) center/cover}
+.jq-juego[data-juego=tribus]>.jq-escena{background-image:url(/arte-juegos/v1/mesa3d/f-campamento-ancho.webp)}
+.jq-juego[data-juego=esgrima]>.jq-escena{background-image:url(/arte-juegos/v1/mesa3d/f-escriba-ancho.webp)}
+.jq-escena>.ps-escena{position:absolute;inset:0}
+.jq-escena::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1d101266,transparent 34%);transition:background .5s}
+.jq-juego[data-fase=robo]>.jq-escena::after{background:radial-gradient(circle at 50% 46%,transparent 24%,#a5281973),linear-gradient(#3a0b0799,transparent 40%);animation:jq-late 1s ease-in-out infinite alternate}
+.jq-juego[data-juego=esgrima][data-varios]>.jq-escena{min-height:17dvh}
+.jq-juego[data-fase=fin]>.jq-escena{flex:1;min-height:0}
+@keyframes jq-late{to{opacity:.55}}
+.jq-grito{position:absolute;left:50%;top:50%;z-index:4;display:flex;align-items:center;gap:8px;translate:-50% -50%;padding:10px 22px 10px 16px;border-radius:999px;background:linear-gradient(#ffdf97,#f0a52e);color:#3a1a04;font-size:clamp(17px,2.4vmax,38px);font-weight:900;white-space:nowrap;box-shadow:0 16px 34px -12px #2a0c0099;animation:jq-grita 1.9s both}
+.jq-grito svg{width:1.2em;height:1.2em;fill:currentColor}
+@keyframes jq-grita{0%{opacity:0;scale:.3;rotate:-7deg}14%{opacity:1;scale:1.12;rotate:2deg}22%,82%{opacity:1;scale:1;rotate:0deg}100%{opacity:0;scale:.94}}
+
+/* ---- las tribus junto a su bandera */
+.jq-emblema{display:grid;place-items:center;--w:34px;flex:none;width:var(--w);height:var(--w);font-size:calc(var(--w)*.7);line-height:1;color:var(--c)}
+.jq-emblema img,.jq-emblema svg{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px #0000004d)}
+.jq-banderas{position:absolute;inset:auto 10px 30px;z-index:3;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.jq-banderas li{position:relative;display:flex;align-items:center;gap:6px;padding:4px 11px 4px 5px;border-radius:999px;background:color-mix(in srgb,var(--c) 84%,#1a0c05);color:#fff;box-shadow:0 6px 14px -6px #00000099;font-size:13px;transition:transform .7s cubic-bezier(.3,.9,.3,1),opacity .4s,background .4s}
+.jq-banderas li>span:not(.jq-emblema){display:grid;flex:1;line-height:1.1}
+.jq-banderas b{font-weight:800;white-space:nowrap}
+.jq-banderas small{overflow:hidden;max-width:13ch;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;opacity:.92}
+.jq-banderas .jq-emblema{--w:28px;border-radius:50%;background:#fff6e2}
+.jq-banderas .jq-emblema img{width:86%;height:86%;filter:none}
+.jq-banderas em{font-style:normal;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
+.jq-banderas u{position:absolute;right:-6px;top:-11px;display:flex;align-items:center;gap:1px;padding:2px 7px 2px 4px;border-radius:99px;background:#fff4da;color:var(--calor);font-size:12.5px;font-weight:900;text-decoration:none;box-shadow:0 3px 8px -2px #0008;animation:jq-salta .4s}
+.jq-banderas u svg{width:14px;height:14px;fill:currentColor}
+.jq-banderas li[data-turno]{z-index:2;box-shadow:0 0 0 3px #ffe9b4,0 0 26px 4px #ffc44e99}
+.jq-banderas:has([data-turno]) li:not([data-turno]){opacity:.82}
+.jq-banderas li[data-mia] b:not(:has(+small))::after{content:"";display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:#ffe08a;vertical-align:middle}
+.jq-banderas[data-sueltas]{display:block;inset:0}
+.jq-banderas[data-sueltas] li{position:absolute;left:0;top:0;width:max-content;max-width:48%;/* (dónde va cada uno lo dice useLetreros) */transform:translate(var(--x,0),var(--y,0))}
+.jq-juego[data-fase=fin] .jq-banderas li:not([data-gana]){opacity:.7}
+.jq-juego[data-fase=fin] .jq-banderas li[data-gana]{box-shadow:0 0 0 3px #ffe9b4,0 0 34px 8px #ffc44ecc}
+.jq-juego[data-fase=robo] .jq-banderas small{display:none}
+.jm-final li>.jq-emblema{--w:44px;flex:none}
+.jq-suyos{display:flex}
+.jq-suyos>*{margin-right:-5px}
+.jq-suyos>i{display:flex}
+
+/* ---- cómo van, con sus caras */
+.jq-van{position:absolute;inset:auto 0 28px;z-index:3;display:flex;justify-content:safe center;gap:10px;margin:0;padding:8px 14px 0;overflow-x:auto;list-style:none;scrollbar-width:none}
+.jq-van li{position:relative;display:grid;justify-items:center;gap:2px;flex:none;width:62px;color:#fff;text-align:center;transition:scale .3s}
+.jq-van li>:first-child{box-shadow:0 0 0 2.5px #fff6e2,0 6px 14px -4px #000a;border-radius:50%}
+.jq-van li[data-va]>:first-child{box-shadow:0 0 0 3px var(--jq-oro),0 0 18px 2px #ffc44e}
+.jq-van b{position:absolute;right:4px;top:19px;min-width:22px;padding:1px 5px;border-radius:99px;background:var(--jq-oro);color:#33190a;font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums}
+.jq-van small{max-width:100%;overflow:hidden;padding:2px 8px;border-radius:99px;background:#1d1012b8;font-size:11.5px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.jq-van li[data-yo] small{background:#fff6e2;color:#33190a}
+.jq-van[data-muchos] li{width:50px}
+.jq-juego[data-fase=fin] .jq-van{flex-wrap:wrap}
+.jq-racha{position:absolute;right:14px;bottom:34px;z-index:4;display:flex;align-items:center;gap:2px;padding:5px 13px 5px 8px;border-radius:99px;background:#fff4da;color:var(--calor);font-size:20px;font-weight:900;text-decoration:none;box-shadow:0 8px 18px -6px #000a;animation:jq-salta .45s}
+.jq-racha svg{width:22px;height:22px;fill:currentColor}
+@keyframes jq-salta{0%{scale:.2}60%{scale:1.25}100%{scale:1}}
+
+/* ---- abajo: la pregunta */
+.jq-baja{position:relative;z-index:5;flex:0 1 auto;min-height:0;display:grid;align-content:start;gap:calc(var(--t,1)*10px);margin-top:-20px;padding:14px max(14px,var(--app-safe-right)) max(14px,var(--app-safe-bottom)) max(14px,var(--app-safe-left));overflow:hidden auto;scrollbar-width:none;border-radius:28px 28px 0 0;background:var(--jq-fondo);transition:background .5s}
+.jq-juego[data-fase=robo] .jq-baja{background:#dd8a5d}
+.dark .jq-juego[data-fase=robo] .jq-baja{background:#4a1722}
+.jq-hoja{position:relative;display:grid;gap:calc(var(--t,1)*9px);padding:calc(var(--t,1)*12px) 16px calc(var(--t,1)*16px);border-radius:24px;background:var(--jq-papel);box-shadow:0 12px 22px -16px var(--jq-sombra);animation:jq-llega .42s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes jq-llega{from{opacity:0;transform:translateY(26px) scale(.97)}}
+.jq-hoja:has([data-poco]){animation:jq-aprieta .5s ease-in-out infinite alternate}
+@keyframes jq-aprieta{to{box-shadow:0 0 0 3px #d8452e99,0 0 26px 2px #d8452e66}}
+.jq-quien{display:flex;align-items:center;gap:8px;min-height:30px;color:var(--jq-suave);font-size:calc(var(--t,1)*15.5px);line-height:1.2;animation:jq-dice .35s both}
+.jq-quien>b{flex:1;font-weight:800;color:var(--jq-tinta)}
+.jq-hoja[style*="--c"] .jq-quien>b{color:color-mix(in srgb,var(--c) 64%,var(--jq-tinta))}
+.dark .jq-hoja[style*="--c"] .jq-quien>b{color:color-mix(in srgb,var(--c) 45%,#fff)}
+.jq-quien>svg{flex:none;width:21px;height:21px;color:#c5862a}
+.jq-quien .jq-emblema{--w:30px}
+@keyframes jq-dice{from{opacity:0;transform:translateX(-10px)}}
+.jq-vale{flex:none;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--jq-oro) 30%,transparent);color:var(--jq-tinta);font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.jq-vale[data-mas]{background:linear-gradient(#ffdf97,#f0a52e);color:#33190a;animation:jq-salta .45s}
+.jq-pregunta{font-size:calc(var(--t,1)*22px);line-height:1.24;font-weight:800;letter-spacing:-.01em;text-wrap:pretty;animation:jq-dice .35s .08s both}
+.jq-cita{padding:2px 0 4px;font-family:var(--font-serif);font-size:calc(var(--t,1)*38px);line-height:1.05;font-weight:700;text-align:center;text-wrap:balance;animation:jq-cae .5s cubic-bezier(.2,1.2,.4,1) both}
+.jq-verso{font-family:var(--font-serif);font-size:calc(var(--t,1)*20px);font-weight:600;line-height:1.3}
+@keyframes jq-cae{from{opacity:0;scale:1.5;filter:blur(6px)}}
+
+/* ---- la mecha */
+.jq-mecha{display:flex;align-items:center;gap:10px;--fuego:#f0a52e}
+.jq-mecha>i{position:relative;flex:1;height:10px;border-radius:99px;background:color-mix(in srgb,var(--jq-tinta) 13%,transparent)}
+.jq-mecha u{position:absolute;inset:0 auto 0 0;width:calc(var(--k)*100%);border-radius:99px;background:linear-gradient(90deg,#ffd778,var(--fuego));transition:width .22s linear,background .4s}
+.jq-mecha u::after{content:"";position:absolute;right:-7px;top:50%;width:17px;height:17px;translate:0 -50%;border-radius:50% 50% 50% 50%/62% 62% 40% 40%;background:radial-gradient(circle at 50% 66%,#fff7d6 18%,#ffc53d 46%,var(--fuego) 72%);box-shadow:0 0 14px 4px color-mix(in srgb,var(--fuego) 60%,transparent);animation:jq-arde .3s ease-in-out infinite alternate}
+@keyframes jq-arde{to{transform:scale(.86,1.16)}}
+.jq-mecha b{min-width:1.7em;text-align:right;font-size:calc(var(--t,1)*19px);line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+.jq-mecha[data-poco]{--fuego:#d8452e}
+.jq-mecha[data-poco] b{color:var(--jq-mal);animation:jq-pum .55s both}
+@keyframes jq-pum{0%{scale:1.9}100%{scale:1.25}}
+
+/* ---- las respuestas */
+.jq-ops{display:grid;gap:calc(var(--t,1)*9px)}
+.jq-ops button{display:flex;align-items:center;gap:12px;min-height:calc(var(--t,1)*56px);padding:7px 14px 7px 9px;border-radius:20px;background:var(--jq-tabla);color:inherit;box-shadow:0 3px 0 var(--jq-sombra),0 10px 18px -14px var(--jq-sombra);font-size:calc(var(--t,1)*17.5px);line-height:1.22;font-weight:700;text-align:left;transition:scale .12s,background .3s,color .3s,opacity .4s;animation:jq-llega .4s calc(var(--i)*.06s + .1s) cubic-bezier(.2,.9,.3,1.1) backwards}
+.jq-ops button>span:not(.sr-only){flex:1;text-wrap:pretty}
+.jq-ops[data-largas] button{font-size:calc(var(--t,1)*15.5px);font-weight:600}
+.jq-ops[data-largas] button>span:not(.sr-only){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.jq-ops i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:linear-gradient(#ffe0a0,#eba73a);color:#4a2404;font-size:17px;font-style:normal;font-weight:900;box-shadow:inset 0 -2px 0 #a8620f55}
+.jq-ops i svg{width:21px;height:21px;stroke-width:3.2}
+.jq-ops button:active:not([aria-disabled]){scale:.97}
+.jq-ops:not([data-puede]) button:not([data-va]) i{background:color-mix(in srgb,var(--jq-tinta) 16%,transparent);color:inherit;box-shadow:none}
+.jq-ops [data-va=mia]{background:linear-gradient(#ffdf97,#f0a52e);color:#33190a}
+.jq-ops [data-va=bien]{z-index:1;background:linear-gradient(#45b368,#23803f);color:#fff;animation:jq-brilla 1s both}
+.jq-ops [data-va=bien] i{background:#fff;color:#23803f}
+.jq-ops [data-va=mal]{background:color-mix(in srgb,var(--jq-mal) 24%,var(--jq-tabla));animation:jq-no .4s both}
+.jq-ops [data-va=mal]>span:not(.sr-only){text-decoration:line-through;text-decoration-thickness:2px}
+.jq-ops [data-va=mal] i{background:var(--jq-mal);color:#fff}
+.jq-ops [data-va=no]{opacity:.42}
+@keyframes jq-brilla{0%{scale:1}30%{scale:1.05;box-shadow:0 0 0 6px #7fe09d8c,0 0 44px 10px #58d280b3}100%{scale:1;box-shadow:0 0 0 3px #7fe09d66,0 0 24px 2px #58d28066}}
+@keyframes jq-no{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+/* ---- lo que enseña */
+.jq-lee{display:grid;gap:8px;padding:14px 18px 16px;border-radius:24px;background:var(--jq-papel);box-shadow:0 12px 22px -16px var(--jq-sombra);font-size:calc(var(--t,1)*17px);line-height:1.42;animation:jq-llega .45s both}
+.jq-hoja[data-lee] .jq-pregunta{font-size:calc(var(--t,1)*16.5px);font-weight:700;color:var(--jq-suave)}
+.jq-buena{display:grid}
+.jq-buena small{font-size:13px;font-weight:700;color:var(--jq-suave)}
+.jq-buena b{font-size:calc(var(--t,1)*26px);line-height:1.15;color:var(--jq-bien)}
+.dark .jq-buena b{color:#7fdc9c}
+.jq-lee cite{display:flex;align-items:center;gap:7px;font-style:normal;font-weight:800;font-size:.9em;color:var(--jq-suave)}
+.jq-lee cite svg{width:18px;height:18px;color:#c5862a}
+.jq-texto{font-family:var(--font-serif);font-size:calc(var(--t,1)*20px);line-height:1.38;font-weight:600}
+.jq-hallaron{display:flex;flex-wrap:wrap;gap:6px 10px;margin:4px 0 0;padding:0;list-style:none;font-size:14px;font-weight:700}
+.jq-hallaron li{display:flex;align-items:center;gap:6px;padding:3px 11px 3px 4px;border-radius:99px;background:color-mix(in srgb,var(--jq-tinta) 9%,transparent)}
+.jq-hallaron li:not([data-i]){background:linear-gradient(#ffdf97,#f0a52e);color:#33190a}
+.jq-hallaron small{opacity:.75;font-variant-numeric:tabular-nums}
+
+/* ---- el pie: la ayuda, «¡Lo sé!», seguir */
+.jq-pie{display:grid;gap:9px}
+.jq-pie:empty{display:none}
+.jq-espera{min-height:20px;text-align:center;font-size:15px;font-weight:700;color:var(--jq-suave)}
+.jq-juego[data-fase=robo] .jq-espera{color:#3f1607}
+.dark .jq-juego[data-fase=robo] .jq-espera{color:#ffd9c8}
+.jq-espera:empty{display:none}
+.jq-piensa{display:inline-flex;align-items:center;gap:9px}
+.jq-piensa i{display:inline-flex;gap:4px}
+.jq-piensa u{width:7px;height:7px;border-radius:50%;background:currentColor;animation:jq-piensa .9s infinite alternate}
+.jq-piensa u:nth-child(2){animation-delay:.2s}
+.jq-piensa u:nth-child(3){animation-delay:.4s}
+@keyframes jq-piensa{to{opacity:.25;transform:translateY(-4px)}}
+.jq-juego .jq-sigue{justify-content:center;width:100%;min-height:54px;margin:0;font-size:18px}
+.jq-ayuda{display:flex;align-items:center;gap:12px;min-height:54px;padding:7px 18px 7px 14px;border-radius:20px;background:#3a1c4a;color:#fff;text-align:left;transition:scale .12s}
+.jq-ayuda:active{scale:.98}
+.jq-ayuda svg{flex:none;width:25px;height:25px;color:#ffd36b}
+.jq-ayuda span{display:grid;line-height:1.2}
+.jq-ayuda b{font-size:15.5px}
+.jq-ayuda small{font-size:13px;color:#e6d3ef}
+.jq-ayuda:disabled{background:color-mix(in srgb,var(--jq-tinta) 12%,transparent);color:inherit}
+.jq-ayuda:disabled small{color:var(--jq-suave)}
+.jq-ayuda:disabled svg{color:inherit;opacity:.5}
+.jq-dos{display:flex;gap:9px}
+.jq-dos .jq-ayuda{flex:1}
+.jq-dos .jq-pasa{min-height:54px;padding:0 16px;border-radius:20px}
+.jq-pasa{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;margin-inline:auto;border-radius:99px;background:color-mix(in srgb,var(--jq-tinta) 11%,transparent);font-size:15px;font-weight:800}
+.jq-pasa svg{width:18px;height:18px}
+.jq-juego kbd{display:none;padding:2px 9px;border-radius:8px;background:#00000024;font:800 .78em/1.4 var(--font-sans)}
+@media(hover:hover) and (pointer:fine){.jq-juego kbd{display:inline-block}}
+
+/* un botón para cada quien */
+.jq-sabe{display:grid;gap:9px;grid-template-columns:repeat(2,1fr)}
+.jq-sabe:is([data-n="3"],[data-n="5"],[data-n="6"]){grid-template-columns:repeat(3,1fr)}
+.jq-sabe[data-n="5"]{grid-template-columns:repeat(6,1fr)}
+.jq-sabe[data-n="5"] button{grid-column:span 2}
+.jq-sabe[data-n="5"] button:nth-child(n+4){grid-column:span 3}
+.jq-sabe button{position:relative;display:flex;align-items:center;gap:9px;min-height:72px;padding:8px 10px;border-radius:22px;background:linear-gradient(color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 84%,#1a0c05));color:#fff;text-align:left;box-shadow:inset 0 2px 0 #ffffff40,0 5px 0 color-mix(in srgb,var(--c) 62%,#140802),0 16px 22px -14px #0008;transition:translate .1s,box-shadow .1s,opacity .3s,filter .3s}
+.jq-sabe button:not(:disabled):active{translate:0 4px;box-shadow:inset 0 2px 0 #ffffff40,0 1px 0 color-mix(in srgb,var(--c) 62%,#140802)}
+.jq-sabe span:not(.jq-emblema){display:grid;line-height:1.16}
+.jq-sabe b{font-size:17px;font-weight:900;text-wrap:balance}
+/* en otras lenguas «¡Lo sé!» son dos palabras largas: en un teléfono angosto, dos renglones */
+@media(max-width:360px){.jq-sabe b{font-size:15.5px;line-height:1.05}}
+.jq-sabe small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:14px;line-height:1.1;font-weight:700}
+.jq-sabe em{position:absolute;right:-4px;top:-7px;min-width:28px;padding:3px 8px;border-radius:99px;background:#fff6e2;color:#33190a;font-size:14px;font-style:normal;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 4px 9px -3px #0009}
+.jq-sabe .jq-emblema{--w:40px;border-radius:50%;background:#fff6e2}
+.jq-sabe .jq-emblema img{width:88%;height:88%;filter:none}
+.jq-sabe:is([data-n="3"],[data-n="6"]) button,.jq-sabe[data-n="5"] button:nth-child(-n+3){flex-direction:column;justify-content:center;gap:4px;padding:9px 5px 7px;text-align:center}
+.jq-sabe:is([data-n="3"],[data-n="5"],[data-n="6"]) b{font-size:15px}
+.jq-sabe:is([data-n="3"],[data-n="5"],[data-n="6"]) small{font-size:13.5px}
+.jq-sabe button:disabled{filter:saturate(.35);opacity:.5}
+.jq-sabe button[data-toco]{filter:none;opacity:1;outline:4px solid #ffe08a;outline-offset:1px;animation:jq-salta .4s}
+.jq-sabe button[data-fuera]{filter:grayscale(1);opacity:.38}
+.jq-sabe kbd{position:absolute;right:-3px;bottom:-4px;margin:0;padding:3px 10px;background:#fff6e2;color:#33190a;font-size:1.15em;box-shadow:0 4px 9px -3px #0009}
+/* de cinco en adelante no hay lugar para todo: manda el nombre */
+.jq-sabe:is([data-n="5"],[data-n="6"]) b{display:none}
+.jq-sabe[data-van] button{min-height:50px;padding:6px 10px;filter:none;opacity:1;box-shadow:none}
+.jq-juzga{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jq-juzga button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:0 10px;border-radius:20px;background:var(--jq-mal);color:#fff;font-size:17px;font-weight:800}
+.jq-juzga button[data-si]{background:#23803f}
+.jq-juzga svg{width:23px;height:23px;stroke-width:3}
+.jq-busquen{min-height:0;text-align:center;font-size:calc(var(--t,1)*19px);font-weight:700;color:var(--jq-suave)}
+.jq-busquen:empty{display:none}
+
+/* ---- antes de empezar */
+.jq-empieza{display:grid;justify-items:center;gap:10px;padding:10px 8px 4px;text-align:center}
+.jq-empieza .jq-emblema{--w:92px;animation:jq-cae .6s both}
+.jq-empieza h2{font-family:var(--font-serif);font-size:30px;line-height:1.1;font-weight:700;text-wrap:balance}
+.jq-empieza>p,.jq-empieza blockquote{max-width:34ch;font-size:17px;line-height:1.4}
+.jq-empieza blockquote{font-family:var(--font-serif);font-style:italic}
+.jq-empieza cite{display:block;margin-top:4px;font:800 14px/1.3 var(--font-sans);color:var(--jq-suave)}
+.jq-cuenta{display:block;min-height:52px;font-size:46px;line-height:52px;font-weight:900;color:#c5862a;animation:jq-pum .5s both}
+
+/* ---- «¿Quién soy?»: el velo arriba, lo que dice y los nombres (los de mente/mente-3.css) */
+.jq-juego[data-juego=quien]>.jq-escena{display:grid;place-items:center;min-height:32dvh;padding:calc(max(10px,var(--app-safe-top)) + 46px) 12px 34px;background:radial-gradient(circle at 50% 30%,#8a4b2c,#3b1d17 78%)}
+.dark .jq-juego[data-juego=quien]>.jq-escena{background:radial-gradient(circle at 50% 30%,#4b2c5e,#191129 78%)}
+.jq-tras .mn-velo{height:100%;width:auto;max-width:100%;aspect-ratio:1;min-height:0}
+.jq-tras .mn-velo b{color:#fff6e2}
+.jq-duda{position:absolute;inset:0;display:grid;place-items:center;font-size:90px;font-style:normal;font-weight:900;color:#fff3dc66}
+.jq-juego[data-juego=quien] .jq-van{inset:auto 0 24px}
+/* en línea, quién juega va debajo del velo y no encima del nombre */
+.jq-juego[data-juego=quien]>.jq-escena:has(.jq-van){padding-bottom:98px}
+.jq-juego[data-juego=quien] .mn-dichos{max-height:30dvh}
+.jq-dice{display:grid;gap:6px;text-align:center;font-size:15.5px;font-weight:800}
+.jq-dice>b{animation:jq-dice .3s both}
+.jq-dice[data-toco]>b{color:color-mix(in srgb,var(--c) 75%,var(--jq-tinta))}
+.jq-juego .mn-nombres button{position:relative}
+.jq-juego .mn-nombres kbd{margin-right:7px}
+
+/* ---- la pausa tapa la pregunta */
+.jq-pausa{position:fixed;inset:0;z-index:70;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;background:#1a0e0ae6;color:#fff;text-align:center;backdrop-filter:blur(22px);animation:jq-dice .2s}
+.jq-pausa h2{font-size:40px;font-weight:700}
+.jq-pausa p{margin:-6px 0 8px;color:#ecdcc4;font-weight:600}
+.jq-pausa button:not(.jg-jugar){display:inline-flex;align-items:center;justify-content:center;gap:10px;width:min(290px,78vw);min-height:52px;border-radius:99px;background:#ffffff1f;font-size:17px;font-weight:800}
+.jq-pausa .jg-jugar{justify-content:center;width:min(290px,78vw);min-height:56px}
+.jq-pausa svg{width:20px;height:20px}
+.jq>.jm-aviso{position:absolute;left:50%;bottom:22px;z-index:50;width:max-content;max-width:88vw;translate:-50% 0}
+.jq-vuelo{position:fixed;left:0;top:0;z-index:95;padding:5px 16px;border-radius:99px;background:linear-gradient(#ffdf97,#f0a52e);color:#33190a;font:900 24px/1.2 var(--font-sans);box-shadow:0 0 0 3px var(--c),0 12px 26px -8px #000a;pointer-events:none}
+
+/* ---- preparar: las doce tribus */
+.jq-doce{display:grid;gap:10px;margin-top:18px}
+.jq-doce>b,.jq-elige>b{font-size:15px}
+.jq-doce>div:first-of-type{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.jq-doce button{display:grid;justify-items:center;gap:1px;padding:8px 2px 7px;border-radius:20px;background:var(--jq-papel);transition:scale .12s,background .2s}
+.jq-doce button:active{scale:.95}
+.jq-doce button .jq-emblema{--w:min(56px,13vw)}
+.jq-doce button small{font-size:13.5px;font-weight:800}
+.jq-doce button[aria-checked=true]{background:color-mix(in srgb,var(--c) 82%,#1a0c05);color:#fff;box-shadow:0 10px 20px -12px var(--c)}
+.jq-doce button:disabled{opacity:.34}
+.jq-palabra{display:grid;gap:10px;padding:14px 17px;border-radius:22px;background:color-mix(in srgb,var(--c) 17%,var(--jq-papel));animation:jq-dice .3s}
+.jq-palabra blockquote{font-family:var(--font-serif);font-size:17px;line-height:1.35;font-style:italic}
+.jq-palabra cite{white-space:nowrap;font:800 13.5px/1.3 var(--font-sans);color:var(--jq-suave)}
+.jq-palabra p{display:flex;gap:10px;font-size:14.5px;line-height:1.35}
+.jq-palabra p b{display:block}
+.jq-palabra svg{flex:none;width:20px;height:20px;margin-top:1px;color:#c5862a}
+.jq-su-tribu{flex:none;width:52px;height:52px;border-radius:17px;background:var(--papel);box-shadow:0 0 0 3px #f2b33d}
+.jq-su-tribu .jq-emblema{--w:52px}
+.jq-lleva{display:flex;align-items:center;gap:10px;margin:-2px 0 6px 64px;font-size:14px}
+.jq-lleva button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:99px;background:var(--hueso);font-size:13.5px;font-weight:700}
+.jq-lleva button[aria-pressed=true]{background:#3a1c4a;color:#fff}
+.jq-lleva svg{width:16px;height:16px}
+.jq-elige{display:grid;gap:10px;margin-top:18px}
+.jq-elige>div:not(.jm-fichas){display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.jq-elige>div:not(.jm-fichas)>button{display:grid;justify-items:center;gap:5px;padding:12px 8px;border-radius:24px;background:var(--jq-papel);text-align:center;transition:background .25s,color .25s,scale .12s}
+.jq-elige>div>button:active{scale:.97}
+.jq-elige button .jq-emblema{--w:64px}
+.jq-elige button>span:not(.jq-emblema,.jq-suyos){display:grid;line-height:1.25}
+.jq-elige button b{font-size:17px}
+.jq-elige button small{font-size:13px;opacity:.85}
+.jq-elige button .jq-suyos{align-items:center;min-height:28px}
+.jq-elige>div:not(.jm-fichas)>button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 82%,#1a0c05);color:#fff}
+.jq-elige>p{font-size:13.5px;color:var(--jq-suave)}
+.jm-otros.jq-varios{width:100%;text-align:left;background:#8a3d1c}
+.jm-otros.jq-varios small{color:#ffe0cc}
+.jm-otros.jq-varios>i{display:grid;place-items:center;flex:none;width:52px;height:38px;border-radius:99px;background:#ffffff26}
+.jm-otros.jq-varios>i svg{width:23px;height:23px}
+.jm-otros.jq-varios>span{display:grid;flex:1;min-width:0;line-height:1.3}
+.cj-hoja.jq-hojita{padding:0}
+.cj-hoja.jq-hojita h2{padding-right:52px;font-size:25px;font-weight:700}
+
+/* ---- dentro de la ventana de la ciudad: con su alto natural */
+.jq-dentro{margin:-4px -4px 0;border-radius:26px;overflow:hidden;background:#e7cfa4}
+.dark .jq-dentro{background:#141a36}
+.jq-dentro .jq-escena{flex:none;height:min(190px,26dvh);min-height:0}
+.jq-dentro .jq-juego[data-juego=quien]>.jq-escena{padding-top:12px;height:min(240px,34dvh)}
+.jq-dentro .jq-baja{overflow:visible}
+/* que se vean las cuatro respuestas sin bajar: la escena queda en una franja, y no cambia de alto para que nada salte */
+.jq-dentro .jq-juego:not([data-juego=quien],[data-fase=preparar])>.jq-escena{height:min(112px,15dvh)}
+.jq-dentro .jq-baja{gap:7px;padding-top:10px}
+.jq-dentro .jq-ops[data-largas] button>span:not(.sr-only){-webkit-line-clamp:2}
+.jq-dentro .jq-ops{gap:7px}
+.jq-dentro .jq-ops button{min-height:46px;padding-block:6px}
+.jq-dentro .jq-pregunta{font-size:19px}
+.jq-dentro .jq-van,.jq-dentro .jq-banderas{bottom:28px}
+
+.jq.jm-mesa>.jm-ver{position:absolute;width:auto;margin:0;bottom:max(18px,var(--app-safe-bottom));left:50%;z-index:6;translate:-50%;white-space:nowrap}
+/* ---- el teléfono bajito */
+@media(max-height:700px) and (max-width:500px){.jq-escena{min-height:22dvh}.jq-baja{gap:calc(var(--t,1)*8px);padding-top:11px;padding-bottom:max(10px,var(--app-safe-bottom))}.jq-pregunta{font-size:calc(var(--t,1)*20px)}.jq-cita{font-size:calc(var(--t,1)*33px)}.jq-ops button{min-height:calc(var(--t,1)*51px)}.jq-sabe button{min-height:58px}.jq-juego[data-juego=quien]>.jq-escena{min-height:28dvh}}
+/* varios en un teléfono bajito o acostado: la escena cede su lugar, y cada botón es la cara y el nombre en una línea */
+@media(max-height:700px) and (max-width:500px),(max-height:520px) and (orientation:landscape){
+  .jq-juego[data-juego=esgrima][data-varios]>.jq-escena,.jq-juego[data-juego=tribus][data-varios][data-fase=robo]>.jq-escena{min-height:74px}
+  .jq-juego[data-juego=tribus][data-varios][data-fase=robo] .jq-banderas{display:none}
+  .jq-sabe:is([data-n="3"],[data-n="4"],[data-n="5"],[data-n="6"]){gap:7px}
+  .jq-sabe:is([data-n="3"],[data-n="4"],[data-n="5"],[data-n="6"]) button{flex-direction:row!important;justify-content:flex-start!important;min-height:46px;padding:5px 8px!important;gap:6px;border-radius:17px;text-align:left!important}
+  .jq-sabe:is([data-n="3"],[data-n="4"],[data-n="5"],[data-n="6"]) b{display:none}
+  .jq-sabe[data-n] button>:first-child{--w:28px;width:28px!important;height:28px!important}
+  .jq-sabe[data-n] em{font-size:12.5px;min-width:24px;padding:2px 6px}
+  .jq-juego[data-varios] .jq-pasa{min-height:36px;font-size:14px}
+  .jq-juego[data-varios] .jq-ops[data-largas]:not([data-puede]) button>span:not(.sr-only){-webkit-line-clamp:2}
+  .jq-juego[data-varios] .jq-ops button{min-height:calc(var(--t,1)*46px);padding-block:5px}
+}
+@media(max-width:350px){
+  .jq-sabe:is([data-n="3"],[data-n="5"],[data-n="6"]) button{gap:4px;padding-inline:6px!important}
+  .jq-sabe:is([data-n="3"],[data-n="5"],[data-n="6"]) button>:first-child{--w:24px;width:24px!important;height:24px!important}
+  .jq-sabe:is([data-n="3"],[data-n="5"],[data-n="6"]) small{font-size:12px}
+}
+/* en los más bajitos, los letreros van en una fila: solo el emblema y los puntos */
+@media(max-height:600px) and (max-width:500px){
+  .jq .jq-dice{grid-template-columns:auto minmax(84px,1fr);align-items:center;gap:12px}
+  .jq-banderas[data-sueltas]{display:grid;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;inset:auto 10px 27px}
+  .jq-juego[data-fase=fin] .jq-banderas[data-sueltas]{bottom:80px}
+  .jq-banderas[data-sueltas] li{position:relative;width:auto;max-width:none;justify-content:center;transform:none}
+  .jq-juego[data-varios][data-fase=robo] .jq-grito{display:none}
+  .jq-banderas li>span:not(.jq-emblema){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+/* donde no cabe «Pregunta 4 de 12» va «4/12»: acostado, y en línea (que lleva un botón más) en los más angostos */
+.jq-corto{display:none}
+@media(max-width:345px){
+  .jq-cabeza[data-charla] .jq-corto{display:inline}
+  .jq-cabeza[data-charla] .jq-largo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .jq-corto{display:inline}
+  .jq-largo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+/* ---- acostado: la escena a un lado */
+@media(max-height:520px) and (orientation:landscape){
+  .jq>.jq-juego{flex-direction:row}
+  .jq>.jq-juego>.jq-escena{flex:1 1 38%;min-height:0;height:100%}
+  .jq>.jq-juego>.jq-baja{flex:0 0 62%;max-height:100%;height:100%;align-content:safe center;margin:0 0 0 -20px;padding-block:10px max(10px,var(--app-safe-bottom));border-radius:28px 0 0 28px}
+  .jq>.jq-juego[data-fase=fin]>.jq-escena{flex:1}
+  /* el encargo y su reloj, en la misma fila */
+  .jq>.jq-juego .jq-hoja:has(>.jq-mecha){grid-template-columns:auto minmax(112px,1fr);column-gap:12px}
+  .jq>.jq-juego .jq-hoja:has(>.jq-mecha)>:not(.jq-quien,.jq-mecha){grid-column:1/-1}
+  .jq>.jq-juego .jq-hoja:has(>.jq-mecha)>.jq-quien{font-size:calc(var(--t,1)*14.5px)}
+  .jq>.jq-juego .jq-pasa{min-height:38px}
+  .jq .jq-ops{grid-template-columns:1fr 1fr}
+  /* (un versículo se reconoce mejor en dos renglones largos que en tres cortos) */
+  .jq .jq-ops[data-largas]{grid-template-columns:1fr;gap:calc(var(--t,1)*6px)}
+  .jq .jq-ops[data-largas] button{min-height:calc(var(--t,1)*46px);padding-block:4px;font-size:calc(var(--t,1)*15.5px)}
+  .jq .jq-ops[data-largas] button>span:not(.sr-only){-webkit-line-clamp:2}
+  .jq .jq-ops[data-largas] i{width:30px;height:30px;font-size:15px}
+  .jq .jq-ops button{min-height:calc(var(--t,1)*50px);font-size:calc(var(--t,1)*16px)}
+  .jq .jq-pregunta{font-size:calc(var(--t,1)*19px)}
+  .jq .jq-sabe{grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}
+  .jq .jq-sabe button{grid-column:auto!important}
+  .jq .jq-sabe:is([data-n="5"],[data-n="6"]) button{justify-content:center!important;padding-inline:5px!important;text-align:center!important}
+  .jq .jq-sabe:is([data-n="5"],[data-n="6"]) button>:first-child{display:none}
+  .jq .jq-juego[data-juego=tribus][data-varios][data-fase=robo] .jq-banderas{display:block}
+  .jq.jm-mesa>.jq-cabeza{right:auto;width:38%;max-width:none;margin:0;gap:6px;padding-right:24px}
+  .jq .jq-banderas[data-sueltas]{right:22px}
+  .jq .jq-banderas[data-sueltas] li{max-width:none}
+  .jq .jq-banderas[data-n="4"][data-sueltas] li{gap:4px;padding:3px 8px 3px 4px;font-size:12px}
+  .jq .jq-banderas[data-n="4"][data-sueltas] em{font-size:16px}
+  .jq .jq-sabe[data-van] button{min-height:40px!important}
+  .jq.jm-mesa>.jq-cabeza h1{font-size:12.5px;padding-inline:9px}
+  .jq.jm-mesa>.jq-cabeza h1:has(.jq-corto){font-size:15px;padding-inline:13px}
+  .jq.jm-mesa>.jq-cabeza[data-charla] h1:not(:has(.jq-corto)){position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%)}
+  .jq .jq-juego[data-juego=quien] .mn-dichos{max-height:none;min-height:56px}
+  .jq .jq-banderas:not([data-sueltas]){grid-template-columns:1fr;inset:auto 30px 12px 12px}
+  .jq .jq-van{inset:auto 20px 10px 0}
+}
+/* ---- la computadora, el televisor y el proyector: que se lea desde el fondo del salón */
+@media(min-width:900px) and (min-height:521px){
+  .jq{--g:min(1vw,1.72vh)}
+  .jq .jq-escena{min-height:31dvh}
+  .jq .jq-baja{gap:calc(var(--t,1)*var(--g)*1.1);margin-top:-30px;padding:calc(var(--g)*1.5) calc(var(--g)*4) calc(var(--g)*1.8);border-radius:44px 44px 0 0}
+  .jq .jq-hoja,.jq .jq-lee{gap:calc(var(--t,1)*var(--g)*.9);padding:calc(var(--t,1)*var(--g)*1.2) calc(var(--g)*2.4) calc(var(--t,1)*var(--g)*1.5);border-radius:36px}
+  .jq .jq-quien{font-size:calc(var(--t,1)*var(--g)*1.9)}
+  .jq .jq-quien .jq-emblema{--w:calc(var(--g)*3.4)}
+  .jq .jq-vale{font-size:calc(var(--g)*1.6);padding:.3em 1em}
+  .jq .jq-pregunta{font-size:calc(var(--t,1)*var(--g)*3.3);line-height:1.18;text-wrap:balance}
+  .jq .jq-cita{font-size:calc(var(--t,1)*var(--g)*6)}
+  .jq .jq-verso{font-size:calc(var(--t,1)*var(--g)*2.9);text-align:center}
+  .jq [data-biblia] .jq-cita{font-size:calc(var(--t,1)*var(--g)*9)}
+  .jq .jq-mecha>i{height:calc(var(--g)*1)}
+  .jq .jq-mecha b{font-size:calc(var(--t,1)*var(--g)*2.6)}
+  .jq .jq-ops{grid-template-columns:1fr 1fr;gap:calc(var(--t,1)*var(--g)*1)}
+  .jq .jq-ops button{min-height:calc(var(--t,1)*var(--g)*6);gap:calc(var(--g)*1.3);padding:calc(var(--g)*.7) calc(var(--g)*1.8) calc(var(--g)*.7) calc(var(--g)*1);border-radius:30px;font-size:calc(var(--t,1)*var(--g)*2.2)}
+  .jq .jq-ops[data-largas] button{font-size:calc(var(--t,1)*var(--g)*1.75)}
+  .jq .jq-ops i{width:calc(var(--g)*3.6);height:calc(var(--g)*3.6);font-size:calc(var(--g)*1.9)}
+  .jq .jq-ops i svg{width:55%;height:55%}
+  .jq .jq-hoja[data-lee] .jq-pregunta{font-size:calc(var(--t,1)*var(--g)*2)}
+  .jq .jq-lee{font-size:calc(var(--t,1)*var(--g)*2)}
+  .jq .jq-buena small,.jq .jq-hallaron{font-size:calc(var(--g)*1.4)}
+  .jq .jq-buena b{font-size:calc(var(--t,1)*var(--g)*3.1)}
+  .jq .jq-texto{font-size:calc(var(--t,1)*var(--g)*2.6)}
+  .jq .jq-pie{justify-items:center}
+  .jq .jq-dos{gap:calc(var(--g)*1)}
+  .jq .jq-sigue,.jq .jq-ayuda{width:auto;min-width:min(440px,60vw);min-height:calc(var(--g)*4.6);font-size:calc(var(--g)*1.7)}
+  .jq .jq-ayuda b{font-size:calc(var(--g)*1.6)}
+  .jq .jq-ayuda small{font-size:calc(var(--g)*1.25)}
+  .jq .jq-espera,.jq .jq-pasa,.jq .jq-busquen{font-size:calc(var(--g)*1.6)}
+  .jq .jq-sabe{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:calc(var(--g)*1);width:100%}
+  .jq .jq-sabe[data-n] button{grid-column:auto!important;flex-direction:row!important;justify-content:flex-start;gap:calc(var(--g)*.9);min-height:calc(var(--g)*6.4);padding:calc(var(--g)*.7) calc(var(--g)*1.2);border-radius:30px;text-align:left}
+  .jq .jq-sabe[data-n] button>.mesa-cara{width:calc(var(--g)*4)!important;height:calc(var(--g)*4)!important}
+  .jq .jq-sabe[data-van] button{min-height:calc(var(--g)*5)}
+  .jq .jq-sabe kbd{font-size:calc(var(--g)*1.5)}
+  .jq .jq-pie svg,.jq .jq-lee cite svg,.jq .jq-quien>svg{width:1.35em;height:1.35em}
+  .jq .jq-quien>.mesa-cara{width:calc(var(--g)*3.2)!important;height:calc(var(--g)*3.2)!important}
+  .jq .jq-empieza cite{font-size:calc(var(--g)*1.4)}
+  .jq .jq-empieza .jq-cuenta{font-size:calc(var(--g)*4.4);line-height:1.1;min-height:1.1em}
+  .jq .jq-sabe[data-n] b{font-size:calc(var(--g)*1.7)}
+  .jq .jq-sabe[data-n] small{font-size:calc(var(--g)*1.5)}
+  .jq .jq-sabe:is([data-n="5"],[data-n="6"]) small{font-size:calc(var(--g)*1.6)}
+  .jq .jq-sabe:is([data-n="5"],[data-n="6"]) button>.mesa-cara{width:calc(var(--g)*3.2)!important;height:calc(var(--g)*3.2)!important}
+  .jq .jq-sabe em{font-size:calc(var(--g)*1.5)}
+  .jq .jq-sabe .jq-emblema{--w:calc(var(--g)*4)}
+  .jq .jq-juzga{width:100%;max-width:900px}
+  .jq .jq-juzga button{min-height:calc(var(--g)*5.4);font-size:calc(var(--g)*1.9)}
+  .jq .jq-banderas:not([data-sueltas]){grid-template-columns:repeat(4,minmax(0,1fr));inset:auto 4vw 46px}
+  .jq .jq-banderas li{gap:calc(var(--g)*.7);padding:calc(var(--g)*.35) calc(var(--g)*1.2) calc(var(--g)*.35) calc(var(--g)*.4);font-size:calc(var(--g)*1.5)}
+  .jq .jq-banderas .jq-emblema{--w:calc(var(--g)*3.2)}
+  .jq .jq-banderas em{font-size:calc(var(--g)*2.2)}
+  .jq .jq-banderas small{font-size:calc(var(--g)*1.1)}
+  .jq .jq-van{inset-block-end:46px;gap:22px}
+  .jq .jq-van li{width:96px}
+  .jq .jq-van small{font-size:15px}
+  .jq .jq-empieza h2{font-size:calc(var(--g)*4)}
+  .jq .jq-empieza>p,.jq .jq-empieza blockquote{max-width:46ch;font-size:calc(var(--g)*1.9)}
+  .jq .jq-empieza .jq-emblema{--w:calc(var(--g)*9)}
+  .jq .jq-dice{font-size:calc(var(--g)*1.9)}
+  .jq .jq-vuelo{font-size:44px}
+  .jq.jm-mesa>.jq-cabeza{padding-top:18px;padding-inline:24px}
+  .jq.jm-mesa>.jq-cabeza h1{font-size:20px}
+  .jq .jm-final>div{width:min(560px,90vw)}
+  /* «¿Quién soy?»: el velo a la izquierda, lo que dice a la derecha */
+  .jq>.jq-juego[data-juego=quien]{flex-direction:row}
+  .jq>.jq-juego[data-juego=quien]>.jq-escena{flex:1 1 40%;height:100%;padding:90px 50px 60px 30px}
+  .jq>.jq-juego[data-juego=quien] .mn-velo{height:auto;width:100%;max-width:70vh}
+  .jq>.jq-juego[data-juego=quien]>.jq-baja{flex:0 0 60%;height:100%;align-content:safe center;margin:0 0 0 -30px;border-radius:44px 0 0 44px}
+  .jq>.jq-juego[data-juego=quien] .mn-dichos{max-height:44dvh}
+  .jq .mn-dichos li,.jq .mn-dichos li[data-ultima]{padding:calc(var(--g)*.8) calc(var(--g)*1.6);font-size:calc(var(--g)*2);border-radius:24px}
+  .jq .mn-dichos cite{font-size:calc(var(--g)*1.3)}
+  .jq .mn-velo b{font-size:calc(var(--g)*3.6)}
+  .jq>.jq-juego[data-juego=quien] .mn-nombres button{min-height:calc(var(--g)*5);font-size:calc(var(--g)*2)}
+  .jq>.jq-juego[data-juego=quien] .jq-sabe{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .jq>.jq-juego[data-juego=quien] .jq-sabe[data-n="2"],.jq>.jq-juego[data-juego=quien] .jq-sabe[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jq-doce>div:first-of-type{grid-template-columns:repeat(6,1fr)}
+}
+@media(min-width:600px) and (max-width:899px){.jq-doce>div:first-of-type{grid-template-columns:repeat(6,1fr)}.jq .jq-pregunta{font-size:calc(var(--t,1)*28px)}.jq .jq-ops button{min-height:calc(var(--t,1)*66px);font-size:calc(var(--t,1)*20px)}}
+@media(prefers-reduced-motion:reduce){.jq-juego *,.jq-juego *::after,.jq-pausa{animation:none!important;transition:none!important}}
+/* en un televisor o un proyector, el resultado y la pausa también se leen desde el fondo */
+@media(min-width:1500px) and (min-height:850px){
+  .jq .jm-final>div{zoom:1.4;max-height:calc(92dvh/1.4)}
+  .jq-pausa>*{zoom:1.6}
+}

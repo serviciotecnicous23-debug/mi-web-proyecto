@@ -11,7 +11,7 @@ import { MINUTOS, VIVO, VIVOS } from "./vivo";
 export type Elegible = { id: string; nombre: string; valores: { id: string; nombre: string }[] };
 /** Lo que se escoge en cada juego, además de la dificultad y los minutos. */
 export const extrasDeVivo = (id: string): Elegible[] =>
-  id === "salterio" ? [{ id: "himno", nombre: "Himno", valores: [{ id: "cualquiera", nombre: "El que salga" }, ...HIMNOS.map((h) => ({ id: h.id, nombre: h.nombre }))] }] : OPCIONES_MENTE[id] ?? [];
+  id === "salterio" ? [{ id: "himno", nombre: "Himno", valores: [{ id: "cualquiera", nombre: "El que salga" }, ...HIMNOS.map((h) => ({ id: h.id, nombre: h.nombre }))] }] : id === "carros" ? [{ id: "pista", nombre: "La pista", valores: [{ id: "meguido", nombre: "La llanura de Meguido" }, { id: "jezreel", nombre: "El valle de Jezreel" }, { id: "corinto", nombre: "El estadio de Corinto" }] }] : OPCIONES_MENTE[id] ?? [];
 
 /** Lo elegido, completo y solo con lo que existe. */
 export function opcionesVivo(id: string, o: unknown): Record<string, string> {

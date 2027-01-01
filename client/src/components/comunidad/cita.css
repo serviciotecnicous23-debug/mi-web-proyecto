@@ -37,6 +37,3 @@
 .ci-sala>div{min-width:0;flex:1}
 .ci-sala b{display:block;font:750 15px/19px var(--font-ac-titulo)}
 .ci-sala small{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
-.ci-incluye{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 14px}
-.ci-incluye>ul+p{font:500 14px/20px var(--font-ac-ui);color:var(--ac-texto-2)}
-.ci-incluye>ul{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-left:20px;font:500 14px/20px var(--font-ac-ui);color:var(--ac-texto-2);list-style:disc}

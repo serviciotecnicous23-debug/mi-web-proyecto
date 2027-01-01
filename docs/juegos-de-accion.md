@@ -12,6 +12,7 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 | `escol` · El racimo de Escol (juntar frutas iguales) | `shared/arcade/escol.ts` | `client/src/games/accion/Escol.tsx` y `escol2d.ts` |
 | `salterio` · El salterio (himnos con cuatro cuerdas) | `shared/arcade/salterio.ts` e `himnos.ts` | `client/src/games/accion/Salterio.tsx`, `salterio2d.ts` y `arpa.ts` |
 | `fuego` · Atrapa el fuego (recoger lo que cae y encender la noche) | `shared/arcade/fuego.ts` | `client/src/games/accion/Fuego.tsx`, `fuego3d.ts` y `fuego-luces.ts` |
+| `carros` · Los carros de Salomón (carreras de cinco vueltas contra tres rivales) | `shared/arcade/carros.ts` y `trazos.ts` | `client/src/games/accion/Carros.tsx`, `carros3d.ts`, `carros-tiro.ts`, `carros-lugar.ts` y `carros-vistas.ts` |
 
 ## Cómo está hecho
 
@@ -45,6 +46,21 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
   chispas y el humo van todos en una sola malla (`Estampas`), y por eso la escena entera son menos de diez dibujos por cuadro. Lo que cae viene
   en figuras (`FIGURAS`, en `fuego.ts`), nunca suelto al azar, y siempre se puede alcanzar. El récord del juego viejo iba en otra escala: no se
   mezcla, pero se sigue viendo en la página (`antes` en la ficha y `Antes.tsx`).
+- **Los carros** (1 de enero de 2027): el suelo, los bordes, el puente de Meguido y el mapa chico salen de las mismas curvas con que se corre
+  (`trazos.ts`). `carros3d.ts` lleva la cámara, la mano, la raya que avisa y el polvo; `carros-tiro.ts`, los caballos, los carros y las riendas;
+  `carros-lugar.ts`, el mundo; y `carros-vistas.ts` dice qué hay alrededor de cada pista con cada aire (`LUGARES`).
+  - El caballo y el auriga son dos figuras con zonas (`marca` y `pesa`, en `mesa3d/figuras.ts`). El galope, lo que se inclinan y el giro de las
+    ruedas los hace la tarjeta de video según lo avanzado: los cuatro carros y el transparente de «tu mejor carrera» caben en cuatro dibujos
+    (y otros cuatro para su sombra).
+  - La gente y las plantas son fotos de figuras 3D en dos hojas (`accion/carros-gente.webp` y `carros-plantas.webp`; `HOJA` y `GENTE` dicen
+    dónde está cada una). Se hornean con los guiones de `herramientas-pendientes/carros/hojas`.
+  - Polvo, gotas, lluvia, aire, chispas y flores van en una sola malla (`Soplos`). Un cuadro con todo son unos 27 dibujos.
+  - Lo que lo hace entretenido, en las reglas: poner el dedo justo con el «¡Corran!» lanza (`DURA.salida`); en Fácil los caballos frenan
+    solos, pero quien suelta a tiempo toma la curva más rápido; y el rival más fuerte (`retador`, el azul) no se despega y cierra el paso.
+  - Si el teléfono va lento, `cuida` (en `carros3d.ts`) baja la calidad en tres pasos; si no sirvió, porque ese teléfono nunca pasa de 30
+    cuadros, la devuelve.
+  - La mejor carrera fuera de la historia se guarda en el teléfono (`carros:mejor:<pista>:<nivel>`) y corre al lado. Si cambian las reglas,
+    se sube `VERSION` y las viejas se botan solas.
 - **Los que no son 3D** (`Lienzo2D.tsx`) reciben los dedos ya medidos y pintan en un lienzo plano: Escol y el salterio.
 - **Los himnos** (`himnos.ts`) son de dominio público y se escriben con números: el grado de la escala, `,` octava abajo, `'` octava arriba,
   `-` un tiempo más, `_` medio tiempo, `.` tiempo y medio, `/` fin de frase y `0` silencio; los acordes van aparte. La prueba revisa que cuadren.
@@ -73,6 +89,10 @@ En el minigolf, `__ac.m.golpe = 1 + rumbo * 64 + fuerza` tira la bola (rumbo en 
 parada: `const { m, b } = __ac; b.e.k = 4; m.monta(b.e.hoyos[4])`.
 
 En Atrapa el fuego, `?jugar=` y un lugar escogido en la ventana abren ese lugar; `__ac.b.e.fervor = 100` llena la llama para avivarla.
+
+En Los carros, `__ac.b.e.carros[0].aliento = 1` llena el aliento y `__ac.b.corre(17)` adelanta un cuadro. Para ver otra vez la primera lección,
+borra `carros:sabe` de `localStorage`. Si se toca una regla o una pista, se mide con `npx tsx scripts/juegos/mide-carros.ts 40` (o
+`capitulos 40`), que corre con cuatro pilotos automáticos, del que empieza al que ya sabe.
 
 ## Cuidados
 

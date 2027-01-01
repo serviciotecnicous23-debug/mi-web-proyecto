@@ -36,7 +36,7 @@ export function horaFuncion(hora: string): string {
 /** Un enlace escrito a mano: con https:// delante si falta; si vino con un mensaje («Mira esto https://…»), solo el enlace; null si no hay. */
 export function enlaceLimpio(url: string): string | null {
   const texto = url.trim();
-  const t = /\s/.test(texto) ? /https?:\/\/\S+/i.exec(texto)?.[0].replace(/[.,;:!?)\]»"']+$/, "") ?? "" : texto;
+  const t = /\s/.test(texto) ? /https?:\/\/[^\s<>]+/i.exec(texto)?.[0].replace(/[.,;:!?)\]»"']+$/, "") ?? "" : texto;
   if (!t) return null;
   try {
     const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`);

@@ -6,8 +6,10 @@
 import { esNivelBot, jugadaValida, nombreDeBot, opcionesElegidas, type AsientoMesa, type ResultadoMesa } from "../mesa";
 import { leeDeAccion, rejuegaDeAccion } from "../arcade/base";
 import { MENTE, rejuegaDeMente } from "../mente/base";
+import { esPreguntas, rejuegaDePreguntas } from "../preguntas-local";
 import type { Hechos } from "./avance";
 import { MESAS } from "./index";
+import { etapaDe, puntosDe } from "./calzadas";
 import { DE_GRUPO } from "./jubileo-tablero";
 import { azarDeJugada, type PartidaJugada } from "./repetir";
 import { VECINOS } from "./damas-chinas";
@@ -91,6 +93,21 @@ const DE: Record<string, Observador> = {
         if (x.t === "acuerdo" && x.si) (c[x.x.de].n("tratos"), c[x.x.a].n("tratos"));
       }),
     fin: ({ f, a, c }) => c.n("colores", DE_GRUPO.filter((l) => l.every((k) => f.dueno[k] === a)).length),
+  },
+  calzadas: {
+    paso: ({ e, f, c }) =>
+      nuevos(e, f).forEach((x) => {
+        if (x.t === "explora") c[x.a].n("exploradas");
+        if (x.t === "calzada") c[x.a].n("calzadas");
+        if (x.t === "pueblo") c[x.a].n("pueblos");
+        if (x.t === "casa") (c[x.a].n("casas"), x.q !== null && c[x.a].n("vecinas"));
+        if (x.t === "aldea") c[x.a].n("aldeas");
+        if (x.t === "ayuda" && x.p) c[x.a].n("cosechas");
+        if (x.t === "encargo") c[x.a].n("encargos");
+        if (x.t === "etapa") c.forEach((y) => y.n("etapas"));
+        if (x.t === "region") x.p.forEach((v: number, i: number) => v && v === Math.max(...x.p) && c[i].n("regiones"));
+      }),
+    fin: ({ f, a, c }) => (c.max("puntos", puntosDe(f, a)), etapaDe(f) === null && c.n("terminadas")),
   },
   ludo: fichas,
   parchis: fichas,
@@ -218,6 +235,7 @@ export function leePartida(x: any): PartidaJugada | null {
 export function rejuega(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
   if (p.cinta !== undefined) return rejuegaDeAccion(juego, p);
   if (Object.hasOwn(MENTE, juego)) return rejuegaDeMente(juego, p);
+  if (esPreguntas(juego)) return rejuegaDePreguntas(juego, p);
   const g = MESAS[juego];
   if (!g) return null;
   const n = Math.max(g.min, Math.min(g.max, p.sillas));

@@ -6,3 +6,5 @@ const NUEVAS: Record<string, string> = { jubileo: "mesa-jubileo-2", "damas-china
 
 /** El nombre del archivo, sin carpeta ni terminación. */
 export const portadaMesa = (id: string) => NUEVAS[id] ?? `mesa-${id}`;
+/** Los de preguntas: «¿Quién soy?» sigue con la suya. */
+export const portadaPreguntas = (id: string) => (id === "quien" ? "juego-quien" : `preguntas-${id}`);
