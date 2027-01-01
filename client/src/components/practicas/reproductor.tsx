@@ -15,6 +15,7 @@
 // se falló, cuándo, qué se eligió y su consejo); el tutor acompaña con sus frases, la pista es su ayuda y el final es el
 // suyo (lo corregido y los puntos del tutor, que decide el servidor). Arriba no se cuentan puntos de práctica.
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode, type RefObject } from "react";
+import { avisarFallo } from "@/lib/fallos";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion, useAnimate, useIsPresent, useReducedMotion } from "motion/react";
@@ -242,6 +243,7 @@ class BarreraPieza extends Component<{ children: ReactNode; alReintentar: () => 
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[prácticas] una actividad no se pudo dibujar:", error, info.componentStack);
+    avisarFallo("parte", error);
   }
   render() {
     if (!this.state.fallo) return this.props.children;

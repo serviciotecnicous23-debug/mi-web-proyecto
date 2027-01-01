@@ -84,7 +84,7 @@
       // Si un archivo de la página no llega (la señal cambió justo al abrir), se intenta otra vez solo; y si tampoco, se dice
       // con un botón. Sin esto, la página quedaba en blanco para siempre, y en la aplicación no hay cómo recargarla.
       (function () {
-        var CLAVE = "avivando:arranque", raiz = document.getElementById("root"), veces = 2, lengua = "es", caja, reloj;
+        var CLAVE = "avivando:arranque", raiz = document.getElementById("root"), veces = 2, lengua = "es", caja, reloj, anotado;
         try {
           veces = Number(sessionStorage.getItem(CLAVE) || 0);
           lengua = localStorage.getItem("avivando:idioma") || "es";
@@ -124,8 +124,17 @@
           }
           document.body.appendChild(caja);
         }
+        /** Si la web no abre, que quede anotado (server/fallos.ts): sin esto, nadie se entera. No dice quién es. */
+        function anotar(que) {
+          if (anotado || !navigator.onLine || !navigator.sendBeacon) return;
+          anotado = true;
+          try {
+            navigator.sendBeacon("/api/fallos", new Blob([JSON.stringify({ tipo: "arranque", lugar: location.pathname, mensaje: que })], { type: "application/json" }));
+          } catch (e) {}
+        }
         function falto() {
           if (raiz.firstChild || reloj) return;
+          if (veces >= 2) anotar("No llegó un archivo de la página");
           var cuando = function () { navigator.onLine ? recargar() : addEventListener("online", recargar, { once: true }); };
           if (veces < 2) reloj = setTimeout(cuando, 600 + 1800 * veces);
           else addEventListener("online", recargar, { once: true });
@@ -134,6 +143,8 @@
         addEventListener("error", function (e) {
           var x = e.target;
           if (x && x.tagName === "SCRIPT" && x.type === "module") falto();
+          // un navegador viejo que no entiende la página, o algo que se rompió antes de pintarla
+          else if (e.message && !raiz.firstChild) anotar(e.message);
         }, true);
         var espera = setTimeout(function () { decir(true); }, 12000);
         new MutationObserver(function (_, ojo) {

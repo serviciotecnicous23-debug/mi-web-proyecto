@@ -305,6 +305,7 @@ Cómo se mide (`shared/ratos.ts`, `client/src/lib/cronometro.ts`, `client/src/co
 - **Cuándo viene:** el último día que entró y un calendario de 12 semanas. Sale de la sesión de cada cuenta, de lo que hizo en la web y de `visitas_miembros`.
 - **Seguimiento:** notas de la Administración sobre una persona (nota, llamada, mensaje, visita, reunión u oración), con un día para volver a hablarle. Ese día sale en «Lo que te toca», arriba en Miembros y en su renglón, hasta que alguien toca «Ya le hablé». Las notas de la academia salen en la misma lista solo para quien administra la academia. Tabla `miembros_notas`; se borran con la cuenta.
 - **Historial** (Sitio → Historial, `server/historial.ts`): lo que la Administración hace en la web, quién y cuándo, por días. Se anota solo al terminar bien cada acción; se ve por tema, por persona o buscando un nombre. Una ruta nueva de `/api/admin` que cambie algo tiene que decir cómo se anota (`REGLAS`) o por qué no (`SIN_ANOTAR`): lo vigila `server/historial.test.ts`. Del texto de una nota, un mensaje o un correo nunca se copia lo que dice.
+- **Fallos** (Sitio → Fallos, `server/fallos.ts`, 1-ene-2027): lo que se rompió en la web, en qué página y cuántas veces, sin decir a quién le pasó. Es para quien la arregla: se copia lo técnico y se marca «Ya se arregló». Cómo funciona: `docs/vigilancia-y-respaldos.md`.
 
 ## El plan por partes
 

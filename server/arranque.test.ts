@@ -18,12 +18,14 @@ function pagina({ veces = 0, lengua = "", conSenal = true } = {}) {
   let recargas = 0;
   let alPintar = (_: unknown, __: unknown) => {};
   let n = 0;
-  const navigator = { onLine: conSenal };
+  const avisos: { a: string; cuerpo: string }[] = [];
+  const navigator = { onLine: conSenal, sendBeacon: (a: string, b: { cuerpo: string }) => avisos.push({ a, ...b }) };
   vm.runInNewContext(guion!, {
     document: { getElementById: () => raiz, createElement: (t: string) => nodo(t.toUpperCase()), body: cuerpo },
     sessionStorage: { getItem: (k: string) => caja.get(k) ?? null, setItem: (k: string, v: string) => caja.set(k, v), removeItem: (k: string) => caja.delete(k) },
     localStorage: { getItem: () => lengua || null },
-    location: { reload: () => recargas++ },
+    location: { reload: () => recargas++, pathname: "/academia" },
+    Blob: class { cuerpo: string; constructor(partes: string[]) { this.cuerpo = partes.join(""); } },
     navigator, String, Number,
     addEventListener: (que: string, f: (e: unknown) => void) => (oyentes[que] ??= []).push(f),
     setTimeout: (f: () => void, ms: number) => (relojes.set(++n, { f, ms }), n),
@@ -32,6 +34,9 @@ function pagina({ veces = 0, lengua = "", conSenal = true } = {}) {
   });
   return {
     falla: (x: object = { tagName: "SCRIPT", type: "module" }) => oyentes.error.forEach((f) => f({ target: x })),
+    /** Algo se rompe antes de pintar nada (un navegador que no entiende el código). */
+    rompe: (message: string) => oyentes.error.forEach((f) => f({ target: {}, message })),
+    avisos: () => avisos.map((a) => ({ a: a.a, ...JSON.parse(a.cuerpo) })),
     pasa: (ms: number) => [...relojes].forEach(([id, r]) => r.ms <= ms && relojes.delete(id) && r.f()),
     vuelve: () => ((navigator.onLine = true), (oyentes.online ?? []).forEach((f) => f({}))),
     abre: () => ((raiz.firstChild = {}), alPintar([], { disconnect() {} })),
@@ -78,4 +83,23 @@ test("al abrirse, no queda nada encima; y una imagen que falta no cuenta", () =>
   p.falla();
   p.pasa(60_000);
   assert.equal(p.recargas(), 0);
+});
+
+test("si no abre, la web se entera una vez; mientras reintenta, sin señal o ya abierta, no", () => {
+  const p = pagina({ veces: 2 });
+  p.falla();
+  p.falla();
+  assert.deepEqual(p.avisos(), [{ a: "/api/fallos", tipo: "arranque", lugar: "/academia", mensaje: "No llegó un archivo de la página" }]);
+  const viejo = pagina();
+  viejo.rompe("SyntaxError: Unexpected token '?'");
+  viejo.rompe("otra cosa");
+  assert.deepEqual(viejo.avisos().map((a) => a.mensaje), ["SyntaxError: Unexpected token '?'"]);
+  const primera = pagina();
+  primera.falla();
+  const sinSenal = pagina({ veces: 2, conSenal: false });
+  sinSenal.falla();
+  const abierta = pagina();
+  abierta.abre();
+  abierta.rompe("algo de después");
+  for (const q of [primera, sinSenal, abierta]) assert.deepEqual(q.avisos(), []);
 });

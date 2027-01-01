@@ -73,3 +73,22 @@
 .sa-qr b{font:700 14.5px/19px var(--font-ac-ui)}
 .sa-qr p{font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
 @media (min-width:480px){.sa-nuevas :is(.ps-suave,.ps-boton){width:auto}.sa-qr>img{width:132px}}
+
+/* ---- los fallos de la web (1-ene-2027): qué se rompió, dónde y cuántas veces */
+.fa-nota{padding:0 2px;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2);text-wrap:pretty}
+.fa-icono{display:flex;width:42px;height:42px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.fa-icono[data-grave]{background:var(--ac-mal-f);color:var(--ac-mal-t)}
+.fa-icono>svg{width:20px;height:20px}
+.fa-lugar{display:block;margin-top:1px;overflow-wrap:anywhere;font:600 13px/17px var(--font-ac-ui);color:var(--ac-pri-texto)}
+.fa-cuando{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.fa-equipos{font:500 13.5px/19px var(--font-ac-ui)}
+.fa-tecnico{max-height:220px;overflow:auto;border-radius:13px;background:color-mix(in oklab,var(--ac-sup-2) 60%,var(--ac-sup));padding:10px 12px;font:500 12px/18px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.fa-botones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fa-listos{display:grid;gap:9px}
+.fa-listos>summary{display:flex;min-height:44px;cursor:pointer;align-items:center;gap:7px;border-radius:13px;padding:0 4px;font:700 14px/18px var(--font-ac-ui);color:var(--ac-texto-2);list-style:none}
+.fa-listos>summary::-webkit-details-marker{display:none}
+.fa-listos>summary>svg{width:17px;height:17px;color:var(--ac-bien-t)}
+.fa-listos>summary>.ps-flecha{margin-left:auto;color:var(--ac-tenue)}
+.fa-listos[open]>summary>.ps-flecha{rotate:180deg}
+.fa-listos>summary:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+@media (min-width:640px){.fa-botones{grid-template-columns:auto auto;justify-content:start}}

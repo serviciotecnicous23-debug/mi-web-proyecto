@@ -257,7 +257,7 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 | Mensajes dentro de la app | No | Funciones de la app |
 | Fotos | No | Funciones de la app, administrar la cuenta |
 | Videos, notas de voz, archivos y lo que se publica en la comunidad | No | Funciones de la app |
-
+| Registros de fallos: qué se rompió, en qué página y en qué clase de equipo, sin decir a quién (desde el 1-ene-2027) | Sí | Análisis |
 | Identificadores del dispositivo: el código que Firebase le da al teléfono (desde la 1.1.0) | No: solo al activar los avisos | Funciones de la app |
 
 No recoge ubicación, contactos, calendario, pagos, salud ni historial de navegación.
