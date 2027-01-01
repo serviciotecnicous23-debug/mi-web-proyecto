@@ -27,7 +27,7 @@ import { TELAR, type TallerEstado } from "@shared/taller";
 import type { ArcaEstado } from "@shared/arca";
 import { INVITAR, type InvitarEstado } from "@shared/invitar";
 import { PASOS, type MentoresEstado } from "@shared/mentores";
-import { GOZO_DICHO, delTema, type DichosEstado } from "@shared/dichos";
+import { GOZO_DICHO, type DichosEstado } from "@shared/dichos";
 import { articulo } from "@shared/mercado";
 import { irAlAulaDeRango, useRangoFalta } from "./RangoUI";
 import { Ico } from "./iconos";
@@ -41,6 +41,8 @@ async function traer<T>(path: string): Promise<T | null> {
   }
 }
 
+// Cada texto va entero: si trae un pedazo que a veces falta, u otra frase con palabras en sus huecos («120 de 400 piedras»),
+// el traductor no la encuentra y la línea se queda en español en las otras lenguas.
 type Linea = { id: string; icono: string; texto: string; boton?: { texto: string; hacer: () => void } };
 
 export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
@@ -95,13 +97,28 @@ export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
     const verCalendario = { texto: "Ver", hacer: () => abrir({ kind: "calendario" }) };
     for (const a of dj.eventos.slice(0, 2)) {
       const h = a.evento.hora;
-      lineas.push({ id: `evento-${a.evento.id}`, icono: a.evento.icono, texto: `Hoy: ${a.evento.corto}${a.de > 1 ? ` (día ${a.dia} de ${a.de})` : ""}${h ? ` · ${h.titulo}, de ${h.desde - 12} a ${h.hasta - 12} de la noche: ×${h.merito.toLocaleString("es-419")}` : ""}`, boton: verCalendario });
+      lineas.push({
+        id: `evento-${a.evento.id}`,
+        icono: a.evento.icono,
+        texto: h
+          ? `Hoy: ${a.evento.corto} · ${h.titulo}, de ${h.desde - 12} a ${h.hasta - 12} de la noche: ×${h.merito.toLocaleString("es-419")}`
+          : a.de > 1
+            ? `Hoy: ${a.evento.corto} (día ${a.dia} de ${a.de})`
+            : `Hoy: ${a.evento.corto}`,
+        boton: verCalendario,
+      });
     }
     const semilla = dj.estacion.cultivo ? { trigo: "el trigo", cebada: "la cebada", olivo: "los olivos" }[dj.estacion.cultivo] : null;
+    // (una lista con « · » se traduce pieza por pieza; con la fecha delante, «22 de Tebet» se traduciría como «3 de 5»)
+    const piezas = [dj.estacion.nombre];
+    if (dj.llueve) piezas.push("Hoy llueve: lo sembrado hoy queda regado");
+    else if (mananaEnJerusalen(dj).llueve) piezas.push("Mañana llueve: lo que siembres mañana queda regado");
+    if (semilla) piezas.push(`Crece más rápido ${semilla}`);
+    piezas.push(dj.hebreo.texto);
     lineas.push({
       id: "estacion",
       icono: dj.llueve ? "🌧️" : dj.estacion.icono,
-      texto: `${dj.hebreo.texto}: ${dj.estacion.nombre.charAt(0).toLowerCase()}${dj.estacion.nombre.slice(1)}${dj.llueve ? ". Hoy llueve: lo que siembres hoy queda regado" : mananaEnJerusalen(dj).llueve ? ". Mañana llueve: lo que siembres mañana quedará regado" : ""}${semilla ? `. Crece más rápido ${semilla}` : ""}.`,
+      texto: piezas.join(" · "),
       boton: { texto: "Calendario", hacer: () => abrir({ kind: "calendario" }) },
     });
   }
@@ -111,22 +128,35 @@ export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
   if (hv && arco) {
     const f = hv.fiesta;
     const irPlaza = city ? { texto: "Ir", hacer: () => (gameStore.close(), city.irA("plaza")) } : { texto: "Ver", hacer: () => abrir({ kind: "capitulos" }) };
-    if (f.momento === "vivo" && !f.yo.enVivo) lineas.push({ id: "fiesta", icono: arco.fiesta.icono, texto: `¡Es la gran alabanza de ${arco.fiesta.titulo.toLowerCase()}! Ve a la plaza y da gracias (+${arco.fiesta.premio.vivo} de gozo más)`, boton: irPlaza });
+    if (f.momento === "vivo" && !f.yo.enVivo) lineas.push({ id: "fiesta", icono: arco.fiesta.icono, texto: `¡Es la gran alabanza en la plaza! Ve y da gracias (+${arco.fiesta.premio.vivo} de gozo más)`, boton: irPlaza });
     else if (f.momento === "fiesta" && !f.yo.fui) lineas.push({ id: "fiesta", icono: arco.fiesta.icono, texto: `¡Hoy es ${arco.fiesta.titulo.toLowerCase()}! Ve a la plaza y da gracias con toda la ciudad`, boton: irPlaza });
     else if ((f.momento === "fiesta" || f.momento === "vivo") && f.yo.fui)
-      lineas.push({ id: "fiesta", icono: arco.fiesta.icono, texto: `Diste gracias en la fiesta ✓ ${f.momento === "fiesta" && !f.yo.enVivo ? `La gran alabanza: el ${fechaEnPalabras(f.vivo.dia)} a las ${horaEnPalabras(f.vivo.desde)} (hora de Texas)` : `Ya ${f.participantes === 1 ? "dio gracias 1 vecino" : `dieron gracias ${f.participantes} vecinos`}`}` });
+      lineas.push({
+        id: "fiesta",
+        icono: arco.fiesta.icono,
+        texto: f.momento === "fiesta" && !f.yo.enVivo
+          ? `Diste gracias en la fiesta ✓ La gran alabanza: el ${fechaEnPalabras(f.vivo.dia)} a las ${horaEnPalabras(f.vivo.desde)} (hora de Texas)`
+          : `Diste gracias en la fiesta ✓ Vecinos que ya dieron gracias: ${f.participantes}`,
+      });
     else if (f.momento === "antes" && (hv.hoy?.n ?? 0) >= 3)
       lineas.push({ id: "fiesta", icono: arco.fiesta.icono, texto: `Del ${fechaEnPalabras(f.desde)} al ${fechaEnPalabras(f.hasta)}: ${arco.fiesta.titulo.toLowerCase()} en la plaza, con toda la ciudad`, boton: { texto: "Ver", hacer: () => abrir({ kind: "capitulos" }) } });
     const cv = hv.hoy ? hv.capitulos.find((c) => c.n === hv.hoy!.n) : null;
     const cap = cv ? arco.capitulos.find((c) => c.n === cv.n) : null;
     if (cv && cap) {
-      const cuenta = cv.meta !== null ? `${cv.puntos.toLocaleString("es")} de ${cv.meta.toLocaleString("es")} ${cap.unidad[1]}` : `0 ${cap.unidad[1]}`;
+      const de = arco.capitulos.length, unidades = cap.unidad[1], quedan = hv.hoy!.diasRestantes;
+      const van = cv.puntos.toLocaleString("es"), meta = cv.meta?.toLocaleString("es");
       lineas.push({
         id: "capitulo",
         icono: cap.icono,
-        texto: cv.cumplido
-          ? `Capítulo ${cap.n} de ${arco.capitulos.length}, «${cap.titulo}»: ¡la ciudad cumplió! (${cuenta}; tú: ${cv.mios}${cv.premiado ? ", premio recibido ✓" : ""})`
-          : `Capítulo ${cap.n} de ${arco.capitulos.length}, «${cap.titulo}»: la ciudad lleva ${cuenta} (tú: ${cv.mios}). ${hv.hoy!.diasRestantes === 1 ? "¡Último día!" : `Quedan ${hv.hoy!.diasRestantes} días.`}`,
+        texto: !meta
+          ? `Capítulo ${cap.n} de ${de}, «${cap.titulo}»: ¡ayuda a empezar! Cada deber que cumplas cuenta.`
+          : cv.premiado
+            ? `Capítulo ${cap.n} de ${de}, «${cap.titulo}»: ¡la ciudad cumplió! (${van} de ${meta} ${unidades}; tú: ${cv.mios}, premio recibido ✓)`
+            : cv.cumplido
+              ? `Capítulo ${cap.n} de ${de}, «${cap.titulo}»: ¡la ciudad cumplió! (${van} de ${meta} ${unidades}; tú: ${cv.mios})`
+              : quedan === 1
+                ? `Capítulo ${cap.n} de ${de}, «${cap.titulo}»: la ciudad lleva ${van} de ${meta} ${unidades} (tú: ${cv.mios}). ¡Último día!`
+                : `Capítulo ${cap.n} de ${de}, «${cap.titulo}»: la ciudad lleva ${van} de ${meta} ${unidades} (tú: ${cv.mios}). Quedan ${quedan} días.`,
         boton: { texto: "Ver", hacer: () => abrir({ kind: "capitulos" }) },
       });
     }
@@ -155,7 +185,7 @@ export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
     else if (vacias && semillas) lineas.push({ id: "huerto", icono: "🌱", texto: "Tienes semillas y surcos vacíos: ara y siembra en tu huerto", boton: irHuerto });
     if (lab && lab.misiones.length && !lab.todas) {
       const hechas = lab.misiones.filter((x) => x.cumplida).length;
-      lineas.push({ id: "tareas-huerto", icono: "🌿", texto: `Tareas del huerto de hoy: ${hechas} de ${lab.misiones.length} (${lab.misiones.filter((x) => !x.cumplida).map((x) => x.titulo.toLowerCase()).join("; ")})`, boton: irHuerto });
+      lineas.push({ id: "tareas-huerto", icono: "🌿", texto: `Tareas del huerto de hoy: ${hechas} de ${lab.misiones.length} (${lab.misiones.filter((x) => !x.cumplida).map((x) => x.titulo.toLowerCase()).join(" · ")})`, boton: irHuerto });
     }
     if (m.horno && m.horno.faltan <= 0) lineas.push({ id: "horno", icono: "🫓", texto: "Tu horno está listo: saca lo preparado", boton: irCasa });
     else if (m.preparadas.tortas + m.preparadas.aceitePuro > 0) lineas.push({ id: "horno", icono: "🫓", texto: "Tienes ofrendas preparadas para llevar al templo", boton: irCasa });
@@ -186,10 +216,11 @@ export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
     const irArtesano = { texto: "Ver", hacer: () => abrir({ kind: "mercado", tab: "taller" }) };
     const irOficios = city ? { texto: "Ver", hacer: () => abrir({ kind: "casa", pestana: "oficios" }) } : undefined;
     const pieza = tl.terminada ? articulo(tl.terminada) : tl.artesano ? articulo(tl.artesano.pieza) : null;
-    if (tl.terminada && pieza) lineas.push({ id: "artesano", icono: "✨", texto: `¡El artesano terminó tu pieza fina: ${pieza.nombre.charAt(0).toLowerCase()}${pieza.nombre.slice(1)}!`, boton: irArtesano });
+    const nombre = pieza ? pieza.nombre.charAt(0).toLowerCase() + pieza.nombre.slice(1) : "";
+    if (tl.terminada && pieza) lineas.push({ id: "artesano", icono: "✨", texto: `¡El artesano terminó tu pieza fina: ${nombre}!`, boton: irArtesano });
     else if (tl.artesano && pieza) {
       const min = Math.max(1, Math.ceil(tl.artesano.faltan / 60));
-      lineas.push({ id: "artesano", icono: "🛠️", texto: `El artesano hace tu ${pieza.nombre.charAt(0).toLowerCase()}${pieza.nombre.slice(1)}: ${min >= 60 ? `faltan ${Math.floor(min / 60)} h ${min % 60} min` : `faltan ${min} min`}`, boton: irArtesano });
+      lineas.push({ id: "artesano", icono: "🛠️", texto: `El artesano hace tu ${nombre}: ${min >= 60 ? `faltan ${Math.floor(min / 60)} h ${min % 60} min` : `faltan ${min} min`}`, boton: irArtesano });
     }
     if (tl.redil.lista >= Math.max(1, tl.redil.ovejas)) lineas.push({ id: "lana", icono: "✂️", texto: `Tus ovejas tienen ${tl.redil.lista} de lana: trasquílalas`, boton: irOficios });
     if (tl.tejido) lineas.push({ id: "telar", icono: "🧶", texto: `Tu telar terminó: ${TELAR[tl.tejido].nombre.toLowerCase()}`, boton: irOficios });
@@ -210,19 +241,21 @@ export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
     lineas.push({
       id: "mentor",
       icono: "🎓",
-      texto: `Tu mentor ${m.nombre}: llevas ${m.hechos} de ${PASOS.length} pasos${!m.juntosHoy && m.enCiudad ? `. Está en la ciudad: encuéntrense y aprende un dicho` : ""}`,
+      texto: !m.juntosHoy && m.enCiudad
+        ? `Tu mentor ${m.nombre}: llevas ${m.hechos} de ${PASOS.length} pasos. Está en la ciudad: encuéntrense y aprende un dicho`
+        : `Tu mentor ${m.nombre}: llevas ${m.hechos} de ${PASOS.length} pasos`,
       boton: verMentores,
     });
   } else if (mt?.yo.puedeElegir) lineas.push({ id: "mentor", icono: "🎓", texto: "Elige un mentor que te acompañe en tus primeros días: cada paso les da gozo a los dos", boton: { texto: "Elegir", hacer: () => abrir({ kind: "mentores" }) } });
   for (const a of (mt?.aprendices ?? []).slice(0, 2)) {
-    lineas.push({ id: `aprendiz-${a.userId}`, icono: "🎓", texto: `Tu aprendiz ${a.nombre} lleva ${a.hechos} de ${PASOS.length} pasos${a.enLinea ? " · está en línea" : ""}`, boton: verMentores });
+    lineas.push({ id: `aprendiz-${a.userId}`, icono: "🎓", texto: a.enLinea ? `Tu aprendiz ${a.nombre} lleva ${a.hechos} de ${PASOS.length} pasos · está en línea` : `Tu aprendiz ${a.nombre} lleva ${a.hechos} de ${PASOS.length} pasos`, boton: verMentores });
   }
   // el dicho de hoy de los ancianos de la puerta (shared/dichos.ts)
   if (d.dichos && !d.dichos.escuchado)
     lineas.push({
       id: "dicho",
       icono: "🧓",
-      texto: `Los ancianos de la puerta dicen hoy un dicho ${delTema(d.dichos.hoy.tema)}: siéntate a escucharlo (+${GOZO_DICHO} de gozo · llevas ${d.dichos.tengo.length} de ${d.dichos.total})`,
+      texto: `El dicho de hoy de los ancianos de la puerta: ${d.dichos.hoy.tema}. Siéntate a escucharlo (+${GOZO_DICHO} de gozo · llevas ${d.dichos.tengo.length} de ${d.dichos.total})`,
       boton: city ? { texto: "Ir", hacer: () => (gameStore.close(), city.irA("puerta")) } : undefined,
     });
   // los amigos invitados (shared/invitar.ts)

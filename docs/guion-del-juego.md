@@ -107,6 +107,15 @@ contra la computadora: sección 9b).
     cantores y las trompetas en la escalinata), las cartas del rey (el correo pregona en la puerta y llegan
     peregrinos al monte; también se invita a un amigo) y la gran Pascua (se quitan los altares de Acaz). La fiesta:
     «el gran regocijo», del 1 al 3 de enero.
+  - Temporada 3, **los quince años de Ezequías** (2 Crónicas 31–32; 2 Reyes 20; Isaías 38–40), del 4 al 31 de enero:
+    los montones de las ofrendas (crecen junto a la cámara de los sacerdotes, y los levitas llegan con gavillas), el
+    rey enfermo (los vecinos oran de rodillas delante del palacio, cada uno con su candil, e Isaías sale y vuelve a
+    entrar; adentro, el trono está vacío), la sombra que volvió atrás (el reloj de Acaz enciende sus diez gradas,
+    junto al palacio) y los enviados de Babilonia (entran con sus cofres, la anunciadora de Sion consuela y la plaza
+    se llena de luces). La fiesta: «la fiesta del consuelo», del 29 al 31 de enero. El reloj está siempre en la
+    ciudad (`RELOJ_ACAZ`, `ciudad/plano.ts`): lo hizo Acaz, antes de todas las historias.
+  - La meta nunca es la causa del milagro: la sombra vuelve sola y al rey lo sana Dios. Lo que hace la ciudad es
+    orar, dar gracias y consolar, y si no llega a la meta no se dice que Dios no oyó.
 - **La ofrenda del barrio**: una meta de deberes entre todos los vecinos; la copa de los barrios premia a los
   tres primeros.
 - **El día de reposo** (cada sábado): no rompe la racha, el servicio vale ×1,1 y su encargo es ir a una
@@ -120,12 +129,13 @@ contra la computadora: sección 9b).
   edifica con el gozo: las obras de la casa (capítulo 7) y sus estrellas.
 - Al cerrar, empieza otra temporada. Las historias van en `PROGRAMA` (`shared/capitulos.ts`): una nueva se
   agrega con la temporada en que empieza (siempre una que todavía no empezó); después de la última, se turnan
-  todas en orden (la temporada 3 vuelve a contar la de Senaquerib, la 4 la Pascua…).
+  todas en orden (la temporada 4 vuelve a contar la de Senaquerib, la 5 la Pascua, la 6 los quince años…).
 - Lo que la ciudad levantó en una historia se queda cuando se cuenta otra: las torres y el conducto de Siloé
-  siguen en pie en la temporada 2 (solo si se terminaron). Cuando la historia vuelve a contarse, se levanta de
+  siguen en pie en las temporadas 2 y 3 (solo si se terminaron). Cuando la historia vuelve a contarse, se levanta de
   nuevo.
 - En el álbum, cada historia es una colección con su título: sus cinco prendas (una por capítulo cumplido y la de
-  la fiesta) dan «Atalaya de Sion» (Senaquerib) o «De un solo corazón» (la Pascua).
+  la fiesta) dan «Atalaya de Sion» (Senaquerib), «De un solo corazón» (la Pascua) o «Alas como las águilas» (los
+  quince años).
 
 ### Las clases en el aula
 Cada edificio tiene su aula, una sala en 3D con su maestro al frente, su atril, un gran rollo colgado en el muro y
@@ -303,6 +313,9 @@ aviso al teléfono a quien activó los avisos (y en la luna nueva, a las 7 de la
 | 11 dic 2026 | 🌙 Luna nueva |
 | 24–25 dic 2026 | ⭐ La profecía del niño |
 | 1 ene 2027 | 🎉 Año nuevo |
+| 4 ene 2027 | 🌾 Empieza la temporada 3: los quince años de Ezequías (los capítulos, el 4, el 11, el 18 y el 25) |
+| 29–31 ene 2027 | 🕊 La fiesta del consuelo (la gran alabanza, el domingo 31 de 6 a 7 de la tarde, hora de Texas) |
+| 1 feb 2027 | 🧱 Empieza la temporada 4: vuelve la amenaza de Senaquerib |
 | 26–28 mar 2027 | 🌅 Semana Santa (Resurrección el 28) |
 | 21 abr 2027 | 🐑 La Pascua (14 de Abib) |
 
@@ -340,16 +353,23 @@ también a `FRASES_EVENTO` en `client/src/games/templo/ciudad/frases.ts`. Y se p
 1. Se escribe en `shared/capitulos.ts` como las otras (`ArcoTemporada`): cuatro capítulos (cada uno con su unidad,
    su tarea, la historia en palabras propias, su verso, su guía de la calle de los siervos, el diálogo del comienzo,
    lo que se dice al cumplir, el premio, los chismes y dos recados), la fiesta final y el título de su colección en
-   el álbum. Las citas, literales de la RVR1960 y comprobadas con la Biblia del sitio.
+   el álbum. Las citas, literales de la RVR1960 y comprobadas con la Biblia del sitio:
+   `node --import tsx scripts/citas-historias.mjs`.
 2. Sus cinco prendas van en `PRENDAS_CAPITULOS`: con eso ya no se venden, se ven en el mercado y forman su colección
    del álbum.
 3. Se agrega a `PROGRAMA` con la temporada en que empieza (siempre una que todavía no empezó, para no cambiarle la
    historia a nadie).
 4. Los nombres de sus capítulos van en `CapituloId`, con su lugar en el mapa (`LUGAR_CAPITULO`, `MapaUI.tsx`) y lo
-   que dice la gente (`FRASES_CAPITULO` y `FRASES_FIESTA_DE`, `ciudad/frases.ts`).
+   que dice la gente (`FRASES_CAPITULO` y `FRASES_FIESTA_DE`, `ciudad/frases.ts`). La música de su ventana, en
+   `MUSICA_HISTORIA` (`TemploGame.tsx`): si falta, suena la de la casa. Quien hable por primera vez en un comienzo
+   necesita su nombre (`SPEAKERS`, `data.ts`) y su voz (`SPEAKER_NOTE`, `audio.ts`).
 5. Lo que se ve en la ciudad es una escena que cumple `EscenaDeHistoria` (`ciudad/capitulos3d.ts`; la de la Pascua
-   está en `ciudad/pascua3d.ts`) y se suma a `historias` en `ciudad/mundo.ts`.
-6. Se prueba en `shared/temporada2.test.ts` (las fechas, el orden, los recados, las prendas y el álbum).
+   está en `ciudad/pascua3d.ts` y la de los quince años en `ciudad/quince3d.ts`) y se suma a `historias` en
+   `ciudad/mundo.ts`.
+6. Se prueba en `shared/temporada2.test.ts` (las fechas, el orden, los recados, las prendas y el álbum) y en
+   `shared/temporada3.test.ts`.
+7. Los textos nuevos se traducen a las seis lenguas (`docs/idiomas.md`). Una unidad de una sola palabra («codos») no la
+   recoge el extractor: se suma a mano.
 
 ## 6. Lo que aprendimos de cinco juegos parecidos
 
@@ -549,6 +569,7 @@ Pokémon GO:
     «Tesoro de Jerusalén»;
   - las cinco prendas de la amenaza de Senaquerib: «Atalaya de Sion»;
   - las cinco prendas de la gran Pascua de Ezequías: «De un solo corazón»;
+  - las cinco prendas de los quince años de Ezequías: «Alas como las águilas»;
   - las cinco prendas del patio de los juegos (una por juego ganado): «Gozo del patio».
 - Más títulos: «Dador alegre», «Buen amigo», «Idóneo para enseñar» (un aprendiz que termina sus pasos), «Oído de
   sabio» (los 30 dichos), «Coleccionista» (40 cosas) y «Gran coleccionista» (100).
@@ -693,7 +714,7 @@ Van en `client/public/musica/<pista>.m4a` (AAC de 96 kbps, también para iPhone)
 | El templo | de día, de noche y en fiesta |
 | La ciudad | de día, de noche, el mercado, el barrio, la calle de los siervos, el patio y la fiesta en la plaza |
 | Por dentro | la casa, el huerto, la escuela de los profetas, el palacio, la cámara de los sacerdotes y el aula (con su música de examen) |
-| Ventanas | «¿Quién es sabio?» (el tema y el suspenso), el concurso, la historia de la temporada (la amenaza de Senaquerib o la Pascua) |
+| Ventanas | «¿Quién es sabio?» (el tema y el suspenso), el concurso, la historia de la temporada (la amenaza de Senaquerib, la Pascua o, en los quince años, la de la casa) |
 | Juegos | los de mesa (tranquila), los de grupo (alegre), los rápidos (con energía) y los de fiesta, más dos golpes cortos al ganar y al perder |
 
 Cuántas variantes tiene cada lugar, y cuáles: `PISTAS` en `banda-sonora.ts`.
@@ -1216,8 +1237,8 @@ año y las uvas de las parras en el verano y la cosecha (sección 7x).
 Lo que queda:
 1. **Contenido que se renueva**: preguntas, estudios y cátedras por entregas (también dichos nuevos al final de
    `DICHOS`).
-2. **Una historia para la temporada 3 y las que siguen** (`PROGRAMA` en `shared/capitulos.ts`; la temporada 2,
-   la gran Pascua de Ezequías, ya está). Mientras no haya otra, se turnan las dos.
+2. **Una historia para la temporada 4 y las que siguen** (`PROGRAMA` en `shared/capitulos.ts`; la de la temporada 3,
+   los quince años de Ezequías, ya está). Mientras no haya otra, se turnan las tres.
 
 Con eso Jerusalén en línea queda completa y lista para que los próximos juegos del ministerio usen la misma base
 (cuentas, gozo, calendario y avisos).

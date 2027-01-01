@@ -61,6 +61,7 @@ import { buildCiudad, construirAreaDetalle, construirAreaSilueta, construirEnram
 import type { MuroEstado } from "@shared/muro";
 import { EscenaHistoria, type EscenaDeHistoria } from "./capitulos3d";
 import { EscenaPascua } from "./pascua3d";
+import { EscenaQuince } from "./quince3d";
 import { ArcaJoas } from "./arca3d";
 import { EscenaJuegos, construirPatio } from "./patio3d";
 import { ASIENTOS_PATIO, BANQUITO, MesasPatio } from "./mesas3d";
@@ -257,8 +258,9 @@ export class CiudadWorld {
   /**
    * La historia de la temporada (shared/capitulos.ts): una escena por historia (la que se cuenta esta temporada se ve
    * entera; de las otras quedan las obras que la ciudad terminó), lo último que dijo el servidor y las trompetas.
+   * `bultos`: lo que esa escena pone en el suelo y la gente rodea.
    */
-  private historias: EscenaDeHistoria[] = [];
+  private historias: (EscenaDeHistoria & { bultos?: Circle[] })[] = [];
   /** El arca de Joás arriba de la escalinata (shared/arca.ts): con lámparas de oro cuando la ciudad la llena. */
   private arca = new ArcaJoas();
   /** El patio de los juegos (shared/juegos-grupo.ts): la carrera y el muro que se juegan caminando, y la sala de ahora. */
@@ -423,11 +425,16 @@ export class CiudadWorld {
     this.scene.add(this.lamparas.group);
     if (coarse) this.fx.density = 0.7;
     this.overlay = new Overlay(container, this.camera);
-    // la historia de la temporada: la amenaza de Senaquerib (las torres, el conducto de Siloé, el campamento de Asiria) y
-    // la gran Pascua de Ezequías (el atrio que se limpia, los cantores, los peregrinos y los altares que se quitan)
+    // la historia de la temporada: la amenaza de Senaquerib (las torres, el conducto de Siloé, el campamento de Asiria),
+    // la gran Pascua de Ezequías (el atrio que se limpia, los cantores, los peregrinos y los altares que se quitan) y los
+    // quince años que Dios le añadió (los montones, los que oran por él, el reloj de Acaz y los enviados de Babilonia)
     const sombra = (x: number, y: number, z: number, s: number) => this.shadows.add(x, y, z, s);
     const alTocarFiesta = () => this.abrir({ kind: "capitulos" });
-    this.historias = [new EscenaHistoria(this.overlay, sombra, alTocarFiesta), new EscenaPascua(this.overlay, sombra, alTocarFiesta, () => this.audio.trumpet())];
+    this.historias = [
+      new EscenaHistoria(this.overlay, sombra, alTocarFiesta),
+      new EscenaPascua(this.overlay, sombra, alTocarFiesta, () => this.audio.trumpet()),
+      new EscenaQuince(this.overlay, sombra, alTocarFiesta),
+    ];
     for (const h of this.historias) this.scene.add(h.group);
     this.arca.poner(!!estado.arca?.llena);
     this.scene.add(this.arca.group);
@@ -1719,15 +1726,16 @@ export class CiudadWorld {
     const v = d.vista;
     const antes = this.historiaVista;
     this.historiaVista = v;
-    let tapa = false;
+    let tapa = false, cambia = false;
     for (const h of this.historias) {
-      if (h.ponerVista(v)) this.shadowDirty = true;
+      if (h.ponerVista(v)) this.shadowDirty = cambia = true;
       if (h.tapaNueva) {
         h.tapaNueva = false;
         tapa = true;
       }
     }
     if (tapa) this.reiniciarOclusion();
+    if (cambia) this.armarCaminos();
     const arco = v ? arcoDeTemporada(v.temporada) : null;
     if (!v || !arco) return;
     if (antes && antes.temporada === v.temporada) {
@@ -1741,7 +1749,7 @@ export class CiudadWorld {
         }
       }
       if (antes.fiesta.momento !== "vivo" && v.fiesta.momento === "vivo") {
-        gameStore.toast(`${arco.fiesta.icono} ¡Empieza la gran alabanza de ${arco.fiesta.titulo.toLowerCase()}! Ve a la plaza y da gracias con toda la ciudad.`, "gold");
+        gameStore.toast(`${arco.fiesta.icono} ¡Empieza la gran alabanza en la plaza! Ve y da gracias con toda la ciudad.`, "gold");
         this.trompetaFiesta = 0;
       } else if (antes.fiesta.momento === "antes" && v.fiesta.momento === "fiesta") gameStore.toast(`${arco.fiesta.icono} ¡Empieza ${arco.fiesta.titulo.toLowerCase()}! Ve a la plaza y da gracias.`, "gold");
     } else if (v.fiesta.momento === "fiesta" || v.fiesta.momento === "vivo") {
@@ -2196,6 +2204,12 @@ export class CiudadWorld {
     return area;
   }
 
+  /** Por dónde se puede andar: entre lo fijo, las casas y lo que la historia puso en el suelo. */
+  private armarCaminos() {
+    this.circles = [...this.fijos.circles, ...this.historias.flatMap((h) => h.bultos ?? [])];
+    this.nav = new NavGrid(this.rects, this.circles, 0.3, { ...P.LIMITES, cell: 1, walkable: P.caminable });
+  }
+
   /** Vuelve a dibujar las casas de las cuatro áreas y arma otra vez los choques y los caminos. */
   private dibujarAreas() {
     // las casas cambian: lo que estaba aclarado vuelve a su material antes de liberarlo
@@ -2254,8 +2268,7 @@ export class CiudadWorld {
     }
     this.ventanas = [...this.dibujado.values()].flatMap((d) => d.ventanas ?? []);
     this.rects = [...this.fijos.rects, ...this.relleno, ...casasRects];
-    this.circles = this.fijos.circles;
-    this.nav = new NavGrid(this.rects, this.circles, 0.3, { ...P.LIMITES, cell: 1, walkable: P.caminable });
+    this.armarCaminos();
     this.crearEtiquetasCasas();
     this.dibujarSiervos();
     this.dibujarFamilias();

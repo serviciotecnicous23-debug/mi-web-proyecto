@@ -28,6 +28,12 @@ test("solo cambia la palabra entera y solo en su versículo", () => {
   assert.equal(corregirVerso(40, 1, 6, "y Obed a Isa."), "y Obed a Isa.");
 });
 
+test("la mayúscula que falta al principio de 2 Crónicas 31:3, y solo al principio", () => {
+  assert.equal(corregirVerso(14, 31, 3, "el rey contribuyó de su propia hacienda"), "El rey contribuyó de su propia hacienda");
+  assert.equal(corregirVerso(14, 31, 3, "El rey contribuyó, y como el rey, el pueblo"), "El rey contribuyó, y como el rey, el pueblo");
+  assert.equal(corregirVerso(14, 31, 4, "el rey mandó"), "el rey mandó");
+});
+
 test("los signos y las marcas del formato original", () => {
   assert.equal(corregirVerso(14, 36, 1, "en lugar de su padre en Jerusalén ."), "en lugar de su padre en Jerusalén.");
   assert.equal(corregirVerso(43, 12, 13, "¡Hosanna!¡Bendito el que viene"), "¡Hosanna! ¡Bendito el que viene");

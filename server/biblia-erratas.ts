@@ -93,6 +93,7 @@ export const ERRATAS_RV1960: readonly (readonly [donde: string, llega: string, v
   ["14.28.5", "Damasco. fue", "Damasco. Fue"],
   ["14.29.28", "todo hasta duró", "todo esto duró"],
   ["14.30.18", "prepasrado", "preparado"],
+  ["14.31.3", "^el rey", "El rey"],
   ["14.31.14", "levitaCoré", "levita Coré"],
   ["14.32.4", "por a traves", "a través"],
   ["14.34.4", "los imágenes", "las imágenes"],

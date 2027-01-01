@@ -14,6 +14,18 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2027-01-02-temporada-3",
+    fecha: "2 de enero de 2027",
+    titulo: "Ya está lista la historia de la temporada 3: los quince años de Ezequías",
+    puntos: [
+      "🌾 Desde el lunes 4 de enero, una historia nueva (2 Crónicas 31–32; 2 Reyes 20; Isaías 38–40): el pueblo llena de ofrendas las cámaras de la casa de Jehová, el rey enferma y Jehová le añade quince años, la sombra vuelve atrás diez grados en el reloj de Acaz y llegan los enviados de Babilonia.",
+      "🕊 Al final, del 29 al 31 de enero: la fiesta del consuelo en la plaza, con la gran alabanza el domingo 31 de 6 a 7 de la tarde (hora de Texas).",
+      "👀 En la ciudad verás los montones junto a la cámara de los sacerdotes, las lámparas de los que oran delante del palacio, el reloj de Acaz con sus diez gradas y las luces del consuelo en la plaza.",
+      "🧱 Lo que la ciudad levantó en la temporada 1 se queda: las torres nuevas y el conducto de Siloé siguen en pie.",
+      "📚 Tu álbum tiene una colección más: junta las cinco prendas de esta historia y gana «Alas como las águilas».",
+    ],
+  },
+  {
     id: "2026-12-28-minigolf",
     fecha: "28 de diciembre de 2026",
     titulo: "Nuevo juego arcade: «Rumbo a la tierra prometida»",

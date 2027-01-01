@@ -27,7 +27,9 @@ type ExtrasMapa = {
  * Dónde se ve cada capítulo en la ciudad. La amenaza de Senaquerib (ciudad/capitulos3d.ts): la primera torre nueva del
  * muro del oriente, el estanque de Siloé al final del conducto, la escalinata donde ora Ezequías y la plaza de la
  * fiesta. La gran Pascua (ciudad/pascua3d.ts): el gran atrio que se limpia, los cantores de la escalinata, el correo
- * del rey junto a la puerta y la plaza (con los altares de Acaz en las esquinas).
+ * del rey junto a la puerta y la plaza (con los altares de Acaz en las esquinas). Los quince años de Ezequías
+ * (ciudad/quince3d.ts): los montones junto a la cámara de los sacerdotes, los que oran delante del palacio, el reloj
+ * de Acaz y la plaza con las luces del consuelo.
  */
 const LUGAR_CAPITULO: Record<CapituloId, { x: number; z: number; r: number }> = {
   muro: { x: P.TORRE_X - 4, z: P.TORRES_NUEVAS[0], r: 6 },
@@ -38,6 +40,10 @@ const LUGAR_CAPITULO: Record<CapituloId, { x: number; z: number; r: number }> = 
   cantico: { x: 40, z: 0, r: 6 },
   cartas: { x: P.CORREO_REY[0], z: P.CORREO_REY[1], r: 6 },
   pascua: { x: 56, z: -2, r: 13 },
+  montones: { x: 46, z: -10.5, r: 6 },
+  enfermo: { x: 14, z: 17.5, r: 6 },
+  sombra: { x: 32.2, z: 26.4, r: 5 },
+  enviados: { x: 56, z: -2, r: 13 },
 };
 let extrasGuardados: { t: number; p: Promise<ExtrasMapa> } | null = null;
 
