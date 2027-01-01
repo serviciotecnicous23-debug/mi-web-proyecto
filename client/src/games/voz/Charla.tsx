@@ -63,7 +63,7 @@ export function VozDeLaSala({ sala }: { sala: SalaVista }) {
           <button type="button" disabled={v.fase === "entrando"} onClick={() => void vozRed.entra(false)} data-testid="voz-oir"><Headphones aria-hidden="true" /> Solo oír</button>
         </div>
         {v.aviso && <p className="ch-aviso" role="alert">{v.aviso}</p>}
-        <p className="ch-nota">La voz va directa de un teléfono a otro. No se graba.</p>
+        <p className="ch-nota">La voz no se graba.</p>
       </section>
     );
   const habla = v.modo === "habla";

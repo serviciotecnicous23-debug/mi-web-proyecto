@@ -21,7 +21,7 @@ import { pool } from "./db";
 import { diaClave, enFila, nombreDe, personajeDe, type PersonajeFila } from "./jerusalen";
 import { sumarGozo } from "./gozo";
 import { sumarALaCopa } from "./barrio-juntos";
-import { avisarA, conectadoDe, enLineaDe, juegaAfuera, mandarAlOtroServidor, observarBloqueos, observarPosiciones, observarPuntos, presenciaDe, ubicacionDe } from "./ciudad-red";
+import { avisarA, conectadoDe, enLineaDe, juegaAfuera, mandarAlOtroServidor, mandarVoz, observarBloqueos, observarPosiciones, observarPuntos, observarVoz, presenciaDe, ubicacionDe } from "./ciudad-red";
 import { relacionesDe } from "./sabio";
 import { desempaca, empaca, guardaSala, olvidaSala, salasAjenas, traeSala } from "./salas-guardadas";
 import { dondeEsta } from "./barrio";
@@ -52,6 +52,7 @@ import {
   type ResultadoVista, type SalaAbierta, type SalaVista, type TribuVista,
 } from "@shared/juegos-grupo";
 import { SENALES_POR_MINUTO, VOZ_MAX, leeSenal, leeVoz, type VozVista } from "@shared/voz";
+import { gastaVoz, quedaVoz, reparte, sinRelevo } from "./voz";
 
 export const JUEGOS_GRUPO_SQL = `
 CREATE TABLE IF NOT EXISTS "game_juegos_grupo" (
@@ -1930,11 +1931,22 @@ async function aceptaInvitaciones(cuenta: number): Promise<boolean> {
 // ================================================================ las rutas
 type Persona = { ch: PersonajeFila; titular: number };
 
+/** Se acabaron los datos del mes (voz.ts): en esta sala ya solo vale el camino directo. */
+const soloDirecto = (s: Sala) => s.miembros.forEach((o) => o.voz?.r && (o.voz = sinRelevo(o.voz)));
+/** La voz de quien no logró el camino directo (voz.ts): pasa a los de su sala sin guardarse. */
+function alHablar(u: number, b: Uint8Array) {
+  const s = salas.get(salaDe.get(u) ?? ""), r = s && reparte(s.miembros, u, b);
+  if (!s || !r) return;
+  if (!quedaVoz()) return soloDirecto(s), emitir(s, true);
+  for (const o of r.a) if (mandarVoz(o, r.sale)) gastaVoz(r.sale.length);
+}
+
 export function registerJuegosGrupoRoutes(app: Express) {
   registerMesaVitrinaRoutes(app);
   registerJuegoAvanceRoutes(app);
   observarPosiciones(alMoverse);
   observarPuntos(alSumar);
+  observarVoz(alHablar);
   // si alguien bloquea a otro de su sala, el bloqueado sale (sin decirle por qué)
   observarBloqueos((a, b, bloqueado) => {
     if (!bloqueado) return;
@@ -2344,7 +2356,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
     emitir(s);
   });
 
-  // La voz entre quienes están en la sala (shared/voz.ts): se dice quién entró, y se lleva el recado de un teléfono a otro. El sonido no pasa por aquí.
+  // La voz entre quienes están en la sala (shared/voz.ts y voz.ts): se dice quién entró, y se lleva el recado con que dos teléfonos se encuentran.
   accion("voz", (s, m, body, ahora) => {
     if (body.senal !== undefined) {
       const x = leeSenal(body.senal);
@@ -2362,6 +2374,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
     if (v && !m.voz && s.miembros.filter((o) => o.voz).length >= VOZ_MAX) return { error: 409, message: `En la voz caben ${VOZ_MAX} personas.` };
     if (!v && !m.voz) return;
     m.voz = v;
+    if (v && !quedaVoz(ahora)) soloDirecto(s);
     emitir(s, true);
   });
 

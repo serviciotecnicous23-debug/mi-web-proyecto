@@ -436,12 +436,36 @@ function avisarAfuera(cuenta: number, msg: RedEntra): number {
   return n;
 }
 
-/** Lo único que se oye de afuera: cuántos puntos lleva alguien en «Todos a la vez» (`{t:"voy",n}`), y no más de cuatro por segundo. */
+/**
+ * La voz que va por la página (shared/voz.ts): son los únicos mensajes en binario. Cada quien habla desde una pantalla, y a esa se le
+ * manda la voz de los demás; su teléfono la recuerda cada dos segundos con un byte suelto.
+ */
+const vozEn = new Map<number, WebSocket>(), conVoz = new WeakSet<WebSocket>();
+let alHablar: (cuenta: number, trozo: Uint8Array) => void = () => {};
+export const observarVoz = (fn: typeof alHablar) => void (alHablar = fn);
+function oirVoz(ws: WebSocket, cuenta: number, b: RawData) {
+  vozEn.set(cuenta, ws);
+  if (!conVoz.has(ws)) {
+    conVoz.add(ws);
+    ws.once("close", () => vozEn.get(cuenta) === ws && vozEn.delete(cuenta));
+  }
+  if (Buffer.isBuffer(b) && b.length > 1) alHablar(cuenta, b);
+}
+/** Le manda un trozo de voz a alguien. Si su red va atrasada, se salta: llegaría tarde. Dice si salió. */
+export function mandarVoz(cuenta: number, b: Uint8Array): boolean {
+  const ws = vozEn.get(cuenta);
+  if (ws?.readyState !== 1 || ws.bufferedAmount > 8000) return false;
+  ws.send(b);
+  return true;
+}
+
+/** Lo que se oye de afuera: la voz, y cuántos puntos lleva alguien en «Todos a la vez» (`{t:"voy",n}`), no más de cuatro por segundo. */
 let alIr: (cuenta: number, puntos: number) => void = () => {};
 export const observarPuntos = (fn: typeof alIr) => void (alIr = fn);
-function oirPuntos(ws: WebSocket, cuenta: number) {
+function oirDeAfuera(ws: WebSocket, cuenta: number) {
   let antes = 0;
-  ws.on("message", (b) => {
+  ws.on("message", (b, binario) => {
+    if (binario) return oirVoz(ws, cuenta, b);
     const ya = Date.now();
     if (ya - antes < 250) return;
     antes = ya;
@@ -461,7 +485,7 @@ function conectarAfuera(ws: WebSocket, cuenta: number, info: VecinoInfo) {
   afuera.set(cuenta, mias);
   if (mias.ws.size >= MAX_AFUERA) [...mias.ws][0].close(4000, "otra");
   mias.ws.add(ws);
-  oirPuntos(ws, cuenta);
+  oirDeAfuera(ws, cuenta);
   let vivo = true;
   ws.on("pong", () => (vivo = true));
   const latido = setInterval(() => {
@@ -667,7 +691,7 @@ export function registrarRedCiudad(server: Server, sesion: RequestHandler) {
     conexiones.set(j.info.id, c);
     arrancarRelojes();
     mandar(c, { t: "hola", yo: j.info.id, tick: RED_TICK_MS });
-    ws.on("message", (data) => alRecibir(c, data));
+    ws.on("message", (data, binario) => (binario ? oirVoz(ws, c.info.u, data) : alRecibir(c, data)));
     ws.on("pong", () => {
       c.vivo = true;
     });
