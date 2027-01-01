@@ -118,7 +118,8 @@ export function ranuraDe(a: Articulo | undefined): Ranura | null {
 export const ROPA_FINA: Articulo[] = [...ROPA_DE_SIEMPRE, ...ROPA_DEL_ANIO].map((a) => ({
   id: `${a.id}-oro`,
   categoria: "ropa",
-  nombre: `${a.nombre} ${a.id.startsWith("manto-") ? "bordado" : "bordada"} de oro`,
+  // (dos frases enteras: «bordado» suelto no se encuentra en el catálogo de las otras lenguas)
+  nombre: a.id.startsWith("manto-") ? `${a.nombre} bordado de oro` : `${a.nombre} bordada de oro`,
   icono: a.icono,
   precio: a.precio * VALOR_FINA,
   detalle: `Pieza fina del artesano, hecha con 4 de «${a.nombre}»: lleva su orla de oro. No se vende: se hace.`,
@@ -126,6 +127,9 @@ export const ROPA_FINA: Articulo[] = [...ROPA_DE_SIEMPRE, ...ROPA_DEL_ANIO].map(
   exclusivo: "taller",
   fina: a.id,
 }));
+
+/** Solo la primera letra: «el conducto de Siloé» y «la casa de Jehová» guardan sus mayúsculas. */
+const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 export const ARTICULOS: Articulo[] = [
   // semillas
@@ -155,7 +159,7 @@ export const ARTICULOS: Articulo[] = [
     nombre: t.nombre,
     icono: t.id.startsWith("manto") ? "🥻" : "🎖️",
     precio: 0,
-    detalle: `Traje de los sabios: ${t.requisito.toLowerCase()} en la casa de la sabiduría.`,
+    detalle: `Traje de los sabios: ${minuscula(t.requisito)} en la casa de la sabiduría.`,
     color: t.color,
     exclusivo: "sabio",
   })),
@@ -166,7 +170,7 @@ export const ARTICULOS: Articulo[] = [
     nombre: t.nombre,
     icono: t.id.startsWith("manto") ? "🥻" : "🎖️",
     precio: 0,
-    detalle: `De la historia de la temporada: ${t.requisito.toLowerCase()}.`,
+    detalle: `De la historia de la temporada: ${minuscula(t.requisito)}.`,
     color: t.color,
     exclusivo: "temporada",
   })),

@@ -49,6 +49,15 @@ export const MERCADO: V2 = [56, 8.6];
 export const PALACIO: Rect = [4, 22.5, 30, 34];
 export const PALACIO_PORTICO: Rect = [6, 20, 28, 22.5];
 export const PALACIO_PUERTA: V2 = [17, 21.2];
+/**
+ * El reloj de Acaz (2 Reyes 20:11; Isaías 38:8), entre el palacio y la calle: diez gradas que suben hacia el sur, y arriba el
+ * pilar. El sol siempre viene del sur, así que la sombra del pilar cae por las gradas.
+ */
+export const RELOJ_ACAZ: Rect = [30.9, 23.6, 33.5, 29.2];
+/** Cuántas gradas son, lo hondo y lo alto de cada una, el zócalo de la primera y lo ancho de las zancas de los costados. */
+export const GRADAS_ACAZ = { n: 10, hondo: 0.42, alto: 0.15, zocalo: 0.1, zanca: 0.34 };
+/** La grada `k` (0, la de abajo): el medio de su huella y su altura sobre la calle. */
+export const gradaDeAcaz = (k: number) => ({ z: RELOJ_ACAZ[1] + GRADAS_ACAZ.hondo * (k + 0.5), y: GRADAS_ACAZ.zocalo + GRADAS_ACAZ.alto * (k + 1) });
 /** La escuela de los profetas (2 Reyes 6:1-2) y el monte para orar. */
 export const ESCUELA: Rect = [8, -33, 26, -23];
 export const ESCUELA_PUERTA: V2 = [17, -22.2];
@@ -209,6 +218,8 @@ export function obstaculosFijos(): { rects: Rect[]; circles: Circle[] } {
     // las torres nuevas del muro (se ven desde sus cimientos) y el estanque de Siloé
     ...TORRES_NUEVAS.map((z) => [TORRE_X - TORRE_MEDIO, z - TORRE_MEDIO, TORRE_X + TORRE_MEDIO, z + TORRE_MEDIO] as Rect),
     ESTANQUE,
+    // el reloj de Acaz, con el callejón que deja contra el palacio (ahí nadie se vería)
+    [PALACIO[2], RELOJ_ACAZ[1], RELOJ_ACAZ[2], RELOJ_ACAZ[3]],
     // el patio de los juegos
     ...obstaculosPatio(),
   ];

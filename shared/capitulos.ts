@@ -8,16 +8,21 @@
  * Las historias (en PROGRAMA, al final):
  * - Temporada 1: la amenaza de Senaquerib en los días del rey Ezequías (2 Reyes 18–20; 2 Crónicas 32; Isaías 36–37).
  * - Temporada 2: la gran Pascua de Ezequías, en el primer año de su reinado (2 Crónicas 29–31).
+ * - Temporada 3: los quince años de Ezequías: los montones de ofrendas, su enfermedad, la sombra que volvió atrás y los
+ *   enviados de Babilonia (2 Crónicas 31–32; 2 Reyes 20; Isaías 38–40).
  * Después se vuelven a contar en orden, una por temporada, hasta que llegue otra nueva. Las citas son literales de la
- * RVR1960 (comprobadas con la Biblia del sitio).
+ * RVR1960 (scripts/citas-historias.mjs las compara con la Biblia del sitio).
  */
 import type { Verso } from "./ciudad";
 import { TEMPORADA_DIAS } from "./jerusalen";
 import type { Chisme, PersonajeId, Recado } from "./personajes";
 
-export type CapituloId = "muro" | "canal" | "rabsaces" | "liberacion" | "puertas" | "cantico" | "cartas" | "pascua";
+export type CapituloId =
+  | "muro" | "canal" | "rabsaces" | "liberacion"
+  | "puertas" | "cantico" | "cartas" | "pascua"
+  | "montones" | "enfermo" | "sombra" | "enviados";
 /** Quien habla en la ventana de cada capítulo (los retratos del juego). */
-export type HablaCapitulo = "narrador" | "ezequias" | "eliaquim" | "isaias" | "azarias" | "conanias" | "eleazar" | "etan";
+export type HablaCapitulo = "narrador" | "ezequias" | "eliaquim" | "isaias" | "azarias" | "conanias" | "eleazar" | "etan" | "miqueas";
 export type LineaCapitulo = { quien: HablaCapitulo; texto: string; ref?: string };
 
 export type Capitulo = {
@@ -569,7 +574,7 @@ export const PASCUA_EZEQUIAS: ArcoTemporada = {
           id: "p1-lamparas",
           titulo: "Las lámparas del santuario",
           cadena: ["azarias", "etan", "eleazar"],
-          lleva: ["el aceite para volver a encender las lámparas", "el salmo para cuando se enciendan"],
+          lleva: ["el aceite para encender otra vez las lámparas", "el salmo para cuando se enciendan"],
           dice: [
             "En los días de Acaz se apagaron las lámparas del santuario. Hoy las volvemos a encender. Lleva este aceite a Etán: los cantores lo esperan.",
             "¡Aceite para las lámparas! Ya tengo el salmo para ese momento: «Entrad por sus puertas con acción de gracias». Llévaselo a Eleazar.",
@@ -647,7 +652,7 @@ export const PASCUA_EZEQUIAS: ArcoTemporada = {
       id: "cartas",
       titulo: "Las cartas del rey",
       icono: "📜",
-      unidad: ["carta", "cartas"],
+      unidad: ["carta del rey", "cartas del rey"],
       tarea: "llevar las cartas del rey por todo Israel, desde Beerseba hasta Dan",
       historia: [
         "El rey quiere celebrar la Pascua en Jerusalén, y no solo con Judá: escribe cartas a Efraín y a Manasés y a todo Israel, desde Beerseba hasta Dan.",
@@ -781,14 +786,331 @@ export const PASCUA_EZEQUIAS: ArcoTemporada = {
   album: { icono: "🍞", titulo: "De un solo corazón" },
 };
 
+// ---------------------------------------------------------------- los quince años de Ezequías
+// Algunos versículos se citan en parte (hasta donde llega lo que se cuenta), siempre con las palabras de la Biblia del
+// sitio.
+const Q = {
+  c31_4: { text: "Mandó también al pueblo que habitaba en Jerusalén, que diese la porción a los sacerdotes y levitas, para que ellos se dedicasen a la ley de Jehová.", ref: "2 Crónicas 31:4" },
+  c31_5: { text: "Y cuando este edicto fue divulgado, los hijos de Israel dieron muchas primicias de grano, vino, aceite, miel, y de todos los frutos de la tierra: trajeron asimismo en abundancia los diezmos de todas las cosas.", ref: "2 Crónicas 31:5" },
+  c31_7: { text: "En el mes tercero comenzaron a formar aquellos montones, y terminaron en el mes séptimo.", ref: "2 Crónicas 31:7" },
+  c31_11: { text: "Entonces mandó Ezequías que preparasen cámaras en la casa de Jehová; y las prepararon.", ref: "2 Crónicas 31:11" },
+  c31_15: { text: "Y a su servicio estaba Edén, Benjamín, Jesúa, Semaías, Amarías, y Secanías, en las ciudades de los sacerdotes, para dar con fidelidad a sus hermanos sus porciones conforme a sus grupos, así al mayor como al menor;", ref: "2 Crónicas 31:15" },
+  c32_24: { text: "En aquel tiempo Ezequías enfermó de muerte; y oró a Jehová, quien le respondió, y le dio una señal.", ref: "2 Crónicas 32:24" },
+  c32_26: { text: "Pero Ezequías, después de haberse enaltecido su corazón, se humilló, él y los moradores de Jerusalén; y no vino sobre ellos la ira de Jehová en los días de Ezequías.", ref: "2 Crónicas 32:26" },
+  r20_1: { text: "En aquellos días Ezequías cayó enfermo de muerte.", ref: "2 Reyes 20:1" },
+  r20_2: { text: "Entonces él volvió su rostro a la pared, y oró a Jehová", ref: "2 Reyes 20:2" },
+  r20_4: { text: "Y antes que Isaías saliese hasta la mitad del patio, vino palabra de Jehová a Isaías", ref: "2 Reyes 20:4" },
+  r20_5: { text: "Yo he oído tu oración, y he visto tus lágrimas; he aquí que yo te sano; al tercer día subirás a la casa de Jehová.", ref: "2 Reyes 20:5" },
+  r20_5b: { text: "he aquí que yo te sano; al tercer día subirás a la casa de Jehová.", ref: "2 Reyes 20:5" },
+  r20_7: { text: "Y dijo Isaías: Tomad masa de higos. Y tomándola, la pusieron sobre la llaga, y sanó.", ref: "2 Reyes 20:7" },
+  r20_8: { text: "Y Ezequías había dicho a Isaías: ¿Qué señal tendré de que Jehová me sanará, y que subiré a la casa de Jehová al tercer día?", ref: "2 Reyes 20:8" },
+  r20_11: { text: "Entonces el profeta Isaías clamó a Jehová; e hizo volver la sombra por los grados que había descendido en el reloj de Acaz, diez grados atrás.", ref: "2 Reyes 20:11" },
+  r20_12: { text: "En aquel tiempo Merodac-baladán hijo de Baladán, rey de Babilonia, envió mensajeros con cartas y presentes a Ezequías, porque había oído que Ezequías había caído enfermo.", ref: "2 Reyes 20:12" },
+  r20_13: { text: "les mostró toda la casa de sus tesoros, plata, oro, y especias, y ungüentos preciosos, y la casa de sus armas", ref: "2 Reyes 20:13" },
+  r20_14: { text: "Entonces el profeta Isaías vino al rey Ezequías, y le dijo: ¿Qué dijeron aquellos varones, y de dónde vinieron a ti? Y Ezequías le respondió: De lejanas tierras han venido, de Babilonia.", ref: "2 Reyes 20:14" },
+  i1_19: { text: "Si quisiereis y oyereis, comeréis el bien de la tierra;", ref: "Isaías 1:19" },
+  i38_5: { text: "Ve y di a Ezequías: Jehová Dios de David tu padre dice así: He oído tu oración, y visto tus lágrimas; he aquí que yo añado a tus días quince años.", ref: "Isaías 38:5" },
+  i38_9: { text: "Escritura de Ezequías rey de Judá, de cuando enfermó y sanó de su enfermedad:", ref: "Isaías 38:9" },
+  i38_19: { text: "El que vive, el que vive, éste te dará alabanza, como yo hoy; el padre hará notoria tu verdad a los hijos.", ref: "Isaías 38:19" },
+  i38_20: { text: "Jehová me salvará; por tanto cantaremos nuestros cánticos en la casa de Jehová todos los días de nuestra vida.", ref: "Isaías 38:20" },
+  i40_1: { text: "Consolaos, consolaos, pueblo mío, dice vuestro Dios.", ref: "Isaías 40:1" },
+  i40_8: { text: "Sécase la hierba, marchítase la flor; mas la palabra del Dios nuestro permanece para siempre.", ref: "Isaías 40:8" },
+  i40_9: { text: "Súbete sobre un monte alto, anunciadora de Sion; levanta fuertemente tu voz, anunciadora de Jerusalén; levántala, no temas; di a las ciudades de Judá: ¡Ved aquí al Dios vuestro!", ref: "Isaías 40:9" },
+  i40_11: { text: "Como pastor apacentará su rebaño; en su brazo llevará los corderos, y en su seno los llevará; pastoreará suavemente a las recién paridas.", ref: "Isaías 40:11" },
+  i40_31: { text: "pero los que esperan a Jehová tendrán nuevas fuerzas; levantarán alas como las águilas; correrán, y no se cansarán; caminarán, y no se fatigarán.", ref: "Isaías 40:31" },
+  m4_4: { text: "Y se sentará cada uno debajo de su vid y debajo de su higuera, y no habrá quien los amedrente; porque la boca de Jehová de los ejércitos lo ha hablado.", ref: "Miqueas 4:4" },
+  m4_10: { text: "llegarás hasta Babilonia; allí serás librada, allí te redimirá Jehová de la mano de tus enemigos.", ref: "Miqueas 4:10" },
+  m7_7: { text: "Mas yo a Jehová miraré, esperaré al Dios de mi salvación; el Dios mío me oirá.", ref: "Miqueas 7:7" },
+  m7_8: { text: "Tú, enemiga mía, no te alegres de mí, porque aunque caí, me levantaré; aunque more en tinieblas, Jehová será mi luz.", ref: "Miqueas 7:8" },
+  m7_19: { text: "El volverá a tener misericordia de nosotros; sepultará nuestras iniquidades, y echará en lo profundo del mar todos nuestros pecados.", ref: "Miqueas 7:19" },
+  s30_2: { text: "Jehová Dios mío, A ti clamé, y me sanaste.", ref: "Salmo 30:2" },
+  s30_5: { text: "Porque un momento será su ira, Pero su favor dura toda la vida. Por la noche durará el lloro, Y a la mañana vendrá la alegría.", ref: "Salmo 30:5" },
+  s30_11: { text: "Has cambiado mi lamento en baile; Desataste mi cilicio, y me ceñiste de alegría.", ref: "Salmo 30:11" },
+  s41_3: { text: "Jehová lo sustentará sobre el lecho del dolor; Mullirás toda su cama en su enfermedad.", ref: "Salmo 41:3" },
+  s65_11: { text: "Tú coronas el año con tus bienes, Y tus nubes destilan grosura.", ref: "Salmo 65:11" },
+  s103_2: { text: "Bendice, alma mía, a Jehová, Y no olvides ninguno de sus beneficios.", ref: "Salmo 103:2" },
+  pr3_9: { text: "Honra a Jehová con tus bienes, Y con las primicias de todos tus frutos;", ref: "Proverbios 3:9" },
+  pr25_1: { text: "También estos son proverbios de Salomón, los cuales copiaron los varones de Ezequías, rey de Judá:", ref: "Proverbios 25:1" },
+  pr27_2: { text: "Alábete el extraño, y no tu propia boca; El ajeno, y no los labios tuyos.", ref: "Proverbios 27:2" },
+  pr27_23: { text: "Sé diligente en conocer el estado de tus ovejas, Y mira con cuidado por tus rebaños;", ref: "Proverbios 27:23" },
+  n18_21: { text: "Y he aquí yo he dado a los hijos de Leví todos los diezmos en Israel por heredad, por su ministerio, por cuanto ellos sirven en el ministerio del tabernáculo de reunión.", ref: "Números 18:21" },
+} satisfies Record<string, Verso>;
+
+export const QUINCE_ANIOS: ArcoTemporada = {
+  id: "quince-anios",
+  titulo: "Los quince años de Ezequías",
+  subtitulo: "De los montones de ofrendas a los enviados de Babilonia",
+  refs: "2 Crónicas 31–32; 2 Reyes 20; Isaías 38–40",
+  lema: Q.i38_20,
+  capitulos: [
+    {
+      n: 1,
+      id: "montones",
+      titulo: "Los montones de las ofrendas",
+      icono: "🌾",
+      unidad: ["gavilla", "gavillas"],
+      tarea: "llevar los diezmos y las primicias a las cámaras de la casa de Jehová",
+      historia: [
+        "Pasó la gran Pascua y el pueblo volvió a sus ciudades. El rey Ezequías ordena los turnos de los sacerdotes y de los levitas, y de lo suyo da para los holocaustos de cada día.",
+        "Después pide para ellos la porción que les corresponde, y el pueblo trae en abundancia: grano, vino, aceite, miel y los diezmos de todas las cosas.",
+        "Desde el mes tercero hasta el séptimo se van formando montones, y el rey manda preparar cámaras para guardarlos. Mira los montones junto a la cámara de los sacerdotes: crecen con lo que sirve toda la ciudad.",
+      ],
+      verso: Q.c31_5,
+      guia: "conanias",
+      dialogo: [
+        { quien: "narrador", texto: Q.c31_7.text, ref: Q.c31_7.ref },
+        { quien: "ezequias", texto: "¡Bendito sea Jehová, y bendito su pueblo! Sacerdotes y levitas, decidme: ¿de dónde salieron tantos montones?", ref: "2 Crónicas 31:9" },
+        { quien: "azarias", texto: "Desde que el pueblo trae sus ofrendas, «hemos comido y nos hemos saciado, y nos ha sobrado mucho». ¡Jehová ha bendecido a los suyos!", ref: "2 Crónicas 31:10" },
+        { quien: "conanias", texto: "Yo llevo la cuenta de todo. Cada deber que cumplas trae una gavilla; cada encargo del día, cinco; cada recado de la calle de los siervos, diez. La meta de toda la ciudad la verás en «Para hoy»." },
+      ],
+      alCumplir: "¡Las cámaras de la casa de Jehová quedaron llenas!",
+      premio: { gozo: 40, prenda: "faja-primicias" },
+      chismes: {
+        conanias: [
+          { texto: "Cuento lo que llega como el pastor cuenta sus ovejas: con cuidado y todos los días.", verso: Q.pr27_23 },
+          { texto: "Traer las primicias es decirle a Jehová: «Tú vas primero». Eso me enseñó mi padre.", verso: Q.pr3_9 },
+        ],
+        azarias: [{ texto: "El rey pidió la porción de los que servimos en el templo, para que podamos dedicarnos a la ley de Jehová.", verso: Q.c31_4 }],
+        eleazar: [{ texto: "Los levitas no recibieron campos como las otras tribus. Su heredad es servir a Jehová, y él les dio los diezmos.", verso: Q.n18_21 }],
+        isaias: [{ texto: "Querer y oír: eso pide Jehová a su pueblo. Dar de buena gana también es obedecer.", verso: Q.i1_19 }],
+        miqueas: [{ texto: "En mi aldea cada uno trajo algo: trigo, higos, un cántaro de aceite. Un día todos se sentarán sin miedo debajo de su higuera.", verso: Q.m4_4 }],
+        eliaquim: [{ texto: "Apenas se oyó la orden del rey, empezaron a llegar las cargas. ¡No damos abasto para recibirlas!", verso: Q.c31_5 }],
+        etan: [{ texto: "Jehová corona el año con sus bienes. Esta semana ensayamos el salmo de la cosecha.", verso: Q.s65_11 }],
+      },
+      recados: [
+        {
+          id: "q1-camaras",
+          titulo: "Cámaras para tanta ofrenda",
+          cadena: ["conanias", "azarias", "eliaquim"],
+          lleva: ["la cuenta de las primicias de esta semana", "la orden de preparar más cámaras"],
+          dice: [
+            "Los montones ya no caben junto a la puerta. Lleva esta cuenta a Azarías: él sabrá qué decirle al rey.",
+            "¡Cuánto ha dado el pueblo! El rey manda preparar cámaras en la casa de Jehová. Lleva la orden a Eliaquim, que llame a los carpinteros.",
+            "Hoy mismo empiezan los carpinteros. Que no se pierda ni un grano de lo que trajo el pueblo. Gracias, amigo.",
+          ],
+          verso: Q.c31_11,
+        },
+        {
+          id: "q1-porciones",
+          titulo: "La porción de cada uno",
+          cadena: ["azarias", "eleazar", "conanias"],
+          lleva: ["la lista de los que sirven esta semana", "los nombres de los niños que también reciben"],
+          dice: [
+            "Las porciones se reparten con fidelidad, igual al mayor que al menor. Lleva a Eleazar la lista de los que sirven esta semana.",
+            "Aquí faltan los más pequeños: ellos también reciben su parte. Lleva sus nombres a Conanías.",
+            "Nadie se quedará sin su porción, ni el niño más pequeño. Así se reparte en la casa de Jehová. Gracias, hijo.",
+          ],
+          verso: Q.c31_15,
+        },
+      ],
+    },
+    {
+      n: 2,
+      id: "enfermo",
+      titulo: "El rey enfermo",
+      icono: "🪔",
+      unidad: ["súplica", "súplicas"],
+      tarea: "orar por el rey Ezequías, enfermo de muerte",
+      historia: [
+        "El rey Ezequías cae enfermo de muerte. Isaías le trae una palabra dura de parte de Jehová: que ordene su casa. El rey vuelve su rostro a la pared, ora y llora.",
+        "Isaías todavía no llega a la mitad del patio cuando Jehová lo manda volver. Ha oído la oración del rey y ha visto sus lágrimas: lo sanará, y añadirá a sus días quince años.",
+        "Nosotros también oramos por el rey. Mira el palacio: cada día hay más lámparas delante de la puerta. Dios es quien sana; a nosotros nos toca orar y confiar.",
+      ],
+      verso: Q.i38_5,
+      guia: "isaias",
+      dialogo: [
+        { quien: "narrador", texto: Q.r20_1.text, ref: Q.r20_1.ref },
+        { quien: "ezequias", texto: "«Te ruego, oh Jehová, te ruego que hagas memoria de que he andado delante de ti en verdad y con íntegro corazón».", ref: "2 Reyes 20:3" },
+        { quien: "isaias", texto: "Así dice Jehová: «He oído tu oración, y visto tus lágrimas; he aquí que yo añado a tus días quince años».", ref: Q.i38_5.ref },
+        { quien: "isaias", texto: "Cada deber que cumplas suma una súplica; cada encargo del día, cinco; cada recado, diez. No oramos para ganar el favor de Jehová: oramos porque él oye." },
+      ],
+      alCumplir: "¡Toda Jerusalén oró por su rey! Jehová oyó a Ezequías y le añadió quince años.",
+      premio: { gozo: 40, prenda: "manto-quince-anios" },
+      chismes: {
+        isaias: [
+          { texto: "Yo todavía no salía del patio cuando Jehová me mandó volver. ¡Qué pronto le respondió al rey!", verso: Q.r20_4 },
+          { texto: "Volví con una palabra de vida. El Dios de David oyó al rey y vio sus lágrimas.", verso: Q.i38_5 },
+        ],
+        azarias: [{ texto: "Oramos por el rey mañana y tarde. Jehová no se aparta de la cama del enfermo.", verso: Q.s41_3 }],
+        eleazar: [{ texto: "David clamó a Jehová y fue sanado, y lo dejó escrito en un salmo. Hoy lo cantamos por el rey.", verso: Q.s30_2 }],
+        conanias: [{ texto: "Pocas palabras bastan para contarlo: el rey enfermó, oró, y Jehová le respondió.", verso: Q.c32_24 }],
+        miqueas: [{ texto: "En las aldeas también esperamos noticias del rey. Yo miro a Jehová y espero.", verso: Q.m7_7 }],
+        eliaquim: [{ texto: "Yo estaba en el palacio. Vi al rey volver su rostro a la pared, y lo oí orar.", verso: Q.r20_2 }],
+        etan: [{ texto: "Hay noches de lloro, amigo. Pero el salmo no termina en la noche.", verso: Q.s30_5 }],
+      },
+      recados: [
+        {
+          id: "q2-higos",
+          titulo: "La masa de higos",
+          cadena: ["isaias", "conanias", "eliaquim"],
+          lleva: ["el pedido de una masa de higos", "la masa de higos para el rey"],
+          dice: [
+            "Jehová dijo que sanará al rey. Hace falta una masa de higos para su llaga: pídesela a Conanías, que guarda lo mejor de las cámaras.",
+            "¡Los mejores higos de las primicias! Los apreté como pidió Isaías. Llévalos pronto a Eliaquim, al palacio.",
+            "Hoy mismo la ponemos sobre la llaga. Jehová dijo que el rey sanará, y yo le creo. ¡Gracias por correr!",
+          ],
+          verso: Q.r20_7,
+        },
+        {
+          id: "q2-patio",
+          titulo: "La respuesta en el patio",
+          cadena: ["eliaquim", "isaias", "miqueas"],
+          lleva: ["la noticia de que el rey ora y llora", "la respuesta de Jehová para las aldeas"],
+          dice: [
+            "El rey tiene el rostro vuelto a la pared: ora y llora. Busca a Isaías, que salía por el patio, y cuéntaselo.",
+            "Jehová ya lo sabe: me mandó volver antes de que yo llegara a la mitad del patio. ¡El rey vivirá quince años más! Díselo a Miqueas, que lo lleve a las aldeas.",
+            "¡Quince años más! Hoy mismo lo sabrán en las aldeas. Donde había lloro habrá cánticos. Gracias, hermano.",
+          ],
+          verso: Q.r20_5,
+        },
+      ],
+    },
+    {
+      n: 3,
+      id: "sombra",
+      titulo: "La sombra que volvió atrás",
+      icono: "⏳",
+      unidad: ["lámpara de gratitud", "lámparas de gratitud"],
+      tarea: "subir con el rey a dar gracias a la casa de Jehová",
+      historia: [
+        "El rey pregunta qué señal tendrá de que Jehová lo sanará. Isaías le da a escoger: que la sombra avance diez grados o que vuelva atrás diez. Ezequías pide lo más difícil: que vuelva atrás.",
+        "Isaías clama a Jehová, y la sombra vuelve diez grados atrás en el reloj de Acaz. Ponen la masa de higos sobre la llaga, y el rey sana.",
+        "Jehová le prometió que al tercer día subiría a su casa, y Ezequías deja escrito un cántico de gratitud. Mira el reloj de Acaz, junto al palacio: en cada grada se enciende una lámpara con lo que sirve la ciudad.",
+      ],
+      verso: Q.r20_11,
+      guia: "etan",
+      dialogo: [
+        { quien: "narrador", texto: Q.r20_8.text, ref: Q.r20_8.ref },
+        { quien: "isaias", texto: "Escoge, oh rey: «¿Avanzará la sombra diez grados, o retrocederá diez grados?»", ref: "2 Reyes 20:9" },
+        { quien: "ezequias", texto: "«Fácil cosa es que la sombra decline diez grados; pero no que la sombra vuelva atrás diez grados».", ref: "2 Reyes 20:10" },
+        { quien: "etan", texto: "¡Y la sombra volvió! Ahora demos gracias: cada deber que cumplas suma una lámpara; cada encargo del día, cinco; cada recado, diez. ¡Mira cómo se encienden las gradas del reloj!" },
+      ],
+      alCumplir: "¡Las diez gradas están encendidas! El rey y su pueblo dan gracias en la casa de Jehová.",
+      premio: { gozo: 40, prenda: "faja-diez-grados" },
+      chismes: {
+        etan: [
+          { texto: "El rey no quiere cantar su cántico una sola vez: quiere cantarlo todos los días de su vida.", verso: Q.i38_20 },
+          { texto: "Ayer había lloro en el palacio, y hoy hay baile. ¡Trae tu pandero!", verso: Q.s30_11 },
+        ],
+        isaias: [{ texto: "Yo solo clamé. Quien hizo volver la sombra fue Jehová.", verso: Q.r20_11 }],
+        azarias: [{ texto: "Preparamos el atrio con alegría: el rey va a subir a la casa de Jehová, como le fue prometido.", verso: Q.r20_5b }],
+        eleazar: [{ texto: "Muchos piden con lágrimas y después se olvidan de dar gracias. No lo olvidemos nosotros.", verso: Q.s103_2 }],
+        conanias: [{ texto: "Aquellos higos salieron de nuestras cámaras. Jehová también usa lo sencillo.", verso: Q.r20_7 }],
+        miqueas: [{ texto: "Que la sombra vuelva atrás me asombra. Que Jehová eche al mar nuestros pecados me asombra más.", verso: Q.m7_19 }],
+        eliaquim: [{ texto: "El rey escribió lo que pasó en su enfermedad, y nadie en el palacio lo lee sin llorar.", verso: Q.i38_9 }],
+      },
+      recados: [
+        {
+          id: "q3-escritura",
+          titulo: "La escritura del rey",
+          cadena: ["etan", "eleazar", "isaias"],
+          lleva: ["la escritura del rey Ezequías", "la copia para el libro de Isaías"],
+          dice: [
+            "El rey escribió un cántico de cuando enfermó y sanó. Llévalo a Eleazar con cuidado: queremos cantarlo en la casa de Jehová.",
+            "¡Qué palabras! Primero llora y después da gracias. Ya saqué una copia: llévasela a Isaías, para que no se pierda.",
+            "La guardaré con las palabras que Jehová me dio. Así la leerán también los que todavía no han nacido. Gracias, hijo.",
+          ],
+          verso: Q.i38_9,
+        },
+        {
+          id: "q3-proverbios",
+          titulo: "Los proverbios que se copian",
+          cadena: ["eliaquim", "etan", "conanias"],
+          lleva: ["un rollo con proverbios de Salomón", "los proverbios ya copiados"],
+          dice: [
+            "Los varones del rey copian los proverbios de Salomón para que no se pierdan. Lleva este rollo a Etán, que lo lea a los suyos en voz alta.",
+            "Lo leímos y lo copiamos letra por letra. Lleva la copia a Conanías: que la guarde en las cámaras, en un lugar seco.",
+            "Este tesoro no se pesa en la balanza. Lo guardaré con lo mejor de la casa. Gracias, amigo.",
+          ],
+          verso: Q.pr25_1,
+        },
+      ],
+    },
+    {
+      n: 4,
+      id: "enviados",
+      titulo: "Los enviados de Babilonia",
+      icono: "🐪",
+      unidad: ["palabra de consuelo", "palabras de consuelo"],
+      tarea: "llevar a cada casa el consuelo de Jehová",
+      historia: [
+        "El rey de Babilonia oyó que Ezequías había estado enfermo y le envía mensajeros con cartas y presentes. Ezequías se alegra con ellos y les muestra todo: la plata, el oro, las especias y las armas.",
+        "Isaías le anuncia que un día todo eso será llevado a Babilonia. El corazón del rey se había enaltecido; pero se humilla, y con él toda Jerusalén.",
+        "Para los días difíciles que vendrán, Jehová manda consolar a su pueblo. Mira la plaza: con lo que sirve la ciudad se encienden las luces del consuelo. Y al final de la semana, la fiesta.",
+      ],
+      verso: Q.i40_1,
+      guia: "miqueas",
+      dialogo: [
+        { quien: "narrador", texto: Q.r20_12.text, ref: Q.r20_12.ref },
+        { quien: "isaias", texto: "«¿Qué vieron en tu casa?»", ref: "2 Reyes 20:15" },
+        { quien: "ezequias", texto: "«Vieron todo lo que había en mi casa; nada quedó en mis tesoros que no les mostrase».", ref: "2 Reyes 20:15" },
+        { quien: "miqueas", texto: "El rey se humilló, y nosotros con él. Ahora llevemos consuelo: cada deber suma una palabra de consuelo; cada encargo, cinco; cada recado, diez. Y el viernes empieza la fiesta en la plaza." },
+      ],
+      alCumplir: "¡El consuelo de Jehová llegó a cada casa de Jerusalén!",
+      premio: { gozo: 50, prenda: "manto-consuelo" },
+      chismes: {
+        miqueas: [
+          { texto: "Jehová también me habló de Babilonia: hasta allá irá su pueblo, y de allá lo redimirá.", verso: Q.m4_10 },
+          { texto: "Cuando un pueblo cae, no todo se acabó. Díselo a quien esté triste.", verso: Q.m7_8 },
+        ],
+        isaias: [{ texto: "Los tesoros que el rey mostró se irán un día. Hay algo que nadie puede llevarse.", verso: Q.i40_8 }],
+        azarias: [{ texto: "El rey se humilló, y toda Jerusalén con él. ¡Qué bueno es volverse a Jehová!", verso: Q.c32_26 }],
+        eleazar: [{ texto: "¿Has visto a un pastor con un corderito en los brazos? Así cuida Jehová a los suyos.", verso: Q.i40_11 }],
+        conanias: [{ texto: "Si alguien ha de alabarte, que sea otro. Eso aprendimos todos esta semana.", verso: Q.pr27_2 }],
+        eliaquim: [{ texto: "Los enviados lo vieron todo: la plata, el oro, las especias y hasta la casa de las armas.", verso: Q.r20_13 }],
+        etan: [{ texto: "El cántico nuevo habla de correr sin cansarse. ¡Los niños ya lo cantan por las calles!", verso: Q.i40_31 }],
+      },
+      recados: [
+        {
+          id: "q4-babilonia",
+          titulo: "Cartas de Babilonia",
+          cadena: ["eliaquim", "isaias", "miqueas"],
+          lleva: ["la noticia de los enviados que llegaron", "la palabra de Jehová sobre Babilonia"],
+          dice: [
+            "Llegaron hombres de una tierra lejana, con cartas y presentes para el rey. Isaías tiene que saberlo: corre a contárselo.",
+            "Ya hablé con el rey: vienen días en que todo esto será llevado a Babilonia. Lleva esta palabra a Miqueas, que Jehová también le habló de eso.",
+            "Así es: irán a Babilonia, pero de allí los redimirá Jehová. Que nadie pierda la esperanza. Gracias, hermano.",
+          ],
+          verso: Q.r20_14,
+        },
+        {
+          id: "q4-consuelo",
+          titulo: "Alas para los cansados",
+          cadena: ["miqueas", "azarias", "etan"],
+          lleva: ["las palabras de consuelo para las familias", "el cántico de las nuevas fuerzas"],
+          dice: [
+            "Hay casas donde se llora esta semana. Lleva estas palabras de consuelo a Azarías, que las lea en el atrio delante de todos.",
+            "Las leí, y muchos levantaron la cabeza. Ahora hay que cantarlas: lleva a Etán el cántico de las nuevas fuerzas.",
+            "¡Que el cansado cobre fuerzas! Lo cantaremos en la fiesta, en medio de la plaza. Gracias, amigo.",
+          ],
+          verso: Q.i40_31,
+        },
+      ],
+    },
+  ],
+  fiesta: {
+    titulo: "La fiesta del consuelo",
+    icono: "🕊",
+    texto: "El rey sanó, la ciudad se humilló y el consuelo de Jehová llegó a cada casa. Ve a la plaza y da gracias: gozo y una faja de fiesta para ti, y diez palabras de consuelo más para la ciudad.",
+    verso: Q.i40_9,
+    gracias: Q.i38_19,
+    dias: [25, 26, 27],
+    vivo: { indice: 27, desde: 18, hasta: 19 },
+    lugar: { x: 56, z: -2, r: 13 },
+    premio: { gozo: 30, vivo: 20, prenda: "faja-aguilas" },
+  },
+  album: { icono: "🦅", titulo: "Alas como las águilas" },
+};
+
 /**
  * Qué historia cuenta cada temporada. Una historia nueva se agrega con la temporada en que empieza (siempre una que
  * todavía no empezó, para no cambiar la de nadie). Después de la última, se vuelven a contar todas en orden, una por
- * temporada (con dos historias: la 3 vuelve a contar la primera, la 4 la segunda…), hasta que llegue otra nueva.
+ * temporada (con tres historias: la 4 vuelve a contar la primera, la 5 la segunda…), hasta que llegue otra nueva.
  */
 export const PROGRAMA: { desde: number; arco: ArcoTemporada }[] = [
   { desde: 1, arco: SENAQUERIB },
   { desde: 2, arco: PASCUA_EZEQUIAS },
+  { desde: 3, arco: QUINCE_ANIOS },
 ];
 /** Las historias, en orden. */
 export const ARCOS: ArcoTemporada[] = PROGRAMA.map((p) => p.arco);
@@ -828,6 +1150,11 @@ export const PRENDAS_CAPITULOS: { id: string; nombre: string; color: string; req
   { id: "faja-correos", nombre: "Faja de los correos del rey", color: "#b5562f", requisito: "Lleva las cartas del rey por todo Israel" },
   { id: "manto-pascua", nombre: "Manto de la Pascua", color: "#7a1426", requisito: "Celebra la Pascua con un solo corazón" },
   { id: "faja-regocijo", nombre: "Faja del gran regocijo", color: "#f5b82e", requisito: "Da gracias en el gran regocijo de la plaza" },
+  { id: "faja-primicias", nombre: "Faja de las primicias", color: "#8c7a3f", requisito: "Lleva las primicias a la casa de Jehová" },
+  { id: "manto-quince-anios", nombre: "Manto de los quince años", color: "#34506b", requisito: "Ora por el rey enfermo" },
+  { id: "faja-diez-grados", nombre: "Faja de los diez grados", color: "#4a4f7c", requisito: "Da gracias con el rey en la casa de Jehová" },
+  { id: "manto-consuelo", nombre: "Manto del consuelo", color: "#b98fc0", requisito: "Lleva a cada casa el consuelo de Jehová" },
+  { id: "faja-aguilas", nombre: "Faja de las alas de águila", color: "#c98a5a", requisito: "Da gracias en la fiesta del consuelo" },
 ];
 
 // ---------------------------------------------------------------- respuestas de la API
