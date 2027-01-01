@@ -393,6 +393,12 @@ function CatalogosDeLaRuta() {
   return null;
 }
 
+/** El guion y los mensajes de la Cabina usan toda la pantalla: nada de la web les va encima. */
+function FueraDeLaCabina({ children }: { children: ReactNode }) {
+  const [ruta] = useLocation();
+  return ruta.startsWith("/cabina") ? null : children;
+}
+
 function App() {
   return (
     <AtrapaErrores aviso={ErrorGeneral}>
@@ -403,15 +409,17 @@ function App() {
             <CatalogosDeLaRuta />
             <ContarVisita />
             <Toaster />
-            <GlassCursor />
+            <FueraDeLaCabina><GlassCursor /></FueraDeLaCabina>
             <PageTransition>
               <Router />
             </PageTransition>
-            <RadioDock />
-            <AppStatus />
-            <MobileTabBar />
-            <MediaDockSlot />
-            <AvisoIdioma />
+            <FueraDeLaCabina>
+              <RadioDock />
+              <AppStatus />
+              <MobileTabBar />
+              <MediaDockSlot />
+              <AvisoIdioma />
+            </FueraDeLaCabina>
           </TooltipProvider>
         </QueryClientProvider>
         </IdiomaProvider>

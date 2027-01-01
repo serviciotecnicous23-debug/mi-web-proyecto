@@ -96,7 +96,7 @@ export class Guardado {
     const g: GuionAbierto = { clave: claveDeNota(), titulo: "", fecha: null, texto: "", marcas: [], lugar: 0, version: 0, ...con };
     this.copia = { g, base: "", falta: true };
     this.anotar();
-    this.contar("aqui");
+    this.contar("guardando");
     this.programar(0);
     return g.clave;
   }
@@ -232,8 +232,7 @@ export class Guardado {
   private juntarCon(c: Copia, suyo: GuionAbierto) {
     const sigue = this.copia?.g.clave === c.g.clave, mio = sigue ? this.copia!.g : c.g;
     const marcasSuyas = marcasValidas(suyo.marcas, suyo.texto);
-    // (si el texto no cambió aquí, lo que cambió fue el subrayado: el de aquí es el último)
-    const juntos = mio.texto === c.base && suyo.texto === c.base ? { texto: mio.texto, marcas: mio.marcas } : juntar(c.base, mio, { texto: suyo.texto, marcas: marcasSuyas });
+    const juntos = juntar(c.base, mio, { texto: suyo.texto, marcas: marcasSuyas });
     const antes = mio.texto;
     if (!juntos) {
       const copia: Copia = { g: { ...mio, clave: claveDeNota(), titulo: `${mio.titulo || "Guion"} (copia)`, version: 0 }, base: "", falta: true };

@@ -36,7 +36,7 @@ export function Telepronter({ texto, marcas, renglones, desde, ajustes, alAjusta
   usePantallaDespierta(true);
 
   const bloques = useRef<Bloque[]>([]);
-  const m = useRef({ y: 0, v: 0, tocando: false, manualHasta: 0, parada: null as number | null, anotado: 0, callado: 0 });
+  const m = useRef({ y: 0, v: 0, tocando: false, manualHasta: 0, saltaHasta: 0, parada: null as number | null, anotado: 0, callado: 0 });
   const alto = () => rollo.current!.clientHeight * LINEA;
   const lugarEn = useCallback((y: number) => {
     const b = bloques.current[bloqueEn(bloques.current, y)], r = b && renglones[b.n];
@@ -145,7 +145,7 @@ export function Telepronter({ texto, marcas, renglones, desde, ajustes, alAjusta
     m.current.y = b.y;
     m.current.parada = b.nota ? b.n : null;
     rollo.current!.scrollTo({ top: b.y - alto(), behavior: "smooth" });
-    m.current.manualHasta = performance.now() + 450;
+    m.current.saltaHasta = m.current.manualHasta = performance.now() + 450;
     setTimeout(anotar, 460);
   }, [anotar, renglones]);
   const cambiarPaso = (x: number) => alAjustar({ paso: Math.min(PASO.rapido, Math.max(PASO.lento - 20, paso + x)) });
@@ -165,11 +165,6 @@ export function Telepronter({ texto, marcas, renglones, desde, ajustes, alAjusta
     const t = setInterval(() => setAhora(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const arriba = [
-    estado?.alAire && estado.desde ? `Al aire ${enReloj((ahora - estado.desde) / 1000)}` : "",
-    `faltan ${enTiempo(faltan)}`,
-    estado?.cancion && estado.quedan != null ? `suena ${estado.cancion}, ${enReloj(estado.quedan)}` : "",
-  ].filter(Boolean).join(" · ");
 
   return (
     <div
@@ -188,7 +183,10 @@ export function Telepronter({ texto, marcas, renglones, desde, ajustes, alAjusta
       data-testid="telepronter"
     >
       <div className="cab-tp-alto">
-        <p style={{ color: estado?.alAire ? "#ffb199" : undefined }} data-testid="tp-tiempo">{arriba.replace(/^f/, "F")}</p>
+        <p data-testid="tp-tiempo">
+          {estado?.alAire && estado.desde && <span data-alaire="">Al aire {enReloj((ahora - estado.desde) / 1000)}</span>}
+          <span>{estado?.cancion && estado.quedan != null ? `Música: ${enReloj(estado.quedan)}` : `Faltan ${enTiempo(faltan)}`}</span>
+        </p>
         <button type="button" className="cab-tp-chapa" aria-pressed={parar} onClick={() => alAjustar({ parar: !parar })} title="Se detiene al llegar a una nota"><StickyNote aria-hidden="true" />Notas</button>
         {cabina.conectada && <button type="button" className="cab-tp-chapa" aria-pressed={voz} onClick={() => alAjustar({ voz: !voz })} title="Avanza solo mientras hablas" data-testid="tp-voz"><Mic aria-hidden="true" />Mi voz</button>}
         <button type="button" className="cab-redondo" style={{ background: "#2a1a3a" }} onClick={salir} aria-label="Salir del teleprónter" data-testid="tp-salir"><X aria-hidden="true" /></button>
@@ -203,8 +201,10 @@ export function Telepronter({ texto, marcas, renglones, desde, ajustes, alAjusta
         onTouchCancel={suelto}
         onWheel={() => (m.current.manualHasta = performance.now() + 500)}
         onScroll={() => {
-          if (corre || performance.now() < m.current.manualHasta - 400) return;
-          m.current.y = rollo.current!.scrollTop + alto();
+          const y = rollo.current!.scrollTop + alto();
+          // (lo que mueve el propio teleprónter no es Luis acomodándolo)
+          if (corre || performance.now() < m.current.saltaHasta || Math.abs(y - m.current.y) < 2) return;
+          m.current.y = y;
           lugarDeAhora.current = lugarEn(m.current.y);
           m.current.parada = null;
           contar();

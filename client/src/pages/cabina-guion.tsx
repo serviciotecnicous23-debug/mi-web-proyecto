@@ -8,7 +8,7 @@ import { DEFAULT_BIBLE_VERSION, type BibleChapterPayload } from "@shared/bible";
 import {
   PASO, PLANTILLAS_GUION, TINTES, citaEnLetras, citasEn, conTexto, enReloj, enTiempo, leerCitaSuelta, nombreDe, partesDe, pintar, renglonEn, renglonesDe, type CitaDelGuion, type Marca, type Parte, type Tinte,
 } from "@shared/cabina-guion";
-import { Cabina, Ventana, useAviso, useRecordado } from "@/components/cabina/piezas";
+import { Cabina, Regreso, Ventana, useAviso, useRecordado } from "@/components/cabina/piezas";
 import { NoSePuede, leerArchivo } from "@/components/cabina/archivos";
 import { Escritura, type Campo } from "@/components/cabina/escritura";
 import { Guardado, pedir, useGuardado, type GuionDeLista } from "@/components/cabina/guion-guardado";
@@ -187,7 +187,7 @@ function ElGuion({ cuenta, alFondo }: { cuenta: number; alFondo: (f: string) => 
   const conPartes = partes.filter((p) => p.titulo).length;
   const comoVa = estado === "aqui" ? "Sin señal: está guardado en este aparato" : estado === "error" ? "No se pudo guardar"
     : modo === "escribir" ? (estado === "guardando" ? "Guardando…" : "Guardado")
-    : vaEn >= 0 && conPartes > 1 ? [`Parte ${vaEn + 1} de ${partes.length}`, tarde != null && Math.abs(tarde) >= 90 ? `vas ${enTiempo(Math.abs(tarde))} ${tarde > 0 ? "tarde" : "adelantado"}` : `faltan ${enTiempo(faltan)}`].join(" · ")
+    : vaEn >= 0 && conPartes > 1 ? (tarde != null && Math.abs(tarde) >= 90 ? [`${enTiempo(Math.abs(tarde))} ${tarde > 0 ? "tarde" : "antes"}`, `parte ${vaEn + 1} de ${partes.length}`] : [`Parte ${vaEn + 1} de ${partes.length}`, `faltan ${enTiempo(faltan)}`]).join(" · ")
     : partes.length && texto.trim() ? `${conPartes > 1 ? `${conPartes} partes · ` : ""}${enTiempo(partes.reduce((s, p) => s + p.segundos, 0))}` : "";
 
   const cambiarModo = (m: "leer" | "escribir") => {
@@ -228,6 +228,7 @@ function ElGuion({ cuenta, alFondo }: { cuenta: number; alFondo: (f: string) => 
   return (
     <>
       <header className="cab-alto">
+        <Regreso />
         <button type="button" className="cab-redondo" onClick={() => (recargarLista(), setVentana("lista"))} aria-label="Mis guiones" data-testid="guion-lista"><Menu aria-hidden="true" /></button>
         <button type="button" className="cab-titulo" onClick={() => (recargarLista(), setVentana("lista"))}>
           <b data-testid="guion-nombre">{g ? nombreDe(g) : "Tu guion"}</b>

@@ -130,7 +130,22 @@ test("dos personas a la vez: si tocaron sitios distintos quedan los dos cambios"
   assert.deepEqual(marcado(juntos), ["Dos"]);
   assert.equal(juntar(base, suyo, mio)!.texto, "Uno más\nDos\nTres cosas");
   assert.equal(juntar(base, { texto: "Uno\nDOS\nTres", marcas: [] }, { texto: "Uno\nDoce\nTres", marcas: [] }), null);
-  assert.equal(juntar(base, { texto: base, marcas: [] }, suyo), suyo);
+  assert.equal(juntar(base, { texto: base, marcas: [] }, suyo)!.texto, suyo.texto);
+});
+
+test("lo subrayado en un aparato no se pierde porque en el otro cambie el texto", () => {
+  const base = "Uno\nDos\nTres", subrayo: ContenidoDeGuion = { texto: base, marcas: [{ d: 4, h: 7, c: "verde" }, { d: 8, h: 12, c: "nota" }] };
+  const escribio: ContenidoDeGuion = { texto: "Cero\nUno\nDos\nTres", marcas: [{ d: 5, h: 8, c: "rosa" }] };
+  for (const [a, b] of [[subrayo, escribio], [escribio, subrayo]]) {
+    const g = juntar(base, a, b)!;
+    assert.equal(g.texto, escribio.texto);
+    assert.deepEqual(g.marcas.map((m) => [m.c, g.texto.slice(m.d, m.h)]), [["rosa", "Uno"], ["verde", "Dos"], ["nota", "Tres"]]);
+  }
+  // los dos cambiaron el texto en sitios distintos y los dos subrayaron
+  const juntos = juntar(base, { texto: "Uno!\nDos\nTres", marcas: [{ d: 0, h: 4, c: "amarillo" }] }, { texto: "Uno\nDos\nTres!", marcas: [{ d: 8, h: 13, c: "verde" }] })!;
+  assert.deepEqual(marcado(juntos), ["Uno!", "Tres!"]);
+  // quitar un subrayado vale: el texto es el mismo y lo de aquí es lo último
+  assert.deepEqual(juntar(base, { texto: base, marcas: [] }, subrayo)!.marcas, []);
 });
 
 test("lo que llega al servidor se revisa", () => {

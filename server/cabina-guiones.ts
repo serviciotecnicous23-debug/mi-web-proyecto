@@ -5,7 +5,7 @@
  * mandarlo dos veces sin que se duplique y saber si otro aparato lo cambió mientras tanto (409, con lo que hay guardado).
  */
 import type { Express, Request, Response } from "express";
-import { LIMITES_GUION, guionRecibido, type Marca } from "@shared/cabina-guion";
+import { LIMITES_GUION, guionRecibido, marcasValidas, type Marca } from "@shared/cabina-guion";
 import { avisarCabina, equipoQueManda, esDeLaCabina } from "./cabina-en-vivo";
 import { pool } from "./db";
 import { enMs } from "./visitas";
@@ -91,8 +91,8 @@ export function registrarGuionesDeCabina(app: Express) {
     }
     const hay = await elGuion(yo, clave);
     if (!hay || hay.borrado) return res.status(404).json({ message: "Ese guion se borró en otro aparato." });
-    // (la respuesta de antes se perdió y se manda otra vez lo mismo: ya está guardado)
-    if (hay.texto === g.texto && hay.titulo === g.titulo && hay.fecha === g.fecha && JSON.stringify(hay.marcas) === JSON.stringify(g.marcas)) return res.json({ version: hay.version, actualizado: hay.actualizado });
+    // (la respuesta de antes se perdió y se manda otra vez lo mismo: ya está guardado. La base cambia el orden de las claves de las marcas)
+    if (hay.texto === g.texto && hay.titulo === g.titulo && hay.fecha === g.fecha && JSON.stringify(marcasValidas(hay.marcas, hay.texto)) === JSON.stringify(g.marcas)) return res.json({ version: hay.version, actualizado: hay.actualizado });
     res.status(409).json({ message: "Este guion cambió en otro aparato.", guion: hay });
   }));
 

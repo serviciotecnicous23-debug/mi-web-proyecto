@@ -8,7 +8,7 @@ import {
 } from "@shared/cabina-mensajes";
 import { conLoQueLlega, enElFiltro, filtrosCon, hace, hiloDe, sinLeer, type Filtro, type Llegada } from "@/components/cabina/bandeja";
 import { mensajeDe, pedir } from "@/components/cabina/guion-guardado";
-import { Cabina, Ventana, useAviso } from "@/components/cabina/piezas";
+import { Cabina, Regreso, Ventana, useAviso } from "@/components/cabina/piezas";
 import { mandarAlGuion, useEnVivo, usePuente } from "@/components/cabina/puente";
 
 const RUTA = "/api/radio/cabina/mensajes";
@@ -108,6 +108,7 @@ function LosMensajes() {
   return (
     <>
       <header className="cab-alto" data-abierto={elMensaje ? "" : undefined}>
+        <Regreso />
         <button type="button" className="cab-titulo" style={{ paddingLeft: 8 }} onClick={() => setAjustando(true)}>
           <b>Mensajes</b>
           <small data-tono={!conectado || a?.abierto === false ? "ojo" : undefined} data-testid="mensajes-estado">
@@ -295,7 +296,7 @@ function Lista({ mensajes, suya, ahora, elegido, visible, alLeer, alAtender, alA
               {m.delicado && <p className="cab-delicado">Puede ser una emergencia. Léelo tú primero y contéstale.</p>}
               <div className="cab-hacer">
                 <button type="button" onClick={() => alLeer(m.id)}><MessageCircle aria-hidden="true" />Contestar</button>
-                <button type="button" onClick={() => alAtender(m)} data-testid="mensaje-atender">{m.atendido !== null ? <><Undo2 aria-hidden="true" />Devolver</> : <><Check aria-hidden="true" />{m.lectura === "no" ? "Atendido" : "Ya lo leí"}</>}</button>
+                <button type="button" onClick={() => alAtender(m)} data-testid="mensaje-atender">{m.atendido !== null ? <><Undo2 aria-hidden="true" />Devolver</> : <><Check aria-hidden="true" />{m.lectura === "no" ? "Atendido" : "Leído"}</>}</button>
                 <button type="button" data-angosto="" aria-pressed={m.apartado} aria-label="Apartar" onClick={() => alApartar(m)} data-testid="mensaje-apartar"><Bookmark aria-hidden="true" /></button>
                 <button type="button" data-angosto="" aria-label="Más" onClick={() => alMas(m.id)} data-testid="mensaje-mas"><MoreHorizontal aria-hidden="true" /></button>
               </div>
@@ -329,7 +330,9 @@ function Lectura({ m, c, hilo, ahora, antes, despues, alIr, alCerrar, alAtender,
   const caja = useRef<HTMLDivElement>(null);
   const [permiso, Icono] = PERMISO[m.lectura];
   const otros = hilo.filter((x) => x.id !== m.id);
-  useEffect(() => caja.current?.scrollTo({ top: 0 }), [m.id]);
+  useEffect(() => {
+    caja.current?.scrollTo({ top: 0 });
+  }, [m.id]);
   const mandar = async (t: string) => {
     if (!t.trim() || mandando) return;
     setMandando(true);
@@ -367,7 +370,7 @@ function Lectura({ m, c, hilo, ahora, antes, despues, alIr, alCerrar, alAtender,
         <p className="cab-grande" data-testid="mensaje-texto">{m.texto}</p>
         {m.delicado && <p className="cab-delicado">Puede ser una emergencia. No lo leas al aire sin pensarlo y contéstale pronto.</p>}
         <div className="cab-hacer">
-          <button type="button" aria-pressed={m.atendido !== null} onClick={alAtender} data-testid="grande-atender"><Check aria-hidden="true" />{m.lectura === "no" ? "Atendido" : "Ya lo leí"}</button>
+          <button type="button" aria-pressed={m.atendido !== null} onClick={alAtender} data-testid="grande-atender"><Check aria-hidden="true" />{m.lectura === "no" ? "Atendido" : "Leído"}</button>
           <button type="button" aria-pressed={m.apartado} onClick={alApartar}><Bookmark aria-hidden="true" />{m.apartado ? "Apartado" : "Apartar"}</button>
           <button type="button" data-angosto="" aria-label="Más" onClick={alMas}><MoreHorizontal aria-hidden="true" /></button>
         </div>
@@ -377,9 +380,9 @@ function Lectura({ m, c, hilo, ahora, antes, despues, alIr, alCerrar, alAtender,
             <ol className="cab-hilo">{hilo.map((x) => <li key={x.id} data-mio={x.delEquipo ? "" : undefined}>{x.texto}<small>{x.delEquipo ? "Tú · " : ""}{hace(x.cuando, ahora)}</small></li>)}</ol>
           </>
         )}
-        <div className="cab-rapidas" role="group" aria-label="Respuestas rápidas">
-          {(m.delicado ? [AYUDA_URGENTE, ...PARA_CONTESTAR] : PARA_CONTESTAR).map((t) => <button key={t} type="button" disabled={mandando} onClick={() => (t === AYUDA_URGENTE ? setTexto(t) : void mandar(t))} data-testid="respuesta-rapida">{t === AYUDA_URGENTE ? "Números de ayuda" : t}</button>)}
-        </div>
+      </div>
+      <div className="cab-rapidas" role="group" aria-label="Respuestas rápidas">
+        {(m.delicado ? [AYUDA_URGENTE, ...PARA_CONTESTAR] : PARA_CONTESTAR).map((t) => <button key={t} type="button" disabled={mandando} onClick={() => (t === AYUDA_URGENTE ? setTexto(t) : void mandar(t))} data-testid="respuesta-rapida">{t === AYUDA_URGENTE ? "Números de ayuda" : t}</button>)}
       </div>
       <form
         className="cab-responder"

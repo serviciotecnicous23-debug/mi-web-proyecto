@@ -303,17 +303,30 @@ export function conClase(g: ContenidoDeGuion, r: Renglon, clase: ClaseAMano): Ma
   return ordenadas(sola === clase || (clase === "texto" && sola === "punto") ? otras : [...otras, { d: r.d, h: r.h, c: clase }]);
 }
 
+/** Las marcas de otro aparato sobre las de este guion, sin quitar ninguna. */
+function sumarMarcas(g: ContenidoDeGuion, otras: Marca[]): ContenidoDeGuion {
+  let { marcas } = g;
+  for (const m of otras) {
+    if (esTinte(m.c)) marcas = colorDe(marcas, m.d, m.h) === m.c ? marcas : pintar(marcas, m.d, m.h, m.c);
+    else if (!marcas.some((x) => esAMano(x.c) && x.d === m.d)) marcas = [...marcas, m];
+  }
+  return { texto: g.texto, marcas: ponerEnOrden(g.texto, marcas) };
+}
+
 /**
- * Dos personas (o dos aparatos) cambiaron el mismo guion a la vez. Si tocaron sitios distintos, quedan los dos cambios; si
- * tocaron el mismo, null, y quien llama guarda una copia.
+ * Dos personas (o dos aparatos) cambiaron el mismo guion a la vez. Si tocaron sitios distintos, quedan los dos cambios y lo
+ * que cada uno subrayó; si tocaron el mismo, null, y quien llama guarda una copia.
  */
 export function juntar(base: string, mio: ContenidoDeGuion, suyo: ContenidoDeGuion): ContenidoDeGuion | null {
-  if (mio.texto === base) return suyo;
+  // (el mismo texto en los dos: lo que cambió fue el subrayado, y vale el de aquí, que es el último)
+  if (mio.texto === suyo.texto) return { texto: mio.texto, marcas: mio.marcas };
+  const conLosDos = (texto: string) => sumarMarcas(conTexto({ texto: suyo.texto, marcas: suyo.marcas }, texto), conTexto({ texto: mio.texto, marcas: mio.marcas }, texto).marcas);
+  if (mio.texto === base) return conLosDos(suyo.texto);
+  if (suyo.texto === base) return conLosDos(mio.texto);
   const a = cambioEntre(base, mio.texto), b = cambioEntre(base, suyo.texto);
-  if (suyo.texto === base) return mio;
-  if (!(a.en + a.quita < b.en || b.en + b.quita < a.en)) return mio.texto === suyo.texto ? suyo : null;
+  if (!(a.en + a.quita < b.en || b.en + b.quita < a.en)) return null;
   const puesto = mio.texto.slice(a.en, a.en + a.pone), en = moverLugar(a.en, b, true);
-  return conTexto(suyo, suyo.texto.slice(0, en) + puesto + suyo.texto.slice(en + a.quita));
+  return conLosDos(suyo.texto.slice(0, en) + puesto + suyo.texto.slice(en + a.quita));
 }
 
 // ---------------------------------------------------------------- lo que llega del navegador

@@ -32,7 +32,7 @@ type Paso = "antes" | "aqui" | "despues";
 type PropsRenglon = { r: Renglon; pedazos: Pedazo[]; paso?: Paso; tiempo?: string };
 export const RenglonLeido = memo(function RenglonLeido({ r, pedazos, paso, tiempo }: PropsRenglon) {
   const dentro = pedazos.map((p) => {
-    const letras = p.cita ? <span className="cab-cita" role="button" tabIndex={0} data-cita={JSON.stringify(p.cita)}>{p.t}</span> : p.t;
+    const letras = p.cita ? <span className="cab-cita" role="button" tabIndex={0} data-cita={JSON.stringify(p.cita)}>{p.t.replace(/^(\d) /, "$1\u00a0")}</span> : p.t; // («1 Juan» no se parte en dos renglones)
     return <span key={p.d} data-d={p.d}>{p.c ? <mark data-c={p.c}>{letras}</mark> : letras}</span>;
   });
   return (

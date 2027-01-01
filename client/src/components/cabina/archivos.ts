@@ -267,7 +267,7 @@ export function deLineas(paginas: Linea[][]): Parrafo[] {
   for (const lineas of paginas) {
     let previa: Linea | null = null;
     for (const l of lineas) {
-      const t = l.t.trim();
+      const t = l.t.trim().replace(/^[\uf000-\uf0ff·]\s*/, "• "); // (las viñetas de Word salen con la letra de símbolos)
       if (!t || /^(?:p[áa]g(?:ina|\.)?\s*)?\d{1,4}(?:\s*(?:\/|de)\s*\d{1,4})?$/i.test(t)) continue;
       const grande = l.alto > normal * 1.25;
       const pegada = previa && previa.y - l.y < Math.max(previa.alto, l.alto) * 1.75 && Math.abs(previa.alto - l.alto) < normal * 0.2;

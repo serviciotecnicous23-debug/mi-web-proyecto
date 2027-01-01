@@ -1,7 +1,8 @@
 // Lo común del guion y de los mensajes de la Cabina: la puerta (solo la Administración), la ventana que sube desde abajo y el
 // aviso corto con su «Deshacer».
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
+import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { enLaCabina } from "@/lib/incrustado";
 import { loginUrl } from "@/lib/login-redirect";
@@ -49,6 +50,11 @@ export function Cabina({ nombre, fondo, children }: { nombre: string; fondo?: st
       )}
     </main>
   );
+}
+
+/** Abierta suelta desde el panel, cómo volver a él. Dentro de la Cabina ya están sus pestañas. */
+export function Regreso() {
+  return enLaCabina() ? null : <Link href="/admin?tab=radio-library" className="cab-redondo" aria-label="Volver al panel de la radio" data-testid="cabina-regreso"><ArrowLeft aria-hidden="true" /></Link>;
 }
 
 export function Ventana({ titulo, alCerrar, children, testId }: { titulo: string; alCerrar: () => void; children: ReactNode; testId?: string }) {

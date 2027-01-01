@@ -7,7 +7,7 @@ import { administraWeb } from "@shared/roles";
 
 export const esDeLaCabina = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && administraWeb(req.user!.role);
 
-const CABEN = 6; // (por persona: el teléfono, la computadora y lo que quedó abierto)
+const CABEN = 16; // (por persona: cada aparato abre dos, el guion y los mensajes, y quedan los que se fueron sin despedirse)
 type Canal = { res: Response; quien: number; equipo: string };
 const canales = new Set<Canal>();
 let latido: NodeJS.Timeout | null = null;

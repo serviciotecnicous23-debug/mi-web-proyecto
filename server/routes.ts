@@ -2838,6 +2838,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
     const actual = Number.isInteger(id) ? await storage.getUser(id) : undefined;
     let user = actual && (await storage.updateUserRole(id, role));
+    cerrarCabinaDe(id); // (si con el cargo nuevo todavía puede, vuelve sola)
     if (!user) return res.sendStatus(404);
     // elegirle el rol a una cuenta en revisión también la aprueba: quien decide es la Administración
     let correo: AvisoCorreo | undefined;

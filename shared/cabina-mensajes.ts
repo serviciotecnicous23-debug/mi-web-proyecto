@@ -76,7 +76,7 @@ export function mensajeRecibido(cuerpo: unknown): MensajeRecibido | string {
 
 const DELICADO = [
   /suicid/, /quitar(?:me|se|nos)? la vida/, /\b(?:me )?(?:quiero|quisiera|deseo) (?:morir|matar)/, /no quiero (?:seguir )?vivi(?:r|endo)/, /(?:acabar|terminar) con (?:mi|su|todo|nuestra) ?(?:vida)?$/, /(?:acabar|terminar) con (?:mi|su) vida/,
-  /\bmatar(?:me|se)\b/, /hacer(?:me|se) dano/, /\bcortar(?:me|se)\b (?:los|las|en)/, /estaria mejor muert[oa]/, /ganas de (?:morir|vivir)/,
+  /\bmatar(?:me|se)\b/, /hacer(?:me|se) dano/, /\bme (?:quiero|quisiera|voy a|puedo|dan ganas de) (?:matar|hacer dano)\b/, /\bcortar(?:me|se)\b (?:los|las|en)/, /estaria mejor muert[oa]/, /ganas de (?:morir|vivir)/,
   /\bme (?:pega|golpea|maltrata|amenaza|viola|violo|quiere matar|va a matar)\b/, /\bme pego (?:mi|el|un)\b/, /abus(?:o|a|aron|an|ado|ada) (?:de mi|sexual|de (?:mi|una?) (?:hij|nin))/, /abuso sexual/, /\bviolacion\b/, /\bme violaron\b/, /violencia (?:domestica|en (?:mi |la )?casa)/,
 ];
 /** Puede ser una emergencia (suicidio, violencia, abuso). Solo es un aviso: quien lee decide. */

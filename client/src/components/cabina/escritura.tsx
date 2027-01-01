@@ -108,7 +108,7 @@ export function Escritura({ ref, g, renglones, desde, enfocar, puedeDeshacer, al
       </div>
       <div className="cab-escribir" ref={caja}>
         <div className="cab-fila">
-          <input className="cab-campo" value={g.titulo} maxLength={120} placeholder="Nombre del programa" aria-label="Nombre del programa" onChange={(e) => alCambiar({ titulo: e.target.value }, true)} data-testid="guion-titulo" />
+          <input className="cab-campo" value={g.titulo} maxLength={120} placeholder="Nombre" aria-label="Nombre del programa" onChange={(e) => alCambiar({ titulo: e.target.value }, true)} data-testid="guion-titulo" />
           <input className="cab-campo" type="date" value={g.fecha ?? ""} aria-label="Para qué día" onChange={(e) => alCambiar({ fecha: e.target.value || null })} />
         </div>
         <div className="cab-papel">

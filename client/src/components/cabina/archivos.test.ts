@@ -49,7 +49,7 @@ test("LibreOffice, RTF y texto de Windows también", async () => {
 
 test("los renglones de un PDF se juntan en párrafos", () => {
   const l = (t: string, y: number, ancho = 400, alto = 11) => ({ t, x: 50, y, alto, ancho });
-  const g = armar(deLineas([[l("El perdón", 700, 120, 18), l("Cuando perdonamos, el Señor nos libera de una car-", 660), l("ga muy pesada y podemos", 646, 395), l("seguir adelante.", 632, 90), l("Otro párrafo que empieza aquí.", 618, 200), l("• Un punto", 590, 80), l("12", 40, 10)], [l("Página 2 de 3", 780, 50), l("Sigue aquí.", 700, 80)]]));
+  const g = armar(deLineas([[l("El perdón", 700, 120, 18), l("Cuando perdonamos, el Señor nos libera de una car-", 660), l("ga muy pesada y podemos", 646, 395), l("seguir adelante.", 632, 90), l("Otro párrafo que empieza aquí.", 618, 200), l("\uf0b7 Un punto", 590, 80), l("12", 40, 10)], [l("Página 2 de 3", 780, 50), l("Sigue aquí.", 700, 80)]]));
   assert.equal(g.texto, "El perdón\n\nCuando perdonamos, el Señor nos libera de una carga muy pesada y podemos seguir adelante.\nOtro párrafo que empieza aquí.\n\n• Un punto\nSigue aquí.");
   assert.deepEqual(clases(g)[0], "parte: El perdón");
 });
