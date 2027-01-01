@@ -36,8 +36,9 @@ test("los certificados y las clases en vivo arman el nombre con nombrePublico, n
   const verificar = ruta(rutas, "app.get(api.certificates.verify.path");
   assert.match(verificar, /studentName: cert\.studentNameOverride \|\| nombrePublico\(user \?\? \{\}, "Estudiante"\)/);
   // quién empezó la clase o la sala en vivo: lo ven los alumnos y les llega en el aviso
-  assert.doesNotMatch(rutas, /const userName = req\.user\?\.displayName/);
-  assert.equal((rutas.match(/const userName = nombrePublico\(req\.user \?\? \{\}, "(Maestro|Admin)"\);/g) ?? []).length, 2);
+  const salas = leer("server/salas-video.ts");
+  assert.doesNotMatch(salas, /displayName|username/);
+  assert.equal((salas.match(/const nombre = nombrePublico\(quien, "(Maestro|Admin)"\);/g) ?? []).length, 2);
 });
 
 test("el enlace para confirmar el correo tiene freno también en la página pública, sin decir si la cuenta existe", () => {

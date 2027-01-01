@@ -297,6 +297,10 @@ Cómo se mide (`shared/ratos.ts`, `client/src/lib/cronometro.ts`, `client/src/co
 - Media hora sin nada empieza otra visita, y a medianoche de Texas también.
 - No se guardan direcciones ni lo que la persona escribe: solo la parte de la web, las horas y la clase de aparato. De quien entra sin su cuenta no se sabe quién es, y así se dice en la pantalla.
 
+### Las salas de video (1-ene-2027)
+
+Las salas de oración, de los eventos y de En vivo, y la clase del aula, usan el servicio gratis de Jitsi, que dejó de responder el 28 de diciembre de 2026. Por eso quien dirige escoge al abrirlas dónde se reúnen: **La sala de la página** o **Mi propio enlace** (Zoom, Google Meet, Teams, WhatsApp, YouTube…). Con «Cambiar el enlace» lo cambia, o vuelve a la de la página, sin cerrar la sala ni volver a avisar; los demás entran siempre con el mismo botón. Si dos personas la abren a la vez vale la primera, y a la otra se le muestra esa. El servidor mira si el servicio responde (`server/salas-video.ts`) cuando lo necesita alguien que entró con su cuenta, y lo recuerda dos minutos: pregunta por una sala fija que no es de nadie, y solo lo da por caído si contesta 502, 504 o 52x, o si no contesta, y dos segundos después sigue igual; ante la duda no estorba. Si está caído, la página lo dice y deja «Mi propio enlace» ya escogido. El enlace se guarda con la sala, en `site_content` (el dato `enlace`; sin él, es la sala de la página), y se limpia en `shared/salas-video.ts`. Lo recibe quien entró con su cuenta; el de una clase, quien está en el curso. Los campos y el botón para entrar son los mismos en todas: `client/src/components/sala-de-video.tsx`.
+
 ### Las personas: notas, visitas, listas y Excel (25-dic)
 
 - **Filtros de Miembros:** el paso en la academia, cuándo vinieron (esta semana, este mes, hace más de un mes), el rol, el país, cómo está la cuenta y «Toca hablarles». Se combinan entre sí y con la búsqueda, y siguen puestos al ir a otra parte del panel y volver. El orden: más nuevas, por nombre, quienes vinieron hace menos y quienes hace más que no vienen.

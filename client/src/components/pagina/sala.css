@@ -1,4 +1,5 @@
-/* La sala de video (components/LiveRoom.tsx), igual en «En vivo», Oración y Eventos (28-dic-2026). */
+/* La sala de video (components/LiveRoom.tsx), igual en «En vivo», Oración y Eventos (28-dic-2026). Lo de sala-de-video.tsx
+   (`sv-entrar`, `sv-pie`, `sv-donde`) va también en la clase del aula y en la ventana de lado que abre una sala. */
 .sv{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border-radius:22px;background:var(--pg-sup);padding:16px;box-shadow:var(--pg-sombra)}
 .sv[data-viva]{box-shadow:inset 0 0 0 2px #e23c2a8c,var(--pg-sombra)}
 .sv>header{display:flex;align-items:center;gap:12px}
@@ -10,13 +11,19 @@
 .sv>header p{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:2px;font:500 14px/20px var(--font-sans);color:var(--pg-texto-2);overflow-wrap:anywhere}
 .sv-vivo{border-radius:99px;background:#c4271a;padding:2px 9px;font:800 12px/16px var(--font-sans);letter-spacing:.03em;color:#fff}
 .sv :is(a,button):focus-visible{outline:3px solid var(--pg-foco);outline-offset:2px}
-.sv>small{font:500 13.5px/19px var(--font-sans);color:var(--pg-texto-2);text-align:center}
+.sv-entrar .pg-aviso{margin-bottom:12px}
+.sv-entrar>small{display:block;margin-top:9px;font:500 13.5px/19px var(--font-sans);color:var(--pg-texto-2);text-align:center}
 .sv-espera{display:flex;min-height:72px;align-items:center;justify-content:center;gap:10px;font:600 14.5px/20px var(--font-sans);color:var(--pg-texto-2)}
 .sv-espera>svg{width:22px;height:22px}
 .sv-pie{display:flex;flex-wrap:wrap;gap:9px}
-.sv-pie>button{flex:1 1 150px}
-.sv-incluye{border-radius:18px;background:var(--pg-sup-2);padding:14px 16px;font:500 14.5px/22px var(--font-sans);color:var(--pg-texto-2)}
-.sv-incluye>b{display:block;margin-bottom:4px;font-weight:750;color:var(--pg-texto)}
-.sv-incluye>p{margin-top:8px}
-.sv-incluye li{position:relative;padding-left:16px}
-.sv-incluye li::before{content:'';position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:9px;background:var(--pg-pri-texto)}
+.sv-pie>button{flex:1 1 auto}
+.sv-donde{min-width:0}
+.sv-donde>*+*{margin-top:9px}
+.sv-donde>:is(legend,label:not(.pg-opcion)){font:650 14.5px/19px var(--font-sans)}
+.sv-donde>label:not(.pg-opcion){display:block;margin-top:14px}
+.sv-donde>textarea{display:block;width:100%;min-height:72px;border:0;border-radius:15px;background:var(--pg-sup-2);padding:12px 15px;font:550 16px/22px var(--font-sans);color:var(--pg-texto);overflow-wrap:anywhere}
+.sv-donde>textarea::placeholder{color:var(--pg-texto-2);opacity:.86}
+.sv-donde :is(textarea,input):focus-visible{outline:3px solid var(--pg-foco);outline-offset:1px}
+.sv-donde>textarea[aria-invalid='true']{outline:2px solid var(--pg-mal-t);outline-offset:0}
+.sv-donde>small{display:block;font:500 14px/20px var(--font-sans);color:var(--pg-texto-2)}
+.sv-donde>small[data-mal]{color:var(--pg-mal-t)}

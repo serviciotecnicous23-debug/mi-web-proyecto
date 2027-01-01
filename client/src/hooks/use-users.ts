@@ -1,8 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
+import { SALA_CERRADA, type SalaEnVivo } from "@shared/salas-video";
 import type { UpdateUser, InsertEvent, UpdateEvent, InsertEventRsvp, InsertCourse, UpdateCourse, InsertCourseMaterial, UpdateCourseMaterial, InsertCourseSession, UpdateCourseSession, UpdateEnrollment, UpdateTeacherRequest, InsertCourseAnnouncement, UpdateCourseAnnouncement, InsertCourseSchedule, UpdateCourseSchedule, InsertReadingClubPost, InsertReadingClubComment, InsertLibraryResource, InsertCarteleraAnnouncement, UpdateCarteleraAnnouncement } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { avisoDeCorreos, avisoDelCorreo } from "@/components/admin/correos/aviso";
+import { pedir } from "@/lib/pedir";
 
 // Wrapper around fetch that always includes credentials for auth cookies
 import { queryClient } from "@/lib/queryClient";
@@ -1476,10 +1478,10 @@ export function useCarteleraStats() {
 export function useLiveClassroom(courseId: number) {
   return useQuery({
     queryKey: [api.liveClassroom.get.path, courseId],
-    queryFn: async () => {
+    queryFn: async (): Promise<SalaEnVivo> => {
       const url = buildUrl(api.liveClassroom.get.path, { courseId });
       const res = await authFetch(url);
-      if (!res.ok) return { isLive: false, roomName: "", startedBy: null, startedByName: "", startedAt: null, title: "" };
+      if (!res.ok) return SALA_CERRADA;
       return res.json();
     },
     enabled: !!courseId,
@@ -1491,21 +1493,12 @@ export function useStartLiveClassroom() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async ({ courseId, title }: { courseId: number; title?: string }) => {
-      const url = buildUrl(api.liveClassroom.start.path, { courseId });
-      const res = await authFetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title }),
-      });
-      if (!res.ok) throw new Error("Error al iniciar sala en vivo");
-      return res.json();
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [api.liveClassroom.get.path, variables.courseId] });
-      toast({ title: "Sala en Vivo Iniciada", description: "Los estudiantes pueden unirse ahora" });
-    },
+    mutationFn: ({ courseId, title, enlace }: { courseId: number; title?: string; enlace: string | null }) =>
+      pedir("POST", buildUrl(api.liveClassroom.start.path, { courseId }), { title, enlace }),
+    onSuccess: () => { toast({ title: "Sala en Vivo Iniciada", description: "Los estudiantes pueden unirse ahora" }); },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
+    // también si falló: si alguien la abrió antes, se ve enseguida
+    onSettled: (_data, _error, variables) => { queryClient.invalidateQueries({ queryKey: [api.liveClassroom.get.path, variables.courseId] }); },
   });
 }
 
@@ -1531,10 +1524,10 @@ export function useStopLiveClassroom() {
 export function useLiveRoom(context: string, contextId: string | number) {
   return useQuery({
     queryKey: [api.liveRoom.get.path, context, contextId],
-    queryFn: async () => {
+    queryFn: async (): Promise<SalaEnVivo> => {
       const url = buildUrl(api.liveRoom.get.path, { context, contextId });
       const res = await authFetch(url);
-      if (!res.ok) return { isLive: false, roomName: "", startedBy: null, startedByName: "", startedAt: null, title: "" };
+      if (!res.ok) return SALA_CERRADA;
       return res.json();
     },
     enabled: !!context && !!contextId,
@@ -1542,25 +1535,44 @@ export function useLiveRoom(context: string, contextId: string | number) {
   });
 }
 
+/** ¿Contesta el servicio gratis de las salas de la página? Mientras no se sepa, sí. Solo se pregunta cuando hace falta, y con la cuenta. */
+export function useSalasResponden(haceFalta = true): boolean {
+  const { data } = useQuery({
+    queryKey: [api.liveRoom.servicio.path],
+    queryFn: async (): Promise<{ responde: boolean }> => {
+      const res = await authFetch(api.liveRoom.servicio.path);
+      if (!res.ok) return { responde: true };
+      return res.json();
+    },
+    enabled: haceFalta,
+    staleTime: 60000,
+    refetchInterval: 60000,
+  });
+  return data?.responde ?? true;
+}
+
+/** Cambiar el enlace de una sala o de una clase ya abierta: `url` y `clave` dicen cuál; sin enlace, vuelve a la sala de la página. */
+export function useCambiarEnlace(url: string, clave: QueryKey) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: (enlace: string | null) => pedir("PATCH", url, { enlace }),
+    onSuccess: () => { toast({ title: "Enlace cambiado", description: "Todos entran por ahí con el mismo botón." }); },
+    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: clave }),
+  });
+}
+
 export function useStartLiveRoom() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async ({ context, contextId, title }: { context: string; contextId: string | number; title?: string }) => {
-      const url = buildUrl(api.liveRoom.start.path, { context, contextId });
-      const res = await authFetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title }),
-      });
-      if (!res.ok) throw new Error("Error al iniciar sala en vivo");
-      return res.json();
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [api.liveRoom.get.path, variables.context, variables.contextId] });
-      toast({ title: "Sala en Vivo Iniciada", description: "Los usuarios pueden unirse ahora" });
-    },
+    mutationFn: ({ context, contextId, title, enlace }: { context: string; contextId: string | number; title?: string; enlace: string | null }) =>
+      pedir("POST", buildUrl(api.liveRoom.start.path, { context, contextId }), { title, enlace }),
+    onSuccess: () => { toast({ title: "Sala en Vivo Iniciada", description: "Los usuarios pueden unirse ahora" }); },
     onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
+    // también si falló: si alguien la abrió antes, se ve enseguida
+    onSettled: (_data, _error, variables) => { queryClient.invalidateQueries({ queryKey: [api.liveRoom.get.path, variables.context, variables.contextId] }); },
   });
 }
 

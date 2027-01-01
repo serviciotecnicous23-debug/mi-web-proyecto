@@ -10,6 +10,7 @@ export const RUTAS = {
   events: { list: "/api/events" },
   enrollments: { list: "/api/enrollments" },
   club: { summary: "/api/club/summary" },
+  liveRoom: { get: "/api/live-room/:context/:contextId" },
 } as const;
 
 /** Pone los parámetros en una ruta (":id" → valor), igual que buildUrl de shared/routes.ts. */

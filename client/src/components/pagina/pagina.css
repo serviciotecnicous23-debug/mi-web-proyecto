@@ -2,7 +2,7 @@
    a la cuenta… Los mismos colores del Inicio (components/home/inicio.css): fondo cálido, tarjetas sin raya, un solo naranja.
    `.pg` va en la raíz (components/pagina/pagina.tsx) y viste también las piezas comunes que haya adentro (tarjeta, botón, campo,
    pestañas): lo de dedo mide 44 px o más y lo que se escribe, 16 px (así el iPhone no acerca la página al tocarlo). */
-.pg,.pg-ventana,.sv{
+.pg,.pg-ventana,.sv,.sv-donde{
   --pg-sup:#fffdf9;--pg-sup-2:#efe8dc;--pg-texto:#201309;--pg-texto-2:#685749;
   --pg-pri:#cb4a0d;--pg-pri-hondo:#7a2a0a;--pg-pri-suave:#ffe8d8;--pg-pri-texto:#ac3a08;--pg-foco:#ef7d25;
   --pg-mal-f:#ffe6e1;--pg-mal-t:#a3200d;--pg-bien-f:#e5f6ed;--pg-bien-t:#146044;--pg-ojo-f:#fff0cf;--pg-ojo-t:#7a4b04;
@@ -12,7 +12,7 @@
   color:var(--pg-texto);font-family:var(--font-sans);
 }
 :is(.pg,.pg-ventana) .text-primary{color:var(--pg-pri-texto)}
-.dark :is(.pg,.pg-ventana,.sv){
+.dark :is(.pg,.pg-ventana,.sv,.sv-donde){
   --pg-sup:#18181f;--pg-sup-2:#26262f;--pg-texto:#efe9dd;--pg-texto-2:#b5aea6;
   --pg-pri:#bd450e;--pg-pri-hondo:#5a2009;--pg-pri-suave:#3a2314;--pg-pri-texto:#ffa05c;--pg-foco:#ffa05c;
   --pg-mal-f:#421a15;--pg-mal-t:#ffa598;--pg-bien-f:#203a30;--pg-bien-t:#9ee5b9;--pg-ojo-f:#3b2c10;--pg-ojo-t:#ffd284;

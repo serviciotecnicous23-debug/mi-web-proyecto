@@ -1,4 +1,4 @@
-// Pruebas de guardar «Mis datos» (useUpdateUser): npx tsx --test client/src/hooks/use-users.test.ts
+// Pruebas de guardar «Mis datos» (useUpdateUser) y de abrir una sala de video: npx tsx --test client/src/hooks/use-users.test.ts
 // El gancho de verdad, dibujado una vez sin navegador (react-dom/server) y con el servidor de mentira: así se ve qué queda
 // guardado en el navegador después de guardar.
 import { afterEach, test } from "node:test";
@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useUpdateUser } from "./use-users";
+import { useStartLiveRoom, useUpdateUser } from "./use-users";
 
 const CUENTA = ["/api/user"];
 const fetchDeVerdad = globalThis.fetch;
@@ -63,4 +63,19 @@ test("sin una cuenta guardada en el navegador, no se inventa una", async () => {
   servidor({ id: 7, username: "luis", displayName: "Luis" });
   await guardarCon(qc)({ id: 7, updates: { displayName: "Luis" } });
   assert.equal(qc.getQueryData(CUENTA), null);
+});
+
+test("si otra persona ya abrió la sala, se dice por qué no se abrió otra y se vuelve a pedir, para mostrar esa", async () => {
+  const qc = new QueryClient();
+  const sala = ["/api/live-room/:context/:contextId", "prayer", "main"];
+  qc.setQueryData(sala, { isLive: false });
+  globalThis.fetch = (async () => new Response(JSON.stringify({ message: "Esa sala ya está abierta." }), { status: 409 })) as typeof fetch;
+  let abrir: ReturnType<typeof useStartLiveRoom>["mutateAsync"] | undefined;
+  function Prueba() {
+    abrir = useStartLiveRoom().mutateAsync;
+    return null;
+  }
+  renderToString(createElement(QueryClientProvider, { client: qc }, createElement(Prueba)));
+  await assert.rejects(abrir!({ context: "prayer", contextId: "main", enlace: null }), { message: "Esa sala ya está abierta." });
+  assert.equal(qc.getQueryState(sala)?.isInvalidated, true);
 });

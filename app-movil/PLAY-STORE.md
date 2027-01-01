@@ -16,7 +16,8 @@ carpeta.
 | Prueba interna: para el equipo, sin esperar revisión | — | Publicada, con la versión 1.0.0 firmada |
 | El correo público de la ficha y la cuenta de quien revisa, aprobada en la web | Luis | Hecho el 26-dic; Luis entró con ella |
 | Prueba cerrada: la revisión de Google (unos 7 días) | Google | Aprobada: la pueden instalar desde el 29-dic quienes están en la lista |
-| **Prueba cerrada con 12 personas durante 14 días (parte 7)** | **Luis y el equipo** | **En marcha**: aceptaron 11 de las 12. Los 14 días se cuentan desde que haya 12 (docs/aplicacion-en-la-web.md) |
+| **Prueba cerrada con 12 personas durante 14 días (parte 7)** | **Luis y el equipo** | **En marcha**: Google contó las 12 el 31-dic; los 14 días se cumplen hacia el 14-ene-2027. Subir una versión nueva no los reinicia: cuentan las personas que siguen dentro |
+| Versión 1.1.0 (avisos en el teléfono), «Seguridad de los datos» y la captura nueva del carné | Google | Enviada a revisión el 31-dic |
 | Pedir la publicación | Luis | Después de la prueba |
 
 ## 2. Lo que solo puede hacer el dueño de la cuenta
@@ -194,8 +195,8 @@ Están en `play-store/`. Muestran la app real con alumnos inventados; en la de l
 un artista. El ícono y el gráfico son del emblema del ministerio.
 
 **Las que llevan arte hecho con inteligencia artificial van marcadas en Play Console**: el ícono, los tres gráficos y las 18
-capturas con pinturas de la academia o del juego. La marca es de cada imagen: al subir una nueva hay que ponérsela (abrir sus
-detalles y elegir «Este recurso fue generado o editado con IA»).
+capturas con pinturas de la academia o del juego. La marca es de cada imagen: al subir una nueva hay que ponérsela (en el
+paso de revisión de la ficha, «Etiquetar activos generados por IA»).
 
 Cuando una página de estas cambie de diseño, se toman otra vez con los guiones de la computadora del ministerio
 (`repos/herramientas-remodelacion/ficha-tienda`, con su LEEME) y se cambian también en Play Console: Google las revisa en
@@ -258,7 +259,7 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 | Fotos | No | Funciones de la app, administrar la cuenta |
 | Videos, notas de voz, archivos y lo que se publica en la comunidad | No | Funciones de la app |
 | Registros de fallos: qué se rompió, en qué página y en qué clase de equipo, sin decir a quién (desde el 1-ene-2027) | Sí | Análisis |
-| Identificadores del dispositivo: el código que Firebase le da al teléfono (desde la 1.1.0) | No: solo al activar los avisos | Funciones de la app |
+| Identificadores del dispositivo: el código que Firebase le da al teléfono (desde la 1.1.0) | No: solo al activar los avisos | Funciones de la app, comunicaciones |
 
 No recoge ubicación, contactos, calendario, pagos, salud ni historial de navegación.
 

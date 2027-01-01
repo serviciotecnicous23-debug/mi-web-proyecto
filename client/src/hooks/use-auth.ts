@@ -32,8 +32,10 @@ async function comprobarSesionEnLaRadio(queryClient: QueryClient, toast: ReturnT
   });
 }
 
-/** Lo de la academia que se cargó sin cuenta no es de quien entra: una lección abierta antes seguía como para un visitante (27-dic). */
-const deVisitante = (queryClient: QueryClient) => void queryClient.resetQueries({ queryKey: ["academia"] });
+/** Lo que se cargó sin cuenta no es de quien entra: una lección abierta antes seguía como para un visitante (27-dic); una sala de video, sin el botón para entrar. */
+const deVisitante = (queryClient: QueryClient) => {
+  for (const lo of ["academia", RUTAS.liveRoom.get]) void queryClient.resetQueries({ queryKey: [lo] });
+};
 
 /** Sin conexión, el navegador avisa en inglés («Failed to fetch», «Load failed»…): aquí, siempre en español. */
 const sinConexion = (): never => {
