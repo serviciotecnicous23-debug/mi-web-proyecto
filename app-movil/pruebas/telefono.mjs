@@ -293,8 +293,8 @@ await paso("se registra en Firebase y tocar un aviso abre su página", async () 
   // la página que ya trae app-avisos.ts, además, la abre
   if (await haz("return 'PushManager' in window")) await hasta("los eventos", async () => (await ruta()) === "/eventos");
   if (AVISO) await avisoDeVerdad(codigo);
-  await haz("history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate'))");
-  await hasta("la portada", async () => (await ruta()) === "/");
+  // se vuelve con «atrás», sin dejar páginas de más para el paso del botón
+  await hasta("la portada", async () => (await ruta()) === "/" || (tecla("BACK"), false));
 });
 
 /** `AVISO=1` (a mano, trabajo «aviso»): dice el código en el commit, espera el aviso que se le manda desde fuera, y lo toca. */
