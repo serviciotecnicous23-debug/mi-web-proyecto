@@ -13,7 +13,7 @@ import { ESPECIALIDADES, leccionPorId, materiaPorId, puedeRevisar, type MateriaD
 import {
   FORMATOS, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
   componenteMateria, conoce, medallaPractica, minutosDe, modalidadesPara, notaIntento, porLoQueCuesta, practicasPorHacer, problemaDePesos, puntosDeIntento, reproductorDe, siguienteEscalon,
-  type AMedias, type CaminoMateria, type Devolucion, type Formato, type IntentoVista, type MisPracticas, type ModoPractica, type ObjetivoResultado, type PorqueNoPractica, type PracticaLeccionVista, type PracticasDeMateria,
+  type AMedias, type CaminoMateria, type Devolucion, type Formato, type IntentoVista, type MisPracticas, type ModoPractica, type ObjetivoResultado, type ParaSegunda, type PorqueNoPractica, type PracticaLeccionVista, type PracticasDeMateria,
   type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
 import { PESOS_NIVEL, type Pesos } from "@shared/academia-base";
@@ -21,7 +21,7 @@ import { CONTENIDO } from "./academia/index";
 import { PRACTICAS_POR_MATERIA, actividadPorId, actividadesDe, leccionesConPractica, materiaConPracticas } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import { lugarPorId } from "./academia/atlas/index";
-import { bancoViejo, contestar, deOtraForma, formatoDe, formatoDificil, formatosPosibles, masDificilEntre, nuevoEstado, pistaDe, rearmada, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import { bancoViejo, contestar, contestarOtraVez, deOtraForma, formatoDe, formatoDificil, formatosPosibles, masDificilEntre, nuevoEstado, otraVez, pistaDe, rearmada, vistaDe, vuelve, type EstadoItem } from "./academia-practicas-calificar";
 import { resumenRespuesta } from "./academia-practicas-hoja";
 import { parteDeLeccion } from "./academia-parte-leccion";
 import { numeroDe } from "./orden-examen";
@@ -649,7 +649,53 @@ export async function medallasNuevas(userId: number, materiaId: string): Promise
   return nuevas.map((clave) => ({ clave, nombre: medallaPractica(clave)?.nombre ?? clave }));
 }
 
-async function terminar(userId: number, id: number): Promise<{ error: number; message: string } | ResultadoPractica> {
+// ---------------------------------------------------------------- la segunda oportunidad (31-dic)
+
+/** La semilla de lo que vuelve: fija para cada actividad de cada intento. */
+const semillaSegunda = (intento: number, n: number) => numeroDe(`segunda:${intento}:${n}`);
+
+/**
+ * Lo que se falló en la práctica de una lección, para que vuelva al final de esa misma práctica. La final y el reto de
+ * dominio no la llevan: miden lo que ya se sabe, sin ayudas. El repaso con el tutor ya es para corregir.
+ */
+function paraSegunda(f: FilaIntento, reproductor: number): ParaSegunda[] {
+  if (f.modo !== "cuenta") return [];
+  try {
+    return f.items.flatMap((e, n) => {
+      const a = actividadPorId(e.leccion, e.actividad);
+      if (!a || !vuelve(a, e)) return [];
+      return [{ n, vueltas: Array.from({ length: PRACTICAS.vueltasSegunda }, (_, k) => vistaDe(a, otraVez(a, e, k + 1, semillaSegunda(f.id, n), (x) => conoce(reproductor, x)))) }];
+    });
+  } catch (err) {
+    // (la nota ya está guardada: si algo de esto fallara, se ve el resultado como siempre)
+    console.error("[academia] prácticas, armar la segunda oportunidad:", err);
+    return [];
+  }
+}
+
+/**
+ * Una respuesta de la segunda oportunidad: llegan todas las de esa actividad y vuelve la devolución de la última. No se
+ * guarda nada (la actividad se arma igual cada vez): así no puede mover la nota, los puntos, las estrellas, la racha ni los
+ * errores que esperan con el tutor.
+ */
+async function responderSegunda(userId: number, id: number, n: number, vuelta: number, respuestas: RespuestaPractica[], reproductor: number): Promise<{ error: number; message: string } | Devolucion> {
+  const f = await intentoDe(id, userId);
+  const e = f?.items[n];
+  const a = e && actividadPorId(e.leccion, e.actividad);
+  if (!f || !e) return { error: 404, message: "No se encontró esa práctica." };
+  if (f.modo !== "cuenta" || !f.terminado_at || !a || !vuelve(a, e)) return { error: 409, message: "Esa actividad ya no está para repasar." };
+  if (respuestas.some((r) => r?.pieza !== a.pieza)) return { error: 400, message: "Respuesta no válida." };
+  try {
+    const d = contestarOtraVez(a, e, vuelta, semillaSegunda(id, n), respuestas, (x) => conoce(reproductor, x));
+    // (la falló otra vez: que pueda releer esa parte de la lección, como en la práctica)
+    if (d.terminada && (d.puntajeActividad ?? 0) < 0.5 && d.apoyo) d.releer = parteDeLeccion(e.leccion, d.apoyo);
+    return d;
+  } catch (err: any) {
+    return { error: 400, message: err?.message || "Respuesta no válida." };
+  }
+}
+
+async function terminar(userId: number, id: number, reproductor: number = 1): Promise<{ error: number; message: string } | ResultadoPractica> {
   const f = await intentoDe(id, userId);
   if (!f) return { error: 404, message: "No se encontró esa práctica." };
   if (f.modo === "tutor") return terminarTutor(userId, f);
@@ -856,6 +902,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     academia,
     // (17-dic) lo que esta práctica dejó para repasar con el tutor
     avisoTutor: f.prueba ? null : await avisoTutorDe(userId, id, diaTexas()).catch(() => null),
+    segunda: paraSegunda(f, reproductor),
   };
 }
 
@@ -1353,9 +1400,26 @@ export function registerAcademiaPracticasRoutes(app: Express) {
       if (!acceso) return;
       const id = Number(req.params.id);
       if (!Number.isInteger(id)) return res.status(400).json({ message: "Práctica no válida." });
-      enviar(res, await enFila(acceso.userId, () => terminar(acceso.userId, id)));
+      enviar(res, await enFila(acceso.userId, () => terminar(acceso.userId, id, reproductorDe(req.body?.reproductor))));
     } catch (err) {
       console.error("[academia] prácticas, terminar:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // (31-dic) La segunda oportunidad: lo que se falló, con la práctica ya terminada y su nota guardada. Aquí nada cuenta.
+  app.post("/api/academia/practicas/intento/:id/segunda", async (req, res) => {
+    try {
+      const acceso = await conCuenta(req, res);
+      if (!acceso) return;
+      const [id, n, vuelta] = [req.params.id, req.body?.n, req.body?.vuelta].map(Number);
+      const respuestas = req.body?.respuestas;
+      if (![id, n, vuelta].every(Number.isInteger) || n < 0 || vuelta < 1 || vuelta > PRACTICAS.vueltasSegunda || !Array.isArray(respuestas) || !respuestas.length || respuestas.length > 60)
+        return res.status(400).json({ message: "Respuesta no válida." });
+      if (frenar(`prac-segunda:${acceso.userId}`, 200)) return res.status(429).json({ message: "Espera un momento." });
+      enviar(res, await responderSegunda(acceso.userId, id, n, vuelta, respuestas as RespuestaPractica[], reproductorDe(req.body?.reproductor)));
+    } catch (err) {
+      console.error("[academia] prácticas, segunda oportunidad:", err);
       res.sendStatus(500);
     }
   });

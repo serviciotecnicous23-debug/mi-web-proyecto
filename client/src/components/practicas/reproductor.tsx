@@ -14,6 +14,8 @@
 // (17-dic) El repaso con el tutor (modo «tutor», ./tutor): sin portada; antes de cada actividad, la ficha del tutor (qué
 // se falló, cuándo, qué se eligió y su consejo); el tutor acompaña con sus frases, la pista es su ayuda y el final es el
 // suyo (lo corregido y los puntos del tutor, que decide el servidor). Arriba no se cuentan puntos de práctica.
+// (31-dic) La segunda oportunidad (./segunda): al terminar la práctica de una lección, con la nota ya guardada, lo que se
+// falló vuelve antes del resultado. Cada vuelta la juega este mismo reproductor, montado aparte (`segunda`), sin puntos.
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode, type RefObject } from "react";
 import { avisarFallo } from "@/lib/fallos";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
@@ -25,12 +27,12 @@ import {
   type Devolucion, type Formato, type IntentoVista, type ItemVista, type Modalidad, type ParteLeccion, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
 import { useConfirmar } from "@/components/confirmar";
-import { cambiarCompanero, companeroActivo, type Reaccion } from "./companero";
+import { cambiarCompanero, companeroActivo, useAsomarse, type Reaccion } from "./companero";
 import { ALTO_ESCENA, ElegirCompanero, EscenaPractica } from "./escena-actores";
-import { guardarCompanero, useCompanero, tieneDibujo, type IdActor } from "@/components/academia/actor";
+import { Actor, ELENCO, guardarCompanero, useCompanero, tieneDibujo, type IdActor } from "@/components/academia/actor";
 import { Personaje2D } from "@/components/academia/personaje2d";
 import { useVentanaEntera } from "@/components/academia/ventana-entera";
-import { claveRespuesta, conReintentos, pedirPista, responder, terminarIntento } from "./api";
+import { claveRespuesta, conReintentos, pedirPista, responder, responderSegunda, terminarIntento } from "./api";
 import { cambiarSonido, sonarBien, sonarCuenta, sonarInicio, sonarMal, sonarMedio, sonarRacha, sonarUltima, sonidoActivo } from "./sonido";
 import { Chispas, FondoDeBrasas, LlamaViva, Seguidas, TONO_CHISPAS, nivelDeRacha, type ChispasRef } from "./escena";
 import { Clasifica, Completa, EncuentraError, Explica, Relaciona, Relampago, Situacion, Verdad, Ordena as OrdenaLista, type PropsPieza } from "./piezas";
@@ -41,9 +43,10 @@ import { Adivina, Anagrama, ArmaLaFrase, Atrapalas, Carrera, Crucigrama, Laberin
 import { AsiSeJuega, claveForma, iconoForma, nombreForma, TarjetaModalidad, useFormasVistas } from "./asi-se-juega";
 import { Candado, CajasDeArriba, CandadoDeArriba, ConcursoDeArriba, EscaleraDePremios, PantallaCajas, PantallaRuleta, RuletaDeArriba, TiraModalidad, type Tira } from "./modalidades";
 import { Resultado, type FalloRepaso } from "./resultado";
-import { FichaDelTutor, useTutor } from "./tutor";
+import { DICHOS_SEGUNDA, LoCorregido, PortadaSegunda, vueltaDe, type Repasadas, type Vuelta } from "./segunda";
+import { FichaDelTutor, FiguraTutor, useTutor } from "./tutor";
 import { ResultadoDelTutor } from "./tutor-resultado";
-import { CORREGIDA, DICHOS_TUTOR } from "@shared/academia-tutor";
+import { DICHOS_TUTOR, corregida } from "@shared/academia-tutor";
 
 /** Las formas que se responden solas con un toque (no muestran «Comprobar»). */
 const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "adivina", "laberinto", "carrera"]);
@@ -55,6 +58,8 @@ const PIEZAS_COMPACTAS = new Set<string>(["mapa", "mapa-ideas", "pasaje", "escen
 /** Lo que ocupa la escena de los personajes, con su margen de arriba: la alta y la baja. */
 const ESCENA_ALTA = ALTO_ESCENA.alta + 12;
 const ESCENA_BAJA = ALTO_ESCENA.baja + 12;
+/** El alto de quien explica «Así se juega». */
+const ALTO_EXPLICA = 104;
 /** Las que siguen solas de un paso al otro (sin el panel de la devolución) y no cambian de pantalla entre pasos. */
 const CALLADAS = new Set<Formato>(["adivina", "laberinto", "carrera"]);
 /** Las que no cambian de pantalla entre un paso y otro: las que siguen solas y el mapa, que se queda en su sitio. */
@@ -649,12 +654,15 @@ export function Reproductor({
   alSalir,
   alOtraVez,
   alSeguir,
+  segunda,
 }: {
   intento: IntentoVista;
   alSalir: () => void;
   alOtraVez?: () => void;
   /** El enlace «siguiente» del resultado (la página de la práctica final sale por aquí). */
   alSeguir?: (href: string) => void;
+  /** (31-dic) Juega una vuelta de la segunda oportunidad (la pone este mismo reproductor al terminar la práctica). */
+  segunda?: Vuelta;
 }) {
   const quieto = useReducedMotion();
   const { pedir: confirmar, ventana } = useConfirmar();
@@ -664,6 +672,8 @@ export function Reproductor({
   const modalidad: Modalidad = intento.modalidad ?? "camino";
   /** (17-dic) El repaso con el tutor. */
   const esTutor = intento.modo === "tutor";
+  /** Lo que se responde ya se había fallado: con el tutor y en la segunda oportunidad. */
+  const corrige = esTutor || !!segunda;
   const tutor = useTutor();
   const claveBono = `academia:bono:${intento.id}`;
   const [vistas, setVistas] = useState<ItemVista[]>(() => intento.items.map((i) => i.vista));
@@ -697,12 +707,14 @@ export function Reproductor({
   const [fallos, setFallos] = useState<FalloRepaso[]>([]);
   /** (6-dic) El anuncio de la última actividad (una vez por intento). */
   const [anuncioUltima, setAnuncioUltima] = useState(false);
-  const yaAnuncio = useRef(false);
+  const yaAnuncio = useRef(!!segunda);
   // ---- la escena (18-dic): la llama (o el tutor) y el compañero que eligió el alumno reaccionan a lo que pasa (no dan
   // ni quitan nada; ./escena-actores)
   const [conCompanero, setConCompanero] = useState(companeroActivo);
   const [reaccion, setReaccion] = useState<Reaccion | null>(null);
   const reaccionar = (tipo: Reaccion["tipo"], extra: Omit<Reaccion, "tipo" | "n"> = {}) => setReaccion((r) => ({ ...extra, tipo, n: (r?.n ?? 0) + 1 }));
+  /** (31-dic) Al tocar una ficha, una letra o una palabra, el compañero se asoma (con cada actividad, el freno empieza de nuevo). */
+  const [asomo, asomarse] = useAsomarse(n);
   const elegido = useCompanero();
   const actorCompanero: IdActor | null = conCompanero ? elegido : null;
   /** Con el tutor, él es quien presenta y enseña (Bernabé, o el personaje del alumno si lo eligió como tutor). */
@@ -726,6 +738,13 @@ export function Reproductor({
   const [enteroAqui] = useState(() => intento.items.every((i) => !i.hecha));
   const desde = useRef<number | null>(null);
   const [fin, setFin] = useState<number | null>(null);
+  // ---- la segunda oportunidad (31-dic): la vuelta que se está jugando y cómo salió cada una; y, en la vuelta, las respuestas
+  // que lleva la actividad (el servidor no las guarda: las recibe todas cada vez)
+  const [vuelta, setVuelta] = useState<ReturnType<typeof vueltaDe>>(null);
+  const [repasadas, setRepasadas] = useState<Repasadas>({});
+  const dadas = useRef<RespuestaPractica[]>([]);
+  /** Algo de la práctica de la lección no salió: al terminar viene la segunda oportunidad, no el resultado (es solo para el botón). */
+  const faltaCorregir = useRef(!segunda && intento.modo === "cuenta" && intento.items.some((i) => i.hecha && i.pieza !== "explica" && !corregida(i.puntaje)));
   const { conocida, conocer } = useFormasVistas();
   const total = intento.items.length;
   // cada intento empieza con su portada (qué se juega y con qué modalidad), si no se empezó todavía (el repaso con el
@@ -897,6 +916,11 @@ export function Reproductor({
   }, [paso, pista]);
 
   const marco = useVentanaEntera();
+  // (al cerrarse la segunda oportunidad, el teclado y el lector de pantalla vuelven a esta ventana)
+  useEffect(() => {
+    if (resultado && !vuelta) marco.current?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vuelta]);
 
   // la primera vez de cada forma de jugar, se explica sola (no encima de la ruleta ni de las cajas)
   useEffect(() => {
@@ -974,13 +998,15 @@ export function Reproductor({
     setEnviando(true);
     setError(null);
     try {
-      setResultado(await conReintentos(() => terminarIntento(intento.id), setConexion));
+      const r = await conReintentos(() => terminarIntento(intento.id), setConexion);
+      setResultado(r);
+      setVuelta(vueltaDe(intento, r.segunda, 1));
     } catch (e: any) {
       setError(e?.message || "No se pudo guardar. Revisa tu conexión e inténtalo otra vez.");
     } finally {
       setEnviando(false);
     }
-  }, [intento.id]);
+  }, [intento]);
 
   // al volver a un intento ya respondido entero, se va directo al resultado
   useEffect(() => {
@@ -1044,7 +1070,7 @@ export function Reproductor({
   const conHoja = !!devolucion && !callada;
   useLayoutEffect(() => {
     sinToques.current = performance.now() + (conHoja ? 450 : 650);
-  }, [n, clavePaso, conHoja, portada, eligiendo, enRuleta, enFicha, ayuda, resultado, cuenta == null]);
+  }, [n, clavePaso, conHoja, portada, eligiendo, enRuleta, enFicha, ayuda, resultado, vuelta, cuenta == null]);
 
   // la cuenta 3, 2, 1, «¡Ya!» (un toque la salta)
   useEffect(() => {
@@ -1063,7 +1089,11 @@ export function Reproductor({
     // (la misma clave en todos los reenvíos: el servidor no la cuenta dos veces)
     const clave = claveRespuesta(n, paso);
     try {
-      const d = await conReintentos(() => responder(intento.id, n, r, clave), setConexion);
+      const d = await conReintentos(() => (segunda ? responderSegunda(intento.id, intento.items[n].n, segunda.k, [...dadas.current, r]) : responder(intento.id, n, r, clave)), setConexion);
+      if (segunda) {
+        dadas.current = d.terminada ? [] : [...dadas.current, r];
+        if (d.terminada) segunda.alResponder(intento.items[n].n, corregida(d.puntajeActividad));
+      } else if (d.terminada && intento.modo === "cuenta" && vista?.pieza !== "explica" && !corregida(d.puntajeActividad)) faltaCorregir.current = true;
       // (una letra de «Adivina la palabra» que no está no es un error: es parte del juego)
       const letra = !!d.siguiente && vista?.formato === "adivina" && !(d.correccion as { palabra?: string | null }).palabra;
       // (entre cruce y cruce del laberinto y entre pareja y pareja de la carrera tampoco se abre el panel: el error sí
@@ -1087,7 +1117,8 @@ export function Reproductor({
       }
       // los puntos: los del paso y, según la modalidad, los de más (nunca cambian la nota)
       const base = letra ? (d.bien ? 2 : 0) : Math.round(d.puntaje * 10);
-      const s = d.bien ? seguidas + 1 : letra ? seguidas : 0;
+      // (en la segunda oportunidad no hay racha)
+      const s = d.bien ? (segunda ? 1 : seguidas + 1) : letra ? seguidas : 0;
       setSeguidas(s);
       // lo que se oye y se ve: el acierto sube de tono con la racha y suelta chispas; el error sacude suave (sin castigo)
       const nivel = nivelDeRacha(s);
@@ -1177,10 +1208,12 @@ export function Reproductor({
         }
       }
       if (!aviso && d.bien && (s === 3 || s === 5 || s === 10)) aviso = `¡${s} seguidas!`;
-      // (el tutor) la actividad que se había fallado ahora salió bien: se festeja (los puntos los da el servidor al final)
-      if (esTutor && d.terminada && (d.puntajeActividad ?? d.puntaje) >= CORREGIDA - 1e-9) aviso = "¡Corregida!";
-      // (en el repaso con el tutor no hay puntos de práctica: los del tutor los da el servidor al terminar)
-      if (!esTutor) {
+      // (el tutor y la segunda oportunidad) la actividad que se había fallado ahora salió bien: se festeja (los puntos del
+      // tutor los da el servidor al final)
+      if (corrige && d.terminada && corregida(d.puntajeActividad)) aviso = "¡Corregida!";
+      // (en el repaso con el tutor no hay puntos de práctica: los del tutor los da el servidor al terminar. En la segunda
+      // oportunidad, de ninguna clase)
+      if (!corrige) {
         setPuntos((p) => p + base + bono);
         if (base + bono > 0) setGanados({ k: Date.now(), n: base + bono });
       }
@@ -1221,10 +1254,18 @@ export function Reproductor({
       } else setEligiendo(true);
       return;
     }
-    if (n + 1 >= total) {
+    if (n + 1 < total) setN(n + 1);
+    else if (segunda) segunda.alTerminar();
+    else {
       setN(total);
       void terminar();
-    } else setN(n + 1);
+    }
+  };
+
+  /** Un toque en la actividad. (Las que se responden con un solo toque no: ahí ya reaccionan a cómo salió. Y al escribir una respuesta larga, tampoco) */
+  const alTocarFicha = (e: { target: EventTarget }) => {
+    if (devolucion || enviando || !vista || (SOLAS.has(vista.formato) && vista.formato !== "adivina")) return;
+    if ((e.target as Element).closest?.("button, input, [role=button], [role=grid]")) asomarse();
   };
 
   // las que siguen solas entre un paso y otro (con un momento para ver cómo salió)
@@ -1243,7 +1284,13 @@ export function Reproductor({
 
   /** Al tocar «Salir» o el botón atrás: true si se puede cerrar ya; si hay respuestas, pregunta antes. */
   const quiereSalir = (): boolean => {
-    if (resultado || portada || ((n === 0 || modalidad === "cajas") && !devolucion && paso === 0 && hechas.every((h) => !h))) return true;
+    // (con «Así se juega» abierta, el botón atrás cierra solo la explicación)
+    if (ayuda) {
+      cerrarAyuda();
+      return false;
+    }
+    // (en la segunda oportunidad no hay nada que perder: la nota ya está guardada, y al salir se ve el resultado)
+    if (segunda || resultado || portada || ((n === 0 || modalidad === "cajas") && !devolucion && paso === 0 && hechas.every((h) => !h))) return true;
     confirmar({
       titulo: "¿Salir de la práctica?",
       detalle: "Lo que ya respondiste queda guardado: puedes seguir hoy desde donde quedaste.",
@@ -1271,6 +1318,8 @@ export function Reproductor({
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
+      // (el botón que se usó ya no está: el tabulador sigue en esta ventana, no en la página que quedó tapada)
+      if (e.key === "Tab" && document.activeElement === document.body) marco.current?.focus({ preventScroll: true });
       if (ayuda || e.key !== "Enter" || e.shiftKey || (e.target as HTMLElement)?.tagName === "TEXTAREA" || (e.target as HTMLElement)?.tagName === "BUTTON") return;
       if (devolucion) {
         e.preventDefault();
@@ -1326,10 +1375,22 @@ export function Reproductor({
   // la escena con los personajes: en la portada más grande; en los juegos que necesitan la pantalla, más baja, y también
   // al corregir algo que no salió (así la corrección queda a la vista encima de la hoja) o si la actividad cabe justa
   const verEscena = !resultado && cuenta == null && !enFicha;
-  const escenaCompacta =
-    !portada && (eligiendo || enRuleta || (!!devolucion && !devolucion.bien) || (!!vista && (!cabeAlta || COMPACTAS.has(vista.formato) || PIEZAS_COMPACTAS.has(vista.pieza))));
+  const escenaCompacta = portada
+    ? !!segunda && !cabeAlta
+    : eligiendo || enRuleta || (!!devolucion && !devolucion.bien) || (!!vista && (!cabeAlta || COMPACTAS.has(vista.formato) || PIEZAS_COMPACTAS.has(vista.pieza)));
   const marcaFinal =
     enteroAqui && desde.current != null && fin != null && marca.respuestas > 0 ? { ...marca, segundos: Math.max(1, Math.round((fin - desde.current) / 1000)) } : null;
+  if (vuelta) {
+    const sigue = vueltaDe(intento, resultado?.segunda, vuelta.k + 1, repasadas);
+    return (
+      <Reproductor
+        key={vuelta.k}
+        intento={{ ...intento, items: vuelta.items, modalidad: "camino", pistas: false }}
+        alSalir={() => setVuelta(null)}
+        segunda={{ k: vuelta.k, otra: !!sigue, alResponder: (k, bien) => setRepasadas((x) => ({ ...x, [k]: bien })), alTerminar: () => setVuelta(sigue) }}
+      />
+    );
+  }
   const contenido = (
     <div
       ref={marco}
@@ -1337,9 +1398,10 @@ export function Reproductor({
       className="fixed inset-0 z-50 bg-ac-fondo text-ac-texto font-ac-ui flex flex-col isolate outline-none"
       role="dialog"
       aria-modal="true"
-      aria-label={intento.titulo}
+      aria-label={segunda ? "Segunda oportunidad" : intento.titulo}
       data-testid="reproductor"
       data-modalidad={modalidad}
+      data-segunda={segunda?.k}
       onPointerDownCapture={(e) => {
         toque.current = { x: e.clientX, y: e.clientY, t: Date.now() };
       }}
@@ -1352,7 +1414,7 @@ export function Reproductor({
           320 px, también con tres cifras: la barra cede sitio y la bocina queda en su margen */}
       <div className="shrink-0 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
         <div className="max-w-xl mx-auto flex items-center gap-1.5 min-[420px]:gap-2">
-          <button type="button" onClick={salir} className="ac-btn-sec !min-h-0 h-10 !mb-[3px] shrink-0 !pl-2 !pr-3 !gap-1 !text-[14px] !text-ac-texto" aria-label="Salir de la práctica" data-testid="salir-practica">
+          <button type="button" onClick={salir} className="ac-btn-sec !min-h-0 h-10 !mb-[3px] shrink-0 !pl-2 !pr-3 !gap-1 !text-[14px] !text-ac-texto" aria-label={segunda ? "Salir del repaso" : "Salir de la práctica"} data-testid="salir-practica">
             <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             <span>Salir</span>
           </button>
@@ -1386,7 +1448,7 @@ export function Reproductor({
           {!portada && !resultado && modalidad === "cajas" && <CajasDeArriba abiertas={hechas.filter(Boolean).length} total={total} />}
           {!portada && !resultado && modalidad === "escape" && <CandadoDeArriba encendidas={encendidas} total={total} />}
           {!portada && !resultado && modalidad !== "racha" && <Seguidas n={seguidas} cede={modalidad !== "camino"} />}
-          <span className={`relative shrink-0 ${esTutor ? "hidden" : ""}`}>
+          <span className={`relative shrink-0 ${corrige ? "hidden" : ""}`}>
             <motion.span key={puntos} initial={quieto ? false : { scale: 1.35 }} animate={{ scale: 1 }} className="block min-w-[32px] min-[420px]:min-w-[40px] text-right font-extrabold text-[16px] text-ac-fuego tabular-nums" aria-label={`${puntos} puntos`} data-testid="puntos">
               {puntos}
             </motion.span>
@@ -1430,14 +1492,15 @@ export function Reproductor({
               anfitrion={anfitrion}
               companero={actorCompanero}
               reaccion={reaccion}
+              asomo={asomo}
               pieza={vista?.pieza ?? null}
               formato={vista?.formato ?? null}
               tocable={!(vista && CALLADAS.has(vista.formato))}
               compacta={escenaCompacta}
-              grande={portada}
-              dichos={esTutor ? DICHOS_TUTOR : undefined}
+              grande={portada && !segunda}
+              dichos={esTutor ? DICHOS_TUTOR : segunda ? DICHOS_SEGUNDA : undefined}
               todoLoDice={esTutor ? "anfitrion" : undefined}
-              corrige={esTutor}
+              corrige={corrige}
               nombreAnfitrion={esTutor ? (tutor.esBernabe ? "Bernabé, tu tutor" : "Tu tutor") : undefined}
               dibujarAnfitrion={
                 esTutor && !tutorPintado
@@ -1455,7 +1518,12 @@ export function Reproductor({
         <div ref={escena} className="max-w-xl mx-auto px-4 pt-4 pb-6">
           {intento.prueba && <p className="mb-3 rounded-xl bg-ac-info-f/60 border border-ac-info-b/30 px-3 py-2 text-xs text-ac-info-t ">Vista de la Administración: pruebas la práctica y nada cuenta.</p>}
           <AnimatePresence>{conexion && <AvisoConexion key="conexion" estado={conexion} />}</AnimatePresence>
-          {portada && !resultado ? (
+          {portada && segunda ? (
+            // (se mide como una actividad: en un teléfono bajito, que su nota ya está guardada se lee antes que nada)
+            <div ref={alEntrar} data-actividad="portada">
+              <PortadaSegunda k={segunda.k} items={intento.items} />
+            </div>
+          ) : portada && !resultado ? (
             <motion.div initial={quieto ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center pt-4" data-testid="portada-practica">
               {/* (18-dic) la llama y el compañero saludan arriba, en la escena; aquí, de qué se trata */}
               <span className={`ac-chip ${intento.modo === "reto" ? "!border-ac-oro/60 !text-ac-casi-t" : "!text-ac-pri-texto"}`}>
@@ -1565,6 +1633,7 @@ export function Reproductor({
               logro={logro}
               marca={marcaFinal}
               fallos={fallos}
+              corregido={<LoCorregido de={resultado.segunda?.length ?? 0} repasadas={repasadas} />}
               alEstallar={(x, y, fuerza, tono) => chispas.current?.estallar(x, y, fuerza, tono)}
               alSalir={() => cerrarYa()}
               alOtraVez={alOtraVez}
@@ -1672,7 +1741,7 @@ export function Reproductor({
                   </div>
                 )}
                 {/* la actividad: su contenido queda en español y solo se traducen sus textos fijos (ver SOLO_FIJOS) */}
-                <div data-solo-fijos>
+                <div data-solo-fijos onClick={alTocarFicha} onInput={alTocarFicha}>
                   <BarreraPieza key={`${n}-${clavePaso}`} alReintentar={() => setReintento((x) => x + 1)}>
                     <Pieza
                       key={`${n}-${clavePaso}-${reintento}`}
@@ -1736,8 +1805,13 @@ export function Reproductor({
               className="ac-btn w-full min-h-[56px] text-[17px]"
               data-testid="empezar-portada"
             >
-              <Play className="w-5 h-5" fill="currentColor" aria-hidden /> {intento.modo === "mision" ? "Empezar la práctica final" : "Empezar"}
+              <Play className="w-5 h-5" fill="currentColor" aria-hidden /> {segunda ? "Repasar ahora" : intento.modo === "mision" ? "Empezar la práctica final" : "Empezar"}
             </button>
+            {segunda && (
+              <button type="button" onClick={salir} className="mt-1 w-full h-11 rounded-2xl font-semibold text-ac-texto-2 hover:bg-ac-sup-2" data-testid="segunda-saltar">
+                Ver mi resultado
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -1750,8 +1824,8 @@ export function Reproductor({
             ultimo={ultimaActividad}
             extra={tira && devolucion.terminada ? <TiraModalidad tira={tira} intentoId={intento.id} /> : null}
             tituloBien={tira?.tipo === "concurso" && tira.ahora > tira.antes ? "¡Respuesta correcta!" : null}
-            tituloMedio={esTutor && devolucion.terminada && (devolucion.puntajeActividad ?? devolucion.puntaje) >= CORREGIDA - 1e-9 ? "Corregida: mira el detalle que faltó" : null}
-            boton={modalidad === "cajas" && !devolucion.siguiente && !ultimaActividad ? "Volver a las cajas" : null}
+            tituloMedio={corrige && devolucion.terminada && corregida(devolucion.puntajeActividad) ? "Corregida: mira el detalle que faltó" : null}
+            boton={modalidad === "cajas" && !devolucion.siguiente && !ultimaActividad ? "Volver a las cajas" : (segunda?.otra || faltaCorregir.current) && !devolucion.siguiente ? "Continuar" : null}
             tonoActividad={vista?.formato === "laberinto" || vista?.formato === "carrera"}
           />
         ) : vista && !resultado && !portada && !SOLAS.has(vista.formato) ? (
@@ -1862,7 +1936,21 @@ export function Reproductor({
       </AnimatePresence>
 
       {/* la explicación de la forma de jugar (sola la primera vez; después, con el botón de la etiqueta) */}
-      <AnimatePresence>{ayuda && vista && !portada && !resultado && <AsiSeJuega key="ayuda" vista={vista} primera={ayuda === "primera"} alCerrar={cerrarAyuda} />}</AnimatePresence>
+      <AnimatePresence>
+        {ayuda && vista && !portada && !resultado && (
+          <AsiSeJuega
+            key="ayuda"
+            vista={vista}
+            primera={ayuda === "primera"}
+            figura={
+              esTutor
+                ? <FiguraTutor aspecto={tutor.aspecto} esBernabe={tutor.esBernabe} alto={ALTO_EXPLICA} estado="explica" />
+                : <Actor id={actorCompanero ?? anfitrion} alto={ALTO_EXPLICA} estado="explica" etiqueta={actorCompanero ? `${ELENCO[actorCompanero].nombre}, tu compañero de práctica` : undefined} />
+            }
+            alCerrar={cerrarAyuda}
+          />
+        )}
+      </AnimatePresence>
       {ventana}
       <Chispas ref={chispas} />
     </div>

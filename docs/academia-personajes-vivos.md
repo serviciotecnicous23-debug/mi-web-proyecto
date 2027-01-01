@@ -92,7 +92,7 @@ llegar al final y celebra al terminarla, junto a «Lo que sigue».
 | Archivo | Qué tiene |
 |---|---|
 | `svg.ts` | El dibujo como árbol de datos (`Nodo`), colores (`claro`, `oscuro`, `borde`) y degradados con nombre único por figura (`Pinceles`). |
-| `estados.ts` | Los 23 estados (los 15 pedidos más los gestos que ya se ganaban), con la cara, las dos manos, el cuerpo y su ciclo; `DE_GESTO` lleva cada gesto del catálogo a su estado. |
+| `estados.ts` | Los 24 estados (los 15 pedidos, los gestos que ya se ganaban y, desde el 31-dic, `asoma`), con la cara, las dos manos, el cuerpo y su ciclo; `DE_GESTO` lleva cada gesto del catálogo a su estado. |
 | `rig.ts` | El esqueleto: brazos de dos piezas que buscan su ancla, la vida de fondo (respira, parpadea, mira, se mece) y `Vida`, que pasa de un estado a otro con resortes y vuelve sola al de siempre. |
 | `partes.ts`, `alumno.ts`, `llama.ts` | Las piezas (ojos, boca, manos, mangas, libro, signos, confeti) y las dos figuras: el alumno con su `Aspecto` de siempre (cada prenda del catálogo tiene su dibujo) y la llama propuesta. |
 | `dibujo.ts`, `index.tsx` | La foto quieta (SVG en `data:`, recordada) y el componente vivo: `Personaje2D`, `FotoPersonaje`, `VerPersonaje` y `useRetrato`, con las mismas propiedades que tenía el 3D. |
@@ -119,6 +119,7 @@ nueva» (`pregunta`); el motor de prácticas, la nota y lo que se gana no cambia
 | Tarda 45 s en una actividad | — | reflexiona («Tómate tu tiempo.» o le recuerda la pista) y luego atento |
 | Antes de la última | anima | atento |
 | Lo tocan | saluda, pulgar, feliz o asiente | dice un consejo de la forma de actividad |
+| Toca una ficha, una letra o una palabra (31-dic) | se asoma a mirar, callado y con freno, igual si está bien o mal | sigue como estaba |
 
 - **Consejos sin revelar** (`CONSEJOS` por clase de actividad y `CONSEJOS_FORMA` para sopa, crucigrama, anagrama,
   armar y escribir): dicen cómo encararla, nunca qué contestar, porque no miran la actividad, solo su forma.
@@ -129,10 +130,11 @@ nueva» (`pregunta`); el motor de prácticas, la nota y lo que se gana no cambia
 **El compañero en la lección** (`academia/guia-leccion.tsx`): arriba saluda; mientras suena «Escuchar la lección» lee
 con su libro (la barra de lectura avisa con `alCambiarEstado`) y en pausa mira atento; al tocarlo da un consejo para
 estudiar; al terminar la lección celebra antes de «Lo que sigue». Se quita igual que en las prácticas («Practicar sin
-mi compañero»).
+mi compañero»). En los alfabetos griego y hebreo (31-dic, `leccion/alfabeto.tsx`), quien enseña la materia está junto a las
+palabras y se asoma cuando se toca una letra o una palabra (`GuiaAlfabeto`).
 
 **La galería del panel** (`admin/personajes-vivos.tsx`, en `/admin/academia?tab=personaje`, encima del banco del 3D):
-la llama, el alumno, la alumna y el uniforme de la radio, cada uno vivo con un botón por estado y las fotos de sus 23
+la llama, el alumno, la alumna y el uniforme de la radio, cada uno vivo con un botón por estado y las fotos de sus 24
 estados.
 
 **Para el tutor virtual**: usar `Personaje2D` con `figura` (cuando haya maestros), `estado` (el de fondo, por ejemplo
