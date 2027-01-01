@@ -281,9 +281,10 @@ function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inici
   const [fin, setFin] = useState(false);
   useEffect(() => {
     if (!p.fin) return;
-    const t = setTimeout(() => setFin(true), 1600);
+    // en la generala y la lotería, lo que se gana se celebra en la mesa: el cuadro espera a que se vea
+    const t = setTimeout(() => setFin(true), cfg.juego === "generala" || cfg.juego === "loteria" ? 2800 : 1600);
     return () => clearTimeout(t);
-  }, [p.fin]);
+  }, [p.fin, cfg.juego]);
   const varios = cfg.modo === "telefono";
   const nombres = p.asientos.map((a) => a.nombre);
   const gane = !!p.fin && !varios && p.fin.ganadores.includes(0);

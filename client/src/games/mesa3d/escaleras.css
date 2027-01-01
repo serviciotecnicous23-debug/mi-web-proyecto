@@ -1,0 +1,67 @@
+/* «Las escaleras de Jacob» en 3D: cómo va cada quien, el botón del dado y la tarjeta con lo que enseña cada escalera y cada serpiente. */
+.esc-abajo{display:grid;justify-items:center;gap:9px;width:100%;max-width:440px}
+.esc-fila{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.esc-reloj{display:inline-flex;flex:none;border-radius:50%}
+.esc-fila .m3-vista{flex:none}
+.esc-fila .m3-vista button{min-height:42px;padding:0 11px}
+.esc-tirar{flex:0 1 auto;min-width:0;min-height:52px;padding-inline:16px;white-space:nowrap;animation:esc-late 1.7s ease-in-out infinite;transition:transform .12s}
+.esc-tirar:active{transform:translateY(2px) scale(.96);animation:none}
+@keyframes esc-late{50%{box-shadow:inset 0 1px #fff8,0 0 0 7px #f6dca62e,0 9px 20px -9px #000}}
+.esc-frase{flex:1 1 auto;min-width:0;overflow:hidden;padding:11px 10px;font-weight:800;line-height:1.25;text-overflow:ellipsis;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--suyo) 70%,transparent)}
+/* cuánto lleva cada quien, de la salida a la cien */
+.esc-va{display:block;width:100%;height:5px;margin-top:3px;overflow:hidden;border-radius:9px;background:#ffffff26}
+.esc-va i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--suyo),color-mix(in srgb,var(--suyo) 45%,#fff3c4));transition:width .7s cubic-bezier(.2,.8,.3,1)}
+.m3[data-juego=escaleras] .m3-corren>div{position:relative}
+.m3[data-juego=escaleras] .m3-corren>div>span{flex:1}
+/* el último dado que sacó */
+.m3-corren .esc-dado{position:absolute;right:8px;top:6px;display:grid;place-items:center;width:19px;height:19px;border-radius:6px;background:linear-gradient(160deg,#fffdf6,#e9dcc2);color:#3a2110;font-size:12.5px;font-weight:850;line-height:1;box-shadow:0 2px 5px -1px #000a,inset 0 -1px #bfa98088;animation:esc-cae .34s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes esc-cae{from{opacity:0;transform:translateY(-9px) rotate(-50deg) scale(.5)}}
+.m3-corren .esc-corto{display:none}
+/* la tarjeta */
+.esc-leccion{--filo:#b3452f;position:relative;width:100%;padding:10px 46px 11px 18px;overflow:hidden;border-radius:20px;background:linear-gradient(100deg,#fbe4d8,#f6ecd6 60%);color:#33200f;text-align:left;box-shadow:inset 6px 0 var(--filo),0 14px 30px -14px #000;user-select:text;animation:esc-entra .38s cubic-bezier(.2,.9,.25,1.1) both}
+.esc-leccion[data-sube]{--filo:#dd9a1f;background:linear-gradient(100deg,#ffeec2,#fbf3df 60%)}
+@keyframes esc-entra{from{opacity:0;transform:translateY(26px) scale(.97)}}
+.esc-quien{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;line-height:1.2;color:color-mix(in srgb,var(--filo) 78%,#2a1206)}
+.esc-quien small{padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--filo) 20%,transparent);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.esc-leccion h3{margin-top:2px;font-size:16px;font-weight:850;line-height:1.2}
+.esc-ensena{margin-top:2px;font-family:Georgia,"Times New Roman",serif;font-size:15.5px;font-weight:700;line-height:1.25}
+.esc-leccion blockquote,.esc-animo{margin-top:4px;color:#5e4630;font-size:13px;font-style:italic;line-height:1.3}
+.esc-leccion cite{font-style:normal;font-weight:800;white-space:nowrap}
+.esc-animo{color:#2b6138;font-style:normal;font-weight:600}
+.esc-leccion>button{position:absolute;right:1px;top:1px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#6a4a2c}
+.esc-leccion>button svg{width:19px;height:19px}
+.esc-guia{padding:8px 16px;border-radius:18px;background:var(--vidrio);font-size:14px;font-weight:650;line-height:1.35;text-align:center;text-wrap:balance}
+.esc-aviso{position:absolute;z-index:6;inset:auto 14px max(150px,22%);display:grid;justify-items:center;pointer-events:none}
+/* teléfono parado: con varios jugadores, solo el número de la casilla */
+@media(max-width:520px) and (orientation:portrait){
+.m3[data-juego=escaleras] .m3-corren:is([data-son="4"],[data-son="5"],[data-son="6"]) span{flex-direction:column;align-items:center;gap:0;line-height:1.15}
+.m3[data-juego=escaleras] .m3-corren:is([data-son="4"],[data-son="5"],[data-son="6"]) b:not(.esc-dado){max-width:100%;font-size:12px}
+.m3-corren:is([data-son="4"],[data-son="5"],[data-son="6"]) .esc-dado{right:3px;top:3px;width:17px;height:17px;font-size:11.5px}
+.m3[data-juego=escaleras] .m3-corren:is([data-son="4"],[data-son="5"],[data-son="6"]) .esc-corto{display:block;color:#ffe3a3;font-size:14px;font-weight:850;text-align:center}
+.m3-corren:is([data-son="4"],[data-son="5"],[data-son="6"]) .esc-largo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.m3-corren:is([data-son="4"],[data-son="5"],[data-son="6"]) small{width:100%}
+.m3[data-juego=escaleras] .m3-corren[data-son="3"] .esc-corto{display:block;color:#ffe3a3;font-size:14px;font-weight:850;line-height:1.2}
+.m3-corren[data-son="3"] .esc-largo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.m3-corren[data-son="3"] .esc-dado{right:9px;top:auto;bottom:11px;width:17px;height:17px;font-size:11.5px}
+}
+/* teléfono bajito: cuando ya se leyó, la tarjeta se queda con el título y lo que enseña */
+@media(max-height:730px) and (orientation:portrait){.esc-leccion[data-breve] :is(blockquote,.esc-animo){display:none}.esc-leccion[data-breve]{cursor:pointer}}
+/* pantalla ancha o teléfono acostado: todo a la derecha, y el tablero usa el alto entero */
+@media(min-width:1100px),(min-aspect-ratio:1/1) and (max-height:600px){
+.esc-abajo{position:absolute;right:22px;bottom:22px;width:286px}
+.esc-fila{flex-wrap:wrap}
+.esc-tirar,.esc-frase{order:-1;flex:1 1 100%}
+.esc-tirar{min-height:56px;font-size:17px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:600px){
+.esc-abajo{right:max(10px,var(--app-safe-right));bottom:10px;gap:6px;width:30vw}
+.esc-tirar{min-height:46px;font-size:15px}
+.esc-frase{padding:8px 10px;font-size:13px}
+.esc-fila .m3-vista button{min-width:44px;padding:0 9px;font-size:13px}
+.esc-leccion{max-height:calc(100dvh - 164px);padding:6px 12px 8px 15px;overflow-y:auto;border-radius:16px}
+.esc-quien,.esc-leccion h3{display:inline;margin-right:6px;font-size:13px}.esc-quien small{font-size:11px}.esc-quien::after{content:none}
+.esc-leccion>button{float:right;position:static;margin:-6px -12px -8px 0}
+.esc-ensena{margin:0;font-size:13px}.esc-leccion blockquote,.esc-animo{margin-top:3px;font-size:11.5px;line-height:1.25}
+.esc-guia{font-size:12.5px;padding:7px 11px}
+}
+@media(prefers-reduced-motion:reduce){.esc-leccion,.esc-tirar,.m3-corren .esc-dado{animation:none}.esc-va i{transition:none}}

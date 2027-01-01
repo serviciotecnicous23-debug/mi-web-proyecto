@@ -5,7 +5,7 @@
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, type BufferGeometry } from "three";
 import { armarHuesos } from "../templo/three/esqueleto";
 import { materialGente, pedirGente, tenir, uniformesFigura, type Modelo, type NombreGente } from "../templo/three/gente";
-import { computePose, newRig, type Pose, type Rig } from "../templo/three/pose";
+import { computePose, newRig, type Pose, type PoseOut, type Rig } from "../templo/three/pose";
 
 export type Molde = { disco: BufferGeometry; aro: BufferGeometry };
 /** La ficha donde se paran y el aro que late cuando les toca (uno para todos). */
@@ -19,16 +19,21 @@ export class Caminante {
   private m: Modelo | null = null;
   private cuerpo = new Group();
   readonly aro: Mesh;
+  readonly disco: Mesh;
   /** Lo que le falta al gesto que está haciendo (celebrar, asustarse…). */
   gesto = 0;
+  /** Cuánto se inclina el cuerpo entero sobre sus pies (trepando por una escalera, resbalando). */
+  ladeo = 0;
+  /** Un retoque a la postura de cada cuadro, para lo que no está entre los gestos de siempre (trepar, deslizarse). */
+  ajuste: ((p: PoseOut) => void) | null = null;
   constructor(quien: NombreGente, color: string, molde: Molde, sombra: Mesh, alLlegar: () => void, tam = 1.42) {
     this.rig.scale = tam;
-    const disco = new Mesh(molde.disco, new MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35 }));
+    this.disco = new Mesh(molde.disco, new MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35 }));
     this.aro = new Mesh(molde.aro, new MeshBasicMaterial({ color: "#fff3cf", transparent: true, opacity: 0, depthWrite: false }));
-    disco.position.y = 0.035;
+    this.disco.position.y = 0.035;
     this.aro.position.y = 0.012;
-    disco.castShadow = true;
-    this.obj.add(disco, this.aro, sombra, this.cuerpo);
+    this.disco.castShadow = true;
+    this.obj.add(this.disco, this.aro, sombra, this.cuerpo);
     void pedirGente(quien).then((m) => {
       if (!m) return;
       this.m = m;
@@ -45,12 +50,13 @@ export class Caminante {
   mira() {
     const r = this.rig;
     this.obj.position.set(r.x, r.y, r.z);
-    this.cuerpo.rotation.y = r.yaw;
+    this.cuerpo.rotation.set(this.ladeo, r.yaw, 0, "YXZ");
     this.cuerpo.position.y = 0.07;
     this.cuerpo.scale.setScalar(r.scale);
     if (!this.m) return;
     const p = computePose(r);
     p.dobla = this.m.dobla ?? 0.238;
+    this.ajuste?.(p);
     armarHuesos(p, this.u.uHuesos.value);
     this.u.uTela.value.set(p.telaX, p.telaZ, p.telaGiro, 0);
   }
