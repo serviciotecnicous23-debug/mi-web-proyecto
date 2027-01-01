@@ -1,4 +1,4 @@
-/** «El racimo de Escol», «El salterio», «En seco», «Rumbo a la tierra prometida» y «Atrapa el fuego»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
+/** «El racimo de Escol», «El salterio», «En seco», «Rumbo a la tierra prometida», «Atrapa el fuego» y «Los carros de Salomón»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { azarConSemilla, type NivelBot } from "./mesa";
@@ -6,11 +6,13 @@ import type { Hechos } from "./mesa/avance";
 import { CUADROS, Grabadora, partidaDe, rejuegaDeAccion, type Estado, type Inicio } from "./arcade/base";
 import { BOLA, CANAAN, GOLPES, HOYOS, RETOS, camino, dentro, golpeDe, mojado, terreno, type EstadoCanaan } from "./arcade/canaan";
 import { CAMINOS_DE_ACCION } from "./arcade/caminos-accion";
+import { ANCHO, CARROS, DURA, HUELLA, LARGO, PISTAS, RETOS as CARRERAS, circuito, dif, lugar, orden, type EstadoCarros } from "./arcade/carros";
 import { ESCOL, LADOS, PARRAS, VID, juntas, quedan, type EstadoEscol } from "./arcade/escol";
 import { FUEGO, LUGARES, NOCHE, type EstadoFuego } from "./arcade/fuego";
 import { HIMNOS, leeNotas } from "./arcade/himnos";
 import { MAR, MARROJO, TRAMOS, type EstadoMar } from "./arcade/marrojo";
 import { SALTERIO, partitura } from "./arcade/salterio";
+import { carrera, piloto, type Quien } from "../scripts/juegos/mide-carros";
 
 type Jugada = { e: Estado; cinta: string; h: Hechos };
 /** Cada capítulo: la partida se repite igual, sin el final no cuenta, y entre varias semillas se logran las tres estrellas. */
@@ -308,4 +310,113 @@ test("Atrapa el fuego: quedarse quieto apaga la lámpara, el pábilo se salva co
     FUEGO.cuadro(e, c ? Math.round((Math.max(-NOCHE.medio, Math.min(NOCHE.medio, c.x)) / NOCHE.medio) * 100) + 101 : 0);
   }
   assert.deepEqual([e.cuenta.salvadas, e.fin], [1, null]);
+});
+
+const NIVELES3 = ["facil", "normal", "dificil"] as NivelBot[], IDAS = Object.keys(PISTAS).flatMap((x) => [x, `${x}-r`]);
+const juegaCarros = (o: Inicio, quien: Quien = "bueno") => cierra(CARROS, CARROS.empezar(o), piloto(quien, o.semilla));
+const media = (l: number[]) => l.reduce((s, x) => s + x, 0) / l.length;
+const corren = (quien: Quien, nivel: NivelBot, pista: string, veces = 8) => Array.from({ length: veces }, (_, k) => carrera({ semilla: 40 + k * 9, nivel, opciones: { pista } }, quien));
+
+test("Los carros de Salomón: las pistas cierran, caben y solo Meguido pasa sobre sí misma", () => {
+  for (const id of IDAS) {
+    const c = circuito(id), n = c.q.length, paso = (i: number) => Math.hypot(c.q[(i + 1) % n][0] - c.q[i][0], c.q[(i + 1) % n][1] - c.q[i][1]);
+    assert.ok(c.largo > 110 && c.largo < 135, `${id}: ${c.largo}`);
+    for (let i = 0; i < n; i++) assert.ok(Math.abs(paso(i) - c.ds) < 0.02, `${id}: un salto en ${i}`);
+    for (const x of c.curvas) assert.ok(x.radio > 4.5 && x.largo > 4, `${id}: curva de ${x.radio}`);
+    // el alto del puente deja pasar por debajo, y fuera de él dos partes de la pista nunca se tocan
+    let cerca = 99;
+    for (let i = 0; i < n; i++) for (let j = i + 48; j < Math.min(n, i + n - 48); j++) if (Math.abs(c.y[i] - c.y[j]) < 2) cerca = Math.min(cerca, Math.hypot(c.q[i][0] - c.q[j][0], c.q[i][1] - c.q[j][1]));
+    assert.ok(cerca > ANCHO + 0.5, `${id}: pasa a ${cerca} de sí misma`);
+    assert.equal(!!c.puente, id.startsWith("meguido"));
+    if (c.puente) assert.deepEqual([lugar(c, c.puente.arriba).y > 2.25, lugar(c, c.puente.abajo).y], [true, 0]);
+  }
+});
+
+test("Los carros de Salomón: cada capítulo se gana y sus estrellas se alcanzan", () => {
+  assert.equal(CAMINOS_DE_ACCION.carros.historia!.capitulos.length, CARRERAS.length);
+  recorre("carros", juegaCarros, 12);
+});
+
+test("Los carros de Salomón: soltar a tiempo gana, no soltar nunca pierde, y quien empieza llega entre los primeros", () => {
+  for (const pista of IDAS) {
+    const [nuevo, regular, bueno, siempre] = (["nuevo", "regular", "bueno", "siempre"] as Quien[]).map((q) => corren(q, "normal", pista));
+    const ms = (l: EstadoCarros[]) => media(l.map((e) => e.ms));
+    for (const l of [nuevo, regular, bueno]) assert.ok(l.every((e) => e.ms > 75_000 && e.ms < 135_000), `${pista}: dura ${l.map((e) => e.ms)}`);
+    assert.ok(ms(bueno) < ms(regular) && ms(regular) < ms(nuevo) && ms(nuevo) < ms(siempre) - 10_000, pista);
+    assert.ok(siempre.every((e) => e.puesto >= 3), `${pista}: con el dedo siempre puesto llega entre los primeros`);
+    assert.ok(nuevo.some((e) => e.puesto <= 2) && media(nuevo.map((e) => e.puesto)) > 1.5, `${pista}: a quien empieza, ni imposible ni regalada: ${nuevo.map((e) => e.puesto)}`);
+    assert.ok(bueno.filter((e) => e.puesto === 1).length >= 7, `${pista}: quien maneja bien gana`);
+  }
+  // en difícil hasta el bueno pierde a veces
+  const d = IDAS.flatMap((p) => corren("bueno", "dificil", p, 5)).map((e) => e.puesto);
+  assert.ok(d.includes(1) && d.some((p) => p > 1));
+});
+
+test("Los carros de Salomón: poner el dedo con el «¡Corran!» lanza, y en fácil soltar antes de la curva conviene", () => {
+  /** A cuánto va medio segundo después de salir quien pone el dedo en el cuadro `n` y ya no lo quita. */
+  const sale = (n: number) => {
+    const e = CARROS.empezar({ semilla: 3, nivel: "normal", opciones: { pista: "corinto" } });
+    while (e.n < DURA.cuenta + 30) CARROS.cuadro(e, e.n + 1 >= n ? 3 : 2);
+    return e.carros[0].v;
+  };
+  const puesto = sale(1);
+  assert.ok(sale(DURA.cuenta - 8) > puesto + 2 && sale(DURA.cuenta + 8) > puesto + 2, "a tiempo");
+  assert.equal(sale(DURA.cuenta - 40), puesto, "quien se adelanta sale como siempre");
+  const da = (suelta: boolean) => {
+    const e = CARROS.empezar({ semilla: 3, nivel: "facil", opciones: { pista: "corinto" } });
+    while (e.fin === null) CARROS.cuadro(e, suelta && e.aviso ? 2 : 3);
+    return e;
+  };
+  const [no, si] = [da(false), da(true)];
+  assert.ok(si.ms < no.ms - 1000 && si.cuenta.finas >= 12 && !no.cuenta.finas && !no.cuenta.patinazos && !si.cuenta.patinazos, `${no.ms} y ${si.ms}`);
+});
+
+test("Los carros de Salomón: el mismo piloto saca casi los mismos puntos en cada pista", () => {
+  const l = IDAS.map((p) => media(corren("bueno", "normal", p).map((e) => e.puntos))), m = media(l);
+  assert.ok(l.every((x) => Math.abs(x / m - 1) < 0.06), String(l));
+});
+
+test("Los carros de Salomón: nadie atraviesa a nadie, nadie va hacia atrás y los rivales no van en fila", () => {
+  const usan = new Set<string>();
+  for (const nivel of NIVELES3) for (const pista of IDAS) {
+    let cola = 0, mucho = 0;
+    carrera({ semilla: 77, nivel, opciones: { pista } }, "regular", (e) => {
+      const r = e.carros;
+      for (const [i, a] of r.entries()) {
+        usan.add(`${a.quien} ${Math.round(a.d / HUELLA)}`);
+        assert.ok(a.s >= a.sa && Math.abs(a.d) + 0.45 < ANCHO / 2 + 0.1, `${pista}: ${a.quien} se sale o retrocede`);
+        for (const b of r.slice(i + 1)) assert.ok(Math.abs(dif(e.c, a.s, b.s)) > LARGO.carro - 0.1 || Math.abs(a.d - b.d) > 0.8, `${pista} ${nivel}: ${a.quien} encima de ${b.quien}`);
+      }
+      cola = r.slice(1).every((a) => r.slice(1).some((b) => b !== a && Math.abs(dif(e.c, a.s, b.s)) < 2.6 && Math.abs(a.d - b.d) < 0.6)) ? cola + 1 : 0;
+      mucho = Math.max(mucho, cola);
+    });
+    assert.ok(mucho < CUADROS * 5, `${pista} ${nivel}: los rivales van pegados ${mucho / 60} s`);
+  }
+  for (const q of ["meguido", "hazor", "gezer", "efeso", "atenas", "filipos"]) assert.ok([-1, 0, 1].every((h) => usan.has(`${q} ${h}`)), `${q} no usa las tres huellas`);
+});
+
+test("Los carros de Salomón: en el puente, el de arriba y el de abajo no se rozan", () => {
+  const e = CARROS.empezar({ semilla: 1, nivel: "normal", opciones: { pista: "meguido" } }), { arriba, abajo } = e.c.puente!;
+  Object.assign(e, { fase: "corre", carros: e.carros.slice(0, 2), cosas: [] });
+  Object.assign(e.carros[0], { s: arriba - 1, v: 6 });
+  Object.assign(e.carros[1], { s: abajo - 1, v: 6 });
+  for (let k = 0; k < 30; k++) CARROS.cuadro(e, 3);
+  assert.ok(!e.sucesos.some((s) => s.t === "roza") && e.carros.every((c) => c.v > 5));
+  assert.ok(e.carros[0].y > 2 && e.carros[1].y === 0);
+});
+
+test("Los carros de Salomón: una mano rara no lo tumba, y quedarse parado termina solo", () => {
+  const raro = { semilla: 5, nivel: "normal" as NivelBot, opciones: { pista: "constructor", reto: "9" } }, e = CARROS.empezar(raro);
+  assert.deepEqual([e.c.id, e.reto, e.vueltas], ["meguido", null, 5]);
+  for (let k = 0; k < 400; k++) CARROS.cuadro(e, [-9, NaN, 1e9, 0.5, 12, -0.5][k % 6]);
+  assert.ok(e.carros[0].v === 0 && e.carros.every((c) => Number.isFinite(c.x + c.z + c.s)));
+  for (const reto of ["", "1", "2", "4", "5", "6"]) {
+    const o: Inicio = { semilla: 5, nivel: "normal", opciones: { reto } }, { e, cinta, h } = cierra(CARROS, CARROS.empezar(o), () => 2);
+    assert.ok(e.n < CUADROS * 60 * 5 && h.gano === 0, `reto ${reto}: ${h.gano}`);
+    assert.deepEqual(rejuegaDeAccion("carros", partidaDe(o, cinta))?.h, h);
+  }
+  // los hechos que saca tienen todos su nombre en el camino, y una pista al revés guarda su propio tiempo
+  const { e: f, h } = juegaCarros({ semilla: 3, nivel: "normal", opciones: { pista: "corinto-r" } });
+  for (const k of Object.keys(h)) assert.ok(k === "gano" || k in CAMINOS_DE_ACCION.carros.hechos, k);
+  assert.deepEqual([h.tCorintoReves, orden(f as EstadoCarros)[0]], [(f as EstadoCarros).ms, 0]);
 });

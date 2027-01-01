@@ -179,6 +179,17 @@
 .ac-fin div{display:grid;padding:9px 14px;border-radius:18px;background:var(--hueso)}
 .ac-fin small{font-size:13px;color:var(--suave)}
 .ac-fin b{font-size:21px;font-variant-numeric:tabular-nums}
+/* cómo llegaron los de una carrera */
+.ac-tabla{display:grid;gap:5px;margin:0 0 14px;padding:0;list-style:none;text-align:left}
+.ac-tabla li{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 16px 4px 12px;border-radius:16px;border-left:6px solid var(--c);background:var(--hueso);font-weight:700;animation:ac-sale .4s both}
+.ac-tabla li:nth-child(2){animation-delay:.1s}
+.ac-tabla li:nth-child(3){animation-delay:.2s}
+.ac-tabla li:nth-child(4){animation-delay:.3s}
+.ac-tabla b{min-width:1.9em;font-size:18px;font-variant-numeric:tabular-nums}
+.ac-tabla span{flex:1}
+.ac-tabla small{font-size:15px;font-variant-numeric:tabular-nums;color:var(--suave)}
+.ac-tabla li[data-yo]{background:#f2b33d;color:#2b1606}
+.ac-tabla li[data-yo] small{color:#4f2c08}
 .ac-total{display:block;width:fit-content;margin:12px auto 0;font-size:34px}
 .ac-record{margin-top:8px;font-weight:800;color:#a85a00}
 .dark .ac-record{color:#ffc873}
@@ -233,4 +244,4 @@
 .ac-tarjeta .ac-hoyos{grid-area:1/2/6/3;align-self:center;margin:0}
 .ac-tarjeta .jg-jugar{grid-area:6/1/7/3;width:min(340px,100%);min-height:50px;margin-top:8px}
 }
-@media(prefers-reduced-motion:reduce){.ac-grito[data-lleno],.ac-letrero[data-prisa],.ac-pista,.ac-pausa,.ac-cuenta span{animation:none}}
+@media(prefers-reduced-motion:reduce){.ac-tabla li,.ac-grito[data-lleno],.ac-letrero[data-prisa],.ac-pista,.ac-pausa,.ac-cuenta span{animation:none}}

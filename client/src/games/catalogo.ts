@@ -52,6 +52,7 @@ export const CATALOGO: Tarjeta[] = [
   mente("asientos", "Los asientos del banquete", "Con las pistas, sienta a cada uno", "Asientos"),
   mente("mosaico", "Mosaicos", "Llena los cuadritos y descubre el dibujo", "Mosaico"),
   mente("rompecabezas", "Rompecabezas", "28 pinturas de la Biblia, pieza por pieza", "Pintura"),
+  accion("carros", "Los carros de Salomón", "Toma las riendas y corre cinco vueltas"),
   accion("fuego", "Atrapa el fuego", "Mantén tu lámpara encendida"),
   accion("canaan", "Rumbo a la tierra prometida", "Minigolf: nueve hoyos, de Egipto al Jordán"),
   accion("marrojo", "En seco", "Guía al pueblo por el fondo del mar"),

@@ -4,7 +4,7 @@ import type { Inicio } from "@shared/arcade/base";
 import type { NivelBot } from "@shared/mesa";
 import type { PartidaJugada } from "@shared/mesa/repetir";
 
-export type Resultado = { partida: PartidaJugada; gano: number; puntos: number; titulo: string; filas: { t: string; v: string }[] };
+export type Resultado = { partida: PartidaJugada; gano: number; puntos: number; titulo: string; filas: { t: string; v: string }[]; /** En una carrera: cómo llegaron, el primero arriba. */ tabla?: { nombre: string; color: string; v: string; yo?: boolean }[] };
 export type PropsDePantalla = { inicio: Inicio; pausa: boolean; pausar: () => void; salir: () => void; alTerminar: (r: Resultado) => void };
 export type DefAccion = {
   id: string;

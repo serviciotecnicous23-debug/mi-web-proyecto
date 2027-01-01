@@ -14,6 +14,18 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2027-01-01-carros",
+    fecha: "1 de enero de 2027",
+    titulo: "Juego nuevo de carreras: «Los carros de Salomón»",
+    puntos: [
+      "🐎 Lleva un carro de dos caballos. Pon el dedo y corren; levántalo antes de la curva para no patinar. Está en Juegos, en Arcade.",
+      "🏛 Tres pistas, y cada una también al revés: la llanura de Meguido, el valle de Jezreel y el estadio de Corinto.",
+      "🌾 Cambia de huella para recoger cebada, corre detrás de otro carro y, cuando tus caballos tengan el aliento lleno, ¡arre!",
+      "📜 Siete viajes de la Biblia, sobre ruedas y a pie, contados por José, David, Salomón, Elías, Mardoqueo, Felipe y Pablo.",
+      "⏱ Tu mejor carrera corre contigo, transparente, para que la superes. También sirve en «Jugar con otros».",
+    ],
+  },
+  {
     id: "2027-01-01-jubileo",
     fecha: "1 de enero de 2027",
     titulo: "Nuevo juego de mesa: «Jubileo»",

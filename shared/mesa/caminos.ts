@@ -14,7 +14,7 @@ import type { Camino, DefHecho } from "./avance";
 export const NARRADORES: Record<string, string> = {
   aaron: "Aarón", abraham: "Abraham", acsa: "Acsa", ana: "Ana", asuero: "El rey Asuero", baruc: "Baruc", bernabe: "Bernabé", bezaleel: "Bezaleel", booz: "Booz", caleb: "Caleb",
   carcelero: "El carcelero", copero: "El copero", daniel: "Daniel", david: "David", debora: "Débora", eleazar: "Eleazar", elias: "Elías", elisabet: "Elisabet", eliseo: "Eliseo", esau: "Esaú", esdras: "Esdras", ester: "Ester", etan: "Etán",
-  ezequias: "Ezequías", gedeon: "Gedeón", heman: "Hemán", hiram: "Hiram", isaac: "Isaac", isai: "Isaí", isaias: "Isaías", israel: "Jacob", jacob: "Jacob", jeremias: "Jeremías", jonas: "Jonás", jonatan: "Jonatán", jose: "José",
+  ezequias: "Ezequías", felipe: "Felipe el evangelista", gedeon: "Gedeón", heman: "Hemán", hiram: "Hiram", isaac: "Isaac", isai: "Isaí", isaias: "Isaías", israel: "Jacob", jacob: "Jacob", jeremias: "Jeremías", jonas: "Jonás", jonatan: "Jonatán", jose: "José",
   josue: "Josué", juda: "Judá", lazaro: "Lázaro", lidia: "Lidia", lucas: "Lucas", mago: "El sabio de oriente", mardoqueo: "Mardoqueo", "maria-betania": "María de Betania", marinero: "El marinero",
   marta: "Marta", miriam: "María", moises: "Moisés", natan: "Natán", nehemias: "Nehemías", noa: "Noa", noe: "Noé", noemi: "Noemí", pablo: "Pablo", pastor: "El pastor", pedro: "Pedro",
   priscila: "Priscila", rahab: "Rahab", raquel: "Raquel", ruben: "Rubén", rut: "Rut", saba: "La reina de Sabá", salomon: "Salomón", samuel: "Samuel", sara: "Sara", saul: "El rey Saúl",
