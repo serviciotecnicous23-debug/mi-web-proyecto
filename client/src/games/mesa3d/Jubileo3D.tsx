@@ -4,20 +4,22 @@
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRightLeft, Check, Dices, Flame, Gavel, Hammer, HandCoins, House, KeyRound, Landmark, Minus, Plus, Wheat, X } from "lucide-react";
-import { CAMINOS_J, CASILLAS, DE_GRUPO, ESTANQUES, GRUPOS, MAZOS, RENTA_CAMINO, RENTA_ESTANQUE, type Mazo } from "@shared/mesa/jubileo-tablero";
+import { CAMINOS_J, CARCEL, CASILLAS, DE_GRUPO, ESTANQUES, GRUPOS, MAZOS, RENTA_CAMINO, RENTA_ESTANQUE, type Mazo } from "@shared/mesa/jubileo-tablero";
 import {
   JUBILEO, animoDe, completo, costoCasa, ladoVacio, paraJuntar, precioDe, puedeTratar, rentaDe, seTrata, tarjeta, tierrasDe, tratoVale, valorEmpeno, vivos,
   type EvJubileo, type JugadaJubileo, type Lado, type Trato, type VistaJubileo,
 } from "@shared/mesa/jubileo";
 import { t as tr } from "@/idioma/contexto";
 import type { PantallaMesaProps } from "../templo/mesa";
-import { Cara, useMiTurno } from "../templo/mesa/vida";
+import { Cara, figurasDe, useMiTurno } from "../templo/mesa/vida";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
 import { AIRES } from "./escena";
 import { Lienzo } from "./Lienzo";
-import { Nombre, Turno, Vista3D } from "./comun3d";
+import { Nombre, Turno } from "./comun3d";
 import { fotoDe, type Foto } from "./jubileo-foto";
 import { COLORES_J, MesaJubileo } from "./jubileo-mesa";
+import { claveDe, dibujoDe, trajeDe } from "./jubileo-casillas";
+import { MapaJ } from "./jubileo-mapa";
 import "./jubileo.css";
 
 type Props = PantallaMesaProps<VistaJubileo, JugadaJubileo>;
@@ -35,11 +37,13 @@ const OTRAS: Record<string, { nombre: string; cuento: string; ref?: string }> = 
   providencia: { nombre: "Providencia", cuento: "Se saca una tarjeta de Providencia y se hace lo que dice." },
   ofrendas: { nombre: "Ofrendas", cuento: "Se saca una tarjeta del arca de las ofrendas y se hace lo que dice." },
 };
-const claveDe = (c: number) => { const k = CASILLAS[c]; return "id" in k ? k.id : k.t === "carta" ? k.m : k.t; };
 const nombreDe = (c: number) => { const k = CASILLAS[c]; return "nombre" in k ? k.nombre : OTRAS[claveDe(c)].nombre; };
 const cortoDe = (c: number) => { const k = CASILLAS[c]; return "corto" in k ? k.corto : OTRAS[claveDe(c)].nombre; };
-const colorDe = (c: number) => { const k = CASILLAS[c]; return k.t === "tierra" ? GRUPOS[k.g].color : k.t === "estanque" ? "#1f8f96" : "#7a6a58"; };
-const cuadro = (c: number) => `${ARTE}l-${claveDe(c)}.webp`;
+/** El color fuerte y el claro de un lugar, como en el tablero. */
+const traje = (c: number) => { const { fuerte, claro } = trajeDe(c); return { "--g": fuerte, "--c": claro } as CSSProperties; };
+const Dibujo = ({ c }: { c: number }) => <img src={dibujoDe(claveDe(c))} alt="" draggable={false} />;
+/** Una casilla de cada mazo (para su color). */
+const MAZO_EN: Record<Mazo, number> = { providencia: 7, ofrendas: 3 };
 const num = (n: number) => n.toLocaleString("es-419");
 const poco = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -81,6 +85,16 @@ function Colores({ f, a }: { f: Foto; a: number }) {
   );
 }
 
+/** Un lugar como se ve en el tablero: el dibujo, la placa y el nombre en el color de su grupo. */
+function Ficha({ c, placa, de = null }: { c: number; placa?: ReactNode; de?: number | null }) {
+  return (
+    <span className="jb-ficha" style={{ ...traje(c), ...(de === null ? {} : { "--suyo": COLORES_J[de] }) } as CSSProperties} data-de-alguien={de !== null || undefined}>
+      <Dibujo c={c} />
+      {placa !== undefined && <i>{placa}</i>}
+      <b>{cortoDe(c)}</b>
+    </span>
+  );
+}
 /** Lo que cuesta caer aquí, de menos a más. */
 function rentasDe(c: number): [string, ReactNode][] {
   const k = CASILLAS[c];
@@ -95,26 +109,35 @@ function nivelDe(v: VistaJubileo, c: number) {
   return (k.t === "camino" ? CAMINOS_J : ESTANQUES).filter((x) => v.dueno[x] === a).length - 1;
 }
 /** La carta de venta de un lugar (o lo que pasa en las otras casillas). */
-function Escritura({ c, v, asientos }: { c: number; v: VistaJubileo; asientos: Asientos }) {
-  const k = CASILLAS[c], due = v.dueno[c], otra = OTRAS[claveDe(c)], vende = "precio" in k, nivel = nivelDe(v, c);
+function Escritura({ c, v, asientos, ver }: { c: number; v: VistaJubileo; asientos: Asientos; ver?: (c: number) => void }) {
+  const k = CASILLAS[c], due = v.dueno[c], otra = OTRAS[claveDe(c)], vende = "precio" in k, nivel = nivelDe(v, c), rentas = vende ? rentasDe(c) : [], casas = k.t === "tierra" ? rentas.slice(2) : [];
+  const cuento = vende ? k.cuento : otra.cuento, ref = vende ? k.ref : otra.ref, grupo = k.t === "tierra" ? DE_GRUPO[k.g] : k.t === "camino" ? CAMINOS_J : k.t === "estanque" ? ESTANQUES : [];
   return (
-    <article className="jb-escritura" style={{ "--g": vende ? colorDe(c) : "#8a6a3a" } as CSSProperties}>
-      <figure>
-        <img src={cuadro(c)} alt="" draggable={false} />
-        <figcaption>
+    <article className="jb-escritura" style={traje(c)}>
+      <header>
+        <span>
           <small>{k.t === "tierra" ? GRUPOS[k.g].nombre : k.t === "camino" ? "Camino" : k.t === "estanque" ? "Estanque" : "Jubileo"}</small>
           <h3>{nombreDe(c)}</h3>
-        </figcaption>
-        {due !== null && <span className="jb-dueno" style={{ "--suyo": COLORES_J[due] } as CSSProperties}><Cara nombre={asientos[due].nombre} n={due} color={COLORES_J[due]} tam={26} /><Nombre de={asientos[due].nombre} /></span>}
-      </figure>
-      <p>{vende ? k.cuento : otra.cuento} {(vende ? k.ref : otra.ref) && <cite>{vende ? k.ref : otra.ref}</cite>}</p>
+        </span>
+        {due !== null && <span className="jb-dueno" style={{ "--suyo": COLORES_J[due] } as CSSProperties}><Cara nombre={asientos[due].nombre} n={due} color={COLORES_J[due]} tam={28} /><Nombre de={asientos[due].nombre} /></span>}
+      </header>
+      <div className="jb-vista">
+        <Dibujo c={c} />
+        {vende ? <dl>{(casas.length ? rentas.slice(0, 2) : rentas).map(([n, q], i) => <div key={n} data-ahora={i === nivel || undefined}><dt>{n}</dt><dd>{q}</dd></div>)}</dl> : <p>{cuento} {ref && <cite>{ref}</cite>}</p>}
+      </div>
+      {casas.length > 0 && (
+        <ol className="jb-rentas" aria-label="Renta con casas">
+          {casas.map(([n, q], i) => <li key={n} data-ahora={i + 2 === nivel || undefined}><span aria-label={n}>{i === 4 ? <Landmark aria-hidden="true" /> : Array.from({ length: i + 1 }, (_, j) => <House key={j} aria-hidden="true" />)}</span><b>{q}</b></li>)}
+        </ol>
+      )}
       {vende && (
         <>
-          <dl>{rentasDe(c).map(([n, q], i) => <div key={n} data-ahora={i === nivel || undefined}><dt>{n}</dt><dd>{q}</dd></div>)}</dl>
           <p className="jb-letra">
             {k.t === "tierra" && <span>Cada casa: <b>{num(costoCasa(c))}</b></span>}
             {v.empeno[c] ? <span>Empeñada: se recupera con <b>{num(v.empeno[c])}</b></span> : <span>Empeñarla da <b>{num(valorEmpeno(v, c))}</b></span>}
           </p>
+          <p className="jb-cuento">{cuento} {ref && <cite>{ref}</cite>}</p>
+          {ver && <div className="jb-grupo" data-son={grupo.length}>{grupo.map((x) => <button key={x} type="button" aria-current={x === c || undefined} onClick={() => ver(x)}><Ficha c={x} de={v.dueno[x]} placa={v.dueno[x] === null ? num(precioDe(x)) : <Nombre de={asientos[v.dueno[x]!].nombre} />} /></button>)}</div>}
         </>
       )}
     </article>
@@ -138,13 +161,13 @@ function Tierras({ a, v, asientos, jugadas, haz, ver, mias }: { a: number; v: Vi
   return (
     <div className="jb-tierras">
       {grupos.map(({ x, n }) => (
-        <section key={n} style={{ "--g": colorDe(x[0]) } as CSSProperties} data-completo={x.every((c) => v.dueno[c] === a) || undefined}>
+        <section key={n} style={traje(x[0])} data-completo={x.every((c) => v.dueno[c] === a) || undefined}>
           <h4>{n} <small>{x.filter((c) => l.includes(c)).length}/{x.length}</small></h4>
           <ul>
             {x.filter((c) => l.includes(c)).map((c) => (
               <li key={c} data-empenada={v.empeno[c] > 0 || undefined}>
                 <button type="button" className="jb-lugar" onClick={() => ver(c)}>
-                  <img src={cuadro(c)} alt="" loading="lazy" draggable={false} />
+                  <Dibujo c={c} />
                   <span><b>{cortoDe(c)}</b><small>{v.empeno[c] ? "Empeñada" : <>Renta <b>{CASILLAS[c].t === "estanque" ? <>{rentaDe(v, c, 1)} × dados</> : num(rentaDe(v, c))}</b></>} <Casas n={v.casas[c]} /></small></span>
                 </button>
                 {(["casa", "rescata", "vende", "empena"] as const).filter((t) => jugadas.some((j) => j.t === t && j.c === c)).map((t) => {
@@ -158,6 +181,7 @@ function Tierras({ a, v, asientos, jugadas, haz, ver, mias }: { a: number; v: Vi
               </li>
             ))}
           </ul>
+          {x.some((c) => !l.includes(c)) && <p className="jb-faltan">Falta{x.filter((c) => !l.includes(c)).map((c) => <button key={c} type="button" onClick={() => ver(c)}>{v.dueno[c] !== null && <Cara nombre={asientos[v.dueno[c]!].nombre} n={v.dueno[c]!} color={COLORES_J[v.dueno[c]!]} tam={22} />}{cortoDe(c)}</button>)}</p>}
         </section>
       ))}
     </div>
@@ -169,7 +193,7 @@ function Cambia({ l, quien }: { l: Lado; quien: ReactNode }) {
   return (
     <div className="jb-cambia">
       <small>{quien}</small>
-      {l.c.map((c) => <span key={c} style={{ "--g": colorDe(c) } as CSSProperties}><img src={cuadro(c)} alt="" draggable={false} /><b>{cortoDe(c)}</b></span>)}
+      {l.c.length > 0 && <div className="jb-fichas">{l.c.map((c) => <Ficha key={c} c={c} placa={num(precioDe(c))} />)}</div>}
       {l.q > 0 && <Siclos n={l.q} />}
       {l.l > 0 && <span className="jb-llave"><KeyRound aria-hidden="true" /> Tarjeta de la cárcel</span>}
       {!l.c.length && !l.q && !l.l && <em>Nada</em>}
@@ -188,11 +212,11 @@ function Tratar({ yo, a, v, asientos, contra, propone, cambia }: { yo: number; a
   const lista = (b: number, elegidas: number[], pon: (x: number[]) => void, clave: "da" | "pide") => (
     <div>
       {tierrasDe(v, b).filter((c) => seTrata(v, c)).map((c) => (
-        <button key={c} type="button" aria-pressed={elegidas.includes(c)} onClick={() => pon(elegidas.includes(c) ? elegidas.filter((x) => x !== c) : [...elegidas, c])} style={{ "--g": colorDe(c) } as CSSProperties} data-testid={`trato-${c}`}>
-          <b>{cortoDe(c)}</b><small>{num(precioDe(c))}</small>
+        <button key={c} type="button" aria-pressed={elegidas.includes(c)} onClick={() => pon(elegidas.includes(c) ? elegidas.filter((x) => x !== c) : [...elegidas, c])} style={traje(c)} data-testid={`trato-${c}`}>
+          <Dibujo c={c} /><span><b>{cortoDe(c)}</b><small>{num(precioDe(c))}</small></span>{elegidas.includes(c) && <Check aria-hidden="true" />}
         </button>
       ))}
-      {v.libres[b].length > 0 && <button type="button" aria-pressed={ll[clave] > 0} onClick={() => setLl({ ...ll, [clave]: ll[clave] ? 0 : 1 })} style={{ "--g": "#8a6a3a" } as CSSProperties}><b>Tarjeta de la cárcel</b></button>}
+      {v.libres[b].length > 0 && <button type="button" aria-pressed={ll[clave] > 0} onClick={() => setLl({ ...ll, [clave]: ll[clave] ? 0 : 1 })} style={traje(CARCEL)}><Dibujo c={CARCEL} /><span><b>Tarjeta de la cárcel</b></span>{ll[clave] > 0 && <Check aria-hidden="true" />}</button>}
       {!tierrasDe(v, b).some((c) => seTrata(v, c)) && !v.libres[b].length && <em>Sin tierras para cambiar</em>}
     </div>
   );
@@ -225,7 +249,8 @@ function Tratar({ yo, a, v, asientos, contra, propone, cambia }: { yo: number; a
 export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, miAsiento }: Props) {
   const [mesa, setMesa] = useState<MesaJubileo | null>(null);
   const [lista, setLista] = useState(false);
-  const [cenital, setCenital] = useState(false);
+  /** Se ve el tablero entero, o de cerca a quien juega. */
+  const [entero, setEntero] = useState(false);
   const [foto, setFoto] = useState<Foto>(() => fotoDe(vista));
   const [visto, setVisto] = useState(-1);
   const [dicho, setDicho] = useState<{ n: number; ev: EvJubileo } | null>(null);
@@ -243,7 +268,7 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
   useEffect(() => {
     if (mesa) void mesa.listas().then(() => setLista(true));
   }, [mesa]);
-  useEffect(() => mesa?.mira(cenital, 0), [mesa, cenital]);
+  useEffect(() => mesa?.mira(entero), [mesa, entero]);
 
   /** Unas monedas que vuelan de una persona a otra (o al tablero). */
   const vuelan = (desde: number | null, hasta: number | null, n: number) => {
@@ -271,7 +296,7 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
       antes.current = fotoDe(vista);
       setFoto(antes.current);
     };
-    mesa.sigueA = (a) => a === miAsiento;
+    mesa.alMirar = setEntero;
     mesa.espera = (ev) => ev.t === "carta" && ev.a === miAsiento;
     mesa.alPasar = (ev, f) => {
       const n = ++cuantos.current;
@@ -307,6 +332,11 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
     const t = setTimeout(() => setDicho(null), 2600);
     return () => clearTimeout(t);
   }, [dicho]);
+  // mientras ruedan los dados bajan las pinturas que vienen: la de la tarjeta que salió y la del jubileo
+  useEffect(() => {
+    for (const e of vista.eventos) if (e.t === "carta" && e.n > visto) new Image().src = `${ARTE}c-${tarjeta(e.m, e.k).id}.webp`;
+    if (vista.lamparas >= 5) new Image().src = `${ARTE}c-bocina.webp`;
+  }, [vista.ev]); // eslint-disable-line react-hooks/exhaustive-deps
   // al cambiar de jugada se cierra lo que estaba abierto (menos lo de juntar dinero)
   useEffect(() => {
     if (!mio) setHoja((h) => (h?.t === "trato" ? null : h));
@@ -329,6 +359,16 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
     if (j) jugar(j);
   }, [junta, mio, vista.ev]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const mirado = hoja?.t === "lugar" ? hoja.c : mio && vista.fase === "comprar" ? vista.pos[yo] : vista.fase === "subasta" && vista.subasta && visto >= vista.ev - 1 ? vista.subasta.c : null;
+  useEffect(() => {
+    const m = marco.current?.closest<HTMLElement>(".m3"), h = m?.querySelector<HTMLElement>(".jb-hoja");
+    if (!mesa || !m) return;
+    if (mirado === null || !h) return mesa.ensena(null);
+    // la hoja todavía viene subiendo: cuenta su alto, no dónde está
+    const pon = () => (h.offsetWidth > m.offsetWidth * 0.7 ? mesa.ensena(mirado, h.offsetHeight) : mesa.ensena(mirado, 0, h.offsetWidth + 12)), ro = new ResizeObserver(pon);
+    ro.observe(h);
+    return () => ro.disconnect();
+  }, [mesa, mirado]);
   const lugar = (c: number) => <b>{cortoDe(c)}</b>;
   const texto = (ev: EvJubileo): ReactNode => {
     const soy = "a" in ev && ev.a !== null && ev.a === miAsiento;
@@ -373,7 +413,7 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
   else if (hoja?.t === "lugar")
     abierta = (
       <Marco titulo={nombreDe(hoja.c)} cierra={cierra}>
-        <Escritura c={hoja.c} v={v} asientos={asientos} />
+        <Escritura c={hoja.c} v={v} asientos={asientos} ver={(c) => setHoja({ t: "lugar", c })} />
         {v.dueno[hoja.c] !== null && v.dueno[hoja.c] !== yo && seTrata(v, hoja.c) && mio && puedeTratar(v, yo) && (
           <button type="button" className="m3-boton claro jb-ancho" onClick={() => setHoja({ t: "trato", a: v.dueno[hoja.c]!, de: undefined })}><ArrowRightLeft aria-hidden="true" /> Hacer un trato</button>
         )}
@@ -397,7 +437,7 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
     const q = precioDe(aqui), falta = q - v.dinero[yo], remata = jugadas.some((j) => j.t === "dejar");
     abierta = (
       <Marco titulo={nombreDe(aqui)} clase="jb-compra">
-        <Escritura c={aqui} v={v} asientos={asientos} />
+        <Escritura c={aqui} v={v} asientos={asientos} ver={(c) => setHoja({ t: "lugar", c })} />
         {falta > 0 && <p className="jb-falta">Te faltan <Siclos n={falta} />. Puedes empeñar algo en «Mis tierras».</p>}
         <div className="jb-dos">
           {falta > 0 ? <button type="button" className="m3-boton" onClick={() => setHoja({ t: "tierras", a: yo })}><HandCoins aria-hidden="true" /> Mis tierras</button> : <button type="button" className="m3-boton claro" onClick={() => haz({ t: "comprar" })} data-testid="jubileo-comprar"><Check aria-hidden="true" /> Comprar <Siclos n={q} /></button>}
@@ -409,8 +449,8 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
     const toca = mio && s.toca === yo;
     abierta = (
       <Marco titulo="Subasta" clase="jb-subasta">
-        <button type="button" className="jb-lote" onClick={() => setHoja({ t: "lugar", c: s.c })} style={{ "--g": colorDe(s.c) } as CSSProperties}>
-          <img src={cuadro(s.c)} alt="" draggable={false} />
+        <button type="button" className="jb-lote" onClick={() => setHoja({ t: "lugar", c: s.c })} style={traje(s.c)}>
+          <Dibujo c={s.c} />
           <span><small>Se subasta</small><b>{nombreDe(s.c)}</b><small>Precio: {num(precioDe(s.c))}</small></span>
         </button>
         <p className="jb-oferta" key={s.q} style={s.lider === null ? undefined : ({ "--suyo": COLORES_J[s.lider] } as CSSProperties)}>{s.lider === null ? <span>¿Quién da más?</span> : <><Cara nombre={asientos[s.lider].nombre} n={s.lider} color={COLORES_J[s.lider]} tam={36} /><span>{de(s.lider)}</span></>} <Siclos n={s.q} /></p>
@@ -459,13 +499,13 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
     <Lienzo<MesaJubileo>
       juego="jubileo"
       aire={{ ...AIRES.manana, hojas: false }}
-      crea={(e) => new MesaJubileo(e, asientos.length, { nombre: (c) => tr(cortoDe(c)), precio: (c) => { const k = CASILLAS[c]; return "precio" in k ? num(k.precio) : k.t === "tributo" ? `−${k.q}` : k.t === "salida" ? "+150" : ""; }, letra: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" })}
+      crea={(e) => new MesaJubileo(e, figurasDe(asientos.map((x) => x.nombre)), { nombre: (c) => tr(cortoDe(c)), num, empenada: tr("Empeñada"), titulo: tr("Jubileo"), mazos: { providencia: tr("Providencia"), ofrendas: tr("Ofrendas") } })}
       alCrear={setMesa}
       lista={lista}
       espera="Levantando Jerusalén…"
       arriba={
-        <>
-          <div ref={marco} className="jb-gente m3-lado" data-orilla="arriba" data-son={asientos.length}>
+        <div className="jb-arriba" data-orilla="arriba">
+          <div ref={marco} className="jb-gente m3-lado" data-son={asientos.length}>
             {asientos.map((x) => (
               <button key={x.n} type="button" className="jb-persona" data-de={x.n} data-juega={(foto.turno === x.n && v.fase !== "fin") || undefined} data-fuera={foto.fuera[x.n] || undefined} style={{ "--suyo": COLORES_J[x.n] } as CSSProperties} onClick={() => setHoja({ t: "tierras", a: x.n })} data-testid={`mesa-asiento-${x.n}`}>
                 <Cara nombre={x.nombre} n={x.n} color={COLORES_J[x.n]} tam={34} />
@@ -481,26 +521,30 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
             {foto.descanso > 0 && <span className="jb-sin">Sin renta</span>}
             {foto.rincon > 0 && <button type="button" onClick={() => setHoja({ t: "lugar", c: 20 })} aria-label={`En el rincón del campo hay ${foto.rincon}`}><Wheat aria-hidden="true" /> {num(foto.rincon)}</button>}
           </div>
-        </>
+        </div>
       }
       abajo={
         <>
           <p className="m3-pista" role="status" data-vacia={!dichoYa || undefined}>{dichoYa}</p>
-          <div className="m3-fila jb-fila" data-orilla="abajo">
-            {puede("tirar") ? (
-              <>
-                {preso && puede("usar") && <button type="button" className="m3-boton" onClick={() => haz({ t: "usar" })} data-testid="jubileo-usar"><KeyRound aria-hidden="true" /> Usar la tarjeta</button>}
-                {preso && puede("fianza") && <button type="button" className="m3-boton" onClick={() => haz({ t: "fianza" })} data-testid="jubileo-fianza"><KeyRound aria-hidden="true" /> Pagar 50</button>}
-                <button type="button" className="m3-boton claro m3-tirar jb-tirar" onClick={() => haz({ t: "tirar" })} data-testid="mesa-tirar"><Dices aria-hidden="true" /> {preso ? "Probar con dobles" : v.dobles ? "Tirar otra vez" : "Tirar los dados"}</button>
-              </>
-            ) : puede("terminar") ? (
-              <button type="button" className="m3-boton claro m3-tirar" onClick={() => haz({ t: "terminar" })} data-testid="jubileo-terminar"><Check aria-hidden="true" /> Terminar mi turno</button>
-            ) : <Turno asientos={asientos} juegan={juegan} miAsiento={miAsiento} fin={v.fase === "fin"} mio="Te toca" />}
-          </div>
-          <div className="m3-fila">
-            {miAsiento !== null && <button type="button" className="m3-boton" data-brilla={puedeCasa || undefined} onClick={() => setHoja({ t: "tierras", a: yo })} data-testid="jubileo-tierras">{puedeCasa ? <><Hammer aria-hidden="true" /> Levantar casas</> : <><House aria-hidden="true" /> Mis tierras</>}</button>}
-            {mio && puedeTratar(v, yo) && v.fase !== "pagar" && <button type="button" className="m3-boton" onClick={() => setHoja({ t: "trato", a: vivos(v).find((b) => b !== yo)! })} data-testid="jubileo-trato"><ArrowRightLeft aria-hidden="true" /> Trato</button>}
-            <Vista3D cenital={cenital} pon={setCenital} plana="Plano" />
+          <div className="jb-pie" data-orilla="abajo">
+            <MapaJ f={foto} colores={COLORES_J} entero={entero} alTocar={() => setEntero(!entero)} />
+            <div className="jb-mandos">
+              <div className="m3-fila jb-fila">
+                {puede("tirar") ? (
+                  <>
+                    {preso && puede("usar") && <button type="button" className="m3-boton" onClick={() => haz({ t: "usar" })} data-testid="jubileo-usar"><KeyRound aria-hidden="true" /> Usar la tarjeta</button>}
+                    {preso && puede("fianza") && <button type="button" className="m3-boton" onClick={() => haz({ t: "fianza" })} data-testid="jubileo-fianza"><KeyRound aria-hidden="true" /> Pagar 50</button>}
+                    <button type="button" className="m3-boton claro m3-tirar jb-tirar" onClick={() => haz({ t: "tirar" })} data-testid="mesa-tirar"><Dices aria-hidden="true" /> {preso ? "Probar con dobles" : v.dobles ? "Tirar otra vez" : "Tirar los dados"}</button>
+                  </>
+                ) : puede("terminar") ? (
+                  <button type="button" className="m3-boton claro m3-tirar" onClick={() => haz({ t: "terminar" })} data-testid="jubileo-terminar"><Check aria-hidden="true" /> Terminar mi turno</button>
+                ) : <Turno asientos={asientos} juegan={visto === v.ev ? juegan : [foto.turno]} miAsiento={miAsiento} fin={v.fase === "fin" && visto === v.ev} mio="Te toca" />}
+              </div>
+              <div className="m3-fila">
+                {miAsiento !== null && <button type="button" className="m3-boton" data-brilla={puedeCasa || undefined} onClick={() => setHoja({ t: "tierras", a: yo })} data-testid="jubileo-tierras">{puedeCasa ? <><Hammer aria-hidden="true" /> Levantar casas</> : <><House aria-hidden="true" /> Mis tierras</>}</button>}
+                {mio && puedeTratar(v, yo) && v.fase !== "pagar" && <button type="button" className="m3-boton" onClick={() => setHoja({ t: "trato", a: vivos(v).find((b) => b !== yo)! })} data-testid="jubileo-trato"><ArrowRightLeft aria-hidden="true" /> Trato</button>}
+              </div>
+            </div>
           </div>
         </>
       }
@@ -508,11 +552,12 @@ export function Jubileo3D({ vista, jugadas, jugar, ocupado, asientos, juegan, mi
       {abierta}
       {T && carta && (
         <div className="jb-sacada" onClick={carta.a === miAsiento ? cierraCarta : undefined} role="dialog" aria-label={T.titulo}>
-          <div className="jb-carta" data-m={carta.m} key={carta.n}>
-            <div className="jb-dorso" aria-hidden="true"><i /><b>{MAZOS[carta.m].nombre}</b></div>
+          <div className="jb-carta" data-m={carta.m} key={carta.n} style={{ "--g": trajeDe(MAZO_EN[carta.m]).fuerte, "--c": trajeDe(MAZO_EN[carta.m]).claro } as CSSProperties}>
+            <div className="jb-dorso" aria-hidden="true"><img src={dibujoDe(carta.m)} alt="" draggable={false} /><b>{MAZOS[carta.m].nombre}</b></div>
             <div className="jb-frente">
+              <header><img src={dibujoDe(carta.m)} alt="" draggable={false} /><b>{MAZOS[carta.m].nombre}</b></header>
               <img src={`${ARTE}c-${T.id}.webp`} alt="" draggable={false} />
-              <div><small>{MAZOS[carta.m].nombre}</small><h3>{T.titulo}</h3><p>{T.texto}</p><cite>{T.ref}</cite></div>
+              <div><h3>{T.titulo}</h3><p>{T.texto}</p><cite>{T.ref}</cite></div>
             </div>
           </div>
           {carta.a === miAsiento ? <button type="button" className="m3-boton claro" onClick={cierraCarta} data-testid="jubileo-seguir">Seguir</button> : <span className="m3-turno" data-espera>La sacó {de(carta.a)}</span>}

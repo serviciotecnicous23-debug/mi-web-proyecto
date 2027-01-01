@@ -234,6 +234,13 @@ export class Escena {
     this.pose = { alto: mezcla(a.alto, b.alto, k), giro: mezcla(a.giro, b.giro, k), dist: mezcla(a.dist, b.dist, k), dx: mezcla(a.dx, b.dx, k), dy: mezcla(a.dy, b.dy, k), mira: new Vector3().lerpVectors(a.mira, b.mira, k) };
     this.ponCamara();
   }
+  /** Se pone de una vez en ese encuadre (quien lo pide ya lo mueve de a poco). */
+  fija(puntos: Vector3[], m: Mirada, o: Orillas) {
+    if (this.camaraViva) this.vivas.delete(this.camaraViva);
+    this.camaraViva = null;
+    this.pose = this.resuelve(puntos, m, o);
+    this.ponCamara();
+  }
   /** Gira la vista con el dedo (sin cambiar el encuadre). */
   gira(dGiro: number, dAlto: number, tope: { alto: [number, number]; giro: [number, number] }) {
     const p = this.pose;

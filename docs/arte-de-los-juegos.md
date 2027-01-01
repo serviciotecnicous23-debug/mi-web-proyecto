@@ -16,7 +16,10 @@ Los juegos de mesa (26-dic-2026, segunda entrega) usan además:
   `lo-<id>` las 54 cartas de la lotería (también en Memoria y en «Basta») y `tx-` las maderas, el paño, la piedra y el papel.
 
 Lo pintado para los juegos hechos de nuevo (31-dic-2026), también con FLUX.2 Klein 4B y recortado con BiRefNet:
-- `jubileo/`: los lugares del tablero, las tarjetas y las monedas (ver `jubileo.md`).
+- `jubileo/`: las pinturas de las tarjetas (`c-`) y las de los lugares del primer tablero (`l-`). `jubileo2/` (1-ene-2027): los dibujos
+  del tablero de ahora, una sola cosa sobre fondo blanco, y el campo que lo rodea todo (ver `jubileo.md`). `mesa-jubileo-2`: su portada.
+- `figuras/` (1-ene-2027): el retrato de las 16 personas que se pueden elegir para caminar por «Jubileo» y «Escaleras de Jacob»; son fotos
+  de sus propios modelos (`shared/mesa/figuras.ts`), para que la de la lista sea la misma que camina.
 - `mesa-damas-chinas-2`, `mesa-escaleras-2` y `mesa-generala-2`: las portadas de las mesas que ahora son 3D.
 - `mente/hecho-*`: las láminas del cordón de grana. `mente/trigo-*`: la gavilla, las espigas y las cestas.
 - `mente/panes-grupo1` a `4`: la gente sentada en círculo; `panes-muchacho`, el de los cinco panes; `f-panes-2-*`, la ladera junto al mar.

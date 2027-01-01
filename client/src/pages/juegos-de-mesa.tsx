@@ -4,7 +4,7 @@
  * - En línea: las mismas salas del patio (server/juegos-grupo.ts), con su código o su enlace (/juegos/mesa/sala/CODIGO).
  * Los tableros son los mismos de adentro; las portadas y las caras, pinturas (docs/arte-de-los-juegos.md).
  */
-import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, Redirect, useLocation, useRoute } from "wouter";
 import { ArrowLeft, BookOpen, Check, Cpu, Eye, Gem, Loader2, Medal, Minus, Play, Plus, RotateCcw, Share2, Smartphone, Trophy, Users, X } from "lucide-react";
@@ -18,6 +18,8 @@ import { juegosRed, pedirJuegos, useJuegos } from "@/games/templo/juegos-red";
 import { BotonSonido, Cara, Confeti, conNombres, fijarCaras, sinRobot, sinRobots } from "@/games/templo/mesa/vida";
 import { CATALOGO } from "@/games/catalogo";
 import { Fichas } from "@/games/mesa/fichas";
+import { ElegirFigura, ponMiFigura, retratoFigura, useMiFigura } from "@/games/mesa/figuras";
+import { CON_FIGURA, figurasDePersonas } from "@shared/mesa/figuras";
 import { CON_RELOJ, DE_TURNOS, EN_3D } from "@/games/mesa/pantallas";
 import { portadaMesa } from "@/games/mesa/portadas";
 import { PremioDeVitrina } from "@/games/mesa3d/premio";
@@ -95,6 +97,11 @@ function Juego({ id }: { id: string }) {
   const [rivales, setRivales] = useState(def.min - 1);
   const [gente, setGente] = useState<string[]>(() => Array.from({ length: def.min }, () => ""));
   const [opciones, setOpciones] = useState(() => opcionesElegidas(def, {}));
+  // en los tableros donde se camina, cada quien elige su figura
+  const conFigura = CON_FIGURA.has(id), mia = useMiFigura();
+  const [suyas, setSuyas] = useState<(string | null)[]>([]);
+  const [cambia, setCambia] = useState<number | null>(null);
+  const figuras = figurasDePersonas(modo === "telefono" ? gente.map((g, i) => ({ nombre: g.trim() || `Jugador ${i + 1}`, figura: suyas[i] })) : [{ nombre: yo, figura: mia }]);
   const [ver, setVer] = useState<Ver>(() => { const v = new URLSearchParams(location.search).get("ver") as Ver; return PESTANAS.some((p) => p.id === v) ? v : "jugar"; });
   const [capitulo, setCapitulo] = useState<number | null>(null);
   const jugarCapitulo = (k: number) => {
@@ -110,7 +117,7 @@ function Juego({ id }: { id: string }) {
   const empezar = () => {
     const telefono = modo === "telefono";
     setMesa({
-      cfg: { juego: id, modo: telefono ? "telefono" : "computadora", nivel, nombres: telefono ? gente.map((g, i) => g.trim() || `Jugador ${i + 1}`) : [yo], bots: telefono ? 0 : rivales, primerBot: Math.floor(Math.random() * NOMBRES_BOT.length), opciones },
+      cfg: { juego: id, modo: telefono ? "telefono" : "computadora", nivel, nombres: telefono ? gente.map((g, i) => g.trim() || `Jugador ${i + 1}`) : [yo], bots: telefono ? 0 : rivales, primerBot: Math.floor(Math.random() * NOMBRES_BOT.length), opciones, ...(conFigura && telefono ? { figuras } : {}) },
       e: null,
       llave: Date.now(),
     });
@@ -148,11 +155,18 @@ function Juego({ id }: { id: string }) {
           {modo === "computadora" && def.max > def.min && (
             <Fichas titulo="Rivales" valores={Array.from({ length: Math.min(def.max - 1, 5) - def.min + 2 }, (_, i) => String(def.min - 1 + i)).map((n) => ({ id: n, nombre: n }))} elegido={String(rivales)} elegir={(v) => setRivales(Number(v))} />
           )}
+          {modo === "computadora" && conFigura && <div className="jm-fichas"><b>Tu figura</b><ElegirFigura titulo="Tu figura" elegida={figuras[0]} elegir={ponMiFigura} /></div>}
           {modo === "telefono" && (
             <div className="jm-nombres">
               <b>Quiénes juegan</b>
               {gente.map((g, i) => (
-                <label key={i}><Cara nombre={g || String(i + 1)} n={i} /><input value={g} maxLength={18} placeholder={`Jugador ${i + 1}`} aria-label={`Nombre del jugador ${i + 1}`} onChange={(ev) => setGente(gente.map((x, k) => (k === i ? ev.target.value : x)))} /></label>
+                <Fragment key={i}>
+                  <label>
+                    {conFigura ? <button type="button" className="jm-su-figura" aria-expanded={cambia === i} aria-label={`Cambiar la figura del jugador ${i + 1}`} onClick={() => setCambia(cambia === i ? null : i)}><img src={retratoFigura(figuras[i])} alt="" width={52} height={52} /></button> : <Cara nombre={g || String(i + 1)} n={i} />}
+                    <input value={g} maxLength={18} placeholder={`Jugador ${i + 1}`} aria-label={`Nombre del jugador ${i + 1}`} onChange={(ev) => setGente(gente.map((x, k) => (k === i ? ev.target.value : x)))} />
+                  </label>
+                  {conFigura && cambia === i && <ElegirFigura titulo={`Figura del jugador ${i + 1}`} elegida={figuras[i]} elegir={(f) => (setSuyas(gente.map((_, k) => (k === i ? f : (suyas[k] ?? null)))), setCambia(null))} />}
+                </Fragment>
               ))}
               {def.max > def.min && (
                 <p>
@@ -273,7 +287,8 @@ function Final({ id, gane, titulo, filas, premio, verso, sigue, otra, salir }: {
 
 function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inicial: Guardada | null; otra: () => void; capitulo: (k: number) => void; salir: () => void }) {
   const quien = narradorDe(cfg);
-  fijarCaras([], quien ? { nombre: nombreDelNarrador(cfg)!, id: quien } : null);
+  const mia = useMiFigura();
+  fijarCaras([], quien ? { nombre: nombreDelNarrador(cfg)!, id: quien } : null, CON_FIGURA.has(cfg.juego) ? cfg.nombres.map((nombre, i) => ({ nombre, figura: cfg.figuras?.[i] ?? (i ? null : mia) })) : null);
   useEffect(() => () => fijarCaras([]), []);
   const p = usePartidaLocal(cfg, inicial);
   const [paso, setPaso] = useState(false);
@@ -421,7 +436,8 @@ function Sala({ sala, red, salir }: { sala: SalaVista; red: string; salir: () =>
   const [copiado, setCopiado] = useState(false);
   const llegada = useRef({ ver: -1, en: Date.now() });
   if (llegada.current.ver !== sala.ver) llegada.current = { ver: sala.ver, en: Date.now() };
-  fijarCaras(sala.miembros.map((m) => m.nombre));
+  const conFigura = CON_FIGURA.has(sala.mesa ?? sala.resultado?.mesa ?? ""), personas = sala.miembros.filter((m) => !m.bot), deCada = figurasDePersonas(personas);
+  fijarCaras(sala.miembros.map((m) => m.nombre), null, conFigura ? personas : null);
   useEffect(() => () => fijarCaras([]), []);
   const hacer = async (ruta: string, body: unknown = {}) => {
     const r = await juegosRed.accion(`/sala/${ruta}`, body);
@@ -473,6 +489,7 @@ function Sala({ sala, red, salir }: { sala: SalaVista; red: string; salir: () =>
           ))}
           {sala.miembros.length < sala.max && <li className="jm-libre"><span className="jm-libre-cara"><Plus aria-hidden="true" /></span><span><b>Asiento libre</b><small>Quedan {sala.max - sala.miembros.length}</small></span></li>}
         </ul>
+        {!vivo && conFigura && <div className="jm-fichas"><b>Tu figura</b><ElegirFigura titulo="Tu figura" elegida={deCada[personas.findIndex((m) => m.yo)] ?? ""} elegir={ponMiFigura} /></div>}
         {sala.miembros.length < sala.max && <EnLineaAhora desde={sala.miembros.length} avisar={setAviso} />}
         {vivo && <Suspense fallback={null}><OpcionesVivo sala={sala} elegir={(opciones) => void hacer("juego", { opciones })} /></Suspense>}
         {!vivo && sala.soyAnfitrion && sala.miembros.length < sala.max && <Fichas titulo="Sentar a la computadora" valores={(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => ({ id: n as string, nombre: NIVELES_BOT[n].nombre }))} elegido="" elegir={(n) => void hacer("bot", { nivel: n })} />}

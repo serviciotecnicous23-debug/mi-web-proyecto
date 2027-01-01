@@ -9,7 +9,7 @@ import { ESCALERAS, ESCALERAS_JACOB, SERPIENTES, VERSO_LEVANTA, type EscalerasVi
 import { t } from "@/idioma/contexto";
 import { ConIcono } from "../templo/iconos";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
-import { AvisoMesa, Confeti, RelojAnillo, Sello, colorDe, quedaMs, sinRobot, useAhora, useAvisoCorto, useGolpeFinal, useMusicaDeJuego, type PropsMesa } from "../templo/mesa/vida";
+import { AvisoMesa, Confeti, RelojAnillo, Sello, colorDe, figurasDe, quedaMs, sinRobot, useAhora, useAvisoCorto, useGolpeFinal, useMusicaDeJuego, type PropsMesa } from "../templo/mesa/vida";
 import { Gente, Nombre, Vista3D } from "./comun3d";
 import { MesaEscaleras } from "./escaleras-mesa";
 import { AIRES } from "./escena";
@@ -40,10 +40,11 @@ export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
   const [sello, setSello] = useState<{ n: number; sub: string } | null>(null);
   const [confeti, setConfeti] = useState(0);
   const [mandando, setMandando] = useState(false);
+  const [figuras] = useState(() => figurasDe(nombres));
   const yo = v.yo, miTurno = yo !== null && v.turno === yo && v.fase === "jugando";
 
   useEffect(() => {
-    if (mesa) void Promise.all([mesa.m.listas(), MesaEscaleras.gente(v.pos.length)]).then(() => setLista(true));
+    if (mesa) void Promise.all([mesa.m.listas(), MesaEscaleras.gente(figuras)]).then(() => setLista(true));
   }, [mesa]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => mesa?.mira(cenital), [mesa, cenital]);
   useEffect(() => {
@@ -134,7 +135,7 @@ export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
     <Lienzo<MesaEscaleras>
       juego="escaleras"
       aire={AIRE}
-      crea={(e) => new MesaEscaleras(e, t("SALIDA"))}
+      crea={(e) => new MesaEscaleras(e, t("SALIDA"), figuras)}
       alCrear={setMesa}
       lista={lista}
       arriba={
