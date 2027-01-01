@@ -30,6 +30,9 @@ Los catálogos están en `client/src/idioma/catalogos/<lengua>.<parte>.json` («
 
 Lo que falta en un catálogo se queda en español. Una lengua sale en la lista cuando tiene su catálogo `sitio`.
 
+La página espera al catálogo de su parte antes de pintarse (`EsperaSuLengua` en `App.tsx`, con `faltaCatalogo`), para no asomarse en
+español: una sola vez y 2,5 s a lo más. Una parte nueva con su propio catálogo se suma a `PARTES`. En español no se espera nada.
+
 ## Lo que no se traduce
 
 - Lo marcado con `data-no-traducir` o `translate="no"`: el nombre del ministerio en el logo, lo que escribe la gente

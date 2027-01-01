@@ -2,9 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { esperaLaVersionNueva } from "./script/espera-version";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), esperaLaVersionNueva()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
