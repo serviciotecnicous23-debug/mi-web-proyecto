@@ -22,7 +22,7 @@ export const ORILLA = 0.152;
 const ALTO_MADERA = 0.046;
 
 /** El tinte de cada paño. */
-export const PANOS: Record<Pano, string> = { verde: "#157a48", azul: "#1a62a4", vino: "#8c2233" };
+export const PANOS: Record<Pano, string> = { verde: "#157a48", azul: "#1a62a4", vino: "#69142a" };
 
 // ---------------------------------------------------------------- las bolas
 /** El color de cada número (del 9 al 15, los mismos en raya). */
@@ -393,9 +393,9 @@ function sombreado(): CanvasTexture {
   k.fillStyle = g;
   k.fillRect(-2, -2, 4, 4);
   k.restore();
-  k.shadowColor = "rgba(0,0,0,.75)";
+  k.shadowColor = "#000";
   k.shadowBlur = 0.03 * m;
-  k.fillStyle = "#000";
+  k.fillStyle = "rgba(0,0,0,.5)";
   for (let i = 0; i < 6; i++) {
     const A = TRAMOS[i * 3], B = TRAMOS[i * 3 + 1], N = TRAMOS[i * 3 + 2];
     k.beginPath();

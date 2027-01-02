@@ -166,8 +166,11 @@ export class MesaPool implements Mesa3D {
 
   /** El color del paño y de las bandas. */
   viste(p: Pano) {
-    this.mueble.pano.color.set(PANOS[p]);
-    this.mueble.bandas.color.set(PANOS[p]).multiplyScalar(0.92);
+    const { pano, bandas } = this.mueble;
+    pano.color.set(PANOS[p]);
+    bandas.color.set(PANOS[p]).multiplyScalar(0.92);
+    // (en la sombra el paño sigue siendo de su color, no negro)
+    for (const m of [pano, bandas]) m.emissive.copy(m.color).multiplyScalar(0.2);
     this.e.pide();
   }
 
@@ -489,6 +492,7 @@ export class MesaPool implements Mesa3D {
     this.corre = c;
     /** Sigue siendo este tiro y el taco no ha pegado. */
     const antes = () => this.corre === c && c.t < 0;
+    this.tacos[1 - u.de].visible = false;
     this.repinta();
     // (se le acabó el tiempo: no hubo tiro)
     if (!g) return e.anima(500, () => {}, () => antes() && this.acomoda(c));

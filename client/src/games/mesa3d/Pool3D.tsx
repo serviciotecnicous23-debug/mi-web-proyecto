@@ -21,14 +21,25 @@ import "./pool.css";
 
 const SALON: Aire = { pared: "#54463a", piso: "#241c17", ventana: "#ffe2b8", cielo: "#cbbba9", sol: "#fff0d8", fuerza: 1.05, hojas: false };
 const MIRAS: Record<Mira, string> = { "3d": "3D", arriba: "Arriba", taco: "Taco" };
-const COMO_MIRA = "pool-vista";
-const guardada = (): Mira => {
+/** Lo que se guarda en el teléfono: cómo le gusta mirar y si ya tiró alguna vez. */
+const COMO_MIRA = "pool-vista", SABE = "pool-sabe";
+const lee = (k: string) => {
   try {
-    const v = localStorage.getItem(COMO_MIRA);
-    return v && v in MIRAS ? (v as Mira) : "3d";
+    return localStorage.getItem(k);
   } catch {
-    return "3d";
+    return null;
   }
+};
+const guarda = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* sin espacio: vale para esta partida */
+  }
+};
+const guardada = (): Mira => {
+  const v = lee(COMO_MIRA);
+  return v && v in MIRAS ? (v as Mira) : "3d";
 };
 const DE_FALTA: Record<Falta, string> = { blanca: "Cayó la blanca", nada: "No tocó ninguna bola", otra: "Tocó primero otra bola", banda: "Ninguna llegó a una banda", saque: "El saque no abrió las bolas", tiempo: "Se acabó el tiempo" };
 /** Ganó metiendo la suya (no porque el otro se equivocó). */
@@ -55,6 +66,9 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
   const [cantada, setCantada] = useState<number | null>(null);
   /** Con la blanca en la mano: ya la dejó donde quería. */
   const [colocada, setColocada] = useState(false);
+  /** La primera vez se le dice cómo apuntar y cómo tirar. */
+  const [sabe, setSabe] = useState(() => lee(SABE) !== null);
+  const [apunto, setApunto] = useState(false), rumbo0 = useRef(0);
   const n = ultima?.n ?? 0;
   /** La última jugada que ya se empezó a mostrar (`vi` para preguntar al momento, `vio` para dibujar). */
   const vi = useRef<number | null>(null);
@@ -206,7 +220,7 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
       setColocada(false);
       mesa.canta(null);
       mesa.l = mesa.h = mesa.f = 0;
-      mesa.a = alEmpezar(puesta, puesta.turno);
+      mesa.a = rumbo0.current = alEmpezar(puesta, puesta.turno);
       if (puesta.mano && puesta.ultimo?.falta) setTimeout(() => poolSonido.tiza(), 250);
     }
     turnoVisto.current = llave;
@@ -230,6 +244,7 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
     const sigue = juega({ ...puesta, asientos: [] } as EstadoPool, yo, j), { asientos: _a, ...v } = sigue;
     mio.current = { n: n + 1, llego: null };
     setJalado(0);
+    if (!sabe) (setSabe(true), guarda(SABE, "1"));
     ver(v, false);
     jugar(j);
   }
@@ -237,6 +252,7 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
     mesa.alApuntar = () => {
       const b = mesa.blanca;
       mandaApunta([mesa.a, mesa.f, b.x, b.y, mesa.l, mesa.h]);
+      if (!sabe && !apunto && (colocada || !puesta.mano) && mesa.a !== rumbo0.current) setApunto(true);
     };
     mesa.alCaer = (x) => setCaidas((l) => [...l, x]);
     mesa.alGanar = () => {
@@ -280,17 +296,15 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
   }, []);
 
   const coloca = () => {
+    if (!mesa) return;
+    rumbo0.current = mesa.a;
     setColocada(true);
-    mesa?.coloca();
+    mesa.coloca();
   };
   function elige(v: Mira) {
     if (v === "taco") coloca();
     setMira(v);
-    try {
-      localStorage.setItem(COMO_MIRA, v);
-    } catch {
-      /* sin espacio: vale para esta partida */
-    }
+    guarda(COMO_MIRA, v);
   }
   /** Ver otra vez el último tiro, más despacio. */
   function otraVez() {
@@ -318,7 +332,8 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
     );
   };
   const espera = puesta.gano !== null ? "Fin de la partida" : viendo ? "" : null;
-  const pista = puedo && puesta.mano && !colocada && !aviso ? "Arrastra la blanca a donde quieras" : puedo && canta && cantada === null && !aviso ? "Toca la tronera de la 8" : null;
+  const pone = !!puesta.mano && !colocada;
+  const pista = !puedo || aviso ? null : pone ? "Arrastra la blanca a donde quieras" : canta && cantada === null ? "Toca la tronera de la 8" : sabe ? null : apunto ? "Jala el taco y suéltalo" : "Arrastra sobre la mesa para apuntar";
 
   return (
     <Lienzo<MesaPool>
@@ -330,7 +345,7 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
       arriba={
         <div className="po-arriba" data-orilla="arriba">
           <div className="po-marcador">{lado(izq)}{puesta.mod === "nueve" && <Nueve hay={enMesa} />}{lado((1 - izq) as Lado)}</div>
-          {pista && <p className="po-pista" role="status" data-testid="pool-pista">{pista}{puesta.mano && !colocada && <button type="button" onClick={coloca} data-testid="pool-coloca">Ya</button>}</p>}
+          {pista && <p className="po-pista" role="status" data-testid="pool-pista">{pista}{pone && <button type="button" onClick={coloca} data-testid="pool-coloca">Ya</button>}</p>}
         </div>
       }
       abajo={

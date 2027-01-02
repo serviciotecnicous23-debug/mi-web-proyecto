@@ -43,7 +43,7 @@
 .po-espera b{color:var(--tinta)}
 /* lo que se va diciendo, sobre la mesa */
 .po-aviso{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:0 22px 6vh;pointer-events:none}
-.po-aviso:has(.m3-cuento){place-items:end center;padding-bottom:calc(var(--pie) + 30%)}
+.po-aviso:has(.m3-cuento){inset:auto 0 27%;padding:0 22px}
 .po-aviso>p:not(.m3-cuento){display:grid;gap:3px;max-width:330px;padding:12px 22px;border-radius:22px;background:#15100eeb;box-shadow:0 0 0 1.5px #e2bd8566,0 14px 28px -12px #000;font-size:14.5px;line-height:1.3;text-align:center;text-wrap:balance;animation:m3-cuento .3s cubic-bezier(.2,.9,.3,1)}
 .po-aviso>p>b{font-size:18px}
 .po-aviso>p>span{color:var(--suave)}

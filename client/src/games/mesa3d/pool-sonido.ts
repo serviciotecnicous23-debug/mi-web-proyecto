@@ -14,9 +14,9 @@ function clac(v: number) {
   if (ya - ultimo < 7) {
     if (++van > 7 || v < 0.5) return;
   } else (van = 0), (ultimo = ya);
-  const k = acota(v / 5) ** 0.62 * (van ? 0.5 : 1), t = c.currentTime + van * entre(0.003, 0.0055);
-  if (k < 0.03) return;
-  if (!van && v > 4) nota(118, 0, 0.17, "sine", 0.42 * acota((v - 3) / 6), 52);
+  const k = acota(v / 5) ** 0.62 * (van ? 0.28 : 0.5), t = c.currentTime + van * entre(0.003, 0.0055);
+  if (k < 0.015) return;
+  if (!van && v > 4) nota(118, 0, 0.17, "sine", 0.4 * acota((v - 3) / 6), 52);
   for (const [f, vol, dur] of [[entre(2350, 2600), 0.5, 0.05], [entre(4100, 4600), 0.34, 0.03], [entre(6900, 7400), 0.16, 0.018]]) {
     const o = c.createOscillator(), g = c.createGain();
     o.frequency.value = f;
@@ -59,22 +59,22 @@ function rodar(v: number) {
     src.start();
     rueda = { g, f, s: src };
   }
-  rueda.g.gain.setTargetAtTime(acota(v / 9) * 0.34, c.currentTime, 0.04);
+  rueda.g.gain.setTargetAtTime(acota(v / 9) * 0.15, c.currentTime, 0.04);
   rueda.f.frequency.setTargetAtTime(260 + acota(v / 9) * 900, c.currentTime, 0.05);
 }
 
 export const poolSonido = {
   taco(v: number) {
     const k = acota(v / 8) ** 0.6;
-    golpe(0, 0.016, 1900, 0.3 + 0.5 * k, 1.4);
-    nota(210, 0, 0.06, "sine", 0.1 + 0.22 * k, 120);
+    golpe(0, 0.016, 1900, 0.16 + 0.26 * k, 1.4);
+    nota(210, 0, 0.06, "sine", 0.06 + 0.14 * k, 120);
   },
   choque: clac,
   banda(v: number) {
     const k = acota(v / 5) ** 0.8;
     if (k < 0.04) return;
-    nota(entre(120, 145), 0, 0.11, "sine", 0.34 * k, 78);
-    golpe(0, 0.05, 420, 0.3 * k, 0.8);
+    nota(entre(120, 145), 0, 0.11, "sine", 0.2 * k, 78);
+    golpe(0, 0.05, 420, 0.2 * k, 0.8);
   },
   cae(v: number) {
     const k = 0.45 + 0.55 * acota(v / 4);
