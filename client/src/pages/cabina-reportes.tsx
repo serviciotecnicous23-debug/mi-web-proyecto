@@ -1,9 +1,11 @@
 // Los reportes de la radio (Cabina → Reportes, pedido de Luis del 1-ene-2027: «un reporte detallado de todo»): los programas, quién
 // oye, cómo va la radio todo el día y lo que se ha hecho. Se abre dentro de la Cabina, como una parte suya, o suelta desde el panel.
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BarChart3, History, Mic, Radio, Users, type LucideIcon } from "lucide-react";
 import { Link, useRoute } from "wouter";
 import { recuerdo } from "@/components/cabina/reportes/comun";
+import { CLAVE } from "@/components/cabina/reportes/datos";
 import { LoQueSeHaHecho } from "@/components/cabina/reportes/hecho";
 import { LaRadioTodoElDia } from "@/components/cabina/reportes/la-radio";
 import { Oyentes } from "@/components/cabina/reportes/oyentes";
@@ -42,7 +44,14 @@ export default function CabinaReportes() {
   const { user, isLoading, preguntarOtraVez } = useAuth();
   const puerta = puertaDe({ user, isLoading, puede: isAdminRole(user?.role) });
   const [, ruta] = useRoute("/cabina/reportes/:clave");
-  usePuente("reportes");
+  const { visible } = usePuente("reportes");
+  const qc = useQueryClient();
+  const seVeia = useRef(true);
+  // Al volver a esta parte de la Cabina se pide todo otra vez: pudo haber un programa mientras tanto.
+  useEffect(() => {
+    if (visible && !seVeia.current) void qc.invalidateQueries({ queryKey: CLAVE });
+    seVeia.current = visible;
+  }, [visible, qc]);
 
   // Dentro de la Cabina es una parte más de ella: oscura y con el fondo de la Cabina detrás.
   useLayoutEffect(() => {

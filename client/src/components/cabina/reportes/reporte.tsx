@@ -112,6 +112,7 @@ export function VistaDeReporte({ r, deAntes, alVolver }: { r: ReporteDePrograma;
         <p>{diaEnPalabras(p.empezo, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
         <p>{`De ${horaDe(p.empezo)} a ${r.ahora ? "ahora" : horaDe(r.fin)} · ${duracionLarga(s.dura)} · Hora de Texas`}</p>
         {(p.habla || r.quien) && <p>{[p.habla && `Habla: ${p.habla}`, p.aparato && (p.aparato === "telefono" ? "Desde un teléfono" : "Desde una computadora")].filter(Boolean).join(" · ") || r.quien}</p>}
+        {p.tipo === "grabado" && <p className="rp-nota">Se grabó sin salir al aire.</p>}
         {r.quedoSinCerrar && <p className="rp-aviso">La página se cerró antes de terminar: el reporte llega hasta lo último que mandó.</p>}
         {p.grabacion && (dentro
           ? <button type="button" className="ps-boton rp-b px-5!" onClick={oir} data-testid="reporte-oir"><Play aria-hidden="true" />Oír la grabación</button>
@@ -252,11 +253,21 @@ function DeLaEmisora({ id, alVolver }: { id: number; alVolver: () => void }) {
   return t ? <DeAntes t={t} alVolver={alVolver} /> : <Vacio icono={Headphones} titulo="Esa transmisión ya no está" />;
 }
 
+/** Si el diario no trae la grabación (la emisora la guarda después), la de la transmisión de ese rato. */
+function conSuGrabacion(r: ReporteDePrograma, transmisiones: Transmision[] | undefined): ReporteDePrograma {
+  const p = r.programa;
+  if (p.grabacion || p.tipo !== "vivo" || r.ahora) return r;
+  const t = transmisiones?.find((x) => x.archivo && (x.programa === p.clave || (!!x.hasta && Math.min(r.fin, x.hasta * 1000) - Math.max(p.empezo, x.desde * 1000) > 60_000)));
+  return t ? { ...r, programa: { ...p, grabacion: { id: t.archivo!, s: t.hasta ? Math.round(t.hasta - t.desde) : null } } } : r;
+}
+
 function Guardado({ clave, alVolver }: { clave: string; alVolver: () => void }) {
   const q = useReporte(clave);
-  if (q.isError && !q.data) return <Fallo error={q.error} alProbar={() => void q.refetch()} />;
-  if (!q.data) return <Cargando que="el reporte" />;
-  return <VistaDeReporte r={q.data} alVolver={alVolver} />;
+  const tx = useTransmisiones();
+  const r = useMemo(() => q.data && conSuGrabacion(q.data, tx.data), [q.data, tx.data]);
+  if (q.isError && !r) return <Fallo error={q.error} alProbar={() => void q.refetch()} />;
+  if (!r) return <Cargando que="el reporte" />;
+  return <VistaDeReporte r={r} alVolver={alVolver} />;
 }
 
 export function Reporte({ clave }: { clave: string }) {
