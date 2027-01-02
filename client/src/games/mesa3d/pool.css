@@ -1,7 +1,7 @@
 /* El pool (docs/pool.md): el marcador con sus bolas arriba; abajo, la bola blanca para el efecto y el taco que se jala. */
-.m3[data-juego=pool]{--cima:12px;--pie:12px;--tira:0px}
+.m3[data-juego=pool]{--cima:12px;--pie:12px;--izq:10px;--der:10px;--tira:0px}
 .m3[data-juego=pool]:has(.po-nueve){--tira:42px}
-.jm-mesa[data-tres] .m3[data-juego=pool]{--cima:calc(max(10px,var(--app-safe-top)) + 54px);--pie:max(12px,var(--app-safe-bottom))}
+.jm-mesa[data-tres] .m3[data-juego=pool]{--cima:calc(max(10px,var(--app-safe-top)) + 54px);--pie:max(12px,var(--app-safe-bottom));--izq:max(10px,var(--app-safe-left));--der:max(10px,var(--app-safe-right))}
 /* (el lugar de la mesa: lo que dejan libre los mandos) */
 .po-hueco{position:absolute;inset:calc(var(--cima) + 55px + var(--tira)) 4px calc(var(--pie) + 116px);pointer-events:none}
 .po-arriba{position:relative;width:100%;container-type:inline-size}
@@ -64,43 +64,50 @@
 @media (max-width:360px){.po-fila{gap:6px}.po-fila .m3-vista button{padding-inline:8px}}
 @container (max-width:420px){.po-bolas{gap:2px}.po-bolas .po-bola:not([data-sigue]){--t:13px!important}.po-nueve{gap:4px}}
 @container (max-width:335px){.po-lado{gap:6px;padding-right:9px}.po-lado>img{width:36px!important;height:36px!important}.po-bolas{gap:1.5px}.po-bolas .po-bola:not([data-sigue]){--t:11.5px!important}.po-nueve{gap:3px;padding-inline:9px}}
-/* la pantalla ancha: los dos arriba, en una fila, y los mandos abajo en otra */
+/* la pantalla ancha: los dos arriba, en una fila, y los mandos abajo en otra (igual en la ventana de la ciudad) */
 @media (min-width:1000px) and (min-height:601px){
-.jm-mesa[data-tres] .po-marcador{position:absolute;inset:-54px 0 auto;grid-template-columns:repeat(2,250px);justify-content:center;width:auto;max-width:none;gap:10px;pointer-events:none}
-.jm-mesa[data-tres] .po-marcador:has(.po-nueve){grid-template-columns:250px auto 250px}
-.jm-mesa[data-tres] .po-nueve{grid-column:auto;order:0;align-self:center;height:42px}
+.po-marcador{grid-template-columns:repeat(2,250px);justify-content:center;max-width:none;gap:10px}
+.po-marcador:has(.po-nueve){grid-template-columns:250px auto 250px}
+.po-nueve{grid-column:auto;order:0;align-self:center;height:42px}
+.jm-mesa[data-tres] .po-marcador{position:absolute;inset:-54px 0 auto;width:auto;pointer-events:none}
 .po-mandos{grid-template-columns:auto minmax(0,1fr);align-items:center;max-width:940px}
 .po-fina{flex:none;width:170px}
+.po-hueco{inset:calc(var(--cima) + 55px) 18px calc(var(--pie) + 62px)}
 .jm-mesa[data-tres] .po-hueco{inset:calc(var(--cima) + 8px) 18px calc(var(--pie) + 64px)}
-.po-pista{top:16px}
+.jm-mesa[data-tres] .po-pista{top:16px}
+/* con la mesa acostada, el letrero que pide la tronera se corre: no tapa la de en medio */
+.po-pista[data-canta]{left:calc(50% - 150px)}
 .po-efecto{padding-bottom:calc(var(--pie) + 66px)}
 }
-/* el teléfono acostado: los dos arriba; las vistas a la izquierda y el taco, parado, a la derecha */
+/* el teléfono acostado: los dos arriba; las vistas a la izquierda y el taco, parado, a la derecha (igual en la ventana de la ciudad) */
 @media (min-aspect-ratio:1/1) and (max-height:600px){
-.jm-mesa[data-tres] .po-marcador{position:absolute;inset:-54px 0 auto;grid-template-columns:repeat(2,minmax(0,196px));justify-content:center;width:auto;max-width:none;padding-inline:150px 74px;pointer-events:none}
-.jm-mesa[data-tres] .po-marcador:has(.po-nueve){grid-template-columns:minmax(0,150px) auto minmax(0,150px)}
-.jm-mesa[data-tres] .po-nueve{grid-column:auto;order:0;align-self:center;gap:3px;padding:0 9px}
-.jm-mesa[data-tres] .po-nueve .po-bola{--t:17px!important}
-.jm-mesa[data-tres] .po-nueve em{display:none}
-.jm-mesa[data-tres] .po-lado>img{width:36px!important;height:36px!important}
-.jm-mesa[data-tres] .po-bola{--t:13px!important}
-.jm-mesa[data-tres] .m3-abajo:has(.po-mandos){inset:0;display:block;padding:0}
-.jm-mesa[data-tres] .po-mandos{display:contents}
-.jm-mesa[data-tres] .po-fila{position:absolute;top:var(--cima);bottom:var(--pie);flex-direction:column;pointer-events:auto}
-.jm-mesa[data-tres] .po-fila:first-of-type{left:max(10px,var(--app-safe-left));justify-content:center;width:92px;pointer-events:none}
-.jm-mesa[data-tres] .po-fila:first-of-type>*{pointer-events:auto}
-.jm-mesa[data-tres] .po-fila:last-of-type{right:max(10px,var(--app-safe-right));width:58px;container-type:size}
-.jm-mesa[data-tres] .po-fila .m3-vista{display:grid;width:100%;border-radius:24px}
-.jm-mesa[data-tres] .po-fila .m3-vista button{min-height:38px}
-.jm-mesa[data-tres] .po-fina{flex:none;width:100%}
-.jm-mesa[data-tres] .po-jalar{width:56px;height:auto}
-.jm-mesa[data-tres] .po-espera{display:none}
-.jm-mesa[data-tres] .po-carga{background:linear-gradient(#3f8a4f,#d9b23f 45%,#e2762c 72%,#cf3323);clip-path:inset(0 0 calc(100% - var(--f)*100%) 0)}
-.jm-mesa[data-tres] .po-taco{top:10px;left:50%;width:13px;height:118%;transform:translate(-50%,calc(var(--f)*72cqh));background:linear-gradient(90deg,#fff5,transparent 42%,#0005),linear-gradient(#3f7fae 0 5px,#f6f1e4 5px 18px,#ecd0a0 18px 46%,#c9a256 46% 47.5%,#8c2230 47.5% 52%,#3a2013 52% 64%,#15110f 64% 84%,#8c2230 84%);clip-path:polygon(27% 0,73% 0,100% 100%,0 100%)}
-.jm-mesa[data-tres] .po-jalar span{inset:auto 2px 5px;font-size:10.5px;line-height:1.1}
-.jm-mesa[data-tres] .po-hueco{inset:calc(var(--cima) - 2px) calc(max(10px,var(--app-safe-right)) + 64px) 6px calc(max(10px,var(--app-safe-left)) + 98px)}
-.jm-mesa[data-tres] .po-efecto{place-items:center end;padding:calc(var(--cima) - 6px) calc(max(10px,var(--app-safe-right)) + 66px) 6px 0}
-.po-pista{top:0}
+.m3[data-juego=pool] .po-marcador{grid-template-columns:repeat(2,minmax(0,196px));justify-content:center;max-width:none;padding-inline:98px 62px;pointer-events:none}
+.jm-mesa[data-tres] .m3[data-juego=pool] .po-marcador{position:absolute;inset:-54px 0 auto;width:auto;padding-inline:150px 74px}
+.m3[data-juego=pool] .po-marcador:has(.po-nueve){grid-template-columns:minmax(0,150px) auto minmax(0,150px)}
+.m3[data-juego=pool] .po-nueve{grid-column:auto;order:0;align-self:center;gap:3px;padding:0 9px}
+.m3[data-juego=pool] .po-nueve .po-bola{--t:17px!important}
+.m3[data-juego=pool] .po-nueve em{display:none}
+.m3[data-juego=pool] .po-lado>img{width:36px!important;height:36px!important}
+.m3[data-juego=pool] .po-bola{--t:13px!important}
+.m3[data-juego=pool] .m3-abajo:has(.po-mandos){inset:0;display:block;padding:0}
+.m3[data-juego=pool] .po-mandos{display:contents}
+.m3[data-juego=pool] .po-fila{position:absolute;top:var(--cima);bottom:var(--pie);flex-direction:column;pointer-events:auto}
+.m3[data-juego=pool] .po-fila:first-of-type{left:var(--izq);justify-content:center;width:92px;pointer-events:none}
+.m3[data-juego=pool] .po-fila:first-of-type>*{pointer-events:auto}
+.m3[data-juego=pool] .po-fila:last-of-type{right:var(--der);width:58px;container-type:size}
+.m3[data-juego=pool] .po-fila .m3-vista{display:grid;width:100%;border-radius:24px}
+.m3[data-juego=pool] .po-fila .m3-vista button{min-height:38px}
+.m3[data-juego=pool] .po-fina{flex:none;width:100%}
+.m3[data-juego=pool] .po-jalar{width:56px;height:auto}
+.m3[data-juego=pool] .po-espera{display:none}
+.m3[data-juego=pool] .po-carga{background:linear-gradient(#3f8a4f,#d9b23f 45%,#e2762c 72%,#cf3323);clip-path:inset(0 0 calc(100% - var(--f)*100%) 0)}
+.m3[data-juego=pool] .po-taco{top:10px;left:50%;width:13px;height:118%;transform:translate(-50%,calc(var(--f)*72cqh));background:linear-gradient(90deg,#fff5,transparent 42%,#0005),linear-gradient(#3f7fae 0 5px,#f6f1e4 5px 18px,#ecd0a0 18px 46%,#c9a256 46% 47.5%,#8c2230 47.5% 52%,#3a2013 52% 64%,#15110f 64% 84%,#8c2230 84%);clip-path:polygon(27% 0,73% 0,100% 100%,0 100%)}
+.m3[data-juego=pool] .po-jalar span{inset:auto 2px 5px;font-size:10.5px;line-height:1.1}
+.m3[data-juego=pool] .po-hueco{inset:calc(var(--cima) + 52px) calc(var(--der) + 64px) 6px calc(var(--izq) + 98px)}
+.jm-mesa[data-tres] .m3[data-juego=pool] .po-hueco{top:calc(var(--cima) - 2px)}
+.m3[data-juego=pool] .po-efecto{place-items:center end;padding:calc(var(--cima) - 6px) calc(var(--der) + 66px) 6px 0}
+.jm-mesa[data-tres] .po-pista{top:0}
+.po-pista[data-canta]{left:36.5%;font-size:12.5px}
 .po-bolon{width:132px;height:132px}
 }
 @media (prefers-reduced-motion:reduce){.po-aviso>p,.po-pista,.po-bola{animation:none;transition:none}}

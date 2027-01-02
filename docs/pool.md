@@ -47,6 +47,9 @@ en el mismo teléfono y en línea, con su camino de estrellas como las demás (`
 - Con la blanca en la mano se arrastra con el dedo. «Ya» la deja; tirar, también.
 - Con teclado: izquierda y derecha giran (con mayúscula, fino), abajo y arriba jalan, la barra tira. Con la rueda del ratón también se gira.
 - La primera vez salen tres pistas, una detrás de otra; después del primer tiro no vuelven (`pool-sabe`).
+- El acomodo (`pool.css`) es uno solo para la página y para la ventana de la ciudad: parado, los mandos abajo en dos filas; acostado, a los
+  lados; en pantalla ancha, abajo en una. `.po-hueco` marca el lugar que le queda a la mesa. Ningún letrero puede tapar una tronera cuando
+  hay que cantarla.
 
 ## Cómo piensa la computadora
 Busca las bolas con camino libre, corrige el rumbo por el roce, prueba cada idea con varias fuerzas y efectos en la misma física (menos de un

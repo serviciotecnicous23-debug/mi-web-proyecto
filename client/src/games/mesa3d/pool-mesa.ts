@@ -402,8 +402,9 @@ export class MesaPool implements Mesa3D {
     if (this.turno.canta) {
       let cual = -1, d = 34;
       TRONERAS.forEach((t, i) => {
-        const p = this.aPixeles(aqui(t.x, t.y, 0.03)), l = Math.hypot(p.x - ev.clientX, p.y - ev.clientY);
-        if (l < d) (d = l), (cual = i);
+        const s = aqui(t.x, t.y, 0.03), p = this.aPixeles(s), l = Math.hypot(p.x - ev.clientX, p.y - ev.clientY);
+        // (desde el taco hay troneras a la espalda: esas no se ven ni se tocan)
+        if (l < d && s.project(this.e.camara).z < 1) (d = l), (cual = i);
       });
       if (cual >= 0) return void this.alCantar?.(cual);
     }
@@ -450,6 +451,8 @@ export class MesaPool implements Mesa3D {
       return this.repinta();
     }
     if (d.movio || ev.type === "pointercancel") return;
+    // (desde el taco se ve más allá de la mesa: ahí no hay a dónde apuntar)
+    if (!this.e.enMesa(ev.clientX, ev.clientY, ALTO_BOLA * E).y) return;
     // un toque: apunta ahí; si es una bola, derecho a su centro
     const [px, py] = this.en(ev.clientX, ev.clientY), b = this.puestas[0];
     if (Math.hypot(px - b[1] / UNO, py - b[2] / UNO) < R * 1.3) return;
