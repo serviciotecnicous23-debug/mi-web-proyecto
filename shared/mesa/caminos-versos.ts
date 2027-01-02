@@ -282,4 +282,9 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "2 Timoteo 3:15": "…y que desde la niñez has sabido las Sagradas Escrituras, las cuales te pueden hacer sabio para la salvación por la fe que es en Cristo Jesús.",
   "Proverbios 25:1": "También estos son proverbios de Salomón, los cuales copiaron los varones de Ezequías, rey de Judá…",
   "Efesios 6:17": "Y tomad el yelmo de la salvación, y la espada del Espíritu, que es la palabra de Dios…",
+  "Proverbios 4:25": "Tus ojos miren lo recto, Y diríjanse tus párpados hacia lo que tienes delante.",
+  "Josué 1:7": "Solamente esfuérzate y sé muy valiente, para cuidar de hacer conforme a toda la ley que mi siervo Moisés te mandó; no te apartes de ella ni a diestra ni a siniestra, para que seas prosperado en todas las cosas que emprendas.",
+  "1 Samuel 20:20": "Y yo tiraré tres saetas hacia aquel lado, como ejercitándome al blanco.",
+  "2 Reyes 13:18": "Y le volvió a decir: Toma las saetas. Y luego que el rey de Israel las hubo tomado, le dijo: Golpea la tierra. Y él la golpeó tres veces, y se detuvo.",
+  "Filipenses 3:14": "…prosigo a la meta, al premio del supremo llamamiento de Dios en Cristo Jesús.",
 };

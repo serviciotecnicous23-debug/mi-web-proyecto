@@ -459,19 +459,29 @@ export function mandarVoz(cuenta: number, b: Uint8Array): boolean {
   return true;
 }
 
-/** Lo que se oye de afuera: la voz, y cuántos puntos lleva alguien en «Todos a la vez» (`{t:"voy",n}`), no más de cuatro por segundo. */
+/**
+ * Lo que se oye de afuera: la voz, cuántos puntos lleva alguien en «Todos a la vez» (`{t:"voy",n}`, no más de cuatro por segundo) y cómo
+ * apunta en el pool (`{t:"apunta",d}`, uno cada 90 ms). Cada cosa tiene su freno; lo que sobra se ignora.
+ */
 let alIr: (cuenta: number, puntos: number) => void = () => {};
 export const observarPuntos = (fn: typeof alIr) => void (alIr = fn);
+let alApuntar: (cuenta: number, d: number[]) => void = () => {};
+export const observarApunta = (fn: typeof alApuntar) => void (alApuntar = fn);
+const esApunta = (d: unknown): d is number[] => Array.isArray(d) && d.length >= 1 && d.length <= 7 && d.every((n) => Number.isInteger(n) && Math.abs(n) <= 1_100_000);
 function oirDeAfuera(ws: WebSocket, cuenta: number) {
-  let antes = 0;
+  let antes = 0, apunto = 0;
   ws.on("message", (b, binario) => {
     if (binario) return oirVoz(ws, cuenta, b);
     const ya = Date.now();
-    if (ya - antes < 250) return;
-    antes = ya;
     try {
       const m = JSON.parse(String(b));
-      if (m?.t === "voy" && Number.isInteger(m.n) && m.n >= 0 && m.n < 1e7) alIr(cuenta, m.n);
+      if (m?.t === "voy" && ya - antes >= 250) {
+        antes = ya;
+        if (Number.isInteger(m.n) && m.n >= 0 && m.n < 1e7) alIr(cuenta, m.n);
+      } else if (m?.t === "apunta" && ya - apunto >= 90) {
+        apunto = ya;
+        if (esApunta(m.d)) alApuntar(cuenta, m.d);
+      }
     } catch {
       /* no era nada */
     }

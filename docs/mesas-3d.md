@@ -27,6 +27,8 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - `escaleras-mesa.ts`, `escaleras-serpientes.ts`, `Escaleras3D.tsx`: la escalinata de cien losas; las personas (`caminante.ts`) caminan, trepan
   y se resbalan, y la cámara las sigue. Tocar una escalera o una serpiente dice lo que enseña.
 - `generala-mesa.ts`, `generala-dados.ts`, `Generala3D.tsx`: el vaso, los dados con peso, la bandeja donde se guardan y la planilla.
+- `pool-mesa.ts` y los demás `pool-…`, `Pool3D.tsx`: la mesa de pool, con tres vistas (3D, cenital y detrás del taco). Las bolas corren con la
+  física de `shared/mesa/pool-fisica.ts`, que es la misma del servidor (ver `pool.md`).
 - `destellos.ts`: las chispas dentro de una mesa. La Lotería no es una mesa en 3D: su pantalla es `templo/mesa/LoteriaUI.tsx` con `loteria.css`.
 - Una mesa con muchas cosas repetidas (árboles, piedras, trigo) se hace con `InstancedMesh` y un solo material por puntos de color
   (`calzadas-tintas.ts`), y baja sola la `nitidez` de la `Escena` si los cuadros tardan (`MesaCalzadas.cuida`).

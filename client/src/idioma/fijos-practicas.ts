@@ -123,6 +123,7 @@ export const FIJOS_PRACTICAS: readonly string[] = [
  "Eran verdad",
  "Eran verdad: {0}.",
  "Error",
+ "Es demasiado largo.",
  "Es la última: tócala para llegar a la meta.",
  "Es un error.",
  "Es una palabra clave para buscar: no va en la frase.",

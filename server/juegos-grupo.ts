@@ -22,7 +22,7 @@ import { diaClave, enFila, nombreDe, personajeDe, type PersonajeFila } from "./j
 import { sumarGozo } from "./gozo";
 import { sumarALaCopa } from "./barrio-juntos";
 import { preguntasDeTribus, rondasDeEsgrima, rondasDeQuien } from "./juegos-preguntas";
-import { avisarA, conectadoDe, enLineaDe, juegaAfuera, mandarAlOtroServidor, mandarVoz, observarBloqueos, observarPosiciones, observarPuntos, observarVoz, presenciaDe, ubicacionDe } from "./ciudad-red";
+import { avisarA, conectadoDe, enLineaDe, juegaAfuera, mandarAlOtroServidor, mandarVoz, observarApunta, observarBloqueos, observarPosiciones, observarPuntos, observarVoz, presenciaDe, ubicacionDe } from "./ciudad-red";
 import { relacionesDe } from "./sabio";
 import { desempaca, empaca, guardaSala, olvidaSala, salasAjenas, sueltaSala, traeSala } from "./salas-guardadas";
 import { dondeEsta } from "./barrio";
@@ -1025,6 +1025,16 @@ function alSumar(u: number, puntos: number) {
     for (const m of s.miembros) avisarA(m.u, { t: "sala-van", l });
   }, 600);
   p.aviso.unref?.();
+}
+
+// ================================================================ el pool: cómo apunta quien tiene el turno
+/** Pasa a los demás de la sala la puntería de quien va a tirar. No se guarda nada ni se emite la sala. */
+function alApuntar(u: number, d: number[]) {
+  const s = salas.get(salaDe.get(u) ?? ""), p = s?.partida;
+  if (!s || s.estado !== "jugando" || p?.juego !== "mesa" || p.id !== "pool" || p.fin) return;
+  const a = p.cuentas.indexOf(u);
+  if (a < 0 || !quienesJuegan(MESAS[p.id], p.estado).includes(a)) return;
+  for (const m of s.miembros) if (!m.bot && m.u !== u) avisarA(m.u, { t: "sala-apunta", de: a, d });
 }
 
 // ================================================================ la carrera y el muro: las posiciones reales
@@ -2047,6 +2057,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
   registerJuegoAvanceRoutes(app);
   observarPosiciones(alMoverse);
   observarPuntos(alSumar);
+  observarApunta(alApuntar);
   observarVoz(alHablar);
   // si alguien bloquea a otro de su sala, el bloqueado sale (sin decirle por qué)
   observarBloqueos(async (a, b, bloqueado) => {

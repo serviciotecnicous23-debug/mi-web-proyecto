@@ -109,6 +109,8 @@ export interface JuegoDeMesa<E = unknown, J = unknown, V = unknown> {
   esperaMs?(e: E): number;
   /** La ventana ancha mientras se juega (un tablero grande con su panel al lado), como los juegos con reloj propio. */
   ancha?: boolean;
+  /** Lo más larga que puede ser una partida contra la computadora para repetirla en el servidor (4000 si no lo dice). */
+  masJugadas?: number;
 }
 
 /** Las opciones que eligió el anfitrión, solo las que existen (y si falta alguna, la de siempre). */

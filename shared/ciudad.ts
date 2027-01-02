@@ -361,6 +361,8 @@ export type RedEntra =
   | { t: "sala-voz"; s: import("./voz").SenalVoz }
   /** Todos a la vez (shared/vivo.ts): los puntos de cada personaje, mientras juegan. */
   | { t: "sala-van"; l: [pj: number, puntos: number][] }
+  /** El pool (shared/mesa/pool.ts): cómo va apuntando el asiento que tiene el turno. Solo para mirar. */
+  | { t: "sala-apunta"; de: number; d: number[] }
   /** Un amigo o vecino te invita a venir adonde está (shared/acompanar.ts). */
   | { t: "invitacion"; i: import("./acompanar").Invitacion }
   /** El barrio terminó una de sus obras (shared/barrio-obras.ts): la calle se dibuja con ella. */

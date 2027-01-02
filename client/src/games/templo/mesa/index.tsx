@@ -16,7 +16,7 @@ import { juegosRed, useJuegos } from "../juegos-red";
 import { fijarCaras } from "./vida";
 import { portadaMesa } from "../../mesa/portadas";
 import { SeEspera, enReloj, leQuedan, useAvisosDeMesa } from "../../mesa/tiempo";
-import { AjedrezMesa, BackgammonMesa, CalzadasMesa, CuatroMesa, DamasMesa, DominoMesa, GoMesa, JubileoMesa, LudoMesa, MancalaMesa, ParchisMesa, ReversiMesa, TresMesa } from "../../mesa3d/entrada";
+import { AjedrezMesa, BackgammonMesa, CalzadasMesa, CuatroMesa, DamasMesa, DominoMesa, GoMesa, JubileoMesa, LudoMesa, MancalaMesa, ParchisMesa, PoolMesa, ReversiMesa, TresMesa } from "../../mesa3d/entrada";
 import { PANTALLAS_TRADICIONALES } from "./Tradicionales";
 import { Ico } from "../iconos";
 import { Portadita } from "../ui";
@@ -52,6 +52,7 @@ export const PANTALLAS_MESA: Record<string, ComponentType<PantallaMesaProps<any,
   go: GoMesa,
   jubileo: JubileoMesa,
   calzadas: CalzadasMesa,
+  pool: PoolMesa,
   ...PANTALLAS_TRADICIONALES,
 };
 

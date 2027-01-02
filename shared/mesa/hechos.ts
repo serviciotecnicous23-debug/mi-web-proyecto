@@ -11,6 +11,7 @@ import type { Hechos } from "./avance";
 import { MESAS } from "./index";
 import { etapaDe, puntosDe } from "./calzadas";
 import { DE_GRUPO } from "./jubileo-tablero";
+import { esDe } from "./pool-reglas";
 import { azarDeJugada, type PartidaJugada } from "./repetir";
 import { VECINOS } from "./damas-chinas";
 
@@ -122,6 +123,27 @@ const DE: Record<string, Observador> = {
       if (gano) c.de.perdidas ??= 0;
       else delete c.de.perdidas;
       if (gano && !f.f[1 - a][0]) c.n("completas");
+    },
+  },
+  pool: {
+    paso: ({ e, f, a, c }) => {
+      if (f.tiros <= e.tiros) return; // se acabó el tiempo: no hubo tiro
+      const u = f.ultimo;
+      // las bien metidas: ni con falta, ni la que vuelve a la mesa, ni la 8 que hace perder
+      const bien = u.falta ? 0 : u.caen.filter(([n]: [number, number]) => n > 0 && n !== u.vuelve && (f.mod === "nueve" || u.saque || (n === 8 ? f.gano === a : esDe(n, f.grupos[a])))).length;
+      if (!bien) return;
+      c[a].n("metidas", bien);
+      c[a].max("serie", e.racha + bien); // `f.racha` no cuenta la bola que gana
+      c[a].n("bandas", Math.min(bien, u.bandas));
+      c[a].n("combinadas", Math.min(bien, u.combinadas));
+    },
+    fin: ({ f, a, gano, c }) => {
+      if (!gano) return;
+      if (!f.faltas[a]) c.n("limpias");
+      if (f.porque === "nueve") c.n("nueves");
+      if (f.porque === "ocho" && f.canta) c.n("cantadas");
+      // (con la mesa abierta el otro todavía no tenía las suyas)
+      if (f.grupos[1 - a]) c.max("ventaja", f.mesa.filter(([n]: [number]) => esDe(n, f.grupos[1 - a])).length);
     },
   },
   reversi: {
@@ -237,7 +259,7 @@ export function rejuega(juego: string, p: PartidaJugada): { h: Hechos; mias: num
   if (Object.hasOwn(MENTE, juego)) return rejuegaDeMente(juego, p);
   if (esPreguntas(juego)) return rejuegaDePreguntas(juego, p);
   const g = MESAS[juego];
-  if (!g) return null;
+  if (!g || p.jugadas.length > (g.masJugadas ?? 4000)) return null;
   const n = Math.max(g.min, Math.min(g.max, p.sillas));
   const asientos: AsientoMesa[] = Array.from({ length: n }, (_, k) => ({ n: k, nombre: k ? nombreDeBot(k) : "Tú", bot: k ? p.nivel : null }));
   let e = g.estadoInicial(asientos, azarDeJugada(p.semilla, 0), opcionesElegidas(g, p.opciones), 0), t = 0;

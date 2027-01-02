@@ -19,6 +19,7 @@ import type { JugadaJubileo, VistaJubileo } from "@shared/mesa/jubileo";
 import type { VistaCalzadas } from "@shared/mesa/calzadas";
 import type { VistaMancala } from "@shared/mesa/mancala";
 import type { VistaReversi } from "@shared/mesa/reversi";
+import type { JugadaPool, VistaPool } from "@shared/mesa/pool-reglas";
 import type { VistaCarrera } from "./carrera-mesa";
 import type { PantallaMesaProps } from "../templo/mesa";
 import type { PropsMesa } from "../templo/mesa/vida";
@@ -60,6 +61,7 @@ export const ReversiMesa = conPlana<PantallaMesaProps<VistaReversi, number>>(laz
 export const GoMesa = conPlana<PantallaMesaProps<VistaGo, number>>(lazy(() => import("./Maderas3D").then((m) => ({ default: m.Go3D }))));
 export const MancalaMesa = conPlana<PantallaMesaProps<VistaMancala, number>>(lazy(() => import("./Maderas3D").then((m) => ({ default: m.Mancala3D }))));
 export const BackgammonMesa = conPlana<PantallaMesaProps<VistaBg, JugadaBg>>(lazy(() => import("./Backgammon3D").then((m) => ({ default: m.Backgammon3D }))));
+export const PoolMesa = conPlana<PantallaMesaProps<VistaPool, JugadaPool>>(lazy(() => import("./Pool3D").then((m) => ({ default: m.Pool3D }))));
 export const JubileoMesa = conPlana<PantallaMesaProps<VistaJubileo, JugadaJubileo>>(lazy(() => import("./Jubileo3D").then((m) => ({ default: m.Jubileo3D }))));
 // en «Restaurador de calzadas» se escoge entre la mesa 3D y el mapa plano, y este aparato se acuerda
 type PropsCalzadas = PantallaMesaProps<VistaCalzadas, string> & { cambia?: () => void };
