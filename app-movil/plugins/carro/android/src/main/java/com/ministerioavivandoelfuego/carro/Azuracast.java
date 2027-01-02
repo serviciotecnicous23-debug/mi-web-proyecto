@@ -52,7 +52,8 @@ final class Azuracast {
             JSONObject vivo = o.optJSONObject("live");
             if (artista == null && vivo != null && vivo.optBoolean("is_live", false)) {
                 String locutor = Catalogo.texto(vivo, "streamer_name");
-                if (locutor != null) artista = "En vivo con " + locutor;
+                // quien entra con su correo no lo enseña en la pantalla de todos
+                if (locutor != null && locutor.indexOf('@') < 0) artista = "En vivo con " + locutor;
             }
             if (artista == null) {
                 String lista = Catalogo.texto(ahora, "playlist");

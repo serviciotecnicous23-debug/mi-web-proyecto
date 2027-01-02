@@ -1,6 +1,7 @@
 package com.ministerioavivandoelfuego.carro;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -10,6 +11,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
@@ -345,5 +347,24 @@ public class ServicioCarroTest {
         });
         esperar(45, "vuelve a sonar al darle play", () -> navegador.isPlaying());
         esperar(10, "la foto dice que suena otra vez", () -> "playing".equals(estadoDeLaFoto()));
+    }
+
+    /** Los botones del widget de la radio: suena sin que nadie elija nada en la app, y se calla desde el mismo widget. */
+    @Test
+    public void elWidgetPoneLaRadioYLaCalla() throws Exception {
+        Context contexto = ApplicationProvider.getApplicationContext();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> ContextCompat.startForegroundService(contexto, ServicioCarro.ponerLaRadio(contexto)));
+        esperar(40, "el widget pone la radio",
+            () -> navegador.isPlaying() && navegador.getCurrentMediaItem() != null && navegador.getCurrentMediaItem().mediaId.startsWith("radio:"));
+        assertTrue("el widget tiene que enseñar que suena", sonidoParaLosWidgets().suena());
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(AvisoDeSonido::pausar);
+        esperar(10, "el widget la calla", () -> !navegador.getPlayWhenReady());
+        assertFalse("el widget tiene que enseñar la pausa", sonidoParaLosWidgets().suena());
+    }
+
+    private static AvisoDeSonido sonidoParaLosWidgets() {
+        AtomicReference<AvisoDeSonido> sonido = new AtomicReference<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> sonido.set(AvisoDeSonido.leer(ApplicationProvider.getApplicationContext())));
+        return sonido.get();
     }
 }
