@@ -46,27 +46,40 @@ Al tocarlas:
 - Las clases empiezan con `jq-`. `pg-` ya es de otra parte del sitio.
 - Teclas: 1 a 4 contestan (1 a 6 en «¿Quién soy?»), una letra por persona, Enter sigue, 0 pasa, + usa la ayuda y Escape pausa.
 
+## Las doce tribus: contestan todas
+El 1-ene-2027 Luis jugó contra la computadora y no entendió el reparto: marcaba su respuesta en el turno de otra tribu, y si esa acertaba,
+los 100 puntos eran de ella y a él no le quedaba nada. Desde entonces, contra la computadora y en línea (`loDeCada` en `shared/tribus.ts`):
+- **Todas las tribus contestan todas las preguntas, y cada respuesta suma solo para quien la dio**: 100 en su turno, 50 en el de otra,
+  acierte o falle la del turno. «Robarla» es acertar cuando la del turno falló: suma lo mismo, y cuenta para misiones y medallas.
+- Con varios en un mismo aparato no se puede contestar en secreto: contesta la del turno y, si falla, las demás tocan «¡La robamos!».
+- La pantalla dice de quién es el turno y cuánto vale **para quien mira**. En las banderas se ve quién ya contestó, pero no qué.
+- **La respuesta se dice por partes** (`useActos`): cada tribu estampa su sello en lo que escogió, un redoble, se ve cuál era (las que no
+  eran se rompen), los puntos vuelan del sello a su bandera y queda la hoja para leer, con lo que sumó cada una. Un toque la salta.
+- En línea, la respuesta se ve 15 segundos (12 en Esgrima y 10 en «¿Quién soy?», `REVELAR_MS`), o menos si todas las personas tocan
+  «Seguir» (`siguen`). En Esgrima se ve la cara de quien escogió cada respuesta; «¿Quién es sabio?» lo cuenta igual en
+  `sabio/Prueba.tsx`: sellada, se rompe la que no era, se enciende la buena y el porqué.
+- Una sala guardada por la versión anterior vuelve a empezar la pregunta que iba (`tribusAlDia`).
+
 ## Que nadie se quede mirando
-- **Escoge la tuya.** Mientras contesta otra tribu (de la computadora o en línea), la persona ya puede marcar su respuesta. Si la otra
-  falla, sale sola a robar; si acierta, le dice «Tú también la sabías». Lo marcado no sale del aparato hasta ese momento.
-- **El reloj corre** cuando solo falta la computadora (`esperaBots`): tres veces más rápido, y dos en el robo. En las tribus, solo
-  después de marcar la propia. Como las horas de las jugadas son las de ese reloj, el servidor repite la partida igual.
+- **El reloj corre** cuando solo falta la computadora (`esperaBots`): tres veces más rápido, y dos en el robo. Como las horas de las
+  jugadas son las de ese reloj, el servidor repite la partida igual.
 - **Los botones de cada persona valen al poner el dedo**, no al levantarlo: con dos dedos a la vez en la pantalla no llega el clic.
   El que toca primero contesta, y las respuestas no cambian de lugar.
 - **«Tocó sin querer»**, con la Biblia en la mano: antes de ver el versículo, quien tocó suelta el turno y sigue jugando.
 
 ## Las ayudas de las tribus
-Una por tribu en toda la partida. No son poderes: cada una sale de lo que la Biblia dice de esa tribu.
+Una por tribu, para usarla en su turno. No son poderes: cada una sale de lo que la Biblia dice de esa tribu. Lo que quita «Quita dos»
+solo lo ve quien la usó.
 
 | Ayuda | Tribus | Qué hace |
 |---|---|---|
-| Vale el doble | Judá, José, Rubén | La pregunta vale 200, si la tribu va la última al empezar la vuelta (entre dos, por 100 puntos o más) |
-| Quita dos | Neftalí, Leví, Isacar | Quedan dos respuestas; si falla, para robarla vuelven las quitadas |
-| Otra pregunta | Zabulón, Dan, Aser | Sale otra, más fácil, con el reloj desde el comienzo, y vale 75 |
+| Vale el doble | Judá, José, Rubén | La pregunta vale 200, si al empezar la vuelta la tribu va la última, a 100 puntos o más de la primera |
+| Quita dos | Neftalí, Leví, Isacar | Quedan dos respuestas. Sirve dos veces en la partida, una por pregunta |
+| Otra pregunta | Zabulón, Dan, Aser | Sale otra, más fácil, con el reloj desde el comienzo, y vale 75. Quien ya había contestado contesta la nueva |
 | Robo entero | Benjamín, Gad, Simeón | El primer robo que acierte vale 100. Entra sola: no hay que tocarla |
 
-Los números salieron de jugar miles de partidas: si el doble se pudiera usar siempre, esas tribus ganarían 30 o 40 partidas más de
-cada cien. Así, con el mismo saber, casi todas quedan a tres puntos o menos de lo parejo (la que más, a cuatro), y da lo mismo empezar.
+Los números salieron de jugar miles de partidas (`herramientas-vivos/tribus/mide-tribus.mts`): con el mismo saber, todas quedan a unos
+cinco puntos o menos de lo parejo, y da lo mismo empezar.
 
 ## Qué preguntas salen
 En un aparato la respuesta viaja con la pregunta. Por eso nunca salen las del concurso de la semana, ni las de «¿Quién es sabio?» más
@@ -84,8 +97,7 @@ citas llevan en el catálogo `juego-banco` el número de la Biblia impresa de su
 Solo contra la computadora: el teléfono manda la semilla y las jugadas, y el servidor repite la partida entera. En línea anota la sala.
 Varios en un aparato y «Con la Biblia en la mano» no suman: nadie sabría de quién es.
 
-En las tribus el empate también pasa el capítulo: se suma de cien en cien, y quien lo acertaba todo empataba una de cada dos partidas
-en difícil.
+En las tribus el empate también pasa el capítulo: se suma de cincuenta en cincuenta, y una de cada cinco partidas termina empatada.
 
 ## Las opciones cortadas
 El versículo de una opción se corta a 118 letras con «…», y cortado no está en los catálogos de las otras lenguas. Por eso viaja también

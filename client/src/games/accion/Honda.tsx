@@ -36,7 +36,7 @@ const letrero = (v: ReturnType<typeof vista>) =>
 export default function Honda({ inicio, pausa, pausar, salir, alTerminar }: PropsDePantalla) {
   const [mesa, setMesa] = useState<Honda3D | null>(null);
   const [lista, setLista] = useState(false);
-  const [aviso, setAviso] = useState<{ t: string; n: number } | null>(null);
+  const [aviso, setAviso] = useState<{ t: string; n: number; alto?: boolean } | null>(null);
   const puntos = useRef<HTMLElement>(null);
   const [capa, vuela] = useVuelan();
   const visto = useRef(0);
@@ -53,7 +53,7 @@ export default function Honda({ inicio, pausa, pausar, salir, alTerminar }: Prop
 
   pasa.current = (s, x, y) => {
     const { t: que, n = 0, k } = s;
-    const cartel = (texto: string) => setAviso({ t: texto, n: Date.now() });
+    const cartel = (texto: string, alto = false) => setAviso({ t: texto, n: Date.now(), alto });
     if (que === "tope" || que === "honda") {
       // los rebotes seguidos suben por la escala
       const g = golpes.current;
@@ -74,11 +74,21 @@ export default function Honda({ inicio, pausa, pausar, salir, alTerminar }: Prop
       suena.regalo();
       cartel(b.e.reto === 3 ? "¡Armadura al suelo!" : "¡Goliat sin armadura!");
     } else if (que === "gigante") {
+      // la piedra salta hacia su frente; lo demás lo va contando la mesa
+      suena.sale();
+    } else if (que === "pega") {
+      suena.frente();
+      navigator.vibrate?.(60);
+    } else if (que === "silba") suena.silba();
+    else if (que === "suelo") {
       suena.derrumbe();
+      suena.hondo();
       setTimeout(suena.triunfo, 420);
-      cartel(n > 1 ? tf("¡Goliat cayó! Van {0}", n) : "¡Goliat cayó!");
+      cartel(n > 1 ? tf("¡Goliat cayó! Van {0}", n) : "¡Goliat cayó!", true);
       navigator.vibrate?.([40, 30, 180]);
-    } else if (que === "firme") {
+    } else if (que === "pieza") suena.pieza(n);
+    else if (que === "lanza") (suena.hondo(), navigator.vibrate?.(40));
+    else if (que === "firme") {
       suena.metal();
       if (b.e.reto !== 3 && b.e.n - firme.current > 480) (firme.current = b.e.n), vuela(t("Primero, la armadura"), x, y + 30, "alerta");
     } else if (que === "armado") {
@@ -103,7 +113,7 @@ export default function Honda({ inicio, pausa, pausar, salir, alTerminar }: Prop
       suena.gong();
       cartel(tf("Todo vale ×{0}", n));
     } else if (que === "salvada") {
-      suena.gong();
+      suena.alivio();
       vuela(t("¡La piedra vuelve!"), x || innerWidth / 2, y - 60, "regalo");
     } else if (que === "una") suena.cae();
     else if (que === "cae") suena.pena();
@@ -118,8 +128,8 @@ export default function Honda({ inicio, pausa, pausar, salir, alTerminar }: Prop
       visto.current += Math.ceil((e.puntos - visto.current) / 6);
       if (puntos.current) puntos.current.textContent = cifras(visto.current);
     }
-    setV(vista(e));
-    if (e.fin === null || fin.current) return;
+    setV({ ...vista(e), ...(mano.current?.cayendo && { tumbado: false, fase: "juego" as const, va: e.reto === 6 ? 0 : vista(e).va }) });
+    if (e.fin === null || fin.current || mano.current?.contando) return;
     fin.current = true;
     const c = e.cuenta;
     setTimeout(() => alTerminar({
@@ -186,7 +196,7 @@ export default function Honda({ inicio, pausa, pausar, salir, alTerminar }: Prop
       }
     >
       <div ref={capa} className="ac-vuelan" aria-hidden="true" />
-      {aviso && <p className="ac-cartel" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{t(aviso.t)}</p>}
+      {aviso && <p className={`ac-cartel${aviso.alto ? " ac-cartel-cielo" : ""}`} key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{t(aviso.t)}</p>}
     </Lienzo>
   );
 }

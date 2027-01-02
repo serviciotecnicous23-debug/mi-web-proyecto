@@ -11,7 +11,7 @@ import { CELDAS, HOYOS, VECINOS, celdaEn, enfrente, hoyosDePunta, type DamasChin
 import { golpe, nota } from "../templo/mesa/mesa-sonido";
 import { colorDe } from "../templo/mesa/vida";
 import { chispas } from "./destellos";
-import { mezcla, type Escena } from "./escena";
+import { mezcla, type Escena, type Orillas } from "./escena";
 import { contorno, cuenco, junta, reparte, type Perfil } from "./geometria";
 import { redondel } from "./materiales";
 import { MesaTablero } from "./tablero3d";
@@ -115,6 +115,16 @@ function canica(a: number) {
   return { m, u };
 }
 
+/** La partida como estaba antes de la última jugada: así se abre el tablero del final en la ciudad. */
+export function antesDeAcabar(v: DamasChinasVista) {
+  const k = v.eventos.map((x) => x.t).lastIndexOf("mueve"), u = v.eventos[k];
+  if (v.fase !== "fin" || u?.t !== "mueve") return null;
+  const hoyos = [...v.hoyos];
+  hoyos[u.camino[u.camino.length - 1]] = -1;
+  hoyos[u.desde] = u.a;
+  return { k, v: { ...v, fase: "jugando" as const, turno: u.a, hoyos } };
+}
+
 export class MesaDamasChinas extends MesaTablero {
   private cerca = 0;
   private vista: DamasChinasVista | null = null;
@@ -149,6 +159,10 @@ export class MesaDamasChinas extends MesaTablero {
   /** Lo que ya se vio en la mesa: para que los nombres, las cuentas y las frases vayan con las canicas. */
   alPasar: (ev: Ev) => void = () => {};
   alCuadrar: (v: DamasChinasVista) => void = () => {};
+  /** Ya se contó cómo llegaron las diez: puede salir el resultado. */
+  alAcabar: () => void = () => {};
+  /** Se está contando el final. */
+  cuentaFinal = false;
 
   constructor(e: Escena) {
     super(e);
@@ -292,12 +306,21 @@ export class MesaDamasChinas extends MesaTablero {
         if (k0 % 4 === 0) this.luego(120 + f * 70 + 220, () => vidrio(Math.floor(Math.random() * 6), 0.35));
       }
   }
-  pon(v: DamasChinasVista) {
+  /** `contar`: se abre con la partida ya terminada, a ver la última jugada y cómo ganó (en la ciudad). */
+  pon(v: DamasChinasVista, contar = false) {
+    const antes = contar && !this.vista ? antesDeAcabar(v) : null;
     const ult = v.eventos.length ? v.eventos[v.eventos.length - 1].n : 0, nuevos = v.eventos.filter((x) => x.n > this.visto), primera = !this.vista;
     const otra = primera || v.yo !== this.vista!.yo || v.puntas.join() !== this.vista!.puntas.join();
     const falta = otra || ult < this.visto || (nuevos.length > 0 && nuevos[0].n !== this.visto + 1) || [...this.cola, ...nuevos].filter((x) => x.t === "mueve").length > 3;
     this.vista = v;
     this.visto = ult;
+    if (antes) {
+      this.vista = antes.v;
+      this.arma();
+      this.vista = v;
+      this.cola = v.eventos.slice(antes.k);
+      return this.sigue();
+    }
     if (falta) {
       this.arma();
       if (primera && v.fase === "preparar") this.llueve();
@@ -317,8 +340,8 @@ export class MesaDamasChinas extends MesaTablero {
     this.ocupada = true;
     if (ev.t === "mueve") return this.camina(ev, () => yo === this.tanda && (this.alPasar(ev), this.sigue()));
     if (ev.t === "turno" && ev.a === this.vista!.yo) this.ola(ev.a, 0.13);
-    if (ev.t === "llego") this.gana(ev.a);
-    this.alPasar(ev);
+    if (ev.t === "llego") this.gana(ev.a, () => this.alPasar(ev));
+    else this.alPasar(ev);
     this.sigue();
   }
   /** Lo que se esté moviendo termina ya (se tocó algo y no hay que esperar). */
@@ -334,10 +357,11 @@ export class MesaDamasChinas extends MesaTablero {
     this.bolas[hasta] = b;
     this.huella.clear();
     const o = b.o, de = o.position.clone(), pts = ev.camino.map((i) => this.lugar(i)), paradas = [ev.desde, ...ev.camino];
-    // si se llevó con el dedo solo falta que se asiente; la última de la partida va más ligera, porque enseguida sale el final,
-    // y también si ya llegó otra jugada (en un aparato lento): así nadie se queda atrás
-    const dedo = this.yaEsta === hasta, atras = this.cola.some((x) => x.t === "mueve");
-    const ms = dedo ? 0 : this.vista!.fase === "fin" ? Math.min(SALTO, 1000 / n) : atras ? SALTO * 0.6 : SALTO, total = n * ms + COLA;
+    // si se llevó con el dedo solo falta que se asiente; la que gana la partida va con más calma; y si ya llegó otra jugada
+    // (en un aparato lento), más ligera: así nadie se queda atrás
+    const dedo = this.yaEsta === hasta, atras = this.cola.some((x) => x.t === "mueve"), gana = this.vista!.fase === "fin" && ev.a === this.vista!.ganador && !atras;
+    const ms = dedo ? 0 : atras ? SALTO * 0.6 : gana ? SALTO * 1.3 : SALTO, total = n * ms + COLA, deCerca = !dedo && !atras && !this.e.quieto && (gana || n > 3);
+    if (deCerca) this.acerca(paradas);
     this.yaEsta = null;
     const antes = o.position.clone(), eje = new Vector3();
     let van = 0;
@@ -349,6 +373,7 @@ export class MesaDamasChinas extends MesaTablero {
         if (pisadas - i > 1) continue;
         vidrio(i);
         if (!dedo) this.tiembla(paradas[i], paradas[i + 1]);
+        if (deCerca) this.onda(pts[i], colorDe(ev.a), 2 + i * 0.35);
       }
       if (t < n * ms) {
         const i = Math.floor(t / ms), s = t / ms - i, a = i ? pts[i - 1] : de, c = pts[i], lejos = a.distanceTo(c) > 1.3;
@@ -369,8 +394,37 @@ export class MesaDamasChinas extends MesaTablero {
       o.position.copy(pts[n - 1]);
       this.marcaHuella(ev.a, paradas);
       if (ev.llego) this.enCasa(hasta, ev.a);
+      if (deCerca && !gana) this.luego(380, () => this.aleja(900));
       fin();
     });
+  }
+  /** Se está mirando de cerca: si cambia de tamaño algún letrero, la cámara no se devuelve. */
+  private cercano = false;
+  encuadra(o: Orillas, ms = 0) {
+    if (this.cercano) this.orillas = o;
+    else super.encuadra(o, ms);
+  }
+  private aleja(ms: number) {
+    this.cercano = false;
+    this.encuadra(this.orillas, ms);
+  }
+  /** Una cadena larga se mira de cerca: la cámara baja a los hoyos por donde va a pasar. */
+  private acerca(paradas: number[]) {
+    this.cercano = true;
+    const p = paradas.map((i) => this.lugar(i)), c = p.reduce((s, q) => s.add(q), new Vector3()).divideScalar(p.length), alto = this.e.casa.alto;
+    const caja = [-3.4, 3.4].flatMap((x) => [new Vector3(c.x + x, 0, c.z - 2.4), new Vector3(c.x + x, 0, c.z + 2.4)]);
+    this.e.encuadra([...caja, ...p.map((q) => q.clone().setY(1.5))], { alto: alto > 80 ? alto : alto - 11, giro: 0 }, this.orillas, 620);
+  }
+  /** Un aro de luz que se abre sobre la madera. */
+  private onda(p: Vector3, color: string, hasta = 2.4, ms = 460, espera = 0) {
+    if (this.e.quieto) return;
+    const m = new MeshBasicMaterial({ color: new Color(color).lerp(new Color("#ffffff"), 0.4), transparent: true, opacity: 0, depthWrite: false }), o = new Mesh(this.anillo, m);
+    o.position.copy(p).setY(0.014);
+    this.fijo.add(o);
+    this.e.anima(ms, (k) => {
+      o.scale.setScalar(1 + k * (hasta - 1));
+      m.opacity = 0.95 * (1 - k) ** 1.4;
+    }, () => (o.removeFromParent(), m.dispose()), espera);
   }
   /** El hoyo que queda debajo de un salto (o −1 si fue un paso). */
   private entre(a: number, b: number) {
@@ -414,12 +468,38 @@ export class MesaDamasChinas extends MesaTablero {
     const suyas = this.bolas.flatMap((b, i) => (b?.a === a ? [{ o: b.o, p: this.lugar(i) }] : [])).sort((p, q) => q.p.z - p.p.z || p.p.x - q.p.x);
     suyas.forEach(({ o, p }, k) => this.e.anima(ms, (s) => (o.position.y = p.y + Math.sin(s * Math.PI) * alto), () => o.position.setY(p.y), k * cada));
   }
-  private gana(a: number) {
-    const meta = enfrente(this.vista!.puntas[a]), todas = hoyosDePunta(meta).map((i) => this.lugar(i));
-    todas.forEach((p, k) => chispas(this.e, this.chispa, p, { cuantas: 9, color: k % 2 ? "#ffe2a0" : colorDe(a), espera: 120 + k * 70 }));
-    this.ola(a, 0.75, 460, 70);
-    this.e.encuadra([...todas, ...todas.map((p) => p.clone().setY(1.4))], { alto: this.parado ? 46 : 38, giro: 0 }, this.orillas, 1100);
-    this.luego(3000, () => this.encuadra(this.orillas, 1100));
+  /** Las diez en casa: se cuentan una por una, de la punta a la boca, con la escala que sube; después saltan todas juntas (`golpea`: el letrero). */
+  private gana(a: number, golpea: () => void) {
+    this.cuentaFinal = true;
+    const acaba = () => this.cuentaFinal && ((this.cuentaFinal = false), this.alAcabar());
+    if (this.e.quieto) return golpea(), void setTimeout(acaba, 1600);
+    const todas = hoyosDePunta(enfrente(this.vista!.puntas[a])).map((i) => ({ o: this.bolas[i]?.o, p: this.lugar(i) })).sort((x, y) => y.p.lengthSq() - x.p.lengthSq());
+    const brinca = (q: (typeof todas)[number], alto: number, ms: number, espera: number) => q.o && this.e.anima(ms, (k) => q.o!.position.setY(q.p.y + Math.sin(k * Math.PI) * alto), () => q.o!.position.setY(q.p.y), espera);
+    this.cercano = true;
+    this.e.encuadra(todas.flatMap(({ p }) => [new Vector3(p.x, 0, p.z + 0.85), p.clone().setY(1.7)]), { alto: this.parado ? 46 : 38, giro: 0 }, this.orillas, 1000);
+    todas.forEach((q, k) => {
+      const en = 560 + k * 150;
+      brinca(q, 0.55, 320, en);
+      this.onda(q.p, colorDe(a), 2.3, 460, en + 290);
+      chispas(this.e, this.chispa, q.p, { cuantas: 6, color: k % 2 ? "#ffe2a0" : colorDe(a), espera: en + 290 });
+      this.luego(en + 290, () => (vidrio(k), nota(523.25 * 2 ** (ESCALA[k] / 12), 0, 0.34, "triangle", 0.1)));
+    });
+    const juntas = 560 + todas.length * 150 + 360, centro = todas.reduce((s, q) => s.add(q.p), new Vector3()).divideScalar(todas.length);
+    todas.forEach((q) => brinca(q, 1.05, 640, juntas));
+    this.luego(juntas + 620, () => {
+      golpea();
+      this.e.empuja(0.09, 0);
+      golpe(0, 0.12, 420, 0.42, 1.2);
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => nota(f, k * 0.03, 1.1, "triangle", 0.11));
+      for (let k = 0; k < 3; k++) this.onda(centro, k % 2 ? "#ffe2a0" : colorDe(a), 9 + k * 5, 900 + k * 160, k * 110);
+      for (const q of todas) chispas(this.e, this.chispa, q.p, { cuantas: 9, color: "#ffe2a0", fuerza: 1.3 });
+    });
+    this.luego(juntas + 2900, acaba);
+    this.luego(juntas + 3100, () => this.aleja(1100));
+  }
+  /** Un toque mientras se cuenta el final: que salga ya el resultado. */
+  apuraFinal() {
+    for (let i = 0; i < 12 && this.cuentaFinal; i++) this.e.apura();
   }
 
   // ---------------------------------------------------------------- elegir

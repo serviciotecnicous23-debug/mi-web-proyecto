@@ -2,12 +2,23 @@
  * Lo que salta y brilla en los juegos de acción: los pedazos de piedra, el polvo con luz y la estela de lo que corre. Cada uno es
  * una sola malla con muchas copias, que se reparten por turno: así el teléfono no se cansa.
  */
-import { AdditiveBlending, Color, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3, type Group, type Texture } from "three";
+import { AddEquation, AdditiveBlending, CanvasTexture, Color, CustomBlending, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, OneFactor, PlaneGeometry, Quaternion, SrcAlphaFactor, Vector3, ZeroFactor, type Group, type Texture } from "three";
 import { redondel } from "@/games/mesa3d/materiales";
 
 const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(), C = new Color();
 const NADA = new Matrix4().makeScale(0, 0, 0);
 const azar = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** Un aro de luz, para las ondas que corren por la mesa (se pone en unas `Luces`). */
+export function aroDeLuz(): Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d")!, g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  [[0, 0], [0.72, 0], [0.86, 0.22], [0.94, 1], [0.975, 0.5], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(255,255,255,${a})`));
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 256);
+  return new CanvasTexture(c);
+}
 
 /** Los pedazos de una piedra rota: saltan, giran, rebotan una vez y se achican. */
 export class Cascajo {
@@ -67,6 +78,8 @@ export class Cascajo {
   }
 }
 
+/** Luz que se suma sin tocar la transparencia: así también brilla sobre el fondo de la página, donde la mesa no dibuja nada (si no, sale una sombra negra). */
+const SUMA = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor } as const;
 /** Manchas de luz acostadas sobre la mesa: polvo dorado, chispas, anillos y la estela de las piedras. */
 export class Luces {
   private m: InstancedMesh;
@@ -76,7 +89,7 @@ export class Luces {
   private quedan = 0;
   constructor(donde: Group, private n = 120, foto: Texture | null = null) {
     this.foto = foto ?? redondel("rgba(255,255,255,1)", "rgba(255,255,255,0)");
-    this.m = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: this.foto, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }), n);
+    this.m = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: this.foto, transparent: true, ...SUMA, depthWrite: false, toneMapped: false }), n);
     this.m.frustumCulled = false;
     this.m.renderOrder = 5;
     for (let i = 0; i < n; i++) {

@@ -4,7 +4,10 @@ import { Droplet, House } from "lucide-react";
 import { CUESTA_LLAMAR, MATA, OVEJA, RUMBOS, VADO, camino, lobosCerca, pasa, pasosDesde, perdidas, type EstadoOveja } from "@shared/mente/oveja";
 import { t, tf } from "@/idioma/contexto";
 import { Noche2D, traeFiguras } from "./oveja2d";
-import { agarra, sacude, useAviso, useToque } from "./piezas";
+import { vibra } from "@/games/chispa";
+import { agarra, quieto, sacude, useAviso, useToque } from "./piezas";
+import { useSaltaFinal } from "./demas2-comun";
+import { son } from "./demas2-sonido";
 import { grillos, suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
 import "./mente-4.css";
@@ -19,37 +22,47 @@ export default function Oveja({ e, juega, quieta, ponPista, vuela, di }: PropsDe
   const [falla, setFalla] = useState(false), [aviso, avisa] = useAviso(di), con = useToque();
   /** Por dónde va: la ruta que falta, la tecla o el dedo puestos, y cuándo puede dar el paso que sigue. */
   const va = useRef({ ruta: [] as [number, number][], tecla: [] as number[], dedo: null as { p: number; x: number; y: number; en: number; de: [number, number] } | null, ya: 0, aulla: -1e9 });
-  const acabo = e.fin !== null;
+  const acabo = e.fin !== null, [vivo, setVivo] = useState(false);
+  useSaltaFinal(acabo && vivo);
+  useEffect(() => {
+    if (!acabo || !vivo || quieto()) return;
+    const salta = () => noche.current?.apura(), t = setTimeout(() => addEventListener("pointerdown", salta, true), 900);
+    const fiesta = e.fin === 1 ? [300, 900, 1500].map((ms, i) => setTimeout(() => (i === 1 ? son.estrellas() : suena.balido(1, i - 1)), ms)) : [setTimeout(son.susto, 200)];
+    return () => (clearTimeout(t), fiesta.forEach(clearTimeout), removeEventListener("pointerdown", salta, true));
+  }, [acabo, vivo, e]);
 
   const da = (j: Record<string, number>): boolean => {
     const poco = e.aceite > e.tope * 0.22, antes = e.puntos;
     if (quieta || !juega({ ...j, n: e.pasos })) return false;
     const ahora = performance.now(), q = va.current, para = () => (q.ruta = []);
     noche.current?.sincroniza(ahora, PASO + 25);
+    if (e.fin !== null) setVivo(true);
     if ("d" in j) suena.paso(e.suelo[e.y * e.w + e.x] === VADO);
     for (const s of e.sucesos) {
       noche.current?.suceso(s, ahora);
       const n = s.i === undefined ? "" : dicho(e, s.i);
-      if (s.t === "balido") suena.balido(Math.max(0.12, 1 - Math.hypot(s.x! - e.x, s.y! - e.y) / 17), (s.x! - e.x) / 7);
+      if (s.t === "balido") suena.balido(Math.max(0.12, 1 - Math.hypot(s.x! - e.x, s.y! - e.y) / 17), (s.x! - e.x) / 4);
       else if (s.t === "responde") {
         const cerca = Math.hypot(s.x! - e.x, s.y! - e.y);
         suena.llama();
-        setTimeout(() => suena.balido(Math.max(0.3, 1 - cerca / 20), (s.x! - e.x) / 7), 620);
+        setTimeout(() => suena.balido(Math.max(0.3, 1 - cerca / 20), (s.x! - e.x) / 4), 620);
         avisa(tf(s.n! <= 6 ? "{0} te responde: ¡está muy cerca!" : s.n! <= 14 ? "{0} te responde: está cerca" : "{0} te responde desde lejos", n));
       } else if (s.t === "halla") {
         para();
         suena.bien(e.fila.length + 1);
+        vibra([14, 30, 14]);
         setTimeout(() => suena.balido(1), 260);
+        setTimeout(son.brinco, 620);
         vuela(`+${e.puntos - antes}`, lienzo.current);
         const o = e.ovejas[s.i!];
         avisa(tf(e.hombros !== s.i ? "¡{0}! Va detrás de ti" : o.herida ? "¡{0}! Está lastimada: la llevas en hombros" : "¡{0}! La pones sobre tus hombros", n));
       } else if (s.t === "nopuede") (para(), suena.no(), avisa(tf("{0} no puede andar, y ya llevas una en hombros. Vuelve por ella.", n)));
       else if (s.t === "olivo") (suena.agua(), vuela(`+${s.n}`, aceite.current), avisa(t("Aceite para tu lámpara")));
       else if (s.t === "pozo") (suena.agua(), avisa(t("Agua fresca: puedes usar la vara una vez más")));
-      else if (s.t === "casa") (para(), suena.bien(s.n! + 3), vuela(`+${e.puntos - antes}`, lienzo.current, s.n! > 1 ? "mn-mucho" : ""), avisa(s.n === 1 ? t("¡Una en casa!") : tf("¡{0} en casa!", s.n!)));
+      else if (s.t === "casa") (para(), suena.bien(s.n! + 3), son.estrellas(), vuela(`+${e.puntos - antes}`, lienzo.current, s.n! > 1 ? "mn-mucho" : ""), avisa(s.n === 1 ? t("¡Una en casa!") : tf("¡{0} en casa!", s.n!)));
       else if (s.t === "llena") suena.agua();
-      else if (s.t === "susto") (para(), suena.no(), avisa(tf("¡El lobo espantó a {0}! Sigue sus huellas.", n)));
-      else if (s.t === "derrama") (para(), suena.no(), sacude([aceite.current!]), avisa(t("¡Un lobo! Del susto se derramó aceite")));
+      else if (s.t === "susto") (para(), suena.no(), son.susto(), vibra([40, 50, 60]), avisa(tf("¡El lobo espantó a {0}! Sigue sus huellas.", n)));
+      else if (s.t === "derrama") (para(), suena.no(), son.susto(), vibra([40, 50, 60]), sacude([aceite.current!]), avisa(t("¡Un lobo! Del susto se derramó aceite")));
       else if (s.t === "vara") (suena.vara(), vuela(`+${e.puntos - antes}`, abajo.current), avisa(t(s.n === 1 ? "¡El lobo huye!" : "¡Los lobos huyen!")));
       else if (s.t === "lobo" && ahora - q.aulla > 9000) ((q.aulla = ahora), para(), suena.aullido(), avisa(t("Un lobo te sigue. No dejes ovejas fuera de la luz.")));
       else if (s.t === "apaga") (para(), suena.apaga(), di(t("Se apagó la lámpara")));

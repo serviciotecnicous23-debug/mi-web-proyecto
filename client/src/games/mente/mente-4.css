@@ -4,6 +4,11 @@
 .mn-oveja{position:relative;display:grid;grid-template:"luz" auto "noche" minmax(0,1fr) "manos" auto/minmax(0,1fr);gap:6px}
 .mn-noche{grid-area:noche;position:relative;min-height:0;margin-inline:calc(-1*max(10px,var(--app-safe-left))) calc(-1*max(10px,var(--app-safe-right)))}
 .mn-noche canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;-webkit-mask-image:linear-gradient(transparent,#000 5%,#000 96%,transparent);mask-image:linear-gradient(transparent,#000 5%,#000 96%,transparent)}
+/* al terminar amanece también en lo pintado alrededor del campo: el cielo arriba y los matorrales abajo */
+.mn-noche::before{content:"";position:fixed;inset:0;z-index:0;background:linear-gradient(#7fb0d6,#f3c690 24%,#e9b67c 42%,#c99a67 72%,#7d5a3a);opacity:0;pointer-events:none}
+.mn-oveja[data-fin] .mn-noche::before{animation:mn4-alba 2.4s 2.7s ease-in-out both}
+.mn-oveja[data-fin]:not([data-fin="1"]) .mn-noche::before{animation-delay:1.3s}
+@keyframes mn4-alba{to{opacity:.86}}
 .mn-noche>p[role=alert]{position:absolute;inset:40% 20px auto;text-align:center;font-size:16px;font-weight:700}
 .mn-luz{grid-area:luz;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;width:100%;max-width:640px;margin-inline:auto}
 .mn-rebano{display:flex;gap:4px}
@@ -38,6 +43,7 @@
 @media (min-width:768px) and (min-height:560px){.mn-noche{margin-inline:0;border-radius:26px;overflow:hidden}.mn-rebano{gap:12px}}
 @media (max-height:520px) and (orientation:landscape){
   .mn-oveja{grid-template:"noche luz" auto "noche manos" minmax(0,1fr)/minmax(0,1fr) 236px;gap:8px 12px}
+  .mn-noche canvas{-webkit-mask-image:linear-gradient(transparent,#000 5%,#000 96%,transparent),linear-gradient(90deg,#000 86%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 5%,#000 96%,transparent),linear-gradient(90deg,#000 86%,transparent);mask-composite:intersect}
   .mn-luz{flex-flow:column;align-items:stretch}
   .mn-rebano{flex-wrap:wrap;justify-content:center}
   .mn-aceite{flex:none;max-width:none}

@@ -45,6 +45,8 @@ export type PropsMesa<V, J> = {
   jugar: (j: J) => Promise<{ ok: boolean; message?: string }>;
   /** Cuándo llegó la vista (para contar el reloj en el teléfono). */
   recibidaEn: number;
+  /** La mesa se abre con la partida ya terminada, a contar cómo fue el final (el resultado de la ciudad). */
+  contar?: boolean;
 };
 
 /** La hora del teléfono, cada `ms`. */
@@ -268,15 +270,21 @@ export function useMusicaDeJuego(juego: string) {
   }, [juego]);
 }
 
-/** La mesa que todavía está contando el final (las regiones, cómo fue el mate) lo dice con `data-contando`: el resultado la espera. */
-export function useYaConto(): boolean {
-  const [ya, setYa] = useState(false);
+/**
+ * La mesa que todavía está contando el final (las regiones, cómo fue el mate) lo dice con `data-contando`: el resultado la espera.
+ * `minimo`: lo que se deja, por lo menos, para ver la última jugada antes de taparla.
+ */
+/** Cuánto se deja ver la última jugada antes de decir quién ganó, donde la mesa no lo cuenta ella misma (1600 ms en las demás). */
+export const ESPERA_FINAL: Record<string, number> = { loteria: 2800 };
+export function useYaConto(minimo = 0): boolean {
+  const [ya, setYa] = useState(false), desde = useRef(0);
   useLayoutEffect(() => {
     if (ya) return;
-    const mira = () => document.querySelector("[data-contando]") || setYa(true), t = setInterval(mira, 200);
+    desde.current ||= performance.now();
+    const mira = () => document.querySelector("[data-contando]") || performance.now() - desde.current < minimo || setYa(true), t = setInterval(mira, 200);
     mira();
     return () => clearInterval(t);
-  }, [ya]);
+  }, [ya, minimo]);
   return ya;
 }
 

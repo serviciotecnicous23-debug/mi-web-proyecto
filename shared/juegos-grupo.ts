@@ -19,7 +19,7 @@ import type { Camino } from "./caminos";
 import type { AsientoMesa, MesaVista, NivelBot } from "./mesa";
 import type { Inicio } from "./arcade/base";
 import type { VozVista } from "./voz";
-import { PUNTOS_TRIBUS, tribuDe, type ClaseAyuda, type Tribu } from "./tribus";
+import { PUNTOS_TRIBUS, tribuDe, type ClaseAyuda, type LoDeCada, type Tribu } from "./tribus";
 
 // ---------------------------------------------------------------- los juegos
 /**
@@ -72,12 +72,12 @@ export const JUEGOS: Record<JuegoId, JuegoDef> = {
     id: "tribus",
     nombre: "Las doce tribus",
     icono: "🛡️",
-    corto: "Equipos de tribus: si tu tribu falla, otra te roba la pregunta.",
+    corto: "Todas las tribus contestan, y en tu turno vale el doble.",
     como: [
-      "De 2 a 4 tribus. Cada tribu responde su pregunta en su turno: la primera respuesta de la tribu es la que vale.",
-      "Si la tribu falla o se acaba el tiempo, las demás tribus pueden robarla: la primera que acierta se la lleva.",
-      "Mientras contesta otra tribu, escoge la tuya: si falla, la robas enseguida.",
-      "Acertar en tu turno vale 100 puntos; robar, 50. Gana la tribu con más puntos.",
+      "De 2 a 4 tribus. Sale una pregunta y contestan todas a la vez: en cada tribu vale la primera respuesta.",
+      "Acertar en tu turno vale 100 puntos; en el turno de otra, 50. Lo que aciertas siempre es para tu tribu.",
+      "Si la tribu del turno falla y tú aciertas, se la robaste.",
+      "Cada tribu trae una ayuda para su turno. Gana la que junta más puntos.",
     ],
     verso: { text: "Y allá subieron las tribus, las tribus de JAH, Conforme al testimonio dado a Israel, Para alabar el nombre de Jehová.", ref: "Salmos 122:4" },
     min: 2,
@@ -278,9 +278,9 @@ export const FRASES_SALA_POR_MINUTO = 20;
 export const FRASES_SALA_VISTAS = 12;
 
 // ---------------------------------------------------------------- los tiempos de cada juego
-/** Unos segundos antes de empezar (y entre rondas), y lo que se ve la respuesta. */
+/** Unos segundos antes de empezar (y entre rondas), y lo que se ve la respuesta: hay que poder leerla. Si todos tocan «Seguir», no se espera. */
 export const PREPARAR_MS = 4000;
-export const REVELAR_MS = 4500;
+export const REVELAR_MS = { tribus: 15_000, esgrima: 12_000, quien: 10_000 } as const;
 /** Gracia por la red al responder. */
 export const GRACIA_MS = 1500;
 
@@ -473,6 +473,7 @@ export type EsgrimaVista = {
   fase: "preparar" | "pregunta" | "revelar";
   /** Milisegundos que faltan para que cambie la fase (o se acabe el tiempo). */
   restanteMs: number;
+  siguen?: SiguenVista;
   segundos: number;
   /** «cita»: sale la cita y las opciones son versículos; «verso»: sale el versículo y las opciones son citas. */
   /** `enteras`: el versículo entero de cada opción (las largas van cortadas con «…», y así solo está en español). */
@@ -488,6 +489,8 @@ export type EsgrimaVista = {
     verso: Verso;
     primero: string | null;
     aciertos: { nombre: string; ms: number }[];
+    /** Qué escogió cada persona, en el orden en que contestaron. */
+    eligio?: { nombre: string; o: string }[];
     mia: string | null;
     bien: boolean;
     puntos: number;
@@ -495,7 +498,9 @@ export type EsgrimaVista = {
   tabla: { pj: number; nombre: string; puntos: number; yo: boolean }[];
 };
 
-/** `ayuda`: la suya para toda la partida; `gastada`: ya la usó. `aciertos`: cuántas preguntas se llevó (su campamento crece con cada una). */
+/** En línea, con la respuesta a la vista: cuántas personas ya tocaron «Seguir». Cuando la tocan todas, sale la que sigue sin esperar el reloj. */
+export type SiguenVista = { yo: boolean; van: number; de: number };
+/** `ayuda`: la suya para toda la partida; `gastada`: ya la usó. `aciertos`: cuántas preguntas acertó, en su turno o en el de otra. */
 export type TribuVista = Pick<Tribu, "id" | "nombre" | "icono" | "color" | "ref" | "ayuda"> & { n: number; puntos: number; miembros: string[]; gastada: boolean; aciertos: number };
 export type TribusVista = {
   juego: "tribus";
@@ -506,11 +511,14 @@ export type TribusVista = {
   segundos: number;
   enTurno: number;
   miTribu: number | null;
-  /** Puedo responder ahora (es el turno de mi tribu, o el robo y mi tribu no es la del turno ni respondió). */
+  siguen?: SiguenVista;
+  /** Puedo responder ahora (todas contestan todas las preguntas: basta con que mi tribu no lo haya hecho). */
   puedoResponder: boolean;
-  /** Mi tribu ya respondió en esta fase (y qué). */
+  /** Lo que ya respondió mi tribu. */
   respondioMiTribu: string | null;
-  /** `opciones`: las que se pueden elegir; `todas`: también las quitadas y las que ya se fallaron. `vale`: lo que da acertarla ahora. */
+  /** Las tribus que ya respondieron (no se sabe qué hasta que se revela). Con varios en un aparato, ninguna: ahí contestan por turnos. */
+  contestaron: number[];
+  /** `opciones`: las que puedo elegir; `todas`: también las quitadas y las que ya se fallaron. `vale`: lo que me da acertarla ahora. */
   pregunta: { texto: string; opciones: string[]; quitada: string | null; todas: string[]; vale: number } | null;
   /** La ayuda que se usó en esta pregunta, y si yo puedo usar ahora la de mi tribu. */
   ayuda: ClaseAyuda | null;
@@ -523,6 +531,8 @@ export type TribusVista = {
     /** Quién se llevó los puntos: la tribu del turno, una que robó, o ninguna. */
     gano: { tribu: number; como: "turno" | "robo"; puntos: number } | null;
     falloTurno: string | null;
+    /** Lo que contestó y ganó cada tribu, cuando contestan todas (con varios en un aparato, null). */
+    cada: LoDeCada[] | null;
   } | null;
   tribus: TribuVista[];
 };
@@ -533,6 +543,7 @@ export type QuienVista = {
   rondas: number;
   fase: "preparar" | "pistas" | "revelar";
   restanteMs: number;
+  siguen?: SiguenVista;
   /** Las pistas que ya salieron (de la más difícil a la más fácil). */
   pistas: string[];
   totalPistas: number;

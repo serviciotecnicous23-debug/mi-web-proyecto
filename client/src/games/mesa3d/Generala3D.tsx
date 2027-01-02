@@ -12,7 +12,7 @@ import { mesaSonido } from "../templo/mesa/mesa-sonido";
 import { AvisoMesa, Cara, Confeti, Sello, colorDe, quedaMs, sinRobot, useAhora, useAvisoCorto, useGolpeFinal, useMusicaDeJuego, type PropsMesa } from "../templo/mesa/vida";
 import { Nombre } from "./comun3d";
 import { AIRES } from "./escena";
-import { MesaGenerala, fotoG, type FotoG } from "./generala-mesa";
+import { MesaGenerala, antesDeAcabar, fotoG, type FotoG } from "./generala-mesa";
 import { Lienzo } from "./Lienzo";
 import "./generala.css";
 
@@ -105,12 +105,14 @@ function Todos({ planilla, nombres, yo, turno }: { planilla: (number | null)[][]
   );
 }
 
-export function Generala3D({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMesa<GeneralaVista, JugadaGenerala>) {
+export function Generala3D({ vista: v, nombres, bots, jugar, recibidaEn, contar }: PropsMesa<GeneralaVista, JugadaGenerala>) {
   useMusicaDeJuego("generala");
   const ahora = useAhora(250), yo = v.yo;
+  // el resultado espera a que se levante el cubilete (si se abre una partida ya terminada, no)
+  const [acabo, setAcabo] = useState(v.fase === "fin" && !contar), contando = v.fase === "fin" && !acabo;
   const [mesa, setMesa] = useState<MesaGenerala | null>(null);
   const [lista, setLista] = useState(false);
-  const [foto, setFoto] = useState<FotoG>(() => fotoG(v));
+  const [foto, setFoto] = useState<FotoG>(() => fotoG((contar && antesDeAcabar(v)?.v) || v));
   /** La mesa ya contó todo lo que pasó: se puede jugar. */
   const [quieta, setQuieta] = useState(true);
   const [guardar, ponGuardar] = useState(NADA), guardo = useRef(NADA);
@@ -147,8 +149,10 @@ export function Generala3D({ vista: v, nombres, bots, jugar, recibidaEn }: Props
     o.animate([{ transform: en(x0, y0, 0.5), opacity: 0 }, { transform: en(x0, y0 - 34, 1.35), opacity: 1, offset: 0.3 }, { transform: en((x0 + x1) / 2, Math.min(y0, y1) - 26, 1.2), offset: 0.62 }, { transform: en(x1, y1, 0.72), opacity: 1 }], { duration: 560, easing: "cubic-bezier(.45,.05,.4,1)" }).onfinish = () => (o.remove(), fin());
   };
 
+  // en la ciudad, la mesa del final espera a estar puesta para contar cómo acabó
+  const puede = !contar || lista;
   useEffect(() => {
-    if (!mesa) return;
+    if (!mesa || !puede) return;
     const di = (n: number, que: ReactNode) => setDicho({ n, que }), de = (a: number) => <b><Nombre de={nombres[a] ?? ""} /></b>;
     mesa.alEmpezar = (ev) => {
       if (ev.t === "turno" && ev.a !== yo) di(ev.n, <>Le toca a {de(ev.a)}</>);
@@ -203,25 +207,36 @@ export function Generala3D({ vista: v, nombres, bots, jugar, recibidaEn }: Props
           setConfeti((x) => x + 1);
           mesaSonido.fiesta();
         }
-        if (ev.t === "fin") {
-          setConfeti((x) => x + 1);
-          setTimeout(() => mesaSonido.fiesta(), 300);
-        }
       }
     };
-    mesa.alArmar = () => {
+    mesa.alDestapar = () => {
+      const t = v.planilla.map(suma).sort((a, b) => b - a), por = t[0] - (t[1] ?? 0), uno = v.ganadores.length === 1;
+      setSello({ n: Date.now(), texto: !uno ? "¡Empate!" : v.ganadores[0] === yo ? "¡Ganaste!" : `¡Gana ${nombres[v.ganadores[0]] ?? ""}!`, sub: !uno ? undefined : por === 1 ? "Por un punto" : `Por ${por} puntos`, color: "#2b5468" });
+      setConfeti((x) => x + 1);
+      mesaSonido.fiesta();
+    };
+    mesa.alAcabar = () => setAcabo(true);
+    mesa.alArmar = (fin) => {
       salio.current = null;
       setElegida(null);
       setAgitando(false);
       setDicho(null);
       setGuardar(v.tiros && v.turno === yo ? v.guardados : NADA);
+      if (fin) setTimeout(() => setAcabo(true), 900);
     };
-    mesa.alTerminar = () => {
+    mesa.alTerminar = (f) => {
       setQuieta(true);
-      if (!vuelan.current) setFoto(fotoG(v));
+      if (!vuelan.current) setFoto(f);
     };
-    mesa.pon(v);
-  }, [mesa, v]); // eslint-disable-line react-hooks/exhaustive-deps
+    mesa.pon(v, contar);
+  }, [mesa, v, puede]); // eslint-disable-line react-hooks/exhaustive-deps
+  // un toque apura el final; y si la página se quedó dormida, el resultado sale igual
+  useEffect(() => {
+    if (!contando) return;
+    const apura = () => mesa?.apuraFinal(), x = setTimeout(() => setAcabo(true), 18000);
+    window.addEventListener("pointerdown", apura);
+    return () => (clearTimeout(x), window.removeEventListener("pointerdown", apura));
+  }, [contando, mesa]);
   useEffect(() => {
     if (!dicho) return;
     const t = setTimeout(() => setDicho(null), 3200);
@@ -251,7 +266,7 @@ export function Generala3D({ vista: v, nombres, bots, jugar, recibidaEn }: Props
     tic.current = segundos;
     mesaSonido.tic();
   }, [apura, segundos]);
-  useGolpeFinal(foto.fase === "fin", yo !== null && v.ganadores.includes(yo), yo !== null);
+  useGolpeFinal(v.fase === "fin" && !contando, yo !== null && v.ganadores.includes(yo), yo !== null && !contar);
 
   useEffect(() => {
     if (!hoja || fija) return;
@@ -343,7 +358,7 @@ export function Generala3D({ vista: v, nombres, bots, jugar, recibidaEn }: Props
       abajo={
         <div className="gn-abajo" data-orilla="abajo">
           <p className="m3-pista gn-pista" role="status" data-vacia={!texto || undefined} key={dicho?.n ?? consejo}>{texto}</p>
-          <div className="gn-barra">
+          {!contar && <div className="gn-barra">
             {!fija && (
               <button type="button" className="gn-libreta" data-brilla={(posibles && (!tira || mejores[0]?.puntos >= 20)) || undefined} aria-expanded={!!hoja} onClick={() => (mesaSonido.carta(), setHoja(yo === null ? "todos" : "mia"))} data-testid="generala-planilla">
                 <NotebookPen aria-hidden="true" />
@@ -370,7 +385,7 @@ export function Generala3D({ vista: v, nombres, bots, jugar, recibidaEn }: Props
                 {apura && <em>{segundos}</em>}
               </span>
             )}
-          </div>
+          </div>}
         </div>
       }
     >
@@ -399,6 +414,7 @@ export function Generala3D({ vista: v, nombres, bots, jugar, recibidaEn }: Props
         </section>
       )}
       <Confeti disparo={confeti} />
+      {contando && <span hidden data-contando />}
       {sello && <Sello llave={sello.n} texto={sello.texto} sub={sello.sub} color={sello.color} />}
       <div className="gn-aviso"><AvisoMesa texto={aviso} /></div>
       <div className="m3-teclas" role="group" aria-label="Los dados">

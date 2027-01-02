@@ -42,6 +42,8 @@ export type DefMente = {
   deHoy?: true;
   /** Cuánto espera la ventana del final, para que se vea terminar el tablero. */
   celebra: number;
+  /** Lo mismo cuando no se gana, si hace falta más que el rato de siempre. */
+  lamenta?: number;
   /** No tiene una sola solución que enseñar: en la pausa no se ofrece verla. */
   sinSolucion?: true;
   /** Cómo se llama lo que se resuelve: «Encontraste todas las palabras». */

@@ -34,11 +34,11 @@ export const VIVOS: Record<string, DefVivo> = {
   // aventura
   oveja: { nombre: "La oveja perdida", clase: "mente", minutos: 5 },
   graneros: { nombre: "Los graneros de José", clase: "mente", minutos: 8 },
-  viajes: { nombre: "Los viajes de Pablo", clase: "mente", minutos: 8 },
   // acción
   jerico: { nombre: "Las murallas de Jericó", clase: "accion", minutos: 3, opciones: { muro: "todos" } },
   honda: { nombre: "La honda de David", clase: "accion", minutos: 3, opciones: { reto: "0" } },
   escol: { nombre: "El racimo de Escol", clase: "accion", minutos: 3, opciones: { parra: "todas" } },
+  viajes: { nombre: "Los viajes de Pablo", clase: "accion", minutos: 5, opciones: { viaje: "8" } },
   marrojo: { nombre: "En seco", clase: "accion", minutos: 3, opciones: { tramo: "7" } },
   salterio: { nombre: "El salterio", clase: "accion", minutos: 3 },
   canaan: { nombre: "Rumbo a la tierra prometida", clase: "accion", minutos: 5, opciones: { gente: "1" } },

@@ -187,6 +187,8 @@ export const CUATRO_EN_RAYA: JuegoDeMesa<EstadoCuatro, JugadaCuatro, VistaCuatro
   modo: "turnos",
   relojMs: 30_000,
   pensarMs: { facil: [700, 1500], normal: [900, 1900], dificil: [1100, 2300] },
+  // la ficha cae desde arriba, rebota y el tablero cimbra
+  esperaMs: (e) => (!e.jugadas || e.ganador !== null || e.jugadas >= COLUMNAS * FILAS ? 0 : 1130),
   estadoInicial: (asientos) => ({ t: Array(COLUMNAS * FILAS).fill(null), turno: 0, asientos, jugadas: 0, linea: null, ganador: null }),
   turnoDe: (e) => (e.ganador !== null || e.jugadas >= COLUMNAS * FILAS ? null : e.turno),
   jugadasValidas: (e, a) => (e.ganador !== null || a !== e.turno ? [] : libres(e.t).sort((x, y) => x - y)),

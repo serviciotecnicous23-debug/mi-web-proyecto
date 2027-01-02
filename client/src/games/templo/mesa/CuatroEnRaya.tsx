@@ -1,13 +1,14 @@
 /**
  * La pantalla del cuatro en raya (shared/mesa/cuatro-en-raya.ts): el tablero de madera con sus huecos, las fichas de
  * granate y de oro que caen con rebote, la ficha que asoma sobre la columna antes de soltarla, la última jugada marcada y
- * la línea de cuatro que brilla.
+ * la línea de cuatro que brilla. Al ganar, las cuatro se encienden y las demás caen por debajo, como en la mesa en 3D.
  */
 import { useEffect, useRef, useState } from "react";
 import { COLUMNAS, FILAS, type VistaCuatro } from "@shared/mesa/cuatro-en-raya";
 import type { PantallaMesaProps } from "./index";
 import { mesaSonido } from "./mesa-sonido";
 import { Placa, useJugadaNueva, useMiTurno } from "./vida";
+import { TECLAS_FINAL, useCuentaFinal } from "./contando";
 import { MARCO, pintada } from "./pintado";
 
 /** Una ficha: rubí con su granada (el primero) u oro con su espiga. */
@@ -20,10 +21,11 @@ function Disco({ quien, fantasma = false, brilla = false }: { quien: 0 | 1; fant
   );
 }
 
-export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento }: PantallaMesaProps<VistaCuatro, number>) {
+export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento, contar }: PantallaMesaProps<VistaCuatro, number>) {
   const [encima, setEncima] = useState<number | null>(null);
   const puedo = new Set(ocupado ? [] : jugadas);
   const linea = new Set(vista.linea ?? []);
+  const { seVe, contando } = useCuentaFinal(linea.size > 0 || vista.t.every((x) => x !== null), linea.size ? 3000 : 2200, contar);
   // la última ficha: la más alta de la columna donde se jugó
   let ultimaCasilla = -1;
   if (typeof ultima?.jugada === "number") for (let f = FILAS - 1; f >= 0 && ultimaCasilla < 0; f--) if (vista.t[f * COLUMNAS + ultima.jugada] !== null) ultimaCasilla = f * COLUMNAS + ultima.jugada;
@@ -34,13 +36,14 @@ export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, a
   useJugadaNueva(ultima, () => setTimeout(() => mesaSonido.cae(), 300));
   const habiaLinea = useRef(linea.size > 0);
   useEffect(() => {
-    if (linea.size && !habiaLinea.current) setTimeout(() => mesaSonido.linea(), 420);
+    if (linea.size && !habiaLinea.current) setTimeout(() => mesaSonido.linea(), 560);
     habiaLinea.current = linea.size > 0;
   }, [linea.size]);
-  const ordenLinea = vista.linea ?? [];
+  const ordenLinea = vista.linea ?? [], abre = linea.size ? 1350 : 700;
 
   return (
     <div className="flex flex-col items-center gap-2" data-testid="mesa-cuatro-en-raya">
+      {contando && <span hidden data-contando />}
       <div className="mesa-dos">
         {([0, 1] as const).map((n) => (
           <Placa key={n} nombre={asientos[n]?.nombre ?? `Asiento ${n + 1}`} n={n} bot={!!asientos[n]?.bot} activo={juegan.includes(n)} yo={n === miAsiento}>
@@ -64,7 +67,7 @@ export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, a
         </div>
         <div
           className="absolute inset-x-0 bottom-0 grid grid-cols-7 grid-rows-6 gap-[1.6%] rounded-3xl p-[3%]"
-          style={{ top: `${(alto / (FILAS + alto)) * 100}%`, ...MARCO }}
+          style={{ top: `${(alto / (FILAS + alto)) * 100}%`, ...MARCO, overflow: seVe ? "clip" : undefined }}
         >
           {Array.from({ length: FILAS * COLUMNAS }, (_, k) => {
             const f = FILAS - 1 - Math.floor(k / COLUMNAS);
@@ -78,16 +81,19 @@ export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, a
                   <span
                     key={nueva ? `n-${ultima?.n}` : "q"}
                     className="absolute inset-0"
-                    style={nueva && !linea.size ? ({ animation: "cuatro-cae 460ms cubic-bezier(.33,1.35,.55,1)", "--caida": `${-(FILAS - f + alto) * 116}%` } as React.CSSProperties) : undefined}
+                    style={nueva && (!linea.size || seVe) ? ({ animation: "cuatro-cae 460ms cubic-bezier(.33,1.35,.55,1)", "--caida": `${-(FILAS - f + alto) * 116}%` } as React.CSSProperties) : undefined}
                   >
-                    <Disco quien={x} brilla={linea.has(i)} />
+                    {/* al abrirse por debajo, las demás caen en cascada: las de abajo primero */}
+                    <span className="absolute inset-0" style={seVe && !linea.has(i) ? ({ animation: `mesa-sevan 620ms cubic-bezier(.55,.05,.9,.6) ${abre + c * 55 + f * 32}ms both`, "--gira": `${((i * 37) % 120) - 60}deg` } as React.CSSProperties) : undefined}>
+                      <Disco quien={x} brilla={linea.has(i)} />
+                    </span>
                   </span>
                 )}
                 {nueva && !linea.size && <span className="pointer-events-none absolute inset-[-6%] rounded-full ring-2 ring-amber-300/70" />}
                 {linea.has(i) && (
                   <span
                     className="pointer-events-none absolute inset-[-20%] rounded-full"
-                    style={{ background: "radial-gradient(circle, rgba(255,240,170,.9), rgba(250,200,60,.35) 45%, rgba(250,200,60,0) 70%)", animation: `mesa-destello 800ms ${380 + ordenLinea.indexOf(i) * 140}ms ease-out both` }}
+                    style={{ background: "radial-gradient(circle, rgba(255,240,170,.9), rgba(250,200,60,.35) 45%, rgba(250,200,60,0) 70%)", animation: `mesa-destello 800ms ${520 + ordenLinea.indexOf(i) * 170}ms ease-out both` }}
                     aria-hidden="true"
                   />
                 )}
@@ -111,7 +117,7 @@ export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, a
           ))}
         </div>
       </div>
-      <style>{"@keyframes cuatro-cae{0%{transform:translateY(var(--caida))}70%{transform:translateY(4%)}85%{transform:translateY(-3%)}100%{transform:translateY(0)}}@keyframes mesa-destello{0%{opacity:.95;transform:scale(.6)}100%{opacity:0;transform:scale(1.7)}}"}</style>
+      <style>{"@keyframes cuatro-cae{0%{transform:translateY(var(--caida))}70%{transform:translateY(4%)}85%{transform:translateY(-3%)}100%{transform:translateY(0)}}@keyframes mesa-destello{0%{opacity:.95;transform:scale(.6)}100%{opacity:0;transform:scale(1.7)}}" + TECLAS_FINAL}</style>
     </div>
   );
 }

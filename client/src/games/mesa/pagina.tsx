@@ -87,8 +87,8 @@ export function Nombres({ gente, setGente, min, max, cara, debajo, hueco = (n) =
 
 /** `cara`: en vez de la cara de siempre (el emblema de una tribu). */
 export type FilaFinal = { nombre: string; n: number; detalle: string; gano: boolean; cara?: ReactNode };
-export function Final({ gane, titulo, filas, premio, verso: v, mirar = "Tablero", sigue, otra, salir }: { gane: boolean; titulo: string; filas: FilaFinal[]; premio?: ReactNode; verso: { text: string; ref: string }; /** Cómo se llama lo que queda detrás de la ventana (null: nada que mirar). */ mirar?: string | null; sigue?: (() => void) | null; otra: (() => void) | null; salir: () => void }) {
-  const [ver, setVer] = useState(true), listo = useYaConto();
+export function Final({ gane, titulo, filas, premio, verso: v, mirar = "Tablero", sigue, otra, salir, espera }: { gane: boolean; titulo: string; filas: FilaFinal[]; premio?: ReactNode; verso: { text: string; ref: string }; /** Cómo se llama lo que queda detrás de la ventana (null: nada que mirar). */ mirar?: string | null; sigue?: (() => void) | null; otra: (() => void) | null; salir: () => void; /** Lo que se deja ver la última jugada antes de taparla (`useYaConto`). */ espera?: number }) {
+  const [ver, setVer] = useState(true), listo = useYaConto(espera);
   if (!listo) return null;
   return (
     <>

@@ -6,7 +6,7 @@ import {
   AdditiveBlending, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion,
   RingGeometry, ShaderMaterial, Shape, ShapeGeometry, TorusGeometry, Vector2, Vector3, type BufferGeometry, type Material, type Texture,
 } from "three";
-import { CARROS, DURA, HUELLA, RAYA, dif, lugar, type Carro, type Circuito, type Cosa, type EstadoCarros } from "@shared/arcade/carros";
+import { CARROS, DURA, HUELLA, RAYA, dif, lugar, metaDe, type Carro, type Circuito, type Cosa, type EstadoCarros } from "@shared/arcade/carros";
 import { lee, type Suceso } from "@shared/arcade/base";
 import type { PartidaJugada } from "@shared/mesa/repetir";
 import type { Aire, Escena } from "@/games/mesa3d/escena";
@@ -184,6 +184,8 @@ export class Carros3D implements Mesa3D {
   nivel = 0;
   /** Cámara lenta mientras se aprende a soltar. */
   lento = 1;
+  /** La cámara lenta de la meta. */
+  private cruce = 1;
   /** Tu mejor carrera en esta pista: corre al lado, transparente. */
   private antes: { e: EstadoCarros; pasos: [number, number][]; i: number; k: number } | null = null;
   /** Por dónde iba cada uno en cada cuadro de la carrera: así se sabe cuántos segundos le llevas. */
@@ -366,11 +368,14 @@ export class Carros3D implements Mesa3D {
   private pasa(ms: number): boolean {
     const dt = ms / 1000;
     if (!this.b.pausa) {
-      const q = this.b.corre(ms * this.lento);
+      // los últimos pasos antes de la meta se ven despacio: ahí se sabe quién llegó primero
+      const e = this.b.e, yo = e.carros[0], falta = metaDe(e) - yo.s, cruza = !this.e.quieto && (e.fase === "corre" ? falta < 5 && falta > -1 && yo.v > 2 : e.fase === "llega" && yo.llego !== null && e.f < 16);
+      this.cruce += ((cruza ? 0.3 : 1) - this.cruce) * Math.min(1, dt * (cruza ? 11 : 3.2));
+      const va = Math.min(this.lento, this.cruce), q = this.b.corre(ms * va);
       this.t += dt;
       this.cuida(ms);
       this.lugar.pasa(dt);
-      this.dibuja(dt * this.lento, q);
+      this.dibuja(dt * va, q);
     }
     this.avisa.cuadro();
     return !this.b.pausa;

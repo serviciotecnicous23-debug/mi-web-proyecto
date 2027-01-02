@@ -63,6 +63,12 @@ const SUBIDAS = ESCALERAS_JACOB.map((x) => {
 const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
 const META = centro(ESCALERAS.meta);
 
+/** La partida como estaba antes de la última tirada: así se abre el tablero del final en la ciudad. */
+export function antesDeAcabar(v: EscalerasVista) {
+  const k = v.eventos.map((x) => x.t).lastIndexOf("dado"), u = v.eventos[k];
+  return v.fase === "fin" && u?.t === "dado" ? { k, v: { ...v, fase: "jugando" as const, turno: u.a, pos: v.pos.map((p, a) => (a === u.a ? u.desde : p)) } } : null;
+}
+
 export class MesaEscaleras extends MesaTablero {
   static readonly DADO = 0;
   /** Cuando ya bajaron las personas de esta partida (con la red muy lenta, no se espera más de unos segundos). */
@@ -91,6 +97,10 @@ export class MesaEscaleras extends MesaTablero {
   private motas: Points;
   private puerta = new Group();
   private gloria = 1;
+  /** El reloj de los ángeles: en el final van más deprisa. */
+  private ronda = 0;
+  /** Una franja de luz por terraza, para el final (se hacen la primera vez que hacen falta). */
+  private franjas: Mesh[] = [];
   private flecha: Sprite;
   private cuenta: Sprite;
   private sobran: { dispose(): void }[] = [];
@@ -100,6 +110,11 @@ export class MesaEscaleras extends MesaTablero {
   alPasar: (ev: Ev) => void = () => {};
   alAtajo: (ev: Tirada & { n: number }) => void = () => {};
   alLlegar: (ev: Tirada & { n: number }) => void = () => {};
+  /** El final: la puerta del cielo se abre del todo para quien llegó (`alAbrir`), y más tarde, cuando ya se vio, `alAcabar`. */
+  alAbrir: (a: number) => void = () => {};
+  alAcabar: () => void = () => {};
+  /** ¿Se está viendo todavía cómo acabó? (el resultado espera) */
+  cuentaFinal = false;
   alCuadrar: (v: EscalerasVista) => void = () => {};
 
   constructor(e: Escena, rotulo: string, readonly figuras: Figura[]) {
@@ -313,7 +328,7 @@ export class MesaEscaleras extends MesaTablero {
     const P = this.motas.geometry.getAttribute("position"), C = this.motas.geometry.getAttribute("color"), v = new Vector3();
     SUBIDAS.forEach(({ pie, punta, n, lado, largo }, k) => {
       for (let j = 0; j < 4; j++) {
-        const i = k * 4 + j, t0 = (this.reloj / (5200 + largo * 900 + j * 700) + j * 0.27 + k * 0.13) % 1, t = j % 2 ? 1 - t0 : t0, b = Math.sin(t * Math.PI) * (0.55 + 0.25 * Math.sin(this.reloj / 300 + i * 2));
+        const i = k * 4 + j, t0 = (this.ronda / (5200 + largo * 900 + j * 700) + j * 0.27 + k * 0.13) % 1, t = j % 2 ? 1 - t0 : t0, b = Math.sin(t * Math.PI) * (0.55 + 0.25 * Math.sin(this.reloj / 300 + i * 2));
         v.lerpVectors(pie, punta, t).addScaledVector(n, 0.17).addScaledVector(lado, Math.sin(this.reloj / 700 + i * 1.7) * 0.13);
         P.setXYZ(i, v.x, v.y, v.z);
         C.setXYZ(i, b, b * 0.86, b * 0.55);
@@ -417,11 +432,19 @@ export class MesaEscaleras extends MesaTablero {
     this.orillas = o;
     // con lugar de sobra a lo alto se mira más desde arriba: las losas se leen mejor
     this.alturas.parado = 50 + 11 * curva(0.95, 1.5, (this.e.alto - o.arriba - o.abajo) / Math.max(1, this.e.ancho - o.lados * 2));
-    if (!this.sigo) super.encuadra(o, ms);
+    if (this.enPuerta) this.acercaPuerta(ms || 400);
+    else if (!this.sigo) super.encuadra(o, ms);
     else this.e.pide();
+  }
+  /** En el final, la cámara se queda un rato con quien llegó a la puerta. */
+  private enPuerta = false;
+  private acercaPuerta(ms: number) {
+    const c = new Vector3(META.x + (this.parado ? 0.95 : 1.1), META.y, META.z + 0.4), r = this.parado ? 1.7 : 2.4;
+    this.e.encuadra([-1, 1].flatMap((s) => [new Vector3(c.x + s * r, c.y, c.z + 1.4), new Vector3(c.x + s * r, c.y + 1.9, c.z - 0.9)]), { alto: this.parado ? 34 : 27, giro: -12 }, this.orillas, ms);
   }
   mira(cenital: boolean, giro = this.giro, ms = 900) {
     this.sigo = null;
+    this.enPuerta = false;
     super.mira(cenital, giro, ms);
   }
   /** La cámara vuelve a mostrar todo. */
@@ -449,11 +472,20 @@ export class MesaEscaleras extends MesaTablero {
   static atajo = (id: number) => [...ESCALERAS_JACOB, ...SERPIENTES][Math.floor((id - 1) / 4)];
 
   // ---------------------------------------------------------------- lo que va pasando
-  pon(v: EscalerasVista) {
+  /** `contar`: se abre con la partida ya terminada, a ver la última tirada y cómo ganó (en la ciudad). */
+  pon(v: EscalerasVista, contar = false) {
+    const antes = contar && !this.vista ? antesDeAcabar(v) : null;
     const ult = v.eventos.length ? v.eventos[v.eventos.length - 1].n : 0, nuevos = v.eventos.filter((x) => x.n > this.visto), primera = !this.vista;
     const falta = primera || v.pos.length !== this.pos.length || ult < this.visto || (nuevos.length > 0 && nuevos[0].n !== this.visto + 1) || [...this.cola, ...nuevos].filter((x) => x.t === "dado").length > 2;
     this.vista = v;
     this.visto = ult;
+    if (antes) {
+      this.vista = antes.v;
+      this.arma();
+      this.vista = v;
+      this.cola = v.eventos.slice(antes.k);
+      return this.sigue();
+    }
     if (falta) return this.arma();
     this.cola.push(...nuevos);
     if (!this.ocupada) this.sigue();
@@ -476,6 +508,8 @@ export class MesaEscaleras extends MesaTablero {
     const ult = [...v.eventos].reverse().find((x) => x.t === "dado");
     if (ult?.t === "dado") this.dado.deja(ult.dado, new Vector3(3.62, 0.03, FRENTE));
     this.juega = v.fase === "jugando" ? v.turno : null;
+    this.gloria = v.fase === "fin" ? 2.1 : 1;
+    this.cuentaFinal = this.enPuerta = false;
     this.entera();
     this.e.pide();
     this.alCuadrar(v);
@@ -533,9 +567,8 @@ export class MesaEscaleras extends MesaTablero {
     for (let i = 0; i < 60 && this.ocupada; i++) this.e.apura();
   }
   private tira(ev: Tirada & { n: number }, fin: () => void) {
-    // la última de la partida va más ligera, porque enseguida sale la ventana del final; y también si ya llegó otra tirada
-    // (en un aparato lento): así la mesa nunca se queda atrás
-    const prisa = ev.fin === ESCALERAS.meta || this.cola.some((x) => x.t === "dado") ? 0.6 : 1, a = new Vector3(3.5 + Math.random() * 0.24, 0.03, FRENTE + (Math.random() - 0.5) * 0.1);
+    // si ya llegó otra tirada (en un aparato lento) va más ligera: así la mesa nunca se queda atrás
+    const prisa = this.cola.some((x) => x.t === "dado") ? 0.6 : 1, a = new Vector3(3.5 + Math.random() * 0.24, 0.03, FRENTE + (Math.random() - 0.5) * 0.1);
     this.juega = ev.a;
     this.brinca.position.y = 0;
     this.alPasar(ev);
@@ -549,8 +582,8 @@ export class MesaEscaleras extends MesaTablero {
             this.pos[ev.a] = ev.fin;
             this.pies(this.gente[ev.a]);
             this.acomoda();
-            if (ev.fin === ESCALERAS.meta) this.gana(ev.a);
             this.alLlegar(ev);
+            if (ev.fin === ESCALERAS.meta) this.gana(ev.a);
             fin();
           };
           if (!ev.atajo) return listo();
@@ -743,15 +776,71 @@ export class MesaEscaleras extends MesaTablero {
     });
   }
   /** Llegó a la cien: la puerta brilla más, todos celebran y la cámara va a verlo. */
+  /**
+   * Alguien llegó a la 100: se voltea hacia la puerta y levanta los brazos mientras se abre (una nota por peldaño); al abrirse del
+   * todo, la luz baja terraza por terraza, con la cámara detrás, y los demás aplauden cuando les pasa por encima.
+   */
   private gana(a: number) {
     this.sigo = null;
-    this.gente.forEach((x, i) => x.haz(i === a ? "cheer" : "clap", 5200));
-    this.e.anima(900, (k) => (this.gloria = mezcla(1, 2.1, sale(k))));
-    for (let i = 0; i < 7; i++) chispas(this.e, this.chispa, new Vector3(META.x + (i % 3) * 0.5 - 0.3, META.y + 0.3 + (i % 2) * 0.7, META.z), { cuantas: 20, color: i % 2 ? "#ffe2a0" : colorDe(a), fuerza: 1.2, espera: i * 190 });
-    if (this.cenital) return;
-    const c = new Vector3(META.x + 1.1, META.y, META.z + 0.4), r = this.parado ? 2 : 2.4;
-    this.e.encuadra([-1, 1].flatMap((s) => [new Vector3(c.x + s * r, c.y, c.z + 1.4), new Vector3(c.x + s * r, c.y + 1.7, c.z - 0.9)]), { alto: this.parado ? 38 : 30, giro: -12 }, this.orillas, 700);
-    this.luego(3600, () => super.encuadra(this.orillas, 1200));
+    this.cuentaFinal = true;
+    const q = this.gente[a], otros = this.gente.filter((x) => x !== q), acaba = () => this.cuentaFinal && ((this.cuentaFinal = false), this.alAcabar());
+    if (this.e.quieto) {
+      this.gloria = 2.1;
+      this.gente.forEach((x, i) => x.haz(i === a ? "cheer" : "clap", 5200));
+      this.alAbrir(a);
+      return void setTimeout(acaba, 1600);
+    }
+    const ABRE = 620, LLENA = 1500, baja = 120, abierta = ABRE + LLENA;
+    this.enPuerta = !this.cenital;
+    if (this.enPuerta) this.acercaPuerta(1100);
+    // de cara a la puerta, con los brazos en alto
+    this.e.anima(520, (k) => ((q.rig.yaw = Math.PI * suave(k)), q.mira()), () => q.haz("cheer", LLENA + 400), 260);
+    this.luego(ABRE, () => [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51].forEach((f, i) => nota(f, i * 0.17, 0.7, "triangle", 0.07 + i * 0.008)));
+    this.e.anima(LLENA, (k) => (this.gloria = mezcla(1, 1.9, suave(k))), undefined, ABRE);
+    for (let i = 0; i < 9; i++) chispas(this.e, this.chispa, new Vector3(META.x + ((i * 7) % 5) * 0.16 - 0.32, META.y + 0.1, META.z - 0.2), { cuantas: 6, color: i % 2 ? "#ffe2a0" : "#fff6dd", fuerza: 0.7, tam: 0.16, ms: 1100, espera: ABRE + i * 160 });
+    this.luego(abierta, () => {
+      this.e.anima(700, (k) => (this.gloria = k < 0.3 ? mezcla(1.9, 3, sale(k / 0.3)) : mezcla(3, 2.3, suave((k - 0.3) / 0.7))));
+      this.e.empuja(0.07, 0);
+      golpe(0, 0.5, 900, 0.3, 0.8);
+      for (let i = 0; i < 5; i++) chispas(this.e, this.chispa, new Vector3(META.x + (i - 2) * 0.22, META.y + 0.4 + (i % 2) * 0.5, META.z), { cuantas: 22, color: i % 2 ? "#ffe2a0" : colorDe(a), fuerza: 1.25, espera: i * 60 });
+      this.alAbrir(a);
+      // y se voltea a celebrar con todos
+      this.e.anima(460, (k) => ((q.rig.yaw = Math.PI * (1 - suave(k))), q.mira()), () => q.haz("cheer", 8000), 200);
+    });
+    // la luz baja por las diez terrazas; a cada quien lo alcanza en la suya
+    this.franjas.length || this.hazFranjas();
+    this.franjas.forEach((o, f) => {
+      const en = abierta + 260 + (9 - f) * baja, m = o.material as MeshBasicMaterial;
+      this.e.anima(900, (k) => {
+        o.visible = k < 1;
+        m.opacity = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.62;
+        o.position.y = f * PASO + 0.03 + Math.sin(k * Math.PI) * 0.05;
+      }, () => (o.visible = false), en);
+      this.luego(en, () => nota(1046.5 * 2 ** (-ESCALA[Math.min(ESCALA.length - 1, 9 - f)] / 12), 0, 0.34, "sine", 0.05));
+      if (f % 2) for (const x of [-3.2, 0, 3.2]) chispas(this.e, this.chispa, new Vector3(x + (f % 4) * 0.4, f * PASO + 0.1, 4.5 - f), { cuantas: 6, color: "#ffe2a0", fuerza: 0.6, espera: en + 120 });
+    });
+    for (const x of otros) {
+      const f = Math.min(9, Math.max(0, Math.round(x.rig.y / PASO))), y = x.rig.y, en = abierta + 380 + (9 - f) * baja;
+      this.luego(en, () => x.haz("clap", 7000));
+      for (const k of [0, 1]) this.e.anima(300, (s) => ((x.rig.y = y + Math.sin(s * Math.PI) * 0.26), x.mira()), () => ((x.rig.y = y), x.mira()), en + k * 340);
+    }
+    this.luego(abierta + 420, () => this.enPuerta && ((this.enPuerta = false), super.encuadra(this.orillas, 1700)));
+    this.luego(abierta + 3000, acaba);
+  }
+  /** Un toque mientras se ve el final: que salga ya el resultado. */
+  apuraFinal() {
+    for (let i = 0; i < 12 && this.cuentaFinal; i++) this.e.apura();
+  }
+  private hazFranjas() {
+    const mancha = redondel("rgba(255,236,176,1)", "rgba(255,190,70,0)");
+    this.sobran.push(mancha);
+    this.franjas = Array.from({ length: 10 }, (_, f) => {
+      const m = new MeshBasicMaterial({ map: mancha, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0 }), o = this.mete(new PlaneGeometry(13.5, 1.9).rotateX(-Math.PI / 2), m, { recibe: false });
+      o.position.set(0, f * PASO + 0.03, 4.5 - f);
+      o.visible = false;
+      this.sobran.push(m);
+      return o;
+    });
   }
 
   // ---------------------------------------------------------------- lo que se mueve solo
@@ -796,6 +885,7 @@ export class MesaEscaleras extends MesaTablero {
       if (s !== this.atiende) [s.alza, s.saca] = [Math.sin(this.reloj / 900 + i * 2) * 0.022, lame < 0.55 ? Math.sin((lame / 0.55) * Math.PI) : 0];
     });
     this.serpientes.mueve();
+    this.ronda += dt * (1 + (this.gloria - 1) * 3.4);
     this.muevenAngeles();
     const { lejos, hueco } = this.puerta.userData as { lejos: Mesh; hueco: Mesh };
     lejos.rotation.z = this.reloj / 9000;

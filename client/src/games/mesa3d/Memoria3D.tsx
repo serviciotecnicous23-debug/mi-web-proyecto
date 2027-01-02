@@ -2,15 +2,18 @@
  * La memoria bíblica en 3D (shared/mesa/memoria.ts): se toca una carta y se voltea en la mesa; abajo se ven en grande las dos
  * que están abiertas, para leer el versículo con calma.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MEMORIA, PAREJAS, type JugadaMemoria, type MemoriaVista } from "@shared/mesa/memoria";
 import { pintada } from "../templo/mesa/pintado";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
-import { AvisoMesa, Confeti, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useGolpeFinal, useMusicaDeJuego, type PropsMesa } from "../templo/mesa/vida";
+import { AvisoMesa, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useGolpeFinal, useMusicaDeJuego, type PropsMesa } from "../templo/mesa/vida";
 import { AIRES } from "./escena";
 import { Lienzo } from "./Lienzo";
 import { Gente, Nombre } from "./comun3d";
-import { MesaMemoria } from "./memoria-mesa";
+import { MesaMemoria, type Muestra } from "./memoria-mesa";
+import { Cascada, type CartaCae } from "./memoria-cascada";
+import { memoriaSonido } from "./memoria-sonido";
+import "./memoria.css";
 
 /** Una de las dos cartas abiertas, en grande. */
 function Abierta({ par, cara }: { par: number; cara: "figura" | "verso" }) {
@@ -36,14 +39,25 @@ const reloj = (ms: number) => {
   return [Math.floor(s / 60), String(s % 60).padStart(2, "0")].join(":");
 };
 
-export function Memoria3D({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMesa<MemoriaVista, JugadaMemoria>) {
+export function Memoria3D({ vista: v, nombres, bots, jugar, recibidaEn, contar }: PropsMesa<MemoriaVista, JugadaMemoria>) {
   useMusicaDeJuego("memoria");
   const ahora = useAhora(250);
   const [mesa, setMesa] = useState<MesaMemoria | null>(null);
   const [lista, setLista] = useState(false);
   const [aviso, setAviso] = useAvisoCorto();
   const [sello, setSello] = useState<{ n: number; texto: string; sub?: string; color?: string } | null>(null);
-  const [confeti, setConfeti] = useState(0);
+  // la pareja que se está viendo: su letrero, la cuenta que todavía no ha llegado y, al final, la cascada
+  const [letrero, setLetrero] = useState<Extract<Muestra, { que: "muestra" }> | null>(null);
+  const [debe, setDebe] = useState<number | null>(null);
+  const [llego, setLlego] = useState<{ a: number; n: number } | null>(null);
+  const [cascada, setCascada] = useState(false);
+  // una partida que se abre ya terminada no cuenta nada, salvo en el tablero final de la ciudad (`contar`)
+  const fin = v.fase === "fin", [visto, setVisto] = useState(fin && !contar), contando = fin && !visto;
+  useEffect(() => {
+    if (fin) return;
+    setVisto(false);
+    setCascada(false);
+  }, [fin]);
   const mandando = useRef(false);
   const solo = nombres.length === 1, yo = v.yo;
   const abiertas = v.cartas.flatMap((c, i) => (c.estado === "abierta" ? [{ c, i }] : []));
@@ -53,19 +67,66 @@ export function Memoria3D({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
   useEffect(() => {
     if (mesa) void mesa.m.listas().then(() => setLista(true));
   }, [mesa]);
-  useEffect(() => mesa?.pon(v), [mesa, v]);
+  /** Ya se mostró la última pareja: viene la cascada (con «reducir movimiento», solo un momento para mirar). */
+  function final() {
+    if (mesa?.e.quieto) return void setTimeout(() => setVisto(true), 900);
+    mesaSonido.fiesta();
+    setCascada(true);
+  }
+  if (mesa) {
+    mesa.meta = (a) => {
+      const raiz = mesa.e.lienzo.parentElement, x = raiz?.querySelector(`[data-testid=mesa-asiento-${a}]`)?.getBoundingClientRect(), r = raiz?.getBoundingClientRect();
+      return x && r ? { x: x.left + x.width / 2 - r.left, y: x.top + x.height / 2 - r.top } : null;
+    };
+    mesa.alShow = (m) => {
+      if (m.que === "muestra") setLetrero(m);
+      else if (m.que === "vuela") setLetrero(null);
+      else if (m.que === "llega") {
+        setDebe(null);
+        setLetrero(null);
+        setLlego((x) => ({ a: m.a, n: (x?.n ?? 0) + 1 }));
+      } else if (m.que === "fin") {
+        setLetrero(null);
+        setDebe(null);
+        if (v.fase === "fin" && !visto) final();
+      }
+    };
+  }
+  useLayoutEffect(() => {
+    // en la ciudad, la mesa del final espera a estar puesta para enseñar la última pareja
+    if (!mesa || (contar && !lista)) return;
+    const de = mesa.pon(v, contar);
+    if (de !== null) setDebe(de);
+    else if (contando && !cascada && !mesa.viendo) final();
+  }, [mesa, v, lista]); // eslint-disable-line react-hooks/exhaustive-deps
+  // si algo no se pudo ver (la pestaña escondida), el resultado sale igual
+  useEffect(() => {
+    if (!contando) return;
+    const t = setTimeout(() => setVisto(true), 14_000);
+    return () => clearTimeout(t);
+  }, [contando]);
+  useEffect(() => {
+    if (!llego) return;
+    const x = mesa?.e.lienzo.parentElement?.querySelector(`[data-testid=mesa-asiento-${llego.a}]`);
+    x?.classList.add("mem-llega");
+    const t = setTimeout(() => x?.classList.remove("mem-llega"), 600);
+    return () => (clearTimeout(t), x?.classList.remove("mem-llega"));
+  }, [llego]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Las cartas de la cascada salen del letrero de quien las ganó. */
+  function caen(): CartaCae[] {
+    const top = Math.max(...v.puntos);
+    return v.cartas.flatMap((c) => {
+      if (c.estado !== "tomada" || !mesa) return [];
+      const a = c.de ?? 0, p = mesa.meta(a) ?? { x: mesa.e.ancho / 2, y: 40 };
+      return [{ imagen: mesa.imagen(c.par, c.cara), x: p.x, y: p.y, gana: nombres.length > 1 && v.puntos[a] === top }];
+    });
+  }
   useEventosNuevos(v.eventos, (e) => {
-    if (e.t === "voltea") mesaSonido.carta();
-    else if (e.t === "pareja") {
-      mesaSonido.bien();
-      mesa?.brilla(e.c);
+    // con «reducir movimiento» la pareja no vuela: se dice con el sello (lo demás suena desde la mesa)
+    if (e.t === "pareja" && mesa?.e.quieto) {
+      memoriaSonido.pareja();
       if (!solo) setSello({ n: e.n, texto: "¡Pareja!", sub: [nombres[e.a], PAREJAS[e.par]?.nombre ?? ""].join(" · "), color: colorDe(e.a) });
-    } else if (e.t === "tapa") mesaSonido.salto(-4);
-    else if (e.t === "turno" && e.a === yo && !solo) mesaSonido.turno();
-    else if (e.t === "fin") {
-      setConfeti((x) => x + 1);
-      mesaSonido.fiesta();
-    }
+    } else if (e.t === "turno" && e.a === yo && !solo) mesaSonido.turno();
   });
   async function voltear(i: number) {
     if (mandando.current || !puedo.includes(i)) return;
@@ -79,11 +140,12 @@ export function Memoria3D({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
     mesa.sirve = (i) => puedo.includes(i);
     mesa.alTocar = (i) => void voltear(i);
   }
-  useGolpeFinal(v.fase === "fin", yo != null && (v.puntos[yo] ?? 0) >= Math.max(...v.puntos), yo != null);
+  useGolpeFinal(fin && !contando, yo != null && (v.puntos[yo] ?? 0) >= Math.max(...v.puntos), yo != null && !contar);
 
   const asientos = nombres.map((nombre, n) => ({ n, nombre, bot: bots[n] }) as never);
   const jugado = v.fase === "jugando" ? v.jugadoMs + (ahora - recibidaEn) : v.jugadoMs;
-  const tomadas = v.puntos.reduce((s, x) => s + x, 0);
+  const puntos = v.puntos.map((p, a) => p - (debe === a ? 1 : 0));
+  const tomadas = puntos.reduce((s, x) => s + x, 0);
   return (
     <Lienzo<MesaMemoria>
       juego="memoria"
@@ -95,9 +157,10 @@ export function Memoria3D({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
         solo ? (
           <div className="m3-fila" data-orilla="arriba">
             <span className="m3-pista m3-tiempo" data-testid="memoria-reloj"><b>{reloj(jugado)}</b> {v.intentos[0] ?? 0} {v.intentos[0] === 1 ? "intento" : "intentos"}</span>
+            <span className="m3-pista mem-pastilla" data-testid="mesa-asiento-0"><b>{tomadas}</b> {tomadas === 1 ? "pareja" : "parejas"}</span>
           </div>
         ) : (
-          <Gente asientos={asientos} juegan={v.fase === "jugando" ? [v.turno] : []} color={colorDe} detalle={(a) => <>{v.puntos[a] ?? 0} {v.puntos[a] === 1 ? "pareja" : "parejas"}</>} />
+          <Gente asientos={asientos} juegan={v.fase === "jugando" ? [v.turno] : []} color={colorDe} detalle={(a) => <>{puntos[a] ?? 0} {puntos[a] === 1 ? "pareja" : "parejas"}</>} />
         )
       }
       abajo={
@@ -119,7 +182,14 @@ export function Memoria3D({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
         </section>
       }
     >
-      <Confeti disparo={confeti} />
+      {contando && <span hidden data-contando />}
+      {letrero && (
+        <p className="mem-letrero" role="status" style={{ left: letrero.x, top: letrero.y, "--suyo": colorDe(letrero.a) } as React.CSSProperties} data-testid="memoria-letrero">
+          <b>¡Pareja!</b>
+          <small>{!solo && <><Nombre de={nombres[letrero.a] ?? ""} /> · </>}<span>{PAREJAS[letrero.par]?.nombre}</span></small>
+        </p>
+      )}
+      {cascada && contando && <Cascada cartas={caen} alFin={() => (setVisto(true), setCascada(false))} />}
       {sello && <Sello llave={sello.n} texto={sello.texto} sub={sello.sub} color={sello.color} />}
       <AvisoMesa texto={aviso} />
       <div className="m3-teclas" role="group" aria-label="La mesa de las cartas">

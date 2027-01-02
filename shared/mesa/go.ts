@@ -199,5 +199,12 @@ export const GO: JuegoDeMesa<EstadoGo, number, VistaGo> = {
   },
   jugadaDeBot: botGo,
   jugadaPorTiempo: () => PASA,
-  esperaMs: (e) => (e.ultima ? 380 + (e.ultima.comidas.length ? 420 : 0) : 0),
+  // lo que tarda en verse: el pase, las capturadas que se van una por una, o la piedra que baja (y el grupo que se queda con un solo lugar libre, que tirita)
+  esperaMs({ ultima: u, t, n }) {
+    if (!u) return 0;
+    if (u.i === PASA) return 1500;
+    const k = u.comidas.length;
+    if (k) return (k > 4 ? 2550 : 1790) + Math.min(1300, (k - 1) * 125);
+    return vecinos(n, u.i).some((j) => t[j] && t[j] !== t[u.i] && cadena(t, n, j).libres.length === 1) ? 1290 : 840;
+  },
 };

@@ -18,7 +18,7 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
   uno trae su `Trazado`: dónde está cada casilla y cómo se construye el tablero.
 - `fichas-mesas.ts`, `Fichas3D.tsx`: las damas, el cuatro en raya (una mesa parada: se toca cualquier parte de la columna) y el tres
   en raya. `memoria-mesa.ts`, `Memoria3D.tsx`: las cartas, con sus caras dibujadas en el idioma de cada quien.
-- `maderas-mesas.ts`, `Maderas3D.tsx`: el reversi, el go y el mancala. `backgammon-mesa.ts`, `Backgammon3D.tsx`: el estuche del
+- `reversi-mesa.ts`, `go-mesa.ts`, `mancala-mesa.ts` (sobre `maderas-vida.ts`, con sus sonidos en `maderas-sonido.ts`), `Maderas3D.tsx`: el reversi, el go y el mancala. `backgammon-mesa.ts`, `Backgammon3D.tsx`: el estuche del
   backgammon. En el teléfono parado, el mancala y el backgammon se giran para que tu lado quede siempre abajo a la derecha.
 - `jubileo-mesa.ts`, `Jubileo3D.tsx`, `caminante.ts`: el juego de las tierras de Jerusalén (ver `jubileo.md`).
 - `Calzadas3D.tsx`, `calzadas-mesa.ts` y los demás `calzadas-…`: «Restaurador de calzadas», con mesa en 3D y mapa plano a escoger. Lo de
@@ -79,6 +79,24 @@ todo sea «agresivo y divertido».
   cerradas y quién cierra cada una. Las frases son de `fraseDelFinal`, iguales en la mesa plana. «Ver el mate» lo repite desde la
   última jugada (`antesDeLaUltima`). En la ciudad se cuenta al abrir el resultado (`contar`).
 - Pruebas: `pedazos.test.ts` y `shared/mesa-clasicos.test.ts`.
+
+## Las demás mesas que cuentan la jugada
+Cada familia tiene su relato (qué se ve, en qué orden y con qué cámara) aparte de la mesa: `relato.ts` con `carrera-actos.ts` y
+`backgammon-actos.ts` (ludo, parchís y backgammon), `fichas-viva.ts` (damas, cuatro y tres en raya), `maderas-vida.ts` (reversi, go y
+mancala) y `domino-vida.ts`. Todas cumplen lo mismo:
+- **Acercarse y volver**: la cámara vuelve a `Escena.casa`, que es adonde iba si todavía se estaba moviendo. Con `Escena.vista` se quedaba
+  a medio camino cuando alguien giraba el teléfono justo antes.
+- **Cortar a la mitad** (un toque, o llega otra jugada) deja cada pieza en su sitio exacto.
+- **El final se cuenta en la mesa** (las fichas una por una, las piedras de cada quien) con `data-contando`, antes del cuadro de resultados.
+- **Si la cámara está cerca, un letrero que cambia de tamaño no la devuelve**: el `Lienzo` vuelve a encuadrar cada vez que cambian las
+  orillas, así que la mesa que se acerca guarda las orillas nuevas y no se mueve (`cercano`, en `damas-chinas-mesa.ts`).
+- **Damas chinas** acerca la cámara en las cadenas de más de tres saltos y en la última canica, y cuenta las diez antes del letrero.
+- **Escaleras de Jacob**: quien llega a la 100 se voltea hacia la puerta con los brazos en alto, la puerta se abre y su luz baja por las
+  diez terrazas (`gana` y `hazFranjas`); los demás aplauden cuando les pasa por encima.
+- **Generala**: los cinco dados vuelven al cubilete, que se sacude, cae boca abajo y los suelta en fila (`remata`). Espera a que se cierre
+  la planilla, porque en el teléfono tapa la mesa. Una generala servida se cuenta sola, sin el cubilete.
+- **Lotería**: la línea que gana se prende carta por carta, cada una con su nota, y lo demás se apaga (`lt-prende` y `lt-apaga`).
+- Con «reducir movimiento» encendido nada de esto se anima: se ve el resultado quieto un momento y sale el cuadro.
 
 ## Cómo piensa la computadora
 Las reglas y las jugadas de la computadora están en `shared/mesa/`, sin nada de pantalla, y se prueban solas (`shared/mesa-nuevos.test.ts`).

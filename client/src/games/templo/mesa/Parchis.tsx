@@ -23,6 +23,7 @@ import {
   huecosDe, lugarCompartido, lugarDe, punto, sector, type P,
 } from "./parchis-geo";
 import { Relleno, pintada } from "./pintado";
+import { useCuentaFinal } from "./contando";
 
 type Ev = EvParchis & { n: number };
 type Clave = { t: number; p: P; salto?: number };
@@ -153,9 +154,11 @@ function interpolar(an: AnimFicha, t: number): { p: P; h: number } {
 }
 const finDe = (an: AnimFicha) => an.inicio + an.claves[an.claves.length - 1].t;
 
-export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar, ocupado }: PantallaMesaProps<VistaParchis, JugadaParchis>) {
+export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar, ocupado, contar }: PantallaMesaProps<VistaParchis, JugadaParchis>) {
   const n = asientos.length;
   const final = v.fase === "fin";
+  // el resultado espera mientras la última ficha llega a la corona
+  const cuenta = useCuentaFinal(final, 3600, contar);
   const mi = miAsiento;
   const miColor = mi !== null ? v.colores[mi] : null;
   const giro = miColor !== null ? 90 * miColor : 0;
@@ -312,7 +315,7 @@ export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar,
           );
         });
         efecto("comida", desdeP, COLOR[cv], inicio, 700 * f);
-        animarFicha(e.victima, e.vf, [{ t: 0, p: desdeP }, { t: 300, p: desdeP }, { t: ANIMA.come, p: casa, salto: 9 }], inicio, f);
+        animarFicha(e.victima, e.vf, [{ t: 0, p: desdeP }, { t: 300, p: desdeP }, { t: 1050, p: casa, salto: 9 }], inicio, f);
         break;
       }
       case "meta": {
@@ -341,7 +344,7 @@ export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar,
       }
       case "tres": {
         const c = v.colores[e.a];
-        const { inicio, f } = programar(ANIMA.tres, () => {
+        const { inicio, f } = programar(e.f === null ? ANIMA.enojo : ANIMA.tres, () => {
           mesaSonido.mal();
           decir({ texto: "¡Tres seises seguidos!", sub: e.f !== null ? "La última ficha que se movió vuelve a casa" : "Pierde el turno", color: "#b91c1c" }, 2000);
         });
@@ -491,6 +494,7 @@ export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar,
     <div className="mesa-raiz space-y-3" data-testid="mesa-parchis">
       <style>{ESTILO}</style>
       <Confeti disparo={confeti} />
+      {cuenta.contando && <span hidden data-contando />}
       {sello && <Sello llave={sello.n} texto={sello.texto} sub={sello.sub} color={sello.color} />}
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
         {/* el tablero cabe en la pantalla: tan ancho como se pueda, sin pasarse del alto que queda */}

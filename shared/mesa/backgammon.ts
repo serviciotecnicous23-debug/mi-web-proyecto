@@ -197,6 +197,16 @@ export function botBg(e: EstadoBg, a: LadoBg, nivel: NivelBot, azar: Azar): Juga
 
 // ---------------------------------------------------------------- el juego
 const EVENTOS = 16;
+/** Cuánto tarda en verse cada cosa en la mesa (con un poco de sobra): la sala espera eso antes de que siga quien sigue. */
+export const ANIMA = { tira: 1160, dobles: 360, mueve: 530, saca: 700, come: 2550, paso: 540, intenta: 790, gana: 300 } as const;
+/** Cuando no hay cómo mover: qué ficha chocaría contra qué punto cerrado del otro, con cada dado que salió (lo enseña la mesa). */
+export function chocanBg(f: FichasBg, a: LadoBg, dados: readonly number[]): { d: number; cierra: number }[] {
+  const ds = f[a][BARRA] ? [BARRA] : Array.from({ length: 24 }, (_, i) => 24 - i).filter((d) => f[a][d]);
+  return [...new Set(dados)].flatMap((n) => {
+    const d = ds.find((e) => e > n && f[1 - a][25 - e + n] > 1);
+    return d === undefined ? [] : [{ d, cierra: 25 - d + n }];
+  });
+}
 function anota(e: EstadoBg, x: EvBg, ms: number) {
   e.ev++;
   e.eventos = [...e.eventos, { ...x, n: e.ev }].slice(-EVENTOS);
@@ -250,21 +260,21 @@ export const BACKGAMMON: JuegoDeMesa<EstadoBg, JugadaBg, VistaBg> = {
       e.tiradas++;
       e.quedan = dados[0] === dados[1] ? [dados[0], dados[0], dados[0], dados[0]] : [...dados];
       e.fase = "mover";
-      anota(e, { t: "tira", a: yo, dados }, 1050);
+      anota(e, { t: "tira", a: yo, dados }, ANIMA.tira + (dados[0] === dados[1] ? ANIMA.dobles : 0));
       if (!movimientosBg(e.f, yo, e.quedan).length) {
-        anota(e, { t: "paso", a: yo }, 900);
+        anota(e, { t: "paso", a: yo }, ANIMA.paso + chocanBg(e.f, yo, dados).length * ANIMA.intenta);
         pasaTurno(e);
       }
       return e;
     }
     const { d, n } = j as MoverBg, come = mueveBg(e.f, yo, d, n);
-    anota(e, { t: "mueve", a: yo, d, a2: Math.max(0, d - n), come }, 430 + (come ? 260 : 0));
+    anota(e, { t: "mueve", a: yo, d, a2: Math.max(0, d - n), come }, come ? ANIMA.come : d <= n ? ANIMA.saca : ANIMA.mueve);
     e.quedan = sin(e.quedan, n);
     if (e.f[yo][0] === 15) {
       e.ganador = yo;
       e.fase = "fin";
       e.quedan = [];
-      anota(e, { t: "gana", a: yo }, 300);
+      anota(e, { t: "gana", a: yo }, ANIMA.gana);
     } else if (!movimientosBg(e.f, yo, e.quedan).length) pasaTurno(e);
     return e;
   },

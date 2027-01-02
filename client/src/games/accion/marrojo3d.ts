@@ -112,7 +112,7 @@ type Avisos = { suceso: (s: Suceso, x: number, y: number) => void; cuadro: () =>
 export class Mar3D implements Mesa3D {
   private u = {
     uHoja: { value: null as Texture | null }, uAgua: { value: null as Texture | null }, uArena: { value: null as Texture | null }, uOrilla: { value: null as Texture | null },
-    uBruma: { value: BRUMA }, uSol: { value: new Color("#ffd694").multiplyScalar(0.55) }, uVa: { value: 0 }, uT: { value: 0 }, uFin: { value: 0 }, uFuego: { value: 0 }, uViento: { value: 0 }, uX: { value: 0 }, uOjo: { value: 5 },
+    uBruma: { value: BRUMA }, uSol: { value: new Color("#ffd694").multiplyScalar(0.55) }, uVa: { value: 0 }, uT: { value: 0 }, uFin: { value: 0 }, uFuego: { value: 0 }, uViento: { value: 0 }, uX: { value: 0 }, uOjo: { value: 5 }, uVuelta: { value: 0 }, uCae: { value: 0 },
   };
   private bajo: Figuras;
   private paradas: Figuras;
@@ -120,6 +120,8 @@ export class Mar3D implements Mesa3D {
   private agua: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
   private cosas: { dispose(): void }[] = [];
   private orilla!: Mesh<PlaneGeometry, ShaderMaterial>;
+  /** El mar visto desde la otra orilla, para cuando se cierra. */
+  private mar!: Mesh<PlaneGeometry, ShaderMaterial>;
   private bajando: Promise<void>[] = [];
   private motas: Mota[] = [];
   private gente: Persona[] = [];
@@ -158,6 +160,7 @@ export class Mar3D implements Mesa3D {
     this.cielo();
     this.suelo();
     this.murallas();
+    this.cerrado();
     this.bajo = new Figuras(this.u, 150);
     this.paradas = new Figuras(this.u, 220);
     this.brillos = new Figuras(this.u, 200, true);
@@ -209,15 +212,16 @@ void main() {
   private suelo() {
     const g = new PlaneGeometry(1, 1, 1, 60).rotateX(-Math.PI / 2);
     this.malla(g, 2, {
-      vertexShader: `varying float vX, vM, vZ; uniform float uVa;
-void main() { vec3 p = vec3(position.x * 90., 0., (position.z - .5) * 260. + 14.); vX = p.x; vM = uVa - p.z; vec4 v = modelViewMatrix * vec4(p, 1.); vZ = -v.z; gl_Position = projectionMatrix * v; }`,
-      fragmentShader: `varying float vX, vM, vZ; uniform sampler2D uArena, uAgua; uniform vec3 uBruma; uniform float uT, uFin, uFuego, uVa, uX, uViento;
+      vertexShader: `varying float vX, vM, vZ; uniform float uVa, uVuelta;
+void main() { vec3 p = vec3(position.x * (90. + 320. * uVuelta), 0., (position.z - .5) * 260. + 14.); vX = p.x; vM = uVa - p.z; vec4 v = modelViewMatrix * vec4(p, 1.); vZ = -v.z; gl_Position = projectionMatrix * v; }`,
+      fragmentShader: `varying float vX, vM, vZ; uniform sampler2D uArena, uAgua; uniform vec3 uBruma; uniform float uT, uFin, uFuego, uVa, uX, uViento, uVuelta;
 void main() {
   vec3 c = texture2D(uArena, vec2(vX * .185 + .5, vM * .185)).rgb;
   c = pow(c, vec3(1.22)) * vec3(1.05, .93, .80);
   float on = sin(vM * .37 + vX * .6) * sin(vM * .13 - vX * .9) * .5 + .5;
   c *= .82 + .26 * on;
-  float seco = smoothstep(uFin - 1.5, uFin + 5., vM), d = 3.02 - abs(vX);
+  // de ida, lo seco está adelante; ya del otro lado, está aquí y el mar queda adelante
+  float seco = mix(smoothstep(uFin - 1.5, uFin + 5., vM), smoothstep(uFin + 1.5, uFin - 2., vM), uVuelta), d = 3.02 - abs(vX);
   vec3 a = texture2D(uAgua, vec2(vM * .09 + uT * .015, vX * .2 + uT * .03)).rgb, a2 = texture2D(uAgua, vec2(vM * .21 - uT * .03, vX * .33 - uT * .02)).rgb, a3 = texture2D(uAgua, vec2(vM * .62 + uT * .02, vX * .74 - uT * .04)).rgb;
   // la luz que baila en el fondo, como cuando el sol pasa por el agua
   float baila = pow(clamp(1. - abs(a.g - a2.g) * 3.4, 0., 1.), 5.);
@@ -233,6 +237,8 @@ void main() {
   c += vec3(1., .74, .38) * smoothstep(26., 70., vZ) * smoothstep(3.4, .2, abs(vX)) * (.10 + .30 * pow(a2.g, 2.));
   c += vec3(1., .40, .08) * uFuego * .55 * exp(-length(vec2(vX - uX, vM - uVa)) * .42);
   c = mix(c, uBruma, smoothstep(16., 86., vZ) * .92);
+  // visto desde la otra orilla, allá lejos ya es mar
+  c = mix(c, vec3(.53, .64, .60), uVuelta * max(smoothstep(74., 96., vZ), smoothstep(44., 46., abs(vX))));
   gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
 }` });
@@ -281,6 +287,50 @@ void main() {
   #include <colorspace_fragment>
 }` }));
     }
+  }
+
+  /**
+   * El mar partido en dos, de frente: las dos murallas y el camino en medio son una sola tela que se levanta. Con `uCae` (0 a 1) se viene
+   * abajo de lejos a cerca: la cresta se hincha, las dos olas corren hacia el medio, chocan y el agua queda quieta.
+   */
+  private cerrado() {
+    this.mar = this.malla(new PlaneGeometry(1, 1, 104, 84), 3, {
+      vertexShader: `varying vec3 vP; varying float vQ; uniform float uT, uCae;
+void main() {
+  float s = position.x * 2., a = abs(s), t = position.y + .5;
+  float ax = a < .5 ? a * 8.8 : 4.4 + (a - .5) * (a - .5) * 240.;
+  float x = sign(s) * ax, z = -4. - pow(t, 1.7) * 116. + .34 * sin(uT * .9 + x * .5) * (1. - t);
+  float q = clamp(uCae * 1.6 - (1. - t) * .6, 0., 1.);
+  float pie = 3.02 + .18 * sin(z * .5 + uT * 1.1) + .10 * sin(z * 1.3 - uT * 1.7) - 3.7 * smoothstep(0., .55, q), w = .45 + 5.5 * smoothstep(.1, .9, q);
+  float y = (5.2 + .25 * sin(z * .21) + .16 * sin(x * .35 + uT * .7 + z * .2)) * mix(1., .04, smoothstep(.3, 1., q)) * smoothstep(pie, pie + w, ax);
+  y += 1.3 * exp(-pow((ax - pie - w * .8) / .9, 2.)) * smoothstep(0., .25, q) * (1. - smoothstep(.35, .7, q));
+  y += smoothstep(.38, .55, q) * (1. - smoothstep(.6, .95, q)) * (3.2 + 1.5 * sin(z * 1.7) * sin(z * .63 + 2.)) * exp(-ax * ax * .9);
+  y += smoothstep(.55, 1., q) * (.34 + .09 * sin(x * .8 + uT * 1.3) * sin(z * .6 - uT) + .05 * sin(z * 1.9 + uT * 2.1 + x));
+  y *= smoothstep(0., .035, t);
+  vP = vec3(x, y, z); vQ = q;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.);
+}`,
+      fragmentShader: `varying vec3 vP; varying float vQ; uniform sampler2D uAgua; uniform vec3 uBruma; uniform float uT;
+void main() {
+  if (vP.y < .03) discard;
+  vec3 n = abs(normalize(cross(dFdx(vP), dFdy(vP))));
+  float k = smoothstep(.3, .78, n.y), lado = mix(vP.z, vP.x + 7., step(n.x, n.z));
+  // dos capas torcidas entre sí y sin sus manchas grandes (la misma pintura, borrosa, se le resta): así no se nota dónde se repite
+  vec2 g1 = mat2(.80, .60, -.60, .80) * vP.xz * .05 + vec2(uT * .010, uT * .014), g2 = mat2(.42, -.91, .91, .42) * vP.xz * .16 - vec2(uT * .02, uT * .03);
+  vec3 fa = texture2D(uAgua, g1).rgb - texture2D(uAgua, g1, 4.).rgb + vec3(.10, .40, .42), fb = texture2D(uAgua, g2 + fa.rg * .1).rgb - texture2D(uAgua, g2, 4.).rgb + vec3(.10, .42, .44);
+  vec3 a = mix(texture2D(uAgua, vec2(lado * .05, vP.y * .11 + uT * .05)).rgb, fa, k), b = mix(texture2D(uAgua, vec2(lado * .16, vP.y * .34 + uT * .14) + a.rg * .1).rgb, fb, k);
+  vec3 c = mix(vec3(.004, .06, .08), vec3(.03, .30, .32), clamp(vP.y / 5.2, 0., 1.) * (1. - k) + k * .55) * (.4 + 1.6 * mix(a.g, b.g, .5));
+  c += vec3(.55, .95, .88) * pow(max(0., b.g - .36), 2.) * 1.3;
+  // la espuma: el pie del muro, las crestas que se vienen abajo y el choque
+  float cae = smoothstep(.04, .3, vQ) * (1. - smoothstep(.72, 1., vQ)), orilla = mix(1., smoothstep(-8.5, -4.2, vP.z), smoothstep(.6, 1., vQ));
+  float espuma = smoothstep(.5, .1, vP.y + (b.g - .42) * 1.1) * .8 * orilla + cae * smoothstep(.34, .60, b.g * .8 + a.g * .25 + .26 * smoothstep(5., 0., abs(vP.x)));
+  c = mix(c, vec3(.90, .99, .97) * (.30 + 1.25 * b.g), clamp(espuma, 0., .94));
+  // el sol sobre el agua
+  c += vec3(1., .78, .42) * k * pow(b.g, 3.) * 2.4 * exp(-pow(vP.x / (2.4 + abs(vP.z) * .14), 2.)) * smoothstep(-3., -26., vP.z);
+  gl_FragColor = vec4(mix(c, vec3(.60, .68, .62), smoothstep(-16., -112., vP.z) * .8), 1.);
+  #include <colorspace_fragment>
+}` });
+    this.mar.visible = false;
   }
 
   // ---------------------------------------------------------------- lo que pasa
@@ -334,7 +384,8 @@ void main() {
       const k = this.b.corre(ms), antes = this.x;
       // al llegar siguen caminando un poco más
       if (e.fin === 1) this.sigue2 += dt * e.v * Math.max(0, 1 - this.sigue2 / 9);
-      this.va = e.az + (e.z - e.az) * k + this.sigue2;
+      if (this.cierre === null) this.va = e.az + (e.z - e.az) * k + this.sigue2;
+      if (e.fin === 1 && !this.e.quieto) this.final(dt);
       this.x = e.ax + (e.x - e.ax) * k;
       this.lx += ((this.x - antes) / Math.max(dt, 0.004) - this.lx) * Math.min(1, dt * 12);
       this.t += dt;
@@ -347,6 +398,47 @@ void main() {
     return !this.b.pausa;
   }
   private sigue2 = 0;
+  /** El final: cuánto hace que llegaron, cuánto hace que se ve el mar desde la orilla, y lo que ya se dijo. */
+  private tras = 0;
+  private cierre: number | null = null;
+  private dicho = 0;
+  /** «Y el mar se cerró» (Éxodo 14:26-28): un destello, y se ve desde la otra orilla, con el pueblo a salvo. */
+  private final(dt: number) {
+    this.tras += dt;
+    const di = (n: number, t: string) => {
+      if (this.dicho >= n) return;
+      this.dicho = n;
+      this.avisa.suceso({ t }, 0, 0);
+    };
+    if (this.tras > 1.35) di(1, "destello");
+    if (this.tras < 1.62) return;
+    if (this.cierre === null) {
+      this.cierre = 0;
+      Object.assign(this.u.uVuelta, { value: 1 });
+      this.u.uFin.value = this.va + 4;
+      this.orilla.visible = false;
+      this.agua.forEach((m) => (m.visible = false));
+      this.mar.visible = true;
+      this.motas = [];
+      for (const p of this.gente) p.x -= this.x;
+    }
+    const s = (this.cierre += dt), c = Math.min(1, Math.max(0, (s - 1.25) / 3.5)), cae = c * c * (3 - 2 * c);
+    this.u.uCae.value = cae;
+    if (s > 0.35) di(2, "vara");
+    if (s > 1.25) di(3, "cae");
+    if (s > 2.9) di(4, "choca");
+    if (s > 4.5) di(5, "calma");
+    if (s > 7.1) di(6, "listo");
+    // el polvo de los carros, allá adentro, hasta que el agua lo tapa
+    if (s < 2.6 && Math.random() < dt * 26) this.mota("polvo", false, azar(-1.8, 1.8), 0.1, this.va + azar(30, 44) - s * 5, 1, { color: [0.62, 0.48, 0.32], de: 2.4, dura: 1.1, pesa: -0.5, a: 0.5, sube: 1.4 });
+    // por donde va cayendo, salta la espuma
+    if (cae > 0.02 && cae < 0.97) {
+      const lejos = Math.min(1, Math.max(0, 1 - (cae * 1.6 - 0.5) / 0.6)), m = this.va + 4 + lejos ** 1.7 * 116;
+      this.tiembla = Math.max(this.tiembla, 0.1 + 0.5 * (1 - lejos));
+      if (Math.random() < dt * 60) this.mota("polvo", false, azar(-2.4, 2.4), azar(0.4, 2.6), m + azar(-4, 2), 2, { color: [0.95, 1, 0.99], de: 1.5 + lejos * 1.6, dura: 0.85, pesa: 5, a: 0.72, sube: 5.4, ancho: 1.4 });
+      if (Math.random() < dt * 30) this.mota("punto", true, azar(-2, 2), 1.4, m + azar(-3, 1), 3, { color: [0.8, 1, 1], de: 0.2, dura: 0.9, fuerza: 1.8, sube: 4.4, ancho: 1.6 });
+    }
+  }
   /** Los que vienen detrás caminan por donde pasó quien guía, en filas de cuatro. */
   private mueve(dt: number) {
     const r = this.rastro;
@@ -397,13 +489,14 @@ void main() {
     this.u.uX.value = this.x;
     [bajo, paradas, brillos].forEach((f) => f.limpia());
     const sombra = (x: number, z: number, w: number, a = 0.42) => bajo.pon({ f: "punto", x, y: 0.012, z: z + 0.16, alto: w * 0.9, ancho: w, modo: 1, color: [0.06, 0.04, 0.02], a });
-    const camina = (f: Figura, x: number, z: number, k: number, v = 1, a = 1, giro = 0) => {
+    const camina = (f: Figura, x: number, z: number, k: number, v = 1, a = 1, giro = 0, salta = 0) => {
       const animal = (ANIMALES as readonly string[]).includes(f), paso = T * (animal ? 11 : 9.2) * v + k * 2.7, alto = FIGURAS[f][3] * MIDE * (animal && f !== "vaca" ? 0.92 : 1);
       sombra(x, z, animal ? 1.05 : 0.8);
-      l.push({ f, x, y: Math.abs(Math.sin(paso)) * 0.045 * v, z, alto, giro: Math.sin(paso) * 0.028 * v + giro, paso: v ? paso : 0, zona: animal ? 0.34 : 0.17, borde: 1, a });
+      l.push({ f, x, y: Math.abs(Math.sin(paso)) * 0.045 * v + salta, z, alto, giro: Math.sin(paso) * 0.028 * v + giro, paso: v ? paso : 0, zona: animal ? 0.34 : 0.17, borde: 1, a });
     };
     // lo que viene por el camino
-    for (let i = Math.max(0, e.i - 6); i < e.cosas.length; i++) {
+    const alla = this.cierre !== null, s = this.cierre ?? 0;
+    if (!alla) for (let i = Math.max(0, e.i - 6); i < e.cosas.length; i++) {
       const c = e.cosas[i], z = va - c.z;
       if (z < -LEJOS) break;
       if (z > ATRAS) continue;
@@ -437,9 +530,16 @@ void main() {
     }
     // el pueblo y quien lo guía
     let vistos = 0;
-    for (const p of this.gente) if (p.d < ATRAS && vistos++ < 34) camina(p.f, p.x, p.d, p.k, 1, 1, -this.lx * 0.012);
-    camina("moises", this.x, 0, 0, e.fin === 0.5 || e.fin === 0 ? 0 : 1, 1, -this.lx * 0.022 + (e.freno > 20 ? Math.sin(T * 40) * 0.06 : 0));
-    if (e.pandero) {
+    if (alla) {
+      // del otro lado: se detienen, miran el mar y, cuando queda quieto, saltan de alegría
+      const fiesta = Math.min(1, Math.max(0, (s - 4.5) / 0.5)), vara = Math.min(1, Math.max(0, (s - 0.35) / 0.4)), anda = Math.max(0, 1 - s / 0.8);
+      for (const p of this.gente) if (p.d < 12 && vistos++ < 40) camina(p.f, p.x * 1.12, p.d + 0.4, p.k, anda, 1, 0, fiesta * Math.abs(Math.sin(T * 5.4 + p.k)) * 0.34);
+      camina("moises", 0, -1.1, 0, anda, 1, -0.06 * vara, 0.1 * vara + fiesta * 0.06 * Math.abs(Math.sin(T * 4)));
+      const luz = vara * (1 - fiesta) * (0.75 + 0.25 * Math.sin(T * 9));
+      if (luz > 0.02) for (const [alto, a] of [[3.4, 0.34], [1.3, 0.8]]) brillos.pon({ f: "punto", x: 0.42, y: 2.05 - alto / 2, z: -1.1, alto, color: [1, 0.82, 0.45], a: a * luz });
+    } else for (const p of this.gente) if (p.d < ATRAS && vistos++ < 34) camina(p.f, p.x, p.d, p.k, 1, 1, -this.lx * 0.012);
+    if (!alla) camina("moises", this.x, 0, 0, e.fin === 0.5 || e.fin === 0 ? 0 : 1, 1, -this.lx * 0.022 + (e.freno > 20 ? Math.sin(T * 40) * 0.06 : 0));
+    if (e.pandero && !alla) {
       const r = 1.6 + ((T * 2.2) % 1) * 5, a = 1 - ((T * 2.2) % 1);
       brillos.pon({ f: "aro", x: this.x, y: 0.05, z: 0, alto: r, ancho: r, modo: 1, a: a * 0.6 });
     }
@@ -458,7 +558,7 @@ void main() {
       if (p.brilla) brillos.pon(t);
       else l.push(t);
     }
-    for (const p of this.peces) {
+    if (!alla) for (const p of this.peces) {
       const z = va - p.m;
       if (z < 6 && z > -LEJOS && p.m < e.largo - 2) bajo.pon({ f: "pez", x: p.lado * (3.0 + 0.36 * Math.sin((p.y / 7.6) * 2.7) - 0.03), y: p.y + Math.sin(T * 0.8 + p.k) * 0.25, z, alto: p.alto, modo: 2, giro: p.v < 0 ? 1 : -1, color: [0.01, 0.12, 0.15], a: 0.42 });
     }
@@ -470,8 +570,8 @@ void main() {
     this.orilla.material.uniforms.uClaro.value = 1 - 0.62 * Math.min(1, falta / 260);
   }
   private camara(dt: number) {
-    const c = this.e.camara, { dist, alto, sube } = this.ojo, a = (alto * Math.PI) / 180, s = this.e.quieto ? 0 : this.tiembla * 0.32, corre = this.u.uViento.value;
-    this.cx += (this.x * 0.42 - this.cx) * Math.min(1, dt * 5);
+    const c = this.e.camara, o = this.ojo, alla = this.cierre !== null, aire = alla ? 1.78 - Math.min(0.24, (this.cierre ?? 0) * 0.04) : 1, dist = o.dist * aire, alto = o.alto + (alla ? 4 : 0), sube = o.sube + (alla ? 4 : 0), a = (alto * Math.PI) / 180, s = this.e.quieto ? 0 : this.tiembla * 0.32, corre = this.u.uViento.value;
+    this.cx += ((alla ? 0 : this.x * 0.42) - this.cx) * Math.min(1, dt * (alla ? 60 : 5));
     c.position.set(this.cx + Math.sin(this.t * 61) * s, Math.sin(a) * dist + Math.sin(this.t * 53) * s * 0.6 + (this.e.quieto ? 0 : Math.sin(this.t * 9.2) * 0.018), Math.cos(a) * dist);
     this.u.uOjo.value = c.position.y;
     const b = ((alto - sube) * Math.PI) / 180;

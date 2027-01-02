@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Check, ChevronRight, Hand, X } from "lucide-react";
 import type { DeUnAparato, JugadaLocal } from "@shared/preguntas-local";
+import type { SiguenVista } from "@shared/juegos-grupo";
 import { t, tf } from "@/idioma/contexto";
 import { ORO, centro, chispas, quieto } from "@/games/chispa";
 import { Sube } from "@/games/Sube";
@@ -12,7 +13,7 @@ import { Cara, colorDe, sinRobot } from "@/games/templo/mesa/vida";
 import { suenaPregunta } from "./sonido";
 
 /** Lo que puede hacer quien juega. `jugada`: lo de un solo aparato («¡Lo sé!», pasar, seguir…); en línea no está. */
-export type Hace = { responde: (opcion: string) => void; ayuda: () => void; jugada?: (j: JugadaLocal, silla?: number) => void; /** Contra la computadora: ya escogió lo suyo mientras otra tribu piensa (no hay que esperarla más). */ lista?: (si: boolean) => void };
+export type Hace = { responde: (opcion: string) => void; ayuda: () => void; jugada?: (j: JugadaLocal, silla?: number) => void; /** En línea: ya leí la respuesta. */ seguir?: () => void };
 export type Persona = { pj: number; nombre: string; equipo: number | null };
 /** Lo que recibe cada pantalla: la vista (la misma en un aparato, en línea y en la ciudad), cuánto queda y qué se puede hacer. */
 export type Pantalla<V> = {
@@ -70,10 +71,10 @@ export function Cuenta({ queda }: { queda: () => number }) {
 
 // ---------------------------------------------------------------- las respuestas
 export type ComoVa = "bien" | "mal" | "mia" | "no" | undefined;
-/** `enteras`: los versículos sin cortar (así están en todas las lenguas); el botón los recorta. `alNo`: tocaron sin poder. */
-export function Opciones({ todas, enteras, como, puede, largas, elige, alNo }: { todas: string[]; enteras?: string[]; como: (o: string) => ComoVa; puede: boolean; largas?: boolean; elige: (o: string) => void; alNo?: () => void }) {
+/** `enteras`: los versículos sin cortar (así están en todas las lenguas); el botón los recorta. `alNo`: tocaron sin poder. `sellos`: quiénes la escogieron. `duda`: todavía no se dice cuál era. */
+export function Opciones({ todas, enteras, como, puede, largas, elige, alNo, sellos, duda }: { todas: string[]; enteras?: string[]; como: (o: string) => ComoVa; puede: boolean; largas?: boolean; elige: (o: string) => void; alNo?: () => void; sellos?: (o: string) => ReactNode; duda?: boolean }) {
   return (
-    <div className="jq-ops" data-largas={largas || undefined} data-puede={puede || undefined} role="group" aria-label={t("Respuestas")} data-testid="juegos-opciones">
+    <div className="jq-ops" data-largas={largas || undefined} data-puede={puede || undefined} data-duda={duda || undefined} role="group" aria-label={t("Respuestas")} data-testid="juegos-opciones">
       {todas.map((o, i) => {
         const x = como(o), va = puede && (!x || x === "mia");
         return (
@@ -81,6 +82,7 @@ export function Opciones({ todas, enteras, como, puede, largas, elige, alNo }: {
             <i translate="no">{x === "bien" ? <Check aria-hidden="true" /> : x === "mal" || x === "no" ? <X aria-hidden="true" /> : i + 1}</i>
             <span>{enteras?.[i] ?? o}</span>
             {x === "bien" && <span className="sr-only">{t("Esta era")}</span>}
+            {sellos?.(o)}
           </button>
         );
       })}
@@ -160,29 +162,51 @@ export function vuelaA(texto: string, de: Element | null | undefined, a: Element
     a.animate({ scale: [1, 1.13, 0.98, 1] }, { duration: 420, easing: "ease-out" });
   };
 }
-/** Los puntos como se ven: suben cuando llegan volando. */
-export function useSuma(filas: { n: number; puntos: number }[], de: () => Element | null | undefined, ficha: (n: number) => Element | null | undefined, color: (n: number) => string): (n: number) => number {
+/** Los puntos como se ven: suben cuando llegan volando, de a uno. `espera`: todavía no se dice quién acertó. */
+export function useSuma(filas: { n: number; puntos: number }[], de: (n: number) => Element | null | undefined, ficha: (n: number) => Element | null | undefined, color: (n: number) => string, espera = false): (n: number) => number {
   const mapa = () => new Map(filas.map((x) => [x.n, x.puntos])), [ve, pon] = useState(mapa);
   const clave = filas.map((x) => `${x.n}:${x.puntos}`).sort().join();
   useEffect(() => {
-    const suben = filas.filter((x) => x.puntos > (ve.get(x.n) ?? 0));
-    if (!suben.length || quieto()) return pon(mapa());
-    const a = setTimeout(() => suben.forEach((x) => vuelaA(`+${x.puntos - (ve.get(x.n) ?? 0)}`, de(), ficha(x.n), color(x.n))), 320), b = setTimeout(() => pon(mapa()), 1230);
-    return () => (clearTimeout(a), clearTimeout(b));
+    if (espera) return;
+    const suben = filas.filter((x) => x.puntos > (ve.get(x.n) ?? 0)), listos = mapa();
+    if (!suben.length || quieto()) return pon(listos);
+    const ids = suben.flatMap((x, i) => [
+      setTimeout(() => (vuelaA(`+${x.puntos - (ve.get(x.n) ?? 0)}`, de(x.n), ficha(x.n), color(x.n)), suenaPregunta.sale(i)), 320 + i * 260),
+      setTimeout(() => pon((m) => (i === suben.length - 1 ? listos : new Map(m).set(x.n, x.puntos))), 1230 + i * 260),
+    ]);
+    return () => ids.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave]);
+  }, [clave, espera]);
   return (n) => ve.get(n) ?? 0;
 }
-/** Al revelar, primero se ilumina la respuesta; un momento después se lee lo que enseña. Devuelve true mientras está iluminada. */
-export function useLuz(revela: boolean, clave: number, ms = 1500): boolean {
-  const [paso, pon] = useState<number | null>(null);
+/**
+ * La respuesta, por partes y sin prisa: `en` dice a los cuántos milisegundos empieza cada una (las de 0 ya están). Devuelve en cuál va
+ * y cómo saltar a la última. Con «reducir movimiento», de una vez la última.
+ */
+export function useActos(revela: boolean, clave: number, en: readonly number[]): [number, () => void] {
+  const [x, pon] = useState({ clave: 0, n: 0 }), desde = useRef(0), ya = en.filter((ms) => !ms).length, n = !revela ? 0 : x.clave === clave ? Math.max(ya, x.n) : quieto() ? en.length : ya;
   useEffect(() => {
     if (!revela) return;
-    const id = setTimeout(() => pon(clave), ms);
-    return () => clearTimeout(id);
-  }, [revela, clave, ms]);
-  return revela && paso !== clave;
+    desde.current = performance.now();
+    if (quieto()) return pon({ clave, n: en.length });
+    const ids = en.map((ms, i) => (ms ? setTimeout(() => pon((y) => (y.clave === clave && y.n > i ? y : { clave, n: i + 1 })), ms) : 0));
+    return () => ids.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revela, clave]);
+  // (un toque que venía de contestar no la salta)
+  return [n, () => revela && n < en.length && performance.now() - desde.current > 700 && pon({ clave, n: en.length })];
 }
+/** Los pedazos de una respuesta que no era. */
+export const ROTO = ["#8d4159", "#6a3050", "#a8545f", "#552746"];
+/**
+ * Cuándo pasa cada cosa al decir la respuesta (en milisegundos desde que se cierra la pregunta): caen los `sellos` uno por uno, un
+ * instante de duda y se ve cuál era; los puntos vuelan, si alguien suma; y queda la hoja para leer.
+ */
+export const SELLO_MS = 260, CADA_SELLO_MS = 330;
+export const actosDe = (sellos: number, suman: number): [number, number, number] => {
+  const sabe = SELLO_MS + sellos * CADA_SELLO_MS + 720, vuela = sabe + 950;
+  return [sabe, vuela, vuela + (suman ? 1750 + (suman - 1) * 260 : 500)];
+};
 /** La última pregunta que se vio en esta ronda (al revelar, la vista ya no la trae). */
 export function useDeAntes<T>(x: T | null, clave: number): T | null {
   const g = useRef<{ x: T; clave: number } | null>(null);
@@ -202,9 +226,11 @@ export function useRachas(ronda: number, revela: boolean, gano: number[], fallo:
   return (n) => g.current.r[n] ?? 0;
 }
 
-/** Lo que se lee al final de cada pregunta. */
-export function Seguir({ l, ultima, sigue }: { l: DeUnAparato; ultima: boolean; sigue: () => void }) {
-  return <button type="button" className="jg-jugar jq-sigue" onClick={sigue} data-testid="preguntas-seguir">{ultima ? t("Ver el final") : t("Seguir")} <ChevronRight aria-hidden="true" />{l.varios && <kbd translate="no">Enter</kbd>}</button>;
+/** Después de leer la respuesta. En línea sale la que sigue cuando la tocan todas las personas (o al acabarse el tiempo). */
+export function Seguir({ l, siguen, ultima, hace }: { l?: DeUnAparato; siguen?: SiguenVista; ultima: boolean; hace: Hace }) {
+  if (!l && !siguen) return null;
+  if (!l && siguen!.yo && siguen!.de > 1) return <p className="jq-espera" data-sigue role="status">{tf("Listos {0} de {1}", siguen!.van, siguen!.de)}</p>;
+  return <button type="button" className="jg-jugar jq-sigue" disabled={!l && siguen!.yo} onClick={() => (l ? hace.jugada?.("seguir") : hace.seguir?.())} data-testid="preguntas-seguir">{ultima ? t("Ver el final") : t("Seguir")} <ChevronRight aria-hidden="true" />{l?.varios && <kbd translate="no">Enter</kbd>}</button>;
 }
 /** `oculto`: mientras alguien contesta guarda su lugar, para que las respuestas no se muevan debajo del dedo. */
 export function Pasar({ pasa, texto, oculto }: { pasa: () => void; texto: string; oculto?: boolean }) {
@@ -235,7 +261,8 @@ export function useCabe(caja: RefObject<HTMLElement | null>, clave: string) {
       // una palabra larga («Nabucodonosor») que no cabe en su botón: se achican solo las respuestas, todas igual
       const ops = c.querySelector<HTMLElement>(".jq-ops");
       ops?.style.removeProperty("--t");
-      while (ops && k > 0.6 && [...ops.children].some((b) => b.scrollWidth > b.clientWidth + 1)) ops.style.setProperty("--t", (k -= 0.04).toFixed(2));
+      const letras = ops ? [...ops.querySelectorAll("button>span:not(.sr-only,.jq-sellos)")] : [];
+      while (ops && k > 0.6 && letras.some((b) => b.scrollWidth > b.clientWidth + 1)) ops.style.setProperty("--t", (k -= 0.04).toFixed(2));
     };
     mide();
     // el traductor cambia los textos un momento después

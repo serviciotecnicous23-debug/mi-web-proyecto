@@ -18,7 +18,9 @@ test("están todos los juegos de mesa, con su nombre", () => {
 });
 
 test("están todos los de acción, con su nombre y su portada", () => {
-  const de = CATALOGO.filter((t) => t.clase === "arcade");
+  // «Los viajes de Pablo» es de acción, pero su tarjeta va en «Aventura»
+  const de = CATALOGO.filter((t) => t.ir.startsWith("/juegos/accion/"));
+  assert.deepEqual(de.filter((t) => t.clase !== "arcade").map((t) => [t.id, t.clase]), [["viajes", "aventura"]]);
   assert.deepEqual(de.map((t) => t.id).sort(), Object.keys(ACCION).sort());
   assert.deepEqual(Object.keys(JUEGOS_DE_ACCION).sort(), Object.keys(ACCION).sort());
   for (const t of de) assert.deepEqual([t.nombre, t.ir], [JUEGOS_DE_ACCION[t.id].nombre, `/juegos/accion/${t.id}`]);

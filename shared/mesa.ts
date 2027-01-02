@@ -154,6 +154,10 @@ export function jugadaValida<E, J>(juego: JuegoDeMesa<E, J, unknown>, e: E, asie
   return juego.jugadasValidas(e, asiento).some((x) => mismaJugada(x, j));
 }
 
+/** Lo que un asiento ve distinto de quien solo mira (`vistaPara(e, null)`): su lugar, su mano, su tabla. */
+export const soloSuyo = (suya: unknown, deTodos: unknown): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(suya as object).filter(([k, x]) => JSON.stringify(x) !== JSON.stringify((deTodos as Record<string, unknown>)[k])));
+
 /** ¿Quiénes tienen que jugar ahora? (en «turnos», el del turno; en «todos», los que faltan) */
 export function quienesJuegan<E>(juego: JuegoDeMesa<E, unknown, unknown>, e: E): number[] {
   if (juego.terminado(e)) return [];

@@ -152,7 +152,7 @@ export function seBorra<T extends Material>(m: T, donde: { value: Vector4 }): T 
 // ---------------------------------------------------------------- el agua
 let onda: DataTexture | null = null;
 /** Las ondas, en una foto que se repite sin costura: rojo y verde, la inclinación; azul, la altura; y en lo último, la red de brillos que deja la luz en el fondo. */
-function ondas(): DataTexture {
+export function ondas(): DataTexture {
   if (onda) return onda;
   const L = 256, d = new Uint8Array(L * L * 4), az = azarConSemilla(41), T = Math.PI * 2;
   // dos juegos de olas: las que se ven, que van casi todas hacia un lado, y las que hacen la red, que van para todas partes

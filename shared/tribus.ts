@@ -7,14 +7,14 @@
  * que otra. Los versículos, Reina-Valera 1960 al pie de la letra.
  */
 export type ClaseAyuda = "doble" | "quitar" | "cambiar" | "entero";
-/** `sola`: no se toca, entra sola cuando llega su momento. */
-export const AYUDAS: Record<ClaseAyuda, { nombre: string; texto: string; sola?: boolean }> = {
+/** `sola`: no se toca, entra sola cuando llega su momento. `veces`: las que se puede usar en una partida (una, si no dice). */
+export const AYUDAS: Record<ClaseAyuda, { nombre: string; texto: string; sola?: boolean; veces?: number }> = {
   doble: { nombre: "Vale el doble", texto: "Si tu tribu va la última, tu pregunta vale 200." },
-  quitar: { nombre: "Quita dos", texto: "Quita dos respuestas que no son." },
+  quitar: { nombre: "Quita dos", texto: "Quita dos respuestas que no son. Sirve dos veces.", veces: 2 },
   cambiar: { nombre: "Otra pregunta", texto: "Cambia tu pregunta por otra más fácil, que vale 75." },
   entero: { nombre: "Robo entero", texto: "El primer robo que aciertes vale 100.", sola: true },
 };
-/** En el turno y al robar; con la ayuda que dobla, con la pregunta cambiada y con el robo entero. */
+/** En el turno y fuera de él (también al robar); con la ayuda que dobla, con la pregunta cambiada y con el robo entero. */
 export const PUNTOS_TRIBUS = { turno: 100, robo: 50, doble: 200, cambiada: 75, entero: 100 } as const;
 
 export type Tribu = {
@@ -53,13 +53,28 @@ export const DOCE_TRIBUS: readonly Tribu[] = [
 const POR_ID = new Map(DOCE_TRIBUS.map((x) => [x.id, x]));
 export const tribuDe = (id: string | undefined): Tribu | undefined => POR_ID.get(id ?? "");
 
-/** ¿Va la última quien tiene el turno? Cuentan los puntos con que empezó la vuelta: así todas llevan los mismos turnos. Entre dos, por 100 o más. */
-export const vaUltima = (alEmpezar: readonly number[], n: number) => alEmpezar[n] === Math.min(...alEmpezar) && Math.max(...alEmpezar) - alEmpezar[n] >= (alEmpezar.length === 2 ? 100 : 50);
-/** ¿Puede usar su ayuda la tribu que tiene el turno? (antes de contestar; cada una, una vez en la partida) */
+/** ¿Ya la usó todas las veces que podía? */
+export const estaGastada = (ayuda: ClaseAyuda, usos: number) => usos >= (AYUDAS[ayuda].veces ?? 1);
+/** ¿Va la última quien tiene el turno, y por 100 o más? Cuentan los puntos con que empezó la vuelta: así todas llevan los mismos turnos. */
+export const vaUltima = (alEmpezar: readonly number[], n: number) => alEmpezar[n] === Math.min(...alEmpezar) && Math.max(...alEmpezar) - alEmpezar[n] >= 100;
+/** ¿Puede usar su ayuda la tribu que tiene el turno? (antes de contestar) */
 export const puedeAyuda = (ayuda: ClaseAyuda, gastada: boolean, alEmpezar: readonly number[], n: number) => !gastada && !AYUDAS[ayuda].sola && (ayuda !== "doble" || vaUltima(alEmpezar, n));
 /** Lo que vale acertar: en el turno (con la ayuda que se haya usado) o al robar. */
 export const valeTurno = (usada: ClaseAyuda | null) => (usada === "doble" ? PUNTOS_TRIBUS.doble : usada === "cambiar" ? PUNTOS_TRIBUS.cambiada : PUNTOS_TRIBUS.turno);
 export const valeRobo = (ayuda: ClaseAyuda, gastada: boolean) => (ayuda === "entero" && !gastada ? PUNTOS_TRIBUS.entero : PUNTOS_TRIBUS.robo);
+/** Lo que le dejó una pregunta a una tribu. `robo`: la del turno falló y ella la sabía. */
+export type LoDeCada = { tribu: number; /** Lo que contestó (null: nada). */ o: string | null; bien: boolean; puntos: number; robo: boolean; /** Entró sola su «Robo entero». */ entero: boolean };
+/**
+ * Cuando contestan todas a la vez (contra la computadora y en línea): cada respuesta suma para quien la dio. En su turno, lo que valga;
+ * en el de otra, la mitad. Nadie pierde lo suyo porque otra también la sepa.
+ */
+export function loDeCada(resp: ReadonlyMap<number, string | null>, x: { correcta: string; turno: number; usada: ClaseAyuda | null; ayudas: readonly ClaseAyuda[]; gastadas: readonly boolean[] }): LoDeCada[] {
+  const fallo = resp.get(x.turno) !== x.correcta;
+  return x.ayudas.map((ayuda, n): LoDeCada => {
+    const o = resp.get(n) || null, bien = o === x.correcta, robo = bien && n !== x.turno && fallo, puntos = !bien ? 0 : n === x.turno ? valeTurno(x.usada) : robo ? valeRobo(ayuda, x.gastadas[n]) : PUNTOS_TRIBUS.robo;
+    return { tribu: n, o, bien, puntos, robo, entero: robo && puntos !== PUNTOS_TRIBUS.robo };
+  });
+}
 /** Las dos respuestas que se quitan. */
 export function dosQueNoSon(opciones: readonly string[], correcta: string, azar: () => number): string[] {
   const malas = opciones.filter((o) => o !== correcta), i = Math.floor(azar() * malas.length);

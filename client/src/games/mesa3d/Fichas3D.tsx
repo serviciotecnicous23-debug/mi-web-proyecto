@@ -8,7 +8,9 @@ import { useMiTurno } from "../templo/mesa/vida";
 import { AIRES } from "./escena";
 import { Lienzo } from "./Lienzo";
 import { Placa3D, Vista3D } from "./comun3d";
-import { MesaCuatro, MesaDamas, MesaTres } from "./fichas-mesas";
+import { MesaCuatro, MesaDamas, MesaTres, type CuentoDamas } from "./fichas-mesas";
+import type { MesaViva } from "./fichas-viva";
+import "./fichas.css";
 
 /** La mesa, cuando ya está hecha y con sus texturas. */
 function useMesa<T extends { listas?: () => Promise<unknown>; m: { listas: () => Promise<unknown> } }>() {
@@ -20,6 +22,43 @@ function useMesa<T extends { listas?: () => Promise<unknown>; m: { listas: () =>
   return { mesa, setMesa, lista };
 }
 
+/**
+ * Qué jugada se vio ya entera (`quieta`) y si todavía se está viendo cómo terminó la partida (`contando`: el resultado espera). Donde solo
+ * se muestra el final (`contar`: la ciudad), la última jugada se repite al abrir. Y si algo no se pudo ver, el resultado sale igual.
+ */
+function useSeVe<V>({ mesa, lista, vista, fin, n, contar, apura }: { mesa: (MesaViva & { pon(v: V, n: number): unknown; otraVez(v: V, n: number): void }) | null; lista: boolean; vista: V; fin: boolean; n: number; contar?: boolean; apura?: () => void }) {
+  const [llego, setLlego] = useState(n);
+  const [visto, setVisto] = useState(fin && !contar);
+  const [porContar, setPorContar] = useState(!!contar && fin);
+  const alEntrar = useRef(n), sigue = useRef(0);
+  if (mesa) {
+    mesa.alLlegar = (k) => {
+      setLlego(k);
+      // ya se vio la jugada: en este teléfono, quien sigue no espera más
+      if (k === n && n !== alEntrar.current && !fin && apura) sigue.current = window.setTimeout(apura, 600);
+    };
+    mesa.alContar = () => porContar || setVisto(true);
+  }
+  useEffect(() => void mesa?.pon(vista, n), [mesa, vista, n]);
+  useEffect(() => () => clearTimeout(sigue.current), [n]);
+  useEffect(() => {
+    if (!mesa || !lista || !porContar) return;
+    setPorContar(false);
+    mesa.alContar = () => setVisto(true);
+    mesa.otraVez(vista, n);
+  }, [mesa, lista, porContar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const contando = fin && !visto;
+  useEffect(() => {
+    if (!fin) setVisto(false);
+  }, [fin]);
+  useEffect(() => {
+    if (!contando) return;
+    const t = setTimeout(() => setVisto(true), 16_000);
+    return () => clearTimeout(t);
+  }, [contando]);
+  return { quieta: llego === n, contando };
+}
+
 /** ¿Este tramo de las damas come? (hay una ficha en medio) */
 function come(t: number[], a: number, b: number): boolean {
   const df = Math.sign((b >> 3) - (a >> 3)), dc = Math.sign((b & 7) - (a & 7));
@@ -27,7 +66,9 @@ function come(t: number[], a: number, b: number): boolean {
   return false;
 }
 
-export function Damas3D({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento }: PantallaMesaProps<VistaDamas, number[]>) {
+const RACHAS = ["", "", "¡Doble!", "¡Triple!", "¡Cuádruple!", "¡Imparable!"];
+
+export function Damas3D({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento, apura, contar }: PantallaMesaProps<VistaDamas, number[]>) {
   const { mesa, setMesa, lista } = useMesa<MesaDamas>();
   const [cenital, setCenital] = useState(false);
   const [camino, setCamino] = useState<number[]>([]);
@@ -38,12 +79,19 @@ export function Damas3D({ vista, jugadas, jugar, ultima, ocupado, asientos, jueg
   const sigue = camino.length ? validas.filter((j) => j.length > camino.length && camino.every((x, i) => j[i] === x)) : [];
   const destinos = [...new Set(sigue.map((j) => j[camino.length]))];
   const hayQueComer = validas.length > 0 && come(vista.t, validas[0][0], validas[0][1]);
-  const clave = [camino.join(), destinos.join(), hayQueComer && !camino.length ? origenes.join() : "", n].join("|");
-
   useEffect(() => mesa?.mira(cenital, alReves ? 180 : 0), [mesa, cenital, alReves]);
-  useEffect(() => mesa?.pon(vista, n), [mesa, vista, n]);
-  useEffect(() => mesa?.marca({ camino, destinos, obligadas: hayQueComer && !camino.length ? origenes : [], ultima: camino.length ? [] : (vista.ultima?.camino ?? []) }), [mesa, clave]); // eslint-disable-line react-hooks/exhaustive-deps
-  useMiTurno(miAsiento !== null && juegan.includes(miAsiento));
+  const { quieta, contando } = useSeVe({ mesa, lista, vista, fin: vista.fin, n, contar, apura });
+  // lo que se dice mientras se ve: la racha se lee un buen rato aunque la cadena ya haya terminado
+  const [dice, setDice] = useState<CuentoDamas>(null);
+  useEffect(() => {
+    if (!dice || dice === "salida") return;
+    const t = setTimeout(() => setDice(null), 1800);
+    return () => clearTimeout(t);
+  }, [dice]);
+  // lo que toca comer se señala cuando ya se vio la jugada del otro
+  const urge = hayQueComer && quieta && !camino.length, clave = [camino.join(), destinos.join(), urge ? origenes.join() : "", n].join("|");
+  useEffect(() => mesa?.marca({ camino, destinos, obligadas: urge ? origenes : [], ultima: camino.length ? [] : (vista.ultima?.camino ?? []) }), [mesa, clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  useMiTurno(miAsiento !== null && juegan.includes(miAsiento) && quieta);
 
   function tocar(s: number, arrastrada = false) {
     if (camino.length && destinos.includes(s)) {
@@ -61,6 +109,7 @@ export function Damas3D({ vista, jugadas, jugar, ultima, ocupado, asientos, jueg
     mesa.sirve = (s) => origenes.includes(s) || destinos.includes(s);
     mesa.seLleva = (s) => origenes.includes(s);
     mesa.alTocar = tocar;
+    mesa.alDecir = setDice;
   }
   const placa = (a: 0 | 1, arriba: boolean) => (
     <Placa3D a={a} arriba={arriba} asientos={asientos} juegan={juegan} miAsiento={miAsiento} fin={vista.fin} ficha={a === 0 ? "#f2e6d2" : "#2b2019"} detalle={<>{vista.fichas[a]} fichas</>} />
@@ -75,8 +124,9 @@ export function Damas3D({ vista, jugadas, jugar, ultima, ocupado, asientos, jueg
       arriba={placa(alReves ? 0 : 1, true)}
       abajo={
         <>
-          {hayQueComer && <span className="m3-turno" role="status">¡Hay que comer!</span>}
-          <div className="m3-fila" data-orilla="abajo"><Vista3D cenital={cenital} pon={setCenital} /></div>
+          {contando && <span hidden data-contando />}
+          {hayQueComer && quieta && <span className="m3-turno" role="status">¡Hay que comer!</span>}
+          {!contar && <div className="m3-fila" data-orilla="abajo"><Vista3D cenital={cenital} pon={setCenital} /></div>}
           {placa(alReves ? 1 : 0, false)}
         </>
       }
@@ -92,26 +142,27 @@ export function Damas3D({ vista, jugadas, jugar, ultima, ocupado, asientos, jueg
           );
         })}
       </div>
+      {dice && (dice === "salida" ? <p className="m3-racha" data-calma role="status">Sin salida</p> : <p key={dice.racha} className="m3-racha" role="status" data-testid="mesa-racha">{RACHAS[Math.min(5, dice.racha)]}</p>)}
     </Lienzo>
   );
 }
 
-export function Cuatro3D({ vista, jugadas, jugar, ocupado, asientos, juegan, miAsiento }: PantallaMesaProps<VistaCuatro, number>) {
+export function Cuatro3D({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento, apura, contar }: PantallaMesaProps<VistaCuatro, number>) {
   const { mesa, setMesa, lista } = useMesa<MesaCuatro>();
   const [frente, setFrente] = useState(false);
   const puedo = ocupado ? [] : jugadas, yo = miAsiento === 1 ? 1 : 0;
+  const son = [0, 1].map((q) => vista.t.filter((x) => x === q).length), fin = !!vista.linea || son[0] + son[1] === COLUMNAS * FILAS;
   useEffect(() => mesa?.mira(frente), [mesa, frente]);
-  useEffect(() => mesa?.pon(vista), [mesa, vista]);
-  useEffect(() => mesa?.marca(puedo), [mesa, puedo.join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  useMiTurno(miAsiento !== null && juegan.includes(miAsiento));
+  if (mesa) mesa.columna = typeof ultima?.jugada === "number" ? ultima.jugada : null;
+  const { quieta, contando } = useSeVe({ mesa, lista, vista, fin, n: ultima?.n ?? 0, contar, apura });
+  useEffect(() => mesa?.marca(quieta ? puedo : []), [mesa, puedo.join(), quieta]); // eslint-disable-line react-hooks/exhaustive-deps
+  useMiTurno(miAsiento !== null && juegan.includes(miAsiento) && quieta);
   const suelta = (c: number) => puedo.includes(c) && jugar(c);
   if (mesa) {
     mesa.usa(puedo);
     mesa.sirve = (c) => puedo.includes(c);
     mesa.alTocar = suelta;
   }
-  const son = [0, 1].map((q) => vista.t.filter((x) => x === q).length);
-  const fin = !!vista.linea || son[0] + son[1] === COLUMNAS * FILAS;
   const placa = (a: 0 | 1, arriba: boolean) => <Placa3D a={a} arriba={arriba} asientos={asientos} juegan={juegan} miAsiento={miAsiento} fin={fin} ficha={a === 0 ? "#b22a20" : "#d9a03a"} detalle={a === 0 ? "Fichas rojas" : "Fichas doradas"} />;
   return (
     <Lienzo<MesaCuatro>
@@ -123,7 +174,8 @@ export function Cuatro3D({ vista, jugadas, jugar, ocupado, asientos, juegan, miA
       arriba={placa(yo === 0 ? 1 : 0, true)}
       abajo={
         <>
-          <div className="m3-fila" data-orilla="abajo"><Vista3D cenital={frente} pon={setFrente} plana="De frente" /></div>
+          {contando && <span hidden data-contando />}
+          {!contar && <div className="m3-fila" data-orilla="abajo"><Vista3D cenital={frente} pon={setFrente} plana="De frente" /></div>}
           {placa(yo, false)}
         </>
       }
@@ -137,26 +189,26 @@ export function Cuatro3D({ vista, jugadas, jugar, ocupado, asientos, juegan, miA
   );
 }
 
-export function Tres3D({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento }: PantallaMesaProps<VistaTres, number>) {
+export function Tres3D({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento, apura, contar }: PantallaMesaProps<VistaTres, number>) {
   const { mesa, setMesa, lista } = useMesa<MesaTres>();
   const [cenital, setCenital] = useState(false);
   const puedo = ocupado ? [] : jugadas, yo = miAsiento === 1 ? 1 : 0;
-  const reciente = !vista.linea && typeof ultima?.jugada === "number" ? (ultima.jugada as number) : null;
+  const puesta = typeof ultima?.jugada === "number" ? (ultima.jugada as number) : null, fin = !!vista.linea || vista.tablero.every((x) => x !== null);
   const antes = useRef(false);
   useEffect(() => {
     mesa?.mira(cenital, 0, antes.current ? 900 : 0);
     antes.current = !!mesa;
   }, [mesa, cenital]);
-  useEffect(() => mesa?.pon(vista), [mesa, vista]);
-  useEffect(() => mesa?.marca(puedo, reciente), [mesa, puedo.join(), reciente]); // eslint-disable-line react-hooks/exhaustive-deps
-  useMiTurno(miAsiento !== null && juegan.includes(miAsiento));
+  if (mesa) mesa.ultima = puesta;
+  const { quieta, contando } = useSeVe({ mesa, lista, vista, fin, n: ultima?.n ?? 0, contar, apura });
+  useEffect(() => mesa?.marca(quieta ? puedo : [], quieta && !fin ? puesta : null), [mesa, puedo.join(), puesta, quieta, fin]); // eslint-disable-line react-hooks/exhaustive-deps
+  useMiTurno(miAsiento !== null && juegan.includes(miAsiento) && quieta);
   const pone = (i: number) => puedo.includes(i) && jugar(i);
   if (mesa) {
     mesa.usa(puedo);
     mesa.sirve = (i) => puedo.includes(i);
     mesa.alTocar = pone;
   }
-  const fin = !!vista.linea || vista.tablero.every((x) => x !== null);
   const placa = (a: 0 | 1, arriba: boolean) => <Placa3D a={a} arriba={arriba} asientos={asientos} juegan={juegan} miAsiento={miAsiento} fin={fin} ficha={a === 0 ? "#d2a766" : "#17120f"} detalle={a === 0 ? "Equis de bronce" : "Aros negros"} />;
   return (
     <Lienzo<MesaTres>
@@ -168,7 +220,8 @@ export function Tres3D({ vista, jugadas, jugar, ultima, ocupado, asientos, juega
       arriba={placa(yo === 0 ? 1 : 0, true)}
       abajo={
         <>
-          <div className="m3-fila" data-orilla="abajo"><Vista3D cenital={cenital} pon={setCenital} /></div>
+          {contando && <span hidden data-contando />}
+          {!contar && <div className="m3-fila" data-orilla="abajo"><Vista3D cenital={cenital} pon={setCenital} /></div>}
           {placa(yo, false)}
         </>
       }

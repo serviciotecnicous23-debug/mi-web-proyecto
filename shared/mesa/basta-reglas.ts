@@ -17,7 +17,8 @@ export const BASTA = {
   escribirMs: 90_000,
   /** Después del «¡Basta!», lo que tienen los demás para terminar de escribir. */
   bastaMs: 6000,
-  revisarMs: 9500,
+  /** La revisión va por partes (una casilla, otra…), y deja leer cómo quedó. */
+  revisarMs: 12_000,
   prepararMs: 3500,
   unica: 100,
   repetida: 50,

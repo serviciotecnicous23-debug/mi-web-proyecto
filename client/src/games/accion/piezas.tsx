@@ -42,7 +42,12 @@ export function useVuelan(): [Ref<HTMLDivElement>, (texto: string, x: number, y:
     const orilla = s.offsetWidth * 0.56 + 8;
     s.style.left = `${Math.max(orilla, Math.min(c.clientWidth - orilla, x))}px`;
     const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    s.animate([{ transform: "translate(-50%,-30%) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-70%) scale(1.12)", opacity: 1, offset: 0.2 }, { transform: `translate(-50%,${quieto ? "-70%" : "-190%"}) scale(1)`, opacity: 0 }], { duration: clase === "grande" ? 1500 : 850, easing: "ease-out" }).onfinish = () => s.remove();
+    // un «+50» se ve de un vistazo; lo que trae palabras se queda quieto el tiempo de leerlo, y luego se va
+    const lee = letrero(s), dura = lee ? Math.min(2100, Math.max(1400, 850 + texto.length * 48)) : 850, arriba = quieto ? "-70%" : lee ? "-150%" : "-190%";
+    s.animate([
+      { transform: "translate(-50%,-30%) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-70%) scale(1.12)", opacity: 1, offset: 0.2 * (850 / dura) },
+      ...(lee ? [{ transform: `translate(-50%,${quieto ? "-70%" : "-95%"}) scale(1)`, opacity: 1, offset: 0.78 }] : []), { transform: `translate(-50%,${arriba}) scale(1)`, opacity: 0 },
+    ], { duration: dura, easing: "ease-out" }).onfinish = () => s.remove();
   }, []);
   return [capa, vuela];
 }

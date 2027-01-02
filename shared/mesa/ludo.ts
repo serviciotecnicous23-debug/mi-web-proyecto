@@ -111,7 +111,7 @@ function tirar(e: EstadoLudo, azar: Azar) {
   anotar(e, { t: "dado", a, v }, ANIMA.dado);
   if (e.tiradas >= LUDO.maxTiradas) return terminar(e, null);
   if (v === 6 && ++e.seises >= 3) {
-    anotar(e, { t: "tres", a, f: null, desde: null }, ANIMA.tres);
+    anotar(e, { t: "tres", a, f: null, desde: null }, ANIMA.enojo);
     return sigue(e, false);
   }
   e.fase = "mover";

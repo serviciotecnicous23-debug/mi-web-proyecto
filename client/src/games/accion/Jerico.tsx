@@ -19,12 +19,15 @@ const REGALO: Record<string, string> = { bocina: "¡Bocina!", vara: "¡Barra lar
 export default function Jerico({ inicio, pausa, pausar, salir, alTerminar }: PropsDePantalla) {
   const [mesa, setMesa] = useState<Jerico3D | null>(null);
   const [lista, setLista] = useState(false);
-  const [aviso, setAviso] = useState<{ t: string; n: number } | null>(null);
+  const [aviso, setAviso] = useState<{ t: string; n: number; chico?: boolean } | null>(null);
   const puntos = useRef<HTMLElement>(null);
   const [capa, vuela] = useVuelan();
   const visto = useRef(0);
+  const gano = useRef(0);
   const cadena = useRef(0);
   const fin = useRef(false);
+  /** Las bocinas del final, que se encienden una por una. */
+  const [siete, setSiete] = useState(0);
   const bucle = useRef<Bucle<EstadoJerico>>(null!);
   const mano = useRef<Jerico3D | null>(null);
   const pasa = useRef<(s: Suceso, x: number, y: number) => void>(() => {});
@@ -62,9 +65,26 @@ export default function Jerico({ inicio, pausa, pausar, salir, alTerminar }: Pro
       suena.grito();
       navigator.vibrate?.([60, 40, 160]);
     } else if (que === "vuelta") {
+      gano.current = n;
+      // en el último muro lo va contando la mesa: las siete bocinas, el grito y la muralla entera
+      if (mano.current?.contando) return;
       suena.derrumbe();
       setTimeout(suena.triunfo, 500);
       setAviso({ t: tf("¡El muro cayó! +{0}", num(n)), n: Date.now() });
+    } else if (que === "bocina") {
+      setSiete(n);
+      suena.bocinita(n);
+    } else if (que === "gritan") {
+      suena.grito();
+      navigator.vibrate?.([60, 40, 200]);
+    } else if (que === "derrumba") suena.derrumbe();
+    else if (que === "golpea") suena.hondo();
+    else if (que === "cayo") {
+      suena.triunfo();
+      setAviso({ t: tf("¡El muro cayó! +{0}", num(gano.current)), n: Date.now() });
+    } else if (que === "queda") {
+      suena.regalo();
+      setAviso({ t: "La casa de Rahab quedó en pie", n: Date.now(), chico: true });
     } else if (que === "muro") setAviso({ t: tf("Vuelta {0}", n + 1), n: Date.now() });
   };
   const cuadro = () => {
@@ -76,7 +96,7 @@ export default function Jerico({ inicio, pausa, pausar, salir, alTerminar }: Pro
       if (puntos.current) puntos.current.textContent = cifras(visto.current);
     }
     setV(vista(e));
-    if (e.fin === null || fin.current) return;
+    if (e.fin === null || fin.current || mano.current?.contando) return;
     fin.current = true;
     const c = e.cuenta;
     setTimeout(() => alTerminar({
@@ -137,15 +157,15 @@ export default function Jerico({ inicio, pausa, pausar, salir, alTerminar }: Pro
       abajo={
         <div data-orilla="abajo" className="ac-abajo">
           <button type="button" className="ac-grito" data-lleno={llena || undefined} disabled={!llena || v.fase !== "juego"} onPointerDown={(ev) => (ev.preventDefault(), mesa && (mesa.toco = true))} onClick={(ev) => ev.detail === 0 && mesa && (mesa.toco = true)} data-testid="jerico-grito">
-            <span aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <img key={i} src="/arte-juegos/v1/accion/re-bocina.webp" alt="" width={26} height={26} data-si={i < v.bocinas || undefined} />)}</span>
-            <b>{llena ? "¡Grita!" : tf("{0} de 7 bocinas", v.bocinas)}</b>
+            <span aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <img key={i} src="/arte-juegos/v1/accion/re-bocina.webp" alt="" width={26} height={26} data-si={i < (siete || v.bocinas) || undefined} />)}</span>
+            <b>{llena ? "¡Grita!" : tf("{0} de 7 bocinas", siete || v.bocinas)}</b>
           </button>
         </div>
       }
     >
       <div ref={capa} className="ac-vuelan" aria-hidden="true" />
       {lista && v.fase === "saque" && !aviso && <p className="ac-pista" key={v.vuelta}>{v.primera ? "Desliza para mover la barra. Suelta para lanzar." : "Suelta para lanzar"}</p>}
-      {aviso && <p className="ac-cartel" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{aviso.t}</p>}
+      {aviso && <p className={`ac-cartel${aviso.chico ? " ac-cartel-chico" : ""}`} key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{t(aviso.t)}</p>}
     </Lienzo>
   );
 }

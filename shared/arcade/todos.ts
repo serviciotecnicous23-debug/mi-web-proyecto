@@ -4,6 +4,7 @@ import "./honda";
 import "./escol";
 import "./salterio";
 import "./marrojo";
+import "./viajes";
 import "./canaan";
 import "./fuego";
 import "./carros";

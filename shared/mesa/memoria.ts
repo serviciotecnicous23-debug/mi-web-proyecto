@@ -44,7 +44,8 @@ export const TAMANOS_MEMORIA: Record<TamanoMemoria, { nombre: string; parejas: n
 };
 export type OpcionesMemoria = { tamano: TamanoMemoria };
 
-export const MEMORIA = { turnoMs: 20_000, verMs: 1900, prepararMs: 2500, segundaMs: [900, 1700] as [number, number] } as const;
+/** `parejaMs`: lo que tarda en verse una pareja (vuela al frente, se lee, choca y se va a su letrero); `verMs`: lo que quedan abiertas las que no eran. */
+export const MEMORIA = { turnoMs: 20_000, verMs: 2000, parejaMs: 4200, prepararMs: 2500, segundaMs: [900, 1700] as [number, number] } as const;
 
 // ---------------------------------------------------------------- el estado
 export type CartaMemoria = { par: number; cara: "figura" | "verso" };
@@ -168,9 +169,9 @@ function voltear(e: EstadoMemoria, a: number, c: number, t: number, azar: Azar):
       return null;
     }
     // vuelve a jugar
-    e.turnoHasta = t + 900 + MEMORIA.turnoMs;
+    e.turnoHasta = t + MEMORIA.parejaMs + MEMORIA.turnoMs;
     const nivel = e.bots[a];
-    e.botEn = nivel ? t + 900 + pensar(nivel, azar, 0.8) : e.ausente[a] >= 2 ? t + 1500 : null;
+    e.botEn = nivel ? t + MEMORIA.parejaMs + pensar(nivel, azar, 0.3) : e.ausente[a] >= 2 ? t + MEMORIA.parejaMs + 300 : null;
     return null;
   }
   e.taparEn = t + MEMORIA.verMs;
@@ -328,7 +329,7 @@ export const memoria: ModuloMesa<EstadoMemoria, JugadaMemoria, MemoriaVista, Opc
         : primeros.length === 1
           ? `¡Ganó @${primeros[0]} con ${top} ${top === 1 ? "pareja" : "parejas"}!`
           : `¡Empate! ${primeros.map((a) => `@${a}`).join(" y ")}.`;
-    return { puestos, puntos: [...e.puntos], titulo, detalle: e.puntos.map((p, a) => `${p} ${p === 1 ? "pareja" : "parejas"} · ${e.intentos[a]} intentos`) };
+    return { puestos, puntos: [...e.puntos], titulo, detalle: e.puntos.map((p, a) => `${p} ${p === 1 ? "pareja" : "parejas"} · ${e.intentos[a] === 1 ? "1 intento" : `${e.intentos[a]} intentos`}`) };
   },
 
   ponerBot(e0, a, nivel) {

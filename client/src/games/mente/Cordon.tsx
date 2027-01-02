@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CORDON, LARGO, type Colgado, type EstadoCordon } from "@shared/mente/cordon";
 import { t, tf } from "@/idioma/contexto";
-import { chispasDe } from "@/games/chispa";
+import { chispasDe, vibra } from "@/games/chispa";
 import { golpe } from "@/games/templo/mesa/mesa-sonido";
 import { pintura } from "./cordon-dibujos";
 import { Hilo, reparte, type Llegada, type Lugar } from "./cordon-hilo";
@@ -10,7 +10,10 @@ import { letraQueCabe, llega, useCaja, useCuelga, useOcio } from "./mueve";
 import { Errores, quieto, useArrastre, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
+import { useCierre } from "./demas3";
+import { suena3 } from "./demas3-sonido";
 import "./mente-6.css";
+import "./mente-demas3.css";
 
 export const motor = CORDON;
 
@@ -42,16 +45,35 @@ export default function Cordon({ e, juega, quieta, ponPista, vuela, di }: PropsD
     llegan.current = new Map();
   }, [p, orden]);
   useEffect(() => hilo.current!.anima(!quieta || acabo), [quieta, acabo]);
-  // todos en su lugar: una luz recorre el cordón, del primero al último
+  // al terminar: si están todos, el cordón se tensa de punta a punta y se encienden los hechos uno por uno, para leer la historia seguida
+  const [contado, setContado] = useState(false), [lee, setLee] = useState<number | null>(null), cuenta = acabo && !contado && !quieto();
+  const paso = Math.max(620, Math.min(950, 7200 / Math.max(1, van.length)));
+  useCierre(cuenta, e.fin === 1 ? 1300 + van.length * paso + 1300 : 3800, () => setContado(true));
   useEffect(() => {
-    if (e.fin !== 1) return;
-    const x = setTimeout(() => hilo.current!.recorre(1500, (k) => {
+    if (!cuenta || e.fin !== 1) return;
+    const x = [window.setTimeout(() => {
+      suena3.tensa();
+      vibra(20);
+      hilo.current!.tira(null, 130);
+    }, 650), window.setTimeout(() => hilo.current!.recorre(van.length * paso, (k) => {
+      setLee(k);
       suena.luz(k);
       hilo.current!.empuja(van[k], k % 2 ? 1.1 : -1.1);
-      pared.current?.querySelector(`[data-hecho="${van[k]}"]>div`)?.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.22) saturate(1.15)", offset: 0.3 }, { filter: "brightness(1)" }], 620);
-    }), 640);
-    return () => clearTimeout(x);
-  }, [e.fin]);
+      const c = pared.current?.querySelector(`[data-hecho="${van[k]}"]`);
+      for (const y of pared.current?.querySelectorAll("[data-ya]") ?? []) y.removeAttribute("data-ya");
+      c?.setAttribute("data-luce", "");
+      c?.setAttribute("data-ya", "");
+    }), 1250)];
+    return () => x.forEach(clearTimeout);
+  }, [cuenta]);
+  useEffect(() => {
+    if (!contado) return;
+    setLee(null);
+    for (const y of pared.current?.querySelectorAll("[data-luce]") ?? []) (y.removeAttribute("data-luce"), y.removeAttribute("data-ya"));
+  }, [contado]);
+  /** El que se acaba de fallar iba entre estos dos: se señalan un momento. */
+  const [vecinos, setVecinos] = useState<{ a?: number; b?: number; n: number } | null>(null), plazos = useRef<number[]>([]);
+  useEffect(() => () => plazos.current.forEach(clearTimeout), []);
 
   const cuelga = (d: number) => {
     if (quieta || !toca) return;
@@ -60,6 +82,21 @@ export default function Cordon({ e, juega, quieta, ponPista, vuela, di }: PropsD
     setAqui(null);
     hilo.current!.abre(null);
     llegan.current.set(i, x.bien ? { de } : { de, mal: vecinos });
+    plazos.current.forEach(clearTimeout);
+    setVecinos(null);
+    const luego = (ms: number, f: () => void) => quieto() ? f() : void plazos.current.push(window.setTimeout(f, ms));
+    if (x.bien) {
+      // al llegar, el cordón se tensa y hace su nudo
+      luego(460, () => (hilo.current!.tira(i, 110), suena3.tensa(), vibra(16)));
+    } else {
+      luego(240, () => (hilo.current!.tira(i, -150), suena3.afloja()));
+      // cuando ya resbaló a su sitio, se ve entre cuáles iba
+      luego(900, () => {
+        const k = e.puestos.indexOf(i);
+        setVecinos({ a: e.puestos[k - 1], b: e.puestos[k + 1], n: Date.now() });
+        plazos.current.push(window.setTimeout(() => setVecinos(null), 3000));
+      });
+    }
     if (x.bien) {
       suena.bien(Math.min(8, e.hilo));
       vuela(e.hilo > 2 ? tf("¡{0} seguidos! +{1}", e.hilo, e.puntos - antes) : `+${e.puntos - antes}`, broche ?? null, e.hilo > 4 ? "mn-mucho" : "");
@@ -117,15 +154,16 @@ export default function Cordon({ e, juega, quieta, ponPista, vuela, di }: PropsD
   // la carta de la mano, del tamaño que deja la pantalla
   const echado = W > H * 1.4 && H < 430, mw = echado ? Math.min(176, W * 0.22) : Math.min(216, W * 0.44), mh = echado ? Math.min(176, H * 0.56) : Math.max(112, Math.min(184, H * (W > 700 ? 0.25 : 0.205))), suya = toca && medidas([toca.t], mw, mh);
   return (
-    <div className="mn6-cordon" data-fin={e.fin ?? undefined} data-lleva={mano !== null || undefined} data-entre={!!e.entre || undefined} ref={todo}>
+    <div className="mn6-cordon" data-fin={e.fin ?? undefined} data-cuenta={(cuenta && e.fin === 1) || undefined} data-lleva={mano !== null || undefined} data-entre={!!e.entre || undefined} ref={todo}>
       <div className="mn6-pared" ref={pared}>
+        {e.fin === 1 && <i className="mn6-ventana" aria-hidden="true" />}
         <canvas ref={lienzo} aria-hidden="true" />
         <ol aria-label={t("El cordón, del primero al último")}>
           {p && van.map((k, n) => {
             const x = e.hechos[k];
             return [
               ...(acabo ? [] : p.lugares.filter((l) => l.d === n).map((l) => hueco(l, van.length))),
-              <li key={k} className="mn6-hecho" data-hecho={k} data-bien={x.bien === true || undefined} data-mal={x.bien === false || undefined} data-falto={!e.puestos.includes(k) || undefined} style={{ width: p.cw, height: p.ch }}><Carta x={x} foto={letras!.foto} letra={letras!.letra[n]} w={p.cw} cita /></li>,
+              <li key={k} className="mn6-hecho" data-hecho={k} data-bien={x.bien === true || undefined} data-mal={x.bien === false || undefined} data-falto={!e.puestos.includes(k) || undefined} data-vecino={(!acabo && (vecinos?.a === k || vecinos?.b === k)) || undefined} style={{ width: p.cw, height: p.ch }}><Carta x={x} foto={letras!.foto} letra={letras!.letra[n]} w={p.cw} cita />{x.bien && <i className="mn6-nudo" aria-hidden="true" />}{!acabo && (vecinos?.a === k || vecinos?.b === k) && <em key={vecinos.n} className="mn6-vecino">{vecinos.a === k ? t("Antes") : t("Después")}</em>}</li>,
             ];
           })}
           {p && !acabo && p.lugares.filter((l) => l.d === van.length).map((l) => hueco(l, van.length))}
@@ -140,7 +178,7 @@ export default function Cordon({ e, juega, quieta, ponPista, vuela, di }: PropsD
           </div>
           <Errores van={LARGO[e.nivel].fallas - e.quedan} de={LARGO[e.nivel].fallas} />
         </div>
-      ) : <p className="mn6-dicho">{e.fin === 1 ? t("Todos en su lugar, del primero al último") : t("Así iban, del primero al último")}</p>}
+      ) : lee !== null ? <p className="mn6-dicho mn6-historia" key={lee} data-no-traducir aria-hidden="true"><b>{e.hechos[van[lee]].t}</b><cite>{lee + 1} · {t(e.hechos[van[lee]].ref)}</cite></p> : <p className="mn6-dicho">{e.fin === 1 ? t("Todos en su lugar, del primero al último") : t("Así iban, del primero al último")}</p>}
       <div className="mn-vuelo mn6-alza" ref={vuelo} aria-hidden="true">{mano !== null && toca && suya && <div ref={mece}><div className="mn6-hecho" style={{ width: mw, height: mh }}><Carta x={toca} foto={suya.foto} letra={suya.letra[0]} w={mw} /></div></div>}</div>
     </div>
   );
