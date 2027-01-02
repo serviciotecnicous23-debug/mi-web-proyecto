@@ -24,7 +24,7 @@
     <string name="w_inscribete_idea">Es ist kostenlos und dauert eine Minute.</string>
     <string name="w_inscribirme">Einschreiben</string>
     <string name="w_elegir">Dein nächstes Fach</string>
-    <string name="w_elegir_idea">Du kannst dich jetzt in das nächste einschreiben.</string>
+    <string name="w_elegir_idea">Du kannst dich jetzt einschreiben.</string>
     <string name="w_ver_materia">Mein Fach ansehen</string>
     <string name="w_leccion">Lektion %1$d: %2$s</string>
     <string name="w_examen">Deine Prüfung fehlt noch</string>
@@ -39,7 +39,7 @@
     <string name="w_racha_de">Deine Serie: %1$s</string>
     <string name="w_racha_hoy">Heute hast du schon gelernt</string>
     <string name="w_entra">Melde dich mit deinem Konto an</string>
-    <string name="w_entra_idea">Hier siehst du deine nächste Lektion und deine Serie.</string>
+    <string name="w_entra_idea">Deine nächste Lektion und deine Serie.</string>
     <string name="w_entrar">Anmelden</string>
     <string name="w_verso">Ich habe dir geboten, dass du getrost und freudig seist. Lass dir nicht grauen und entsetze dich nicht; denn der HERR, dein Gott, ist mit dir in allem, was du tun wirst.</string>
     <string name="w_verso_cita">Josua 1,9</string>
@@ -54,4 +54,14 @@
     <string name="w_academia_corto">Akademie</string>
     <string name="w_radio_corto">Radio</string>
     <string name="w_juegos">Spiele</string>
+    <string name="w_dias"></string>
+    <string name="w_meses"></string>
+    <!-- Los ejemplos de la lista de widgets del teléfono. -->
+    <string name="w_m_materia">Die Errettung: neues Leben in Christus</string>
+    <string name="w_m_leccion">Lektion 3: Buße und Glaube</string>
+    <string name="w_m_avance">2 von 4 Lektionen</string>
+    <string name="w_m_racha">5 Tage</string>
+    <string name="w_m_reunion">Gebetsabend</string>
+    <string name="w_m_mes">JAN</string>
+    <string name="w_m_cuando">Morgen, 19:00</string>
 </resources>

@@ -54,4 +54,14 @@
     <string name="w_academia_corto">Academia</string>
     <string name="w_radio_corto">Rádio</string>
     <string name="w_juegos">Jogos</string>
+    <string name="w_dias"></string>
+    <string name="w_meses"></string>
+    <!-- Los ejemplos de la lista de widgets del teléfono. -->
+    <string name="w_m_materia">A salvação: nova vida em Cristo</string>
+    <string name="w_m_leccion">Lição 3: Arrependimento e fé</string>
+    <string name="w_m_avance">2 de 4 lições</string>
+    <string name="w_m_racha">5 dias</string>
+    <string name="w_m_reunion">Noite de oração</string>
+    <string name="w_m_mes">JAN</string>
+    <string name="w_m_cuando">Amanhã, 19:00</string>
 </resources>

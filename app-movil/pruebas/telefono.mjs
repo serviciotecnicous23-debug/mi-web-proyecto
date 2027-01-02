@@ -189,6 +189,13 @@ async function grabando(nombre, segundos, hacer) {
 }
 
 const enPantalla = () => haz("return !!document.querySelector('#root h1, #root h2')");
+/** La cabecera no queda debajo de la hora: o la app le quita ese alto a la página, o la página sabe cuánto dejar (vista web 140 o más). */
+const dejaSitio = async () => {
+  const d = await haz(`const p = document.createElement('div'); p.style.paddingTop = 'env(safe-area-inset-top)'; document.body.append(p);
+    const sabe = parseFloat(getComputedStyle(p).paddingTop); p.remove(); return { alto: Math.round(innerHeight * devicePixelRatio), sabe }`);
+  cierto(`la página queda debajo de la hora (${JSON.stringify(d)})`, d.sabe > 10 || d.alto < 1600 - 60);
+  return d;
+};
 
 /** El teléfono simulado está en inglés y la web ofrece pasarse: se queda en español, como dirá la mayoría. */
 const enEspanol = () => haz("const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Keep Spanish'); b?.click(); return !!b");
@@ -364,6 +371,8 @@ await paso("un enlace, con la app cerrada, también abre su página", async () =
   abrir(`${SITIO}/oracion`);
   await conectar();
   await hasta("la oración", async () => (await ruta()) === "/oracion" && (await enPantalla()), 40_000);
+  await espera(2000);
+  await dejaSitio();
   abrir(`${SITIO}/academia`);
   await hasta("la academia", async () => (await ruta()) === "/academia");
 });
@@ -374,6 +383,8 @@ await paso("un aviso, con la app cerrada, también abre su página", async () =>
   tocarAviso("/eventos");
   await conectar();
   await hasta("los eventos", async () => (await ruta()) === "/eventos" && (await enPantalla()), 40_000);
+  await espera(2000);
+  await dejaSitio();
   foto("07-aviso-app-cerrada");
   abrir(`${SITIO}/academia`);
   await hasta("la academia", async () => (await ruta()) === "/academia");
@@ -409,6 +420,8 @@ await paso("si el teléfono cierra la página por falta de memoria, se abre otra
   await espera(4000);
   await conectar();
   await hasta("la misma página", async () => (await ruta()) === "/oracion" && (await enPantalla()), 40_000);
+  await espera(2000);
+  await dejaSitio();
   cierto("la app se cerró", tel(`pidof ${APP}`) === pid);
 });
 
@@ -420,6 +433,7 @@ await paso("oscuro y claro: la hora se lee", async () => {
   await haz("document.documentElement.classList.toggle('dark')");
   await espera(1500);
   foto("15-otro-tema");
+  await dejaSitio();
   const despues = orillas();
   await haz("document.documentElement.classList.toggle('dark')");
   return { antes, despues };
@@ -625,6 +639,7 @@ await paso("el de la academia abre la lección, y al salir de la cuenta ya no di
   await hasta("la lección", async () => (await ruta()).startsWith("/academia/leccion/n1-biblia-3"), 40_000);
   await espera(2500);
   foto("25-leccion-desde-el-widget");
+  await dejaSitio();
   await widgets("borrar");
   web.cerrar();
   tecla("HOME");

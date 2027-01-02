@@ -27,6 +27,7 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.MimeTypeMap;
 import android.webkit.URLUtil;
@@ -100,7 +101,19 @@ public class TelefonoPlugin extends Plugin {
     }
 
     private void ponerFondo() {
-        if (fondo != null) getBridge().getWebView().post(() -> getActivity().getWindow().getDecorView().setBackground(fondo));
+        if (fondo == null) return;
+        getBridge().getWebView().post(() -> {
+            View ventana = getActivity().getWindow().getDecorView();
+            int izquierda = ventana.getPaddingLeft();
+            int arriba = ventana.getPaddingTop();
+            int derecha = ventana.getPaddingRight();
+            int abajo = ventana.getPaddingBottom();
+            ventana.setBackground(fondo);
+            // Al cambiarle el fondo, Android le borra a la ventana el sitio de la hora y de los botones (lo pone SystemBars de
+            // Capacitor cuando la vista web es anterior a la 140): la cabecera quedaba debajo del reloj.
+            ventana.setPadding(izquierda, arriba, derecha, abajo);
+            ventana.requestApplyInsets();
+        });
     }
 
     /** Media pantalla de cada color: la página tapa el centro y solo asoman las orillas. */

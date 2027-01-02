@@ -343,9 +343,9 @@ export function Navbar() {
     if (/^\/(admin|maestro|reportes)\b/.test(location)) irA("/");
     logout();
   };
-  // Sin sesión no hay avisos: el globo del ícono se borra.
+  // Sin sesión no hay avisos: el globo del ícono se borra. `undefined` es que no se sabe (cargando o sin señal): se queda.
   useEffect(() => {
-    if (!user) void numeroDelIcono(false);
+    if (user === null) void numeroDelIcono(false);
   }, [user]);
 
   const navRef = useRef<HTMLElement>(null);

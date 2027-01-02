@@ -15,6 +15,7 @@ import com.ministerioavivandoelfuego.app.R;
 import com.ministerioavivandoelfuego.carro.AvisoDeSonido;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -55,7 +56,7 @@ final class Pintor {
         String lengua = Datos.texto(datos, "lengua");
         if (!lengua.isEmpty()) como.setLocale(Locale.forLanguageTag(lengua));
         textos = contexto.createConfigurationContext(como);
-        // Android no trae los nombres de los días en criollo haitiano: van en el francés de Haití.
+        // Android no conoce el criollo haitiano: la hora va como en el francés de Haití, y los nombres de los días los trae la app.
         fechas = "ht".equals(lengua) ? new Locale("fr", "HT") : textos.getResources().getConfiguration().getLocales().get(0);
     }
 
@@ -147,7 +148,7 @@ final class Pintor {
                 int lecciones = materia == null ? 0 : materia.optInt("lecciones");
                 sobre = suMateria;
                 titulo = leccion == null ? textos.getString(R.string.w_examen) : textos.getString(R.string.w_leccion, leccion.optInt("n"), Datos.texto(leccion, "titulo"));
-                detalle = lecciones > 0 ? textos.getString(R.string.w_avance, hechas, lecciones) : "";
+                detalle = lecciones == 0 ? "" : pantalla == R.layout.widget_academia ? textos.getString(R.string.w_avance, hechas, lecciones) : hechas + "/" + lecciones;
                 boton = textos.getString(leccion == null ? R.string.w_ir_materia : hechas > 0 ? R.string.w_seguir : R.string.w_empezar);
                 conBarra = lecciones > 0;
                 if (conBarra) vista.setProgressBar(R.id.barra, lecciones, hechas, false);
@@ -171,6 +172,7 @@ final class Pintor {
         vista.setTextViewText(R.id.titulo, titulo);
         vista.setTextViewText(R.id.detalle, detalle);
         if (grande) vista.setTextViewText(R.id.boton, boton);
+        else vista.setInt(R.id.detalle, "setMaxLines", conBarra ? 1 : 2); // sin racha ni barra hay sitio para la frase entera
         String ir = Datos.texto(academia, "ir");
         vista.setOnClickPendingIntent(android.R.id.background, abrir(ir.isEmpty() ? "/academia" : ir));
         return vista;
@@ -236,16 +238,25 @@ final class Pintor {
         RemoteViews fila = fila(Datos.texto(cosa, "titulo"), unir(cuando <= ahora ? textos.getString(R.string.w_ahora) : enLetras(cuando), lugar), Datos.texto(cosa, "ir"));
         fila.setViewVisibility(R.id.fecha, View.VISIBLE);
         fila.setTextViewText(R.id.dia, new SimpleDateFormat("d", fechas).format(new Date(cuando)));
-        fila.setTextViewText(R.id.mes, new SimpleDateFormat("MMM", fechas).format(new Date(cuando)).replace(".", "").toUpperCase(fechas));
+        fila.setTextViewText(R.id.mes, nombre(R.string.w_meses, cuando, Calendar.MONTH, "MMM").replace(".", "").toUpperCase(fechas));
         return fila;
     }
 
     /** «Hoy, 7:00 p. m.», «Mañana, 7:00 p. m.» o «sábado, 7:00 p. m.»: la fecha va en su cuadrito. */
     private String enLetras(long cuando) {
         int faltan = Datos.diasEntre(ahora, cuando);
-        String dia = faltan == 0 ? textos.getString(R.string.w_hoy) : faltan == 1 ? textos.getString(R.string.w_manana) : new SimpleDateFormat("EEEE", fechas).format(new Date(cuando));
+        String dia = faltan == 0 ? textos.getString(R.string.w_hoy) : faltan == 1 ? textos.getString(R.string.w_manana) : nombre(R.string.w_dias, cuando, Calendar.DAY_OF_WEEK, "EEEE");
         String hora = new SimpleDateFormat(DateFormat.getBestDateTimePattern(fechas, DateFormat.is24HourFormat(app) ? "Hm" : "hma"), fechas).format(new Date(cuando));
         return dia + ", " + hora;
+    }
+
+    /** El nombre del día o del mes: los de la app si los trae (criollo haitiano); si no, los de Android. */
+    private String nombre(int losNuestros, long cuando, int campo, String formato) {
+        String[] nombres = textos.getString(losNuestros).split("\\|");
+        Calendar fecha = Calendar.getInstance();
+        fecha.setTimeInMillis(cuando);
+        int cual = fecha.get(campo) - fecha.getMinimum(campo);
+        return cual < nombres.length && !nombres[cual].isEmpty() ? nombres[cual] : new SimpleDateFormat(formato, fechas).format(new Date(cuando));
     }
 
     private RemoteViews fila(String titulo, String detalle, String ir) {

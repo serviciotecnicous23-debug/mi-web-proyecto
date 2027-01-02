@@ -54,4 +54,14 @@
     <string name="w_academia_corto">Akademi</string>
     <string name="w_radio_corto">Radyo</string>
     <string name="w_juegos">Jwèt</string>
+    <string name="w_dias">dimanch|lendi|madi|mèkredi|jedi|vandredi|samdi</string>
+    <string name="w_meses">JANV|FEV|MAS|AVR|ME|JEN|JIY|OUT|SEPT|OKT|NOV|DES</string>
+    <!-- Los ejemplos de la lista de widgets del teléfono. -->
+    <string name="w_m_materia">Delivrans lan: yon lavi tou nèf nan Kris</string>
+    <string name="w_m_leccion">Leson 3: Repantans ak lafwa</string>
+    <string name="w_m_avance">2 leson sou 4</string>
+    <string name="w_m_racha">5 jou</string>
+    <string name="w_m_reunion">Sware lapriyè</string>
+    <string name="w_m_mes">JANV</string>
+    <string name="w_m_cuando">Demen, 7:00 PM</string>
 </resources>

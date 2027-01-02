@@ -10,17 +10,22 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.text.Layout;
 import android.view.ContextThemeWrapper;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import com.ministerioavivandoelfuego.app.R;
 import com.ministerioavivandoelfuego.carro.AvisoDeSonido;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
@@ -42,6 +47,8 @@ public class GaleriaTest {
 
     private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
     private final List<String> cortados = new ArrayList<>();
+    /** Los que terminan en «…»: se vale en un título largo; para mirarlos (recortados.txt). */
+    private final List<String> recortados = new ArrayList<>();
     /** Mediodía en Texas del 7 de enero. */
     private final long ahora = Datos.instante("2027-01-07T18:00:00.000Z");
 
@@ -54,13 +61,22 @@ public class GaleriaTest {
     public void todosSeVenBien() throws Exception {
         String frances = "La charité est patiente, elle est pleine de bonté ; la charité n'est point envieuse ; la charité ne se vante point, elle ne s'enfle point d'orgueil, elle ne fait rien de malhonnête, elle ne cherche point son intérêt, elle ne s'irrite point, elle ne soupçonne point le mal ;";
         String criollo = "Moun ki gen renmen nan kè li gen pasyans, li gen bon kè, li p'ap anvye sò lòt moun. Li p'ap fè grandizè, li p'ap gonfle ak lògèy. Moun ki gen renmen nan kè li p'ap fè anyen ki pou fè moun wont, li p'ap chache avantaj pa l', li p'ap fè kòlè, li p'ap kenbe moun nan kè.";
+        String ingles = "Charity suffereth long, and is kind; charity envieth not; charity vaunteth not itself, is not puffed up, Doth not behave itself unseemly, seeketh not her own, is not easily provoked, thinketh no evil;";
+        String portugues = "O amor é sofredor, é benigno; o amor não é invejoso; o amor não trata com leviandade, não se ensoberbece, não se porta com indecência, não busca os seus interesses, não se irrita, não suspeita mal;";
+        String italiano = "E non vi conformate a questo secolo, ma siate trasformati mediante il rinnovamento della vostra mente, affinché conosciate per esperienza qual sia la volontà di Dio, la buona, accettevole e perfetta volontà.";
         String aleman = "Die Liebe ist langmütig und freundlich, die Liebe eifert nicht, die Liebe treibt nicht Mutwillen, sie blähet sich nicht, sie stellt sich nicht ungebärdig, sie suchet nicht das Ihre, sie lässt sich nicht erbittern, sie rechnet das Böse nicht zu;";
         String espanol = "No os conforméis a este siglo, sino transformaos por medio de la renovación de vuestro entendimiento, para que comprobéis cuál sea la buena voluntad de Dios, agradable y perfecta.";
         lamina("es", false, espanol, "Romanos 12:2");
         lamina("es", true, espanol, "Romanos 12:2");
+        lamina("en", false, ingles, "1 Corinthians 13:4-5");
+        lamina("pt", true, portugues, "1 Coríntios 13:4-5");
+        lamina("it", false, italiano, "Romani 12:2");
         lamina("fr", false, frances, "1 Corinthiens 13:4-5");
         lamina("ht", true, criollo, "1 Korentyen 13:4-5");
         lamina("de", false, aleman, "1. Korinther 13,4-5");
+        try (FileOutputStream salida = new FileOutputStream(archivo("recortados.txt"))) {
+            salida.write(String.join("\n", recortados).getBytes(StandardCharsets.UTF_8));
+        }
         assertTrue("Textos cortados: " + cortados, cortados.isEmpty());
     }
 
@@ -129,30 +145,40 @@ public class GaleriaTest {
         // los accesos
         fotos.add(foto(pantalla, new WidgetAccesos(), CALLADA, 328, 90));
         fotos.add(foto(pantalla, new WidgetAccesos(), CALLADA, 276, 57));
-        if (lengua.equals("es") && !oscuro) muestras(pantalla, datos(lengua, "Jehová es mi pastor; nada me faltará.", "Salmos 23:1", String.format(estudiar, 1, 3, "Cómo orar cada día", 4, 5, "2027-01-07"), cosas, "null"));
+        // los ejemplos de la lista de widgets del teléfono
+        como.setLocale(Locale.forLanguageTag(lengua));
+        Context enSuLengua = new ContextThemeWrapper(app.createConfigurationContext(como), android.R.style.Theme_DeviceDefault);
+        String[] nombres = { "radio", "academia", "versiculo", "viene", "accesos" };
+        int[] pantallas = { R.layout.widget_radio, R.layout.widget_academia_muestra, R.layout.widget_versiculo, R.layout.widget_viene_muestra, R.layout.widget_accesos };
+        int[] altos = { 80, 156, 156, 110, 90 };
+        for (int i = 0; i < nombres.length; i++) {
+            Bitmap ejemplo = ejemplo(enSuLengua, pantallas[i], 328, altos[i]);
+            fotos.add(ejemplo);
+            // las de Android 11 o menos son una foto (res/drawable-nodpi/w_muestra_*.webp)
+            if (lengua.equals("es") && !oscuro) guardar("muestra-" + nombres[i], ejemplo);
+        }
 
         guardar(lengua + (oscuro ? "-oscuro" : "-claro"), fotos, dp, oscuro);
     }
 
-    /** Las que salen en la lista de widgets de Android 11 o menos (res/drawable-nodpi/w_muestra_*.webp). */
-    private void muestras(Context pantalla, JSONObject datos) throws Exception {
-        Datos.guardar(app, datos);
-        guardar("muestra-radio", foto(pantalla, new WidgetRadio(), CALLADA, 328, 80));
-        guardar("muestra-academia", foto(pantalla, new WidgetAcademia(), CALLADA, 328, 156));
-        guardar("muestra-versiculo", foto(pantalla, new WidgetVersiculo(), CALLADA, 328, 150));
-        guardar("muestra-viene", foto(pantalla, new WidgetViene(), CALLADA, 328, 190));
-        guardar("muestra-accesos", foto(pantalla, new WidgetAccesos(), CALLADA, 328, 90));
+    private Bitmap foto(Context pantalla, BaseWidget widget, AvisoDeSonido sonido, int ancho, int alto) {
+        String cual = widget.getClass().getSimpleName() + " " + Datos.texto(Datos.leer(app), "lengua");
+        return retrato(pantalla, cual, ancho, alto, (marco) -> BaseWidget.laQueCabe(widget.formas(new Pintor(pantalla, sonido, ahora)), ancho, alto).dibujo.apply(pantalla, marco));
     }
 
-    private Bitmap foto(Context pantalla, BaseWidget widget, AvisoDeSonido sonido, int ancho, int alto) {
+    private Bitmap ejemplo(Context pantalla, int cual, int ancho, int alto) {
+        String nombre = pantalla.getResources().getResourceEntryName(cual) + " " + pantalla.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        return retrato(pantalla, nombre, ancho, alto, (marco) -> LayoutInflater.from(pantalla).inflate(cual, marco, false));
+    }
+
+    private Bitmap retrato(Context pantalla, String cual, int ancho, int alto, Function<FrameLayout, View> dibujo) {
         float dp = pantalla.getResources().getDisplayMetrics().density;
         int w = Math.round(ancho * dp);
         int h = Math.round(alto * dp);
         Bitmap foto = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-            BaseWidget.Forma forma = BaseWidget.laQueCabe(widget.formas(new Pintor(pantalla, sonido, ahora)), ancho, alto);
             FrameLayout marco = new FrameLayout(pantalla);
-            View vista = forma.dibujo.apply(pantalla, marco);
+            View vista = dibujo.apply(marco);
             marco.addView(vista, new FrameLayout.LayoutParams(w, h));
             // dos veces: el tamaño de la letra se ajusta después de la primera
             for (int i = 0; i < 2; i++) {
@@ -160,7 +186,7 @@ public class GaleriaTest {
                 marco.layout(0, 0, w, h);
             }
             marco.draw(new Canvas(foto));
-            mirarTextos(vista, widget.getClass().getSimpleName() + " " + ancho + "×" + alto + " " + Datos.texto(Datos.leer(app), "lengua"), h);
+            mirarTextos(vista, cual + " " + ancho + "×" + alto, h);
         });
         return foto;
     }
@@ -180,6 +206,8 @@ public class GaleriaTest {
         int[] lugar = new int[2];
         int abajo = texto.getHeight();
         for (View v = texto; v.getParent() instanceof View; v = (View) v.getParent()) abajo += v.getTop();
+        int ultima = letras == null ? -1 : letras.getLineCount() - 1;
+        if (ultima >= 0 && letras.getEllipsisCount(ultima) > 0) recortados.add(donde + ": «" + texto.getText() + "»");
         if (letras == null || letras.getHeight() > sitio + 1 || abajo > alto + 1) {
             cortados.add(donde + ": «" + texto.getText() + "» necesita " + (letras == null ? "?" : letras.getHeight()) + " y tiene " + sitio + " (termina en " + abajo + " de " + alto + ")");
         }
@@ -213,11 +241,15 @@ public class GaleriaTest {
     }
 
     private void guardar(String nombre, Bitmap foto) throws Exception {
+        try (FileOutputStream salida = new FileOutputStream(archivo(nombre + ".png"))) {
+            foto.compress(Bitmap.CompressFormat.PNG, 100, salida);
+        }
+    }
+
+    private File archivo(String nombre) {
         String carpeta = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir");
         File donde = carpeta == null ? app.getExternalFilesDir(null) : new File(carpeta);
         donde.mkdirs();
-        try (FileOutputStream salida = new FileOutputStream(new File(donde, nombre + ".png"))) {
-            foto.compress(Bitmap.CompressFormat.PNG, 100, salida);
-        }
+        return new File(donde, nombre);
     }
 }
