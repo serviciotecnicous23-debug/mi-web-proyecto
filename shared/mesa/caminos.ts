@@ -122,6 +122,39 @@ export const CAMINOS: Record<string, Camino> = {
       { id: "enLinea", nombre: "Mesa de hermanos", metas: [1, 10, 40] },
     ],
   },
+  pool: {
+    historia: {
+      titulo: "Derecho al blanco",
+      texto: "Cinco personas de la Biblia que hablaron de mirar de frente, no desviarse y llegar hasta el final. Apunta con ellas.",
+      capitulos: [
+        { titulo: "Los ojos al frente", quien: "salomon", nivel: "facil", opciones: { modalidad: "ocho" }, metas: [["metidas", 3], ["serie", 2]], ref: "Proverbios 4:25", texto: "Pedí a Dios un corazón que entendiera, y a mis hijos les aconsejé mirar lo recto. Antes de pegar, levanta la vista: mira tu bola y mira a dónde quieres que vaya. Apunta con calma y juega conmigo." },
+        { titulo: "Ni a diestra ni a siniestra", quien: "josue", nivel: "facil", opciones: { modalidad: "ocho" }, metas: [["ventaja", 2], ["limpias", 1]], ref: "Josué 1:7", texto: "Moisés ya no estaba, y me tocó guiar al pueblo. Dios me pidió ser valiente y no apartarme de su ley ni a un lado ni al otro. Tu bola también tiene un camino derecho: búscalo sin miedo." },
+        { titulo: "Las tres saetas", quien: "jonatan", nivel: "normal", opciones: { modalidad: "nueve" }, metas: [["metidas", 3], ["serie", 3]], ref: "1 Samuel 20:20", texto: "Mi amigo David necesitaba saber si podía volver, y quedamos en una señal: yo tiraría tres saetas, como quien tira al blanco. Un buen amigo apunta con cuidado. Toca siempre primero la bola más baja." },
+        { titulo: "Golpea la tierra", quien: "eliseo", nivel: "normal", opciones: { modalidad: "ocho", guia: "corta" }, metas: [["metidas", 6], ["serie", 3]], ref: "2 Reyes 13:18", texto: "El rey vino a verme cuando yo estaba enfermo. Le pedí que golpeara la tierra con las saetas, y golpeó tres veces y se detuvo; me enojé, porque pudo vencer del todo. Cuando entre una, no aflojes: busca la siguiente." },
+        { titulo: "Prosigo a la meta", quien: "pablo", nivel: "normal", opciones: { modalidad: "ocho", canto: "cantada" }, metas: [["serie", 3], ["limpias", 1]], ref: "Filipenses 3:14", texto: "Olvido lo que queda atrás y me extiendo a lo que está delante. No digo que ya llegué, pero sigo hacia la meta. Cuando te toque la 8, di en qué tronera va a entrar y sigue hasta el final." },
+      ],
+    },
+    rangos: ["Mano tímida", "Tiro derecho", "Ojo de halcón", "Taco de oro", "Maestro del paño"],
+    hechos: {
+      metidas: { t: "Mete {0} bolas", uno: "Mete una bola" },
+      serie: { t: "Mete {0} bolas seguidas", tipo: "mayor" },
+      bandas: { t: "Mete {0} bolas por banda", uno: "Mete una bola por banda" },
+      combinadas: { t: "Mete {0} bolas de combinación", uno: "Mete una bola de combinación" },
+      limpias: { t: "Gana {0} partidas sin ninguna falta", uno: "Gana sin hacer ninguna falta" },
+      ventaja: { t: "Gana y que al otro le queden {0} bolas", uno: "Gana y que al otro le quede una bola", tipo: "mayor" },
+      nueves: { t: "Gana {0} partidas de bola 9", uno: "Gana una partida de bola 9" },
+      cantadas: { t: "Gana {0} partidas cantando la tronera", uno: "Gana cantando la tronera de la 8" },
+    },
+    misiones: [["partidas", 1], ["metidas", 5], ["serie", 2], ["bandas", 1], ["metidas", 12], ["nueves", 1], ["ganadas", 1], ["limpias", 1], ["serie", 3]],
+    logros: [
+      { id: "metidas", nombre: "Bolas a casa", metas: [15, 150, 600] },
+      { id: "serie", nombre: "Sin soltar el turno", metas: [2, 3, 5] },
+      { id: "bandas", nombre: "Ida y vuelta", metas: [3, 30, 120] },
+      { id: "limpias", nombre: "Paño limpio", metas: [1, 8, 30] },
+      { id: "nueves", nombre: "La nueve en su sitio", metas: [1, 10, 40] },
+      { id: "dificiles", nombre: "Hasta la meta", metas: [1, 5, 15] },
+    ],
+  },
   jubileo: {
     historia: {
       titulo: "Cada uno a su heredad",

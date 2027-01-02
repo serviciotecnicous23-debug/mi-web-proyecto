@@ -22,6 +22,10 @@ const ROCE_RUEDA = 0.013;
 const FRENA_GIRO = 11;
 const REBOTE_BOLA = 0.965;
 const ROCE_BANDA = 0.2;
+/** Lo duras que son las bolas (m/s² por metro hundido a la 3/2), con qué paso se calcula un choque por dentro y desde qué hueco cuentan como pegadas. */
+const DUREZA = 3.1e9;
+const PASITO = 2e-6;
+const PEGADAS = 5e-4;
 /** La velocidad de la blanca con el golpe más suave y el más fuerte. */
 export const V_MIN = 0.12;
 export const V_MAX = 10;
@@ -213,7 +217,7 @@ export class Billar {
         this.t += t;
       }
       if (que === 0) break;
-      if (que === 1) this.choca(B[p], B[q]);
+      if (que === 1) this.choca(B[p], B[q], vez);
       else if (que === 2) this.rebota(B[p], TRAMOS[q].nx, TRAMOS[q].ny, TRAMOS[q].boca);
       else if (que === 3) {
         const a = B[p], w = PUNTAS[q], dx = a.x - w.x, dy = a.y - w.y, d = Math.sqrt(dx * dx + dy * dy);
@@ -225,25 +229,91 @@ export class Billar {
     return sigue;
   }
 
-  /** Dos bolas: se reparten el golpe y se rozan, y el roce las desvía un poco y les pasa giro. */
-  private choca(a: Bola, b: Bola) {
+  /** Dos bolas que chocan. Si hay otras pegadas a ellas, el golpe pasa por todas a la vez. */
+  private choca(a: Bola, b: Bola, vez: number) {
     let nx = b.x - a.x, ny = b.y - a.y;
     const d = Math.sqrt(nx * nx + ny * ny);
     nx /= d;
     ny /= d;
     const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
     if (vn <= 0) return;
+    if (vn > 0.03 && vez < 60) {
+      const S = [a, b];
+      for (let i = 0; i < S.length; i++)
+        for (const q of this.bolas) {
+          if (q.en >= 0 || S.includes(q)) continue;
+          const dx = q.x - S[i].x, dy = q.y - S[i].y;
+          if (dx * dx + dy * dy < (D + PEGADAS) * (D + PEGADAS)) S.push(q);
+        }
+      if (S.length > 2) return this.aprieta(S);
+    }
     const J = ((1 + REBOTE_BOLA) / 2) * vn;
+    a.vx -= J * nx;
+    a.vy -= J * ny;
+    b.vx += J * nx;
+    b.vy += J * ny;
+    this.roza(a, b, nx, ny, J);
+    this.hechos.push({ t: this.t, k: "choque", a: a.n, b: b.n, v: vn, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  }
+
+  /**
+   * Un montón de bolas pegadas (el saque, sobre todo). De una en una, casi todo el golpe se iría a las de las esquinas; las de verdad se
+   * hunden unas milésimas y se empujan todas a la vez. Aquí se calcula ese instante por dentro, de dos en dos millonésimas de segundo, y
+   * solo se queda la velocidad con que sale cada una.
+   */
+  private aprieta(S: Bola[]) {
+    const n = S.length, x = S.map((b) => b.x), y = S.map((b) => b.y), vx = S.map((b) => b.vx), vy = S.map((b) => b.vy);
+    const pares: { i: number; j: number; /** A qué distancia se tocan. */ d0: number; /** Cuánto se empujaron. */ J: number }[] = [], tocan: typeof pares = [];
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        const dx = x[j] - x[i], dy = y[j] - y[i], d = Math.sqrt(dx * dx + dy * dy);
+        if (d < D + 0.012) pares.push({ i, j, d0: d < D ? d : D, J: 0 });
+      }
+    for (let k = 0; k < 4000; k++) {
+      let falta = false;
+      for (const p of pares) {
+        const { i, j, d0 } = p, dx = x[j] - x[i], dy = y[j] - y[i], d2 = dx * dx + dy * dy;
+        if (d2 >= d0 * d0) {
+          // (sigue mientras haya dos a punto de tocarse)
+          if (!falta && d2 < (D + PEGADAS) * (D + PEGADAS) && (vx[j] - vx[i]) * dx + (vy[j] - vy[i]) * dy < -1e-3 * D) falta = true;
+          continue;
+        }
+        falta = true;
+        const d = Math.sqrt(d2), s = d0 - d, nx = dx / d, ny = dy / d, entra = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * ny > 0;
+        // al separarse devuelven un poco menos: ahí se pierde la fuerza
+        const J = DUREZA * s * Math.sqrt(s) * (entra ? 1 : REBOTE_BOLA * REBOTE_BOLA) * PASITO;
+        if (p.J === 0) tocan.push(p);
+        p.J += J;
+        vx[i] -= J * nx;
+        vy[i] -= J * ny;
+        vx[j] += J * nx;
+        vy[j] += J * ny;
+      }
+      if (!falta) break;
+      for (let i = 0; i < n; i++) (x[i] += vx[i] * PASITO), (y[i] += vy[i] * PASITO);
+    }
+    for (let i = 0; i < n; i++) {
+      const b = S[i];
+      b.vx = vx[i];
+      b.vy = vy[i];
+      if (b.vx * b.vx + b.vy * b.vy > 1e-8) b.quieta = false;
+      else b.vx = b.vy = 0;
+    }
+    for (const { i, j, J } of tocan) {
+      const a = S[i], b = S[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy);
+      this.roza(a, b, dx / d, dy / d, J);
+      this.hechos.push({ t: this.t, k: "choque", a: a.n, b: b.n, v: (2 * J) / (1 + REBOTE_BOLA), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    }
+  }
+
+  /** El roce de una bola contra otra que la empuja con `J`: las desvía un poco y les pasa giro. */
+  private roza(a: Bola, b: Bola, nx: number, ny: number, J: number) {
     // lo que resbala una contra otra: de lado (t) y hacia arriba (z)
     const tx = -ny, ty = nx;
     const wn = R * (a.wz + b.wz);
     const st = (a.vx - b.vx) * tx + (a.vy - b.vy) * ty + wn;
     const sz = R * ((a.wx + b.wx) * ny - (a.wy + b.wy) * nx);
     const s = Math.sqrt(st * st + sz * sz);
-    a.vx -= J * nx;
-    a.vy -= J * ny;
-    b.vx += J * nx;
-    b.vy += J * ny;
     if (s > 1e-7) {
       const c = 1.088 * s, roce = 0.01 + 0.108 / (1 + c + (c * c) / 2 + (c * c * c) / 6);
       const f = Math.min(roce * J, s / 7), ft = (f * st) / s, fz = (f * sz) / s;
@@ -261,7 +331,6 @@ export class Billar {
       b.wz += gz;
     }
     a.quieta = b.quieta = false;
-    this.hechos.push({ t: this.t, k: "choque", a: a.n, b: b.n, v: vn, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   }
 
   /** La banda: devuelve menos mientras más fuerte le pegan, y su roce usa el efecto. */

@@ -11,9 +11,9 @@ type P = { x: number; y: number };
 type Via = { n: number; t: number; /** Dónde debe estar la blanca al chocar y hacia dónde sale la otra. */ g: P; u: P; /** Lo que corre cada una. */ a: number; b: number; cos: number; /** De 0 a 1: qué tan fácil es. */ p: number };
 /** El pulso (radianes), cuánto se pasa o se queda corta, cuántas ideas prueba y con cuántas fuerzas y efectos. */
 const NIVEL: Record<NivelBot, { pulso: number; fuerza: number; ideas: number; fuerzas: number[]; efectos: number[]; seguras: number }> = {
-  facil: { pulso: 0.0105, fuerza: 0.1, ideas: 2, fuerzas: [1.45], efectos: [0], seguras: 5 },
-  normal: { pulso: 0.0042, fuerza: 0.05, ideas: 3, fuerzas: [1.2, 1.9], efectos: [0, 45], seguras: 10 },
-  dificil: { pulso: 0.0014, fuerza: 0.02, ideas: 6, fuerzas: [1.12, 1.45, 1.95, 2.7], efectos: [0, -80, -40, 60], seguras: 40 },
+  facil: { pulso: 0.0175, fuerza: 0.12, ideas: 2, fuerzas: [1.45], efectos: [0], seguras: 5 },
+  normal: { pulso: 0.0088, fuerza: 0.07, ideas: 3, fuerzas: [1.2, 1.9], efectos: [0, 45], seguras: 10 },
+  dificil: { pulso: 0.0027, fuerza: 0.03, ideas: 6, fuerzas: [1.12, 1.45, 1.95, 2.7], efectos: [0, -80, -40, 60], seguras: 40 },
 };
 
 const largo = (x: number, y: number) => Math.sqrt(x * x + y * y);

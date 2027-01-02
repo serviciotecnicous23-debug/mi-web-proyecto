@@ -7,6 +7,7 @@ import { ANCHO, Billar, D, LARGO, R, VUELTA, bola, type Golpe, type Hecho } from
 
 export type Modalidad = "ocho" | "nueve";
 export type Grupo = "lisas" | "rayadas";
+export type Pano = "verde" | "azul" | "vino";
 export type Lado = 0 | 1;
 /** Una bola en la mesa: su número y su lugar, en centésimas de milímetro (enteros, para guardarla y mandarla igual). */
 export type Puesta = [n: number, x: number, y: number];
@@ -47,6 +48,10 @@ export type EstadoPool = {
   mod: Modalidad;
   /** Hay que cantar la tronera de la 8. */
   canta: boolean;
+  /** La raya para apuntar: larga (se ve a dónde va la bola) o corta. */
+  guia: "larga" | "corta";
+  /** El color del paño: no cambia nada del juego. */
+  pano: Pano;
   mesa: Puesta[];
   turno: Lado;
   saque: boolean;
@@ -123,10 +128,10 @@ export function arma(mod: Modalidad, azar: Azar): Puesta[] {
   }
   const mesa: Puesta[] = [[0, LINEA, 0]];
   let k = 0;
-  // pegadas, pero nunca del todo iguales: cada saque abre distinto
+  // pegadas, pero nunca del todo iguales (ni encimadas): cada saque abre distinto
   const poco = () => Math.floor(azar() * 5);
   filas.forEach((son, f) => {
-    for (let c = 0; c < son; c++) mesa.push([orden[k++], PUNTO + Math.round(f * (DU + 3) * 0.8660254) + poco(), Math.round((c - (son - 1) / 2) * (DU + 6)) + poco() - 2]);
+    for (let c = 0; c < son; c++) mesa.push([orden[k++], PUNTO + Math.round(f * (DU + 8) * 0.8660254) + poco(), Math.round((c - (son - 1) / 2) * (DU + 8)) + poco() - 2]);
   });
   return mesa.sort((p, q) => p[0] - q[0]);
 }
@@ -134,7 +139,8 @@ export function arma(mod: Modalidad, azar: Azar): Puesta[] {
 export function empieza(asientos: AsientoMesa[], azar: Azar, opciones?: Record<string, unknown>): EstadoPool {
   const mod: Modalidad = opciones?.modalidad === "nueve" ? "nueve" : "ocho";
   return {
-    mod, canta: mod === "ocho" && opciones?.canto === "cantada", mesa: arma(mod, azar), turno: 0, saque: true, mano: "linea", grupos: [null, null],
+    mod, canta: mod === "ocho" && opciones?.canto === "cantada", guia: opciones?.guia === "corta" ? "corta" : "larga",
+    pano: opciones?.pano === "azul" || opciones?.pano === "vino" ? opciones.pano : "verde", mesa: arma(mod, azar), turno: 0, saque: true, mano: "linea", grupos: [null, null],
     racha: 0, faltas: [0, 0], metidas: [0, 0], tiros: 0, ultimo: null, gano: null, porque: null, asientos,
   };
 }
@@ -158,7 +164,7 @@ export function porQueNoVale(e: EstadoPool, a: number, j: unknown): string | nul
 
 /** Lo que dice un tiro: qué tocó primero, qué cayó y si algo llegó a una banda. */
 export function lee(hechos: Hecho[]) {
-  let primera: number | null = null, cuando = 0, banda = false;
+  let primera: number | null = null, cuando = 0, banda = false, porBanda = false;
   const caen: [number, number][] = [], orillas = new Set<number>(), conBanda = new Set<number>(), empujadas = new Set<number>();
   for (const h of hechos) {
     if (h.k === "choque") {
@@ -166,11 +172,15 @@ export function lee(hechos: Hecho[]) {
       else if (h.a !== 0 && h.b !== 0) for (const n of [h.a, h.b]) if (n !== primera) empujadas.add(n);
     } else if (h.k === "banda") {
       if (h.a !== 0) orillas.add(h.a);
-      if (!h.boca) conBanda.add(h.a);
+      if (!h.boca) {
+        if (h.a !== 0) conBanda.add(h.a);
+        else if (primera === null) porBanda = true;
+      }
       if (primera !== null && h.t >= cuando) banda = true;
     } else caen.push([h.a, h.en]);
   }
-  return { primera, caen, banda, orillas: orillas.size, conBanda, empujadas };
+  // (`porBanda`: la blanca llegó por una banda a la primera que tocó)
+  return { primera, caen, banda, orillas: orillas.size, conBanda, porBanda, empujadas };
 }
 
 export function juega(e: EstadoPool, a: Lado, j: JugadaPool): EstadoPool {
@@ -211,13 +221,14 @@ export function juega(e: EstadoPool, a: Lado, j: JugadaPool): EstadoPool {
   if (vuelve) mesa.push([vuelve, libre(mesa, PUNTO, 1)[1], 0]);
   if (sinBlanca) mesa.push([0, libre(mesa, LINEA, -1)[1], 0]);
   mesa = mesa.sort((p, q) => p[0] - q[0]);
-  const mias = falta ? [] : l.caen.filter(([n]) => n > 0 && (e.mod === "nueve" || e.saque || n === 8 || esDe(n, grupos[a]))).map(([n]) => n);
-  const sigue = gano === null && mias.length > 0;
+  const mias = falta ? [] : l.caen.filter(([n]) => n > 0 && n !== vuelve && (e.mod === "nueve" || e.saque || n === 8 || esDe(n, grupos[a]))).map(([n]) => n);
+  // la 8 que cae en el saque vuelve a la mesa, y quien sacó sigue tirando
+  const sigue = gano === null && !falta && (mias.length > 0 || vuelve === 8);
   const metidas: [number, number] = [e.metidas[0] + (a === 0 ? mias.length : 0), e.metidas[1] + (a === 1 ? mias.length : 0)];
   const ultimo: UltimoTiro = {
     de: a, antes, tiro: { a: j.a, f: j.f, l: j.l, h: j.h }, ...(j.t === undefined ? {} : { canto: j.t }), caen: l.caen, falta, sigue, dura: Math.round(b.t * 1000), saque: e.saque,
     ...(vuelve ? { vuelve } : {}), ...(reparte ? { reparte } : {}),
-    bandas: mias.filter((n) => l.conBanda.has(n) || l.conBanda.has(0)).length, combinadas: e.saque ? 0 : mias.filter((n) => n !== l.primera && l.empujadas.has(n)).length,
+    bandas: e.saque ? 0 : mias.filter((n) => l.conBanda.has(n) || (n === l.primera && l.porBanda)).length, combinadas: e.saque ? 0 : mias.filter((n) => n !== l.primera && l.empujadas.has(n)).length,
   };
   return {
     ...e, mesa, grupos, saque: false, turno: sigue || gano !== null ? a : otro, mano: gano === null && falta ? "libre" : null, racha: sigue ? e.racha + mias.length : 0,

@@ -113,7 +113,7 @@ export function lugarDeJuego(juego: unknown): LugarMusica | null {
   if (juego === null || juego === undefined || juego === "") return null;
   if (esLugar(juego)) return juego;
   const id = String(juego).toLowerCase();
-  if (/(ajedrez|damas|domino|dominó|cuatro|raya|tres|memoria|mesa|jubileo|parchis|parchís|chinas)/.test(id)) return "juegos-mesa";
+  if (/(ajedrez|damas|domino|dominó|cuatro|raya|tres|memoria|mesa|jubileo|parchis|parchís|chinas|pool)/.test(id)) return "juegos-mesa";
   if (/(esgrima|carrera|rapid)/.test(id)) return "juegos-rapidos";
   if (/(muro|fiesta|baile)/.test(id)) return "juegos-fiesta";
   if (/(sabio|noche|duelo)/.test(id)) return "sabio-tema";

@@ -5,11 +5,12 @@
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { OTRO_SERVIDOR, RED_RUTA, type RedEntra } from "@shared/ciudad";
-import type { PatioEstado, SalaAbierta } from "@shared/juegos-grupo";
+import type { PatioEstado, SalaAbierta, SalaVista } from "@shared/juegos-grupo";
 import { juegosRed, mandarVoz, pedirJuegos, ponerConexion } from "@/games/templo/juegos-red";
 import { sabioRed } from "@/games/templo/sabio-red";
 import { vozRed } from "@/games/voz/voz-red";
 import { useAuth } from "@/hooks/use-auth";
+import { llegoApunta, olvidaApunta, ponerMandaApunta } from "./apunta";
 
 export type Puerta = "mirando" | "entrar" | "revision" | "personaje" | "lista" | "error";
 
@@ -92,7 +93,13 @@ function abrir() {
     } catch {
       return;
     }
-    if (m.t === "sala") juegosRed.recibir(m.v, m.motivo);
+    if (m.t === "sala") {
+      // con otra jugada u otro turno, la puntería que había ya no vale
+      const j = jugadaDe(m.v);
+      if (j !== jugada) olvidaApunta();
+      jugada = j;
+      juegosRed.recibir(m.v, m.motivo);
+    } else if (m.t === "sala-apunta") llegoApunta(m.de, m.d);
     else if (m.t === "sala-invitacion") juegosRed.invitacion(m.i);
     else if (m.t === "sala-voz") vozRed.senal(m.s);
     else if (m.t === "sala-van") juegosRed.van(m.l);
@@ -102,6 +109,7 @@ function abrir() {
     if (ws !== w) return;
     ws = null;
     abierta = null;
+    olvidaApunta();
     // mi sala pasó al servidor de la versión nueva: se entra con él ya mismo, sin decir que se cortó
     if (usos && ev.code === OTRO_SERVIDOR) return void (luego = setTimeout(abrir, 100 + Math.random() * 300));
     poner("sin-red");
@@ -156,12 +164,29 @@ export function decirPuntos(n: number) {
   }, 500);
 }
 
+/** Por dónde va la partida de mesa de mi sala (vacío si no hay). */
+const jugadaDe = (v: SalaVista | null) => (v?.partida?.juego === "mesa" ? `${v.codigo} ${v.partida.mesa.ultima?.n ?? 0} ${v.partida.mesa.juegan}` : "");
+let jugada = "";
+
+let apuntado = 0, porApuntar: ReturnType<typeof setTimeout> | null = null, miApunta: number[] = [];
+/** El pool: cómo voy apuntando, para que el otro lo vea. Sale a lo más cada 110 ms, y lo último siempre sale. */
+export function decirApunta(d: number[]) {
+  miApunta = d.map(Math.round);
+  porApuntar ??= setTimeout(() => {
+    porApuntar = null;
+    apuntado = Date.now();
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "apunta", d: miApunta }));
+  }, Math.max(0, apuntado + 110 - Date.now()));
+}
+let soltarApunta: (() => void) | null = null;
+
 /** Es una sola para toda la zona de juegos, aunque la usen varias piezas a la vez; al pasar de una página a otra no se corta. */
 export function useConexionMesa(activa: boolean): EstadoRed {
   useEffect(() => {
     if (!activa) return;
     usos++;
     soltarla = ponerConexion(laMia);
+    soltarApunta = ponerMandaApunta(decirApunta);
     abrir();
     document.addEventListener("visibilitychange", alVolver);
     return () => {
@@ -171,6 +196,8 @@ export function useConexionMesa(activa: boolean): EstadoRed {
         clearTimeout(luego);
         document.removeEventListener("visibilitychange", alVolver);
         soltarla?.();
+        soltarApunta?.();
+        olvidaApunta();
         const w = ws;
         ws = null;
         abierta = null;

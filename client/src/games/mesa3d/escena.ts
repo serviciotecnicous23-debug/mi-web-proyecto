@@ -268,6 +268,13 @@ export class Escena {
     this.pose = this.resuelve(puntos, m, o);
     this.ponCamara();
   }
+  /** Se pone de una vez en esa vista (quien la pide ya la mueve de a poco). */
+  ponte(p: Pose) {
+    if (this.camaraViva) this.vivas.delete(this.camaraViva);
+    this.camaraViva = null;
+    this.pose = p;
+    this.ponCamara();
+  }
   /** Gira la vista con el dedo (sin cambiar el encuadre). */
   gira(dGiro: number, dAlto: number, tope: { alto: [number, number]; giro: [number, number] }) {
     const p = this.pose;
