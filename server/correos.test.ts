@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CORREOS_SQL, firmaBaja, firmaValida, leerPedido } from "./correos";
+import { CORREOS_SQL, anotarSolo, fichaDeCorreos, firmaBaja, firmaValida, leerPedido } from "./correos";
+import { pool } from "./db";
 import { permitidoEnRevision } from "./cuenta-en-revision";
 import { MAXIMO_POR_ENVIO } from "@shared/correos";
 import { ROLES, administraWeb } from "@shared/roles";
@@ -46,7 +47,7 @@ test("el enlace para dejar de recibir recordatorios solo sirve para su persona",
 
 test("solo la Administración usa el panel; el enlace de baja se abre sin cuenta y también con la cuenta en revisión", () => {
   const rutas = [...fuente.matchAll(/app\.(get|post)\("(\/api\/[^"]+)", (?:async )?\(req, res\) => \{\r?\n([^\n]*)/g)].map((m) => ({ metodo: m[1], ruta: m[2], primera: m[3] }));
-  assert.equal(rutas.length, 7);
+  assert.equal(rutas.length, 9);
   for (const r of rutas) {
     if (r.ruta.startsWith("/api/admin/")) assert.match(r.primera, /if \(!administra\(req\)\) return res\.sendStatus\(403\)/, `${r.ruta} no pide ser de la Administración`);
     else assert.match(r.ruta, /^\/api\/correos\/baja\//, `${r.ruta} quedó abierta`);
@@ -68,15 +69,23 @@ test("el botón de enviar un correo solo le sale a quien puede enviarlo (a un ma
     assert.ok(botones.length > 0, pantalla);
     for (const b of botones) {
       const antes = t.slice(Math.max(0, b.index! - 260), b.index!);
-      assert.ok(/puede\??\.correos (\?|&&)/.test(antes), `${pantalla}: un botón de correo sin mirar «puede.correos»`);
+      assert.ok(/puede\??\.correos (\?|&&)|conCorreos &&/.test(antes), `${pantalla}: un botón de correo sin mirar «puede.correos»`);
+    }
+    // el mensaje directo y los correos de la ficha, con el mismo permiso: el servidor se los niega a los demás
+    for (const b of t.matchAll(/=> (?:mensaje\(|escribirle\()|<CorreosDeFicha/g)) {
+      assert.match(t.slice(Math.max(0, b.index! - 620), b.index!), /puede\??\.correos (\?|&&)|conCorreos &&/, `${pantalla}: ${b[0]} sin mirar «puede.correos»`);
     }
   }
+  assert.match(lee("../client/src/pages/academia-direccion-alumno.tsx"), /const conCorreos = !!q\.data\?\.puede\.correos;/);
+  assert.match(lee("../client/src/components/academia/direccion/vistazo-alumno.tsx"), /\{alCorreo && <CorreosDeFicha/);
+  assert.match(lee("./chat.ts"), /app\.get\("\/api\/admin\/mensajes\/:id"[^]{0,160}if \(!esDeLaAdministracion\(req\.user!\)\) return res\.sendStatus\(403\);/);
 });
 
 test("las tablas se crean al arrancar, solo suman y se borran con la cuenta", () => {
-  assert.doesNotMatch(CORREOS_SQL, /\b(DROP|ALTER|TRUNCATE|DELETE FROM|UPDATE \w+ SET)\b/i);
+  const sinColumnasNuevas = CORREOS_SQL.replace(/ALTER TABLE "\w+" ADD COLUMN IF NOT EXISTS "\w+" \w+;/g, "");
+  assert.doesNotMatch(sinColumnasNuevas, /\b(DROP|ALTER|TRUNCATE|DELETE FROM|UPDATE \w+ SET)\b/i);
   const tablas = [...CORREOS_SQL.matchAll(/CREATE TABLE IF NOT EXISTS "(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tablas, ["correos_enviados", "correos_baja"]);
+  assert.deepEqual(tablas, ["correos_enviados", "correos_solos", "correos_baja"]);
   const borrado = readFileSync(new URL("./account-deletion.ts", import.meta.url), "utf8");
   for (const t of tablas) assert.ok(borrado.includes(`"${t}"`), `${t} no se borra con la cuenta`);
   assert.match(readFileSync(new URL("./ensure-schema.ts", import.meta.url), "utf8"), /pool\.query\(CORREOS_SQL\)/);
@@ -87,6 +96,39 @@ test("lo que va a un grupo deja sitio en el cupo del día, y las invitaciones ge
   assert.match(fuente, /JOIN users u ON \$\{BUZON\("u"\)\} = \$\{BUZON\("d"\)\}/, "ya lo recibió, aunque fuera con otra cuenta del mismo correo");
   assert.match(fuente, /u\.id = d\.id OR \(c\.plantilla IN \(\$\{UNA_POR_BUZON\}\)/, "solo las invitaciones: lo de cada alumno va por cuenta");
   assert.match(fuente, /invitaciones: !r\.baja_del_buzon,/);
+});
+
+test("los que la web manda sola quedan en la ficha de quien los recibe, y de un mensaje privado no se dice de quién era", async () => {
+  const pedidos: { texto: string; valores: unknown[] }[] = [];
+  const deVerdad = pool.query;
+  Object.assign(pool, { query: async (texto: string, valores: unknown[] = []) => (pedidos.push({ texto, valores }), { rows: /FROM correos_solos/.test(texto) ? SOLOS : [] }) });
+  const SOLOS = [
+    { id: 9, tipo: "mensaje", detalle: null, error: null, cuando: 1_798_900_000 },
+    { id: 8, tipo: "clave", detalle: null, error: "reserva del día", cuando: 1_798_800_000 },
+    { id: 7, tipo: "uno-de-antes", detalle: "Culto", error: null, cuando: 1_798_700_000 },
+  ];
+  try {
+    await anotarSolo({ tipo: "curso", para: { id: 7, email: "ana@ejemplo.test" }, detalle: " Romanos " }, null);
+    await anotarSolo({ tipo: "respuesta", para: " Ana@Ejemplo.test " }, "x".repeat(500));
+    assert.match(pedidos[0].texto, /INSERT INTO correos_solos .* FROM users WHERE id = \$1/, "con su cuenta, solo en la suya aunque otra tenga el mismo correo");
+    assert.deepEqual(pedidos[0].valores, [7, "curso", "Romanos", null]);
+    assert.match(pedidos[1].texto, /WHERE lower\(trim\(email\)\) = \$1/);
+    assert.deepEqual(pedidos[1].valores, ["ana@ejemplo.test", "respuesta", null, "x".repeat(300)]);
+
+    const { correos } = await fichaDeCorreos(7);
+    assert.deepEqual(correos.map((c) => [c.clave, c.nombre, c.estado, c.por]), [["s9", "Aviso de un mensaje", "enviado", null], ["s8", "Crear su contraseña nueva", "fallo", null], ["s7", "Un aviso de la web", "enviado", null]]);
+    assert.match(correos[0].decia ?? "", /aquí no se dice de quién/);
+    assert.ok(correos[1].error, "el que no salió dice por qué");
+  } finally {
+    Object.assign(pool, { query: deVerdad });
+  }
+  // quien llama al aviso de un mensaje solo puede pasar que es de la Administración, nunca un nombre
+  assert.match(readFileSync(new URL("./email.ts", import.meta.url), "utf8"), /mandar\(\{ tipo: "mensaje", \.\.\.\(de\.administracion \? \{ detalle: "De la Administración" \} : \{\}\) \}/);
+});
+
+test("de un correo listo se guarda lo que decía, sin sus enlaces: algunos llevan un código", () => {
+  assert.match(fuente, /const loQueDecia = \(c: CorreoArmado\)[^\n]*=> \(\{ asunto: c\.asunto, titulo: c\.titulo, parrafos: c\.parrafos, boton: c\.boton\?\.texto \?\? null \}\);/);
+  assert.equal([...fuente.matchAll(/JSON\.stringify\(loQueDecia\(correo\)\)/g)].length, 2, "el que sale por correo y el que va por WhatsApp");
 });
 
 test("nada se envía de fondo", () => {

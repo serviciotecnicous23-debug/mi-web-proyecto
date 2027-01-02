@@ -4,7 +4,7 @@
  * En el celular: la lista sola y, al tocar un chat, el chat solo (con "volver").
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, UserPlus, UsersRound, Wifi, WifiOff } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -29,10 +29,13 @@ export default function Mensajes() {
   const me = user?.id ?? 0;
 
   const [selected, setSelected] = useState<ChatUser | null>(null);
-  const [pendingTo, setPendingTo] = useState<number | null>(() => {
-    const to = new URLSearchParams(window.location.search).get("to");
-    return to && /^\d+$/.test(to) ? Number(to) : null;
-  });
+  const [pendingTo, setPendingTo] = useState<number | null>(null);
+  // el chat que pide la dirección, también si Mensajes ya estaba abierto y se tocó un aviso (?to=123&m=456)
+  const busqueda = useSearch();
+  useEffect(() => {
+    const to = new URLSearchParams(busqueda).get("to");
+    if (to && /^\d+$/.test(to)) setPendingTo(Number(to));
+  }, [busqueda]);
   const [typing, setTyping] = useState<Map<number, number>>(new Map());
   const [online, setOnline] = useState<Map<number, boolean>>(new Map());
   const openRef = useRef<number | null>(null);
@@ -157,6 +160,8 @@ export default function Mensajes() {
           break;
         case "unread":
           qc.invalidateQueries({ queryKey: UNREAD_KEY });
+          // leer la conversación apaga también su aviso de la campana (el de la Administración)
+          qc.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
           break;
       }
     },
@@ -265,6 +270,7 @@ export default function Mensajes() {
     );
   }
 
+  const abierto = selected && (conversations.find((c) => c.user.id === selected.id)?.user ?? selected);
   const onlineOfSelected = selected ? online.get(selected.id) ?? conversations.find((c) => c.user.id === selected.id)?.online ?? false : false;
 
   return (
@@ -309,13 +315,13 @@ export default function Mensajes() {
             </div>
 
             <div className={`ms-caja ${selected ? "flex" : "hidden md:flex"}`}>
-              {selected ? (
+              {abierto ? (
                 <ChatThread
-                  key={selected.id}
+                  key={abierto.id}
                   me={me}
-                  other={selected}
+                  other={abierto}
                   online={onlineOfSelected}
-                  typing={typingIds.has(selected.id)}
+                  typing={typingIds.has(abierto.id)}
                   onBack={() => {
                     if (window.history.state?.chat) window.history.back();
                     else setSelected(null);

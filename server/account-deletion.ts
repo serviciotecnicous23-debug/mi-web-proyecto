@@ -91,6 +91,7 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["academia_mensajes", (id) => sql`alumno_id = ${id}`],
   // los correos que le envió la Administración y si no quiere recordatorios (server/correos.ts)
   ["correos_enviados", (id) => sql`user_id = ${id}`],
+  ["correos_solos", (id) => sql`user_id = ${id}`],
   ["correos_baja", (id) => sql`user_id = ${id}`],
   // los días en que entró a la web y cuánto tiempo estuvo (server/visitas.ts)
   ["visitas_miembros", (id) => sql`user_id = ${id}`],

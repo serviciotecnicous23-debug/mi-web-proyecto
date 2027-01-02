@@ -23,7 +23,7 @@ const servicio = createServer((req, res) => {
 await new Promise<void>((listo) => servicio.listen(0, "127.0.0.1", listo));
 process.env.RESEND_API_KEY = "re_prueba";
 process.env.RESEND_BASE_URL = `http://127.0.0.1:${(servicio.address() as AddressInfo).port}`;
-const { correosDeHoy, enviarCorreo, quedaCupo, sendContactReplyEmail, sendDirectMessageEmail, sendEventReminderEmail, sendNewCourseEmail, sendPasswordResetEmail, sendVerificationEmail } = await import("./email");
+const { alMandarSolo, correosDeHoy, enviarCorreo, quedaCupo, sendContactReplyEmail, sendDirectMessageEmail, sendEventReminderEmail, sendNewCourseEmail, sendPasswordResetEmail, sendVerificationEmail } = await import("./email");
 after(() => servicio.close());
 
 type Cede = Parameters<typeof enviarCorreo>[2];
@@ -64,13 +64,28 @@ test("un error también dice cuántos van", async () => {
 test("al llegar a 90 paran el mensaje directo y el evento; contraseña, cuenta y contacto salen siempre", async () => {
   van = 89;
   await manda("cuenta");
-  sendDirectMessageEmail("directo@ejemplo.test", "Ana", "Hola");
+  const anotados: unknown[] = [];
+  alMandarSolo((c, error) => anotados.push([c, error]));
+  const beto = { id: 8, email: "directo@ejemplo.test" };
+  sendDirectMessageEmail(beto, { id: 7, nombre: "Ana" }, "Hola, es un secreto");
+  sendDirectMessageEmail(beto, { id: 1, nombre: "Marta", administracion: true }, "Hola, es otro secreto");
   sendEventReminderEmail("evento@ejemplo.test", "Culto", "viernes");
   sendNewCourseEmail("curso@ejemplo.test", "Curso", 1);
   sendPasswordResetEmail("clave@ejemplo.test", "codigo", null, "ana");
   sendVerificationEmail("confirmar@ejemplo.test", "codigo");
   await new Promise((listo) => sendContactReplyEmail("contacto@ejemplo.test", { nombre: "Ana", asunto: "Oración", texto: "Hola", original: "Hola" }, listo));
   assert.deepEqual(llegaron, ["cuenta", "clave", "confirmar", "contacto"]);
+  // cada uno se anota en la ficha de quien lo recibe, también el que no salió; sin el mensaje, sin quién lo escribió y sin el código
+  const TOPE = "reserva del día";
+  assert.deepEqual(anotados, [
+    [{ tipo: "mensaje", para: beto }, TOPE],
+    [{ tipo: "mensaje", detalle: "De la Administración", para: beto }, TOPE],
+    [{ tipo: "evento", detalle: "Culto", para: "evento@ejemplo.test" }, TOPE],
+    [{ tipo: "curso", detalle: "Curso", para: "curso@ejemplo.test" }, TOPE],
+    [{ tipo: "clave", para: "clave@ejemplo.test" }, null],
+    [{ tipo: "confirmar", para: "confirmar@ejemplo.test" }, null],
+    [{ tipo: "respuesta", detalle: "Oración", para: "contacto@ejemplo.test" }, null],
+  ]);
   assert.ok(quedaCupo());
   van = 99;
   await manda("cuenta");

@@ -14,7 +14,7 @@
  *   APP_URL         la dirección de la web para los enlaces
  */
 import { Resend } from "resend";
-import { CORREOS_POR_DIA, HASTA, nombreCorto, parrafosDe, type CorreoArmado } from "@shared/correos";
+import { CORREOS_POR_DIA, HASTA, nombreCorto, parrafosDe, type CorreoArmado, type TipoSolo } from "@shared/correos";
 import { htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
@@ -149,17 +149,33 @@ export function getEmailStatus(): { configured: boolean; queueLength: number; fr
 
 type Suelto = Omit<CorreoArmado, "asunto" | "area"> & { area?: CorreoArmado["area"] };
 
+/** A quién va: con su cuenta, para anotarlo en su ficha; o solo el correo, si no se sabe de quién es. */
+export type Para = string | { id: number; email: string };
+
+/**
+ * Cuál fue, para anotarlo en la ficha de la persona (1-ene-2027; lo guarda server/correos.ts). `detalle` es el curso o el
+ * evento: nunca quién le escribió en privado, ni un enlace con su código.
+ */
+export type CorreoSolo = { tipo: TipoSolo; para: Para; detalle?: string };
+let anotar: (c: CorreoSolo, error: string | null) => void = () => {};
+/** Quién anota los que salen solos. */
+export const alMandarSolo = (f: typeof anotar): void => void (anotar = f);
+
 /** Un correo con el dibujo de la web, sin esperar a que salga. */
-function mandar(to: string, asunto: string, c: Suelto, cede: Cede = false, alTerminar?: AlTerminar): void {
+function mandar(cual: Omit<CorreoSolo, "para">, para: Para, asunto: string, c: Suelto, cede: Cede = false, alTerminar?: AlTerminar): void {
   const correo: CorreoArmado = { area: "ministerio", ...c, asunto: asunto.replace(/\s+/g, " ").trim() };
-  enviarCorreo({ to, subject: correo.asunto, html: htmlDeCorreo(correo, APP_URL), text: textoDeCorreo(correo, APP_URL) }, alTerminar, cede);
+  const to = typeof para === "string" ? para : para.email;
+  enviarCorreo({ to, subject: correo.asunto, html: htmlDeCorreo(correo, APP_URL), text: textoDeCorreo(correo, APP_URL) }, (error) => {
+    if (isEmailConfigured) anotar({ ...cual, para }, error);
+    alTerminar?.(error);
+  }, cede);
 }
 
 /** «Hola, María» (o «Hola», si la cuenta no tiene nombre). */
 const hola = (nombre?: string | null) => (nombre?.trim() ? `Hola, ${nombreCorto(nombre)}` : "Hola");
 
-export function sendPasswordResetEmail(to: string, token: string, displayName: string | null, usuario: string): void {
-  mandar(to, "Crea tu contraseña nueva — Avivando el Fuego", {
+export function sendPasswordResetEmail(to: Para, token: string, displayName: string | null, usuario: string): void {
+  mandar({ tipo: "clave" }, to, "Crea tu contraseña nueva — Avivando el Fuego", {
     titulo: hola(displayName),
     parrafos: [
       "Recibimos un pedido para cambiar la contraseña de tu cuenta. Con este botón creas una nueva.",
@@ -175,8 +191,8 @@ export function sendPasswordResetEmail(to: string, token: string, displayName: s
  * salió, o el error (la fila llena, el servicio falló o se acabó el cupo). Con eso el freno de «Enviar enlace»
  * (server/freno-enlaces.ts) le devuelve el turno a quien no le llegó nada.
  */
-export function sendVerificationEmail(to: string, token: string, displayName?: string | null, alTerminar?: (error: string | null) => void): void {
-  mandar(to, "Confirma tu correo — Avivando el Fuego", {
+export function sendVerificationEmail(to: Para, token: string, displayName?: string | null, alTerminar?: (error: string | null) => void): void {
+  mandar({ tipo: "confirmar" }, to, "Confirma tu correo — Avivando el Fuego", {
     titulo: displayName?.trim() ? `¡Te damos la bienvenida, ${nombreCorto(displayName)}!` : "¡Te damos la bienvenida!",
     parrafos: [
       "Tu cuenta está lista y ya puedes estudiar en la academia. Toca el botón para confirmar que este correo es tuyo: así podemos avisarte de tus clases y ayudarte si olvidas tu contraseña.",
@@ -186,19 +202,22 @@ export function sendVerificationEmail(to: string, token: string, displayName?: s
   }, false, alTerminar);
 }
 
-export function sendDirectMessageEmail(to: string, senderName: string, messagePreview: string, receiverName?: string | null): void {
-  const texto = messagePreview.trim();
-  mandar(to, `${senderName} te escribió — Avivando el Fuego`, {
+/** El aviso de un mensaje del chat. El de la Administración llega casi entero: quien no entra a la web lo lee en su correo. */
+export function sendDirectMessageEmail(to: Para, de: { id: number; nombre: string; administracion?: boolean }, mensaje: string, receiverName?: string | null): void {
+  const texto = mensaje.trim();
+  const tope = de.administracion ? 900 : 100;
+  const quien = de.administracion ? `${de.nombre}, de la Administración,` : de.nombre;
+  mandar({ tipo: "mensaje", ...(de.administracion ? { detalle: "De la Administración" } : {}) }, to, `${quien} te escribió — Avivando el Fuego`, {
     titulo: hola(receiverName),
-    parrafos: [`${senderName} te envió un mensaje:`],
-    recuadro: { texto: texto.length > 100 ? `${texto.slice(0, 100)}…` : texto },
-    boton: { texto: "Ver el mensaje", enlace: `${APP_URL}/mensajes` },
+    parrafos: [`${quien} te envió un mensaje:`],
+    recuadro: { texto: texto.length > tope ? `${texto.slice(0, tope)}…` : texto },
+    boton: { texto: de.administracion ? "Leer y contestar" : "Ver el mensaje", enlace: `${APP_URL}/mensajes?to=${de.id}` },
     baja: `${APP_URL}/perfil?tab=notificaciones`,
   }, "aviso");
 }
 
-export function sendNewCourseEmail(to: string, courseName: string, courseId: number, receiverName?: string | null): void {
-  mandar(to, `Curso nuevo: ${courseName} — Avivando el Fuego`, {
+export function sendNewCourseEmail(to: Para, courseName: string, courseId: number, receiverName?: string | null): void {
+  mandar({ tipo: "curso", detalle: courseName }, to, `Curso nuevo: ${courseName} — Avivando el Fuego`, {
     titulo: hola(receiverName),
     parrafos: ["Hay un curso nuevo en la web:"],
     recuadro: { texto: courseName },
@@ -208,8 +227,8 @@ export function sendNewCourseEmail(to: string, courseName: string, courseId: num
 }
 
 /** La respuesta de la Administración a un mensaje del formulario de contacto, con lo que la persona escribió debajo. */
-export function sendContactReplyEmail(to: string, r: { nombre: string; asunto: string; texto: string; original: string }, alTerminar: AlTerminar): void {
-  mandar(to, "Te respondemos — Avivando el Fuego", {
+export function sendContactReplyEmail(to: Para, r: { nombre: string; asunto: string; texto: string; original: string }, alTerminar: AlTerminar): void {
+  mandar({ tipo: "respuesta", detalle: r.asunto }, to, "Te respondemos — Avivando el Fuego", {
     titulo: hola(r.nombre),
     parrafos: parrafosDe(r.texto),
     recuadro: { texto: r.asunto, detalle: `Nos escribiste: «${r.original.length > 400 ? `${r.original.slice(0, 400)}…` : r.original}»` },
@@ -217,8 +236,8 @@ export function sendContactReplyEmail(to: string, r: { nombre: string; asunto: s
   }, false, alTerminar);
 }
 
-export function sendEventReminderEmail(to: string, eventTitle: string, eventDate: string, receiverName?: string | null): void {
-  mandar(to, `Recordatorio: ${eventTitle} — Avivando el Fuego`, {
+export function sendEventReminderEmail(to: Para, eventTitle: string, eventDate: string, receiverName?: string | null): void {
+  mandar({ tipo: "evento", detalle: eventTitle }, to, `Recordatorio: ${eventTitle} — Avivando el Fuego`, {
     titulo: hola(receiverName),
     parrafos: ["Te recordamos que tienes un evento próximo:"],
     recuadro: { texto: eventTitle, detalle: `Fecha: ${eventDate}` },

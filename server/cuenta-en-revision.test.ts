@@ -91,6 +91,8 @@ test("fuera de la academia, solo puede escribir lo de su cuenta y lo de un visit
     "POST /api/login",
     "POST /api/logout",
     "POST /api/member-channeling",
+    // solo para contestarle a la Administración cuando ella le escribió primero: lo comprueba server/chat.ts (server/chat-administracion.test.ts)
+    "POST /api/messages",
     "POST /api/prayer-activities/:activityId/attend",
     "POST /api/push/subscribe",
     "POST /api/push/unsubscribe",
@@ -125,7 +127,8 @@ test("lo de la academia queda abierto y lo de la comunidad, los maestros y la ad
   abre("DELETE", "/api/posts/7");
   cierra("POST", "/api/upload/file");
   cierra("POST", "/api/upload/file", "chat");
-  for (const r of ["/api/posts", "/api/messages", "/api/friends/request", "/api/events", "/api/prayer-requests", "/api/small-groups/7/join", "/api/bible/notes", "/api/enrollments", "/api/teacher-requests", "/api/jerusalen/personaje", "/api/region-posts/7/reactions", "/api/courses", "/api/sermons", "/api/cartelera/announcements"]) cierra("POST", r);
+  // (a la Administración sí le puede contestar cuando ella le escribió: server/chat-administracion.test.ts)
+  for (const r of ["/api/posts", "/api/dm/messages/7/reaction", "/api/dm/typing/7", "/api/friends/request", "/api/events", "/api/prayer-requests", "/api/small-groups/7/join", "/api/bible/notes", "/api/enrollments", "/api/teacher-requests", "/api/jerusalen/personaje", "/api/region-posts/7/reactions", "/api/courses", "/api/sermons", "/api/cartelera/announcements"]) cierra("POST", r);
   cierra("PATCH", "/api/admin/users/7/role");
   cierra("DELETE", "/api/admin/users/7");
   cierra("GET", "/api/friends/search");

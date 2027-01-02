@@ -120,6 +120,10 @@ html:root[data-zona='academia'] .pa-zona .glass-card,html:root[data-zona='academ
 .pa-cabeza-chips svg{width:14px;height:14px}
 
 /* en su perfil: los dos botones de escribirle, sobre el color */
+/* un dato que lleva a su parte (el último correo) */
+.pa-cabeza-enlace{display:inline-flex;max-width:100%;min-height:32px;align-items:center;gap:6px;margin-top:2px!important;text-align:left;text-decoration:underline;text-decoration-color:#ffffff59;text-underline-offset:3px}
+.pa-cabeza-enlace>svg{width:14px;height:14px;flex-shrink:0}
+.pa-cabeza-enlace:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px}
 .pa-cabeza-botones{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px;margin-top:14px}
 .pa-cabeza-botones>:is(a,button){display:inline-flex;height:44px;align-items:center;justify-content:center;gap:8px;border-radius:14px;background:#ffffff26;padding:0 14px;font:700 14.5px/1 var(--font-ac-ui);white-space:nowrap;color:#fff}
 .pa-cabeza-botones>[data-principal]{background:#fff;color:var(--niv-hondo);box-shadow:0 3px 0 #0003}

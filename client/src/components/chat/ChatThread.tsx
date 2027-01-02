@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, Ban, Download, Flag, Loader2, MoreVertical, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, Ban, Download, Flag, Loader2, MoreVertical, ShieldCheck, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -34,6 +34,11 @@ function dayLabel(iso: string): string {
 
 export function initials(u: Pick<ChatUser, "displayName" | "username"> | null | undefined) {
   return (u?.displayName || u?.username || "?").trim().slice(0, 2).toUpperCase();
+}
+
+/** Junto al nombre de quien administra la web: quien recibe su mensaje sabe que es de verdad. */
+export function DeLaAdministracion() {
+  return <span className="ms-administra" data-testid="chat-administra"><ShieldCheck aria-hidden="true" />Administración</span>;
 }
 
 type Props = {
@@ -232,9 +237,12 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold leading-tight" data-testid="text-chat-name" translate="no">{name}</p>
-          <p className={`truncate text-xs ${typing ? "font-medium text-green-600 dark:text-green-400" : "text-muted-foreground"}`} data-testid="text-chat-status">
-            {status}
-          </p>
+          <div className="ms-nombre">
+            {other.administra && <DeLaAdministracion />}
+            <p className={`truncate text-xs ${typing ? "font-medium text-green-600 dark:text-green-400" : "text-muted-foreground"}`} data-testid="text-chat-status">
+              {status}
+            </p>
+          </div>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -298,7 +306,7 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
                 <div key={key}>
                   {newDay && (
                     <div className="sticky top-0 z-10 my-3 flex justify-center">
-                      <span className="rounded-full bg-card/95 px-3 py-0.5 text-xs font-medium capitalize text-muted-foreground shadow-sm">
+                      <span className="rounded-full bg-card/95 px-3 py-0.5 text-xs font-medium text-muted-foreground shadow-sm first-letter:uppercase">
                         {dayLabel(m.createdAt)}
                       </span>
                     </div>

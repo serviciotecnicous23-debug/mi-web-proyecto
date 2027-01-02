@@ -25,6 +25,14 @@
 .mi-casilla[data-si]>svg{opacity:1}
 .pa-fila>.pa-aviso+.ps-abre{padding-top:12px}
 .ps-acciones[data-seis]{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+/* siete: cuatro arriba y tres abajo (las notas, el doble de anchas); en el teléfono más angosto, «Ver todo» solo y dos filas de tres */
+.ps-acciones[data-siete]{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ps-acciones[data-siete]>:nth-child(5){grid-column:span 2}
+@media (max-width:359px){
+  .ps-acciones[data-siete]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ps-acciones[data-siete]>:first-child{grid-column:1/-1}
+  .ps-acciones[data-siete]>:nth-child(5){grid-column:auto}
+}
 .ps-accion[data-tono='whatsapp']{background:color-mix(in oklab,#1f9d57 15%,var(--ac-sup));color:var(--ac-bien-t)}
 .ps-accion[data-tono='whatsapp']>svg{color:#1f9d57}
 

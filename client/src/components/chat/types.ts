@@ -42,7 +42,11 @@ export type ChatMessage = {
   errorText?: string;
 };
 
-export type ChatUser = { id: number; username: string; displayName: string | null; avatarUrl: string | null };
+export type ChatUser = {
+  id: number; username: string; displayName: string | null; avatarUrl: string | null;
+  /** Es de la Administración: se dice junto a su nombre, para que se sepa quién escribe. */
+  administra?: boolean;
+};
 
 export type Conversation = {
   user: ChatUser;

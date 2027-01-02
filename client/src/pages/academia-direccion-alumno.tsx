@@ -1,12 +1,12 @@
 // Un alumno en el panel de seguimiento: su ficha (con permiso de ver el contacto), su avance en cada materia, sus
 // niveles, sus certificados y su actividad (server/academia-direccion.ts). Aquí llevan los avisos de cada inscripción.
 import { useState } from "react";
-import { Link, useParams } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { revisaLoSuyo } from "@shared/academia-permisos";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, Award, BookOpen, Brain, Cake, ChevronRight, ClipboardList, Droplets, HandHeart, History, Landmark, LayoutDashboard, ListChecks, Lock, Mail, MapPin, Megaphone, MessageSquareText, PenLine, Phone,
+  AlertTriangle, Award, BookOpen, Brain, Cake, ChevronRight, ClipboardList, Droplets, HandHeart, History, Landmark, LayoutDashboard, ListChecks, Lock, Mail, MapPin, Megaphone, MessageSquareText, MessagesSquare, PenLine, Phone,
   ShieldOff, ShieldCheck, Sprout, Target, Trophy, UserRound, type LucideIcon,
 } from "lucide-react";
 import { NOMBRE_SITUACION, situacionDe } from "@shared/academia-tabla";
@@ -29,7 +29,11 @@ import { MentorAlumno } from "@/components/academia/mentores";
 import { GestionMateriaPanel, HerramientasAlumno } from "@/components/academia/gestion";
 import { useArea } from "@/components/academia/area";
 import { TiraPestanas } from "@/components/academia/direccion/tira";
+import { useFichaDeCorreos, usePersonasCorreo } from "@/components/admin/correos/api-correos";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
+import { CorreosDeFicha } from "@/components/admin/correos/correos-de-ficha";
+import { fechaYHora } from "@/components/admin/correos/piezas";
+import { useMensajeDirecto } from "@/components/admin/mensajes/mensaje-directo";
 import { Cargando } from "@/components/academia/ui";
 import { ListaActividad, NivelesYCertificados, fecha, hace, numero } from "@/components/academia/seguimiento";
 import { VitrinaInsignias, insigniasDe } from "@/components/academia/insignias";
@@ -202,7 +206,7 @@ function Ficha({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: boolean }) {
   );
 }
 
-const PESTANAS_PERFIL = ["resumen", "informe", "aprendizaje", "actividades", "seguimiento", "ficha"] as const;
+const PESTANAS_PERFIL = ["resumen", "informe", "aprendizaje", "actividades", "seguimiento", "correos", "ficha"] as const;
 type PestanaPerfil = (typeof PESTANAS_PERFIL)[number];
 const pestanaDe = (t: string | null): PestanaPerfil => (t === "materias" ? "informe" : (PESTANAS_PERFIL as readonly string[]).includes(t ?? "") ? (t as PestanaPerfil) : "resumen");
 
@@ -210,8 +214,14 @@ export default function AcademiaDireccionAlumno() {
   const { alumnoId } = useParams<{ alumnoId: string }>();
   const { user } = useAuth();
   const area = useArea();
+  const [, irA] = useLocation();
   const { escribir: correo, ventana: ventanaCorreo } = useCorreoListo();
+  const { escribirle, ventana: ventanaMensaje } = useMensajeDirecto();
   const q = useDireccionAlumno(alumnoId);
+  // (1-ene-2027) los correos que se le han enviado: los ve quien administra la web
+  const conCorreos = !!q.data?.puede.correos;
+  const correos = useFichaDeCorreos(conCorreos ? q.data?.fila.userId : undefined).data?.correos;
+  const personas = usePersonasCorreo(conCorreos);
   const perfil = usePerfilAlumno(alumnoId, !!q.data);
   // lo mismo que pide su resumen (se comparte): de aquí salen su foto, su nivel, cómo va y su puntaje
   const vistazo = useVistazo(q.data?.fila.userId);
@@ -221,7 +231,8 @@ export default function AcademiaDireccionAlumno() {
   useTituloAcademia(nombreAlumno ? `${nombreAlumno} · ${tituloPerfil}` : tituloPerfil);
   // la materia que la Administración está gestionando (el panel lateral)
   const [materiaGestion, setMateriaGestion] = useState<string | null>(null);
-  const [tab, setTabEstado] = useState<PestanaPerfil>(() => pestanaDe(new URLSearchParams(window.location.search).get("tab")));
+  const [pedida, setTabEstado] = useState<PestanaPerfil>(() => pestanaDe(new URLSearchParams(window.location.search).get("tab")));
+  const tab = pedida === "correos" && !conCorreos ? "resumen" : pedida;
   const setTab = (t: PestanaPerfil) => {
     setTabEstado(t);
     window.history.replaceState(null, "", `${window.location.pathname}?tab=${t}`);
@@ -255,6 +266,7 @@ export default function AcademiaDireccionAlumno() {
     { id: "aprendizaje", texto: "Aprendizaje", icono: Brain },
     { id: "actividades", texto: "Actividades", icono: ListChecks },
     { id: "seguimiento", texto: "Seguimiento", icono: ClipboardList },
+    ...(conCorreos ? [{ id: "correos" as const, texto: "Correos", icono: Mail }] : []),
     { id: "ficha", texto: "Ficha", icono: UserRound },
   ];
   const cargando = <Huecos />;
@@ -263,6 +275,7 @@ export default function AcademiaDireccionAlumno() {
   const situacion = vistazo.data ? situacionDe(vistazo.data.fila) : null;
   const IconoSituacion = situacion ? ICONO_SITUACION[situacion] : null;
   const foto = d.ficha?.foto || tabla?.foto || null;
+  const avisar = `${area.base}?tab=mensajes&para=${a.userId}`;
   return (
     <Layout>
       <div className="pa pa-zona max-w-5xl mx-auto px-4 pt-4 sm:pt-6 pb-28 space-y-3.5 sm:space-y-5" data-nivel={nivel}>
@@ -280,6 +293,11 @@ export default function AcademiaDireccionAlumno() {
             </div>
           </div>
           <p className="pa-cabeza-dato">{`Inscrito el ${fecha(a.desde)} · última actividad ${hace(a.ultima)}`}</p>
+          {correos && (
+            <button type="button" className="pa-cabeza-dato pa-cabeza-enlace" onClick={() => setTab("correos")} data-testid="alumno-ultimo-correo">
+              <Mail aria-hidden="true" /><span>{correos.length ? `Último correo: ${fechaYHora(correos[0].cuando)}` : "No se le ha enviado ningún correo"}</span><ChevronRight aria-hidden="true" />
+            </button>
+          )}
           {d.puede.mensajes && !propio && (
             <div className="pa-cabeza-botones">
               {d.puede.correos && (
@@ -287,9 +305,15 @@ export default function AcademiaDireccionAlumno() {
                   <Mail className="w-4 h-4" aria-hidden="true" /> Enviar correo
                 </button>
               )}
-              <Link href={`${area.base}?tab=mensajes&para=${a.userId}`} data-principal={d.puede.correos ? undefined : ""} data-testid="alumno-escribirle">
-                <MessageSquareText className="w-4 h-4" aria-hidden="true" /> Mensaje
-              </Link>
+              {d.puede.correos ? (
+                <button type="button" onClick={() => escribirle({ id: a.userId, nombre: a.nombre, foto, detalle: [`Nivel ${nivel}`, a.matricula].filter(Boolean).join(" · "), avisoDeLaAcademia: () => irA(avisar) })} data-testid="alumno-directo">
+                  <MessagesSquare className="w-4 h-4" aria-hidden="true" /> Mensaje
+                </button>
+              ) : (
+                <Link href={avisar} data-principal="" data-testid="alumno-escribirle">
+                  <MessageSquareText className="w-4 h-4" aria-hidden="true" /> Mensaje
+                </Link>
+              )}
             </div>
           )}
         </header>
@@ -349,6 +373,7 @@ export default function AcademiaDireccionAlumno() {
               </section>
             </div>
           )}
+          {tab === "correos" && conCorreos && <CorreosDeFicha id={a.userId} persona={propio ? undefined : personas.get(a.userId)} escribir={() => correo([a.userId])} />}
           {tab === "ficha" && (
             <div className="space-y-3 sm:space-y-4">
               <Ficha d={d} bloqueado={bloqueado} />
@@ -361,6 +386,7 @@ export default function AcademiaDireccionAlumno() {
         </div>
         {gestiona && <GestionMateriaPanel alumnoId={a.userId} nombre={a.nombre} materiaId={materiaGestion} alCerrar={() => setMateriaGestion(null)} />}
         {ventanaCorreo}
+        {ventanaMensaje}
       </div>
     </Layout>
   );

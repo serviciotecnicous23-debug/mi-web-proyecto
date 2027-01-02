@@ -17,6 +17,10 @@
 .ms-fila:hover{background:var(--ac-sup-2)}
 .ms-fila[aria-current='true']{background:color-mix(in oklab,var(--ac-pri) 16%,var(--ac-sup))}
 .ms-fila:focus-visible{outline:2px solid var(--ac-foco);outline-offset:-2px}
+/* el nombre y, si es de la Administración, su etiqueta */
+.ms-nombre{display:flex;min-width:0;align-items:center;gap:6px}
+.ms-administra{display:inline-flex;flex-shrink:0;align-items:center;gap:3px;border-radius:99px;background:var(--ac-pri-suave);padding:2px 7px 2px 5px;font:700 11px/14px var(--font-ac-ui);color:var(--ac-pri-texto)}
+.ms-administra>svg{width:12px;height:12px}
 .ms-seccion{display:flex;align-items:center;gap:6px;margin:12px 8px 4px;font:700 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
 .ms-seccion>svg{width:14px;height:14px;color:var(--ac-pri-texto)}
 .ms-mas{display:flex;flex-shrink:0;align-items:center;justify-content:center;gap:7px;margin:10px 4px 2px;border-radius:14px;background:var(--ac-sup-2);padding:12px;font:700 13.5px/1 var(--font-ac-ui);color:var(--ac-pri-texto);transition:background-color .15s}

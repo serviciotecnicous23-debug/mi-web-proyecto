@@ -724,7 +724,9 @@ function AvisoEnRevision() {
   if (!user || user.isActive || !SOLO_LEE_EN_REVISION.includes(location)) return null;
   return (
     <p className="bg-amber-100/80 px-4 py-2.5 text-center text-[13.5px]/5 font-semibold text-amber-900 dark:bg-amber-950/50 dark:text-amber-100" role="status" data-testid="aviso-en-revision">
-      Tu cuenta está en revisión. Ya puedes leer aquí; podrás escribir cuando la Administración la apruebe.
+      {location === "/mensajes"
+        ? "Tu cuenta está en revisión. Ya puedes contestarle a la Administración si te escribió; a los demás, cuando la aprueben."
+        : "Tu cuenta está en revisión. Ya puedes leer aquí; podrás escribir cuando la Administración la apruebe."}
     </p>
   );
 }

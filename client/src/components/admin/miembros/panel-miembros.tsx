@@ -35,6 +35,8 @@ export type AccionesCuenta = {
   ver: (id: number, parte?: ParteDeVentana) => void;
   /** Abre los correos listos para esas personas. */
   escribir: (ids: readonly number[]) => void;
+  /** Abre la ventana para mandarle un mensaje directo, sea o no su amiga. */
+  escribirle: (u: Pick<CuentaPanel, "id" | "username" | "displayName" | "avatarUrl">) => void;
   cambiarRol: (id: number, rol: string) => void;
   guardarInfo: (id: number, info: { cargo: string | null; country: string | null }) => void;
   /** Activa o desactiva la cuenta. */

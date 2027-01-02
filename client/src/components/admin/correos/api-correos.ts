@@ -2,11 +2,12 @@
 // envío y lo que ya se envió.
 import { useEffect, useMemo, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CorreoEnviado, CorreosVista, DestinoId, PersonaCorreo, PlantillaId, RespuestaEnvio } from "@shared/correos";
+import type { CorreoEnviado, CorreosVista, DestinoId, EstadoCorreo, FichaDeCorreos, PersonaCorreo, PlantillaId, RespuestaEnvio, TextoDeCorreo } from "@shared/correos";
 
 /** Las personas con la parte del camino en que van; también dice quién tiene la aplicación. */
 export const PERSONAS = "/api/admin/correos/personas";
 const HISTORIAL = "/api/admin/correos/historial";
+const FICHA = "/api/admin/correos/ficha";
 
 async function pedir<T>(url: string, cuerpo?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -28,26 +29,38 @@ export function usePersonasCorreo(activo = true): ReadonlyMap<number, PersonaCor
   return useMemo(() => new Map(data?.personas.map((p) => [p.id, p])), [data]);
 }
 
-/**
- * Lo enviado (a todos, o a una persona). Mientras haya correos en camino se vuelve a preguntar solo; cuando terminan de
- * salir se refresca también la lista de personas, porque a quien no le llegó se le puede escribir otra vez.
- */
-export function useHistorialCorreos(persona?: number, activo = true) {
+const enCola = (correos?: readonly { estado: EstadoCorreo }[]) => !!correos?.some((c) => c.estado === "en-cola");
+/** Cuando terminan de salir los que iban en camino se refresca la lista de personas: a quien no le llegó se le puede escribir otra vez. */
+function useAlTerminar(enCamino: boolean) {
   const cliente = useQueryClient();
-  const historial = useQuery<{ correos: CorreoEnviado[] }, Error>({
-    queryKey: [HISTORIAL, persona ?? "todos"],
-    queryFn: () => pedir(persona ? `${HISTORIAL}?persona=${persona}` : HISTORIAL),
-    enabled: activo,
-    staleTime: 30_000,
-    refetchInterval: (q) => (q.state.data?.correos.some((c) => c.estado === "en-cola") ? 4000 : false),
-  });
-  const enCamino = !!historial.data?.correos.some((c) => c.estado === "en-cola");
   const antes = useRef(enCamino);
   useEffect(() => {
     if (antes.current && !enCamino) void cliente.invalidateQueries({ queryKey: [PERSONAS] });
     antes.current = enCamino;
   }, [enCamino, cliente]);
+}
+
+/** Lo enviado a todos. Mientras haya correos en camino se vuelve a preguntar solo. */
+export function useHistorialCorreos() {
+  const historial = useQuery<{ correos: CorreoEnviado[] }, Error>({
+    queryKey: [HISTORIAL], queryFn: () => pedir(HISTORIAL), staleTime: 30_000, refetchInterval: (q) => (enCola(q.state.data?.correos) ? 4000 : false),
+  });
+  useAlTerminar(enCola(historial.data?.correos));
   return historial;
+}
+
+/** Todos los correos de una persona: los de la Administración y los que la web manda sola. */
+export function useFichaDeCorreos(persona: number | undefined) {
+  const ficha = useQuery<FichaDeCorreos, Error>({
+    queryKey: [FICHA, persona], queryFn: () => pedir(`${FICHA}/${persona}`), enabled: !!persona, staleTime: 30_000, refetchInterval: (q) => (enCola(q.state.data?.correos) ? 4000 : false),
+  });
+  useAlTerminar(enCola(ficha.data?.correos));
+  return ficha;
+}
+
+/** Lo que decía uno de los listos («e12»); se pide al abrirlo. */
+export function useTextoDeCorreo(clave: string, abierto: boolean) {
+  return useQuery<TextoDeCorreo, Error>({ queryKey: ["/api/admin/correos/texto", clave], queryFn: () => pedir(`/api/admin/correos/texto/${clave.slice(1)}`), enabled: abierto && clave.startsWith("e"), staleTime: Infinity });
 }
 
 /** Después de escribirle a alguien (o de aprobar una cuenta) cambian la lista y lo enviado. */
@@ -56,6 +69,7 @@ export function useRefrescarCorreos() {
   return () => {
     void cliente.invalidateQueries({ queryKey: [PERSONAS] });
     void cliente.invalidateQueries({ queryKey: [HISTORIAL] });
+    void cliente.invalidateQueries({ queryKey: [FICHA] });
   };
 }
 

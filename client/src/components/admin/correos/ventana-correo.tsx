@@ -2,11 +2,11 @@
 // especie de botón para yo enviarle un correo de varios tipos… y pueda seleccionar el enlace»). Se abre con el correo que
 // le toca ya elegido y su enlace puesto: basta un toque en «Enviar». Si hace falta, se elige otro correo, otro destino
 // para el botón, o se cambia el texto; la vista previa muestra lo que va a recibir. El mismo mensaje sale por WhatsApp.
-import { useMemo, useState, type ReactNode } from "react";
-import { BadgeCheck, ChevronDown, Clock, Copy, Eye, History, Loader2, Mail, MailCheck, MailQuestion, PencilLine, RotateCcw, Send, Users, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BadgeCheck, ChevronDown, Clock, Copy, Eye, History, Loader2, Mail, MailCheck, MailQuestion, PencilLine, RotateCcw, Send, Users } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { Elegir } from "@/components/admin/campos";
 import { TituloCuenta } from "@/components/admin/personas-piezas";
@@ -20,8 +20,9 @@ import {
   type CorreosVista, type DestinoId, type PersonaCorreo, type PlantillaId,
 } from "@shared/correos";
 import { paraWhatsapp } from "@/lib/whatsapp";
-import { useAnotarWhatsapp, useCorreos, useEnviarCorreo, useHistorialCorreos } from "./api-correos";
-import { ASPECTO_ETAPA, CorreoSinConectar, cuandoFue, FotoPersona, ListaRecibidos, VistaPrevia } from "./piezas";
+import { useAnotarWhatsapp, useCorreos, useEnviarCorreo, useFichaDeCorreos } from "./api-correos";
+import { ListaDeCorreos } from "./correos-de-ficha";
+import { ASPECTO_ETAPA, CabeceraEscribir, CorreoSinConectar, cuandoFue, VistaPrevia } from "./piezas";
 
 const personasEn = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
 
@@ -48,7 +49,7 @@ export function VentanaCorreo({ ids, plantilla, grupo, alCerrar }: Datos) {
           <Escribir key={ids.join("-")} vista={q.data} personas={personas} inicial={plantilla} grupo={grupo} cerrar={() => cerrarYa()} />
         ) : (
           <>
-            <Cabecera titulo={ids.length === 1 ? "Enviarle un correo" : "Escribirle a un grupo"} detalle="" cerrar={() => cerrarYa()} />
+            <CabeceraEscribir titulo={ids.length === 1 ? "Enviarle un correo" : "Escribirle a un grupo"} detalle="" cerrar={() => cerrarYa()} />
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
               {q.isLoading ? <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Cargando" /> : (
                 <>
@@ -61,22 +62,6 @@ export function VentanaCorreo({ ids, plantilla, grupo, alCerrar }: Datos) {
         )}
       </SheetContent>
     </Sheet>
-  );
-}
-
-function Cabecera({ titulo, detalle, cerrar, foto, children }: { titulo: string; detalle: string; cerrar: () => void; foto?: PersonaCorreo; children?: ReactNode }) {
-  return (
-    <header className="pa-cabeza shrink-0 px-4 pb-3.5 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-5">
-      <div className="flex items-center gap-3">
-        {foto ? <FotoPersona p={foto} className="h-12 w-12 ring-2 ring-white/45 [&>span]:bg-white [&>span]:text-sm [&>span]:text-[var(--niv-hondo)]" /> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20"><Users className="h-[22px] w-[22px]" aria-hidden="true" /></span>}
-        <div className="min-w-0 flex-1">
-          <SheetTitle className="pa-cabeza-nombre text-[18px]! leading-[22px]!" data-testid="correo-para">{titulo}</SheetTitle>
-          <SheetDescription className="pa-cabeza-dato break-words">{detalle}</SheetDescription>
-        </div>
-        <button type="button" className="pa-mando shrink-0 self-start" style={{ padding: "0 14px" }} onClick={cerrar} data-testid="correo-cerrar"><X className="h-4 w-4" aria-hidden="true" /> Cerrar</button>
-      </div>
-      {children}
-    </header>
   );
 }
 
@@ -94,7 +79,7 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
   const [texto, setTexto] = useState<string | null>(null);
   const [verLista, setVerLista] = useState(false);
   const [sin, setSin] = useState<ReadonlySet<number>>(new Set());
-  const historial = useHistorialCorreos(uno?.id, !!uno);
+  const recibidos = useFichaDeCorreos(uno?.id).data?.correos ?? [];
 
   const t = plantillaDe(plantillaId)!;
   const propio = t.id === "propio";
@@ -148,7 +133,7 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
 
   return (
     <>
-      <Cabecera
+      <CabeceraEscribir
         titulo={uno ? uno.nombre : `Correo para ${personasEn(personas.length)}`}
         detalle={uno ? uno.correo ?? "Sin correo en su cuenta" : grupo ?? ""}
         foto={uno ?? undefined}
@@ -161,7 +146,7 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
             {uno.correo && <span title={uno.verificada ? undefined : "Le llega igual"}>{uno.verificada ? <><MailCheck aria-hidden="true" />Correo confirmado</> : <><MailQuestion aria-hidden="true" />Correo sin confirmar</>}</span>}
           </div>
         )}
-      </Cabecera>
+      </CabeceraEscribir>
       <div className="ps-fondo flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5">
         {!vista.configurado && <CorreoSinConectar />}
 
@@ -260,10 +245,10 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
           <VistaPrevia html={htmlDeCorreo(vistaPrevia, base)} texto={textoDeCorreo(vistaPrevia, base)} />
         </div>
 
-        {uno && !!historial.data?.correos.length && (
+        {recibidos.length > 0 && (
           <div className="ps-tarjeta">
-            <TituloCuenta icono={History}>Lo que ya recibió</TituloCuenta>
-            <ListaRecibidos correos={historial.data.correos.slice(0, 6)} />
+            <TituloCuenta icono={History} nota={recibidos.length}>Lo que ya recibió</TituloCuenta>
+            <ListaDeCorreos correos={recibidos} />
           </div>
         )}
       </div>

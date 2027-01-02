@@ -9,6 +9,10 @@
  *
  * Sin costos nuevos: los archivos usan la subida que ya existe (/api/upload/file, fotos
  * reducidas a WebP) con un tope de espacio por persona para el chat.
+ *
+ * La Administración le puede escribir a cualquiera, sin ser amigos (1-ene-2027, pedido de Luis; docs/mensajes-de-la-administracion.md):
+ * quien lo recibe ve que es de la Administración, se entera también por la campana y puede contestar aunque su cuenta
+ * todavía esté en revisión.
  */
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -20,6 +24,8 @@ import { isEmailConfigured, sendDirectMessageEmail } from "./email";
 import { isPushConfigured, sendPushToMany, type PushPayload } from "./push";
 import { DM_REACTIONS, insertDirectMessageSchema } from "@shared/schema";
 import { nombrePublico } from "@shared/alias";
+import type { AntesDeEscribirle } from "@shared/mensajes-directos";
+import { administraWeb } from "@shared/roles";
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000; // editar: 15 minutos
 const DELETE_FOR_ALL_WINDOW_MS = 48 * 60 * 60 * 1000; // eliminar para todos: 48 horas
@@ -144,6 +150,12 @@ function toMessage(r: Row) {
   };
 }
 
+/** ¿Esta persona ya le escribió a la otra? */
+async function leHaEscrito(de: number, a: number): Promise<boolean> {
+  const { rows } = await pool.query(`SELECT 1 FROM direct_messages WHERE sender_id = $1 AND receiver_id = $2 LIMIT 1`, [de, a]);
+  return rows.length > 0;
+}
+
 async function getMessage(id: number): Promise<Row | undefined> {
   const { rows } = await pool.query(`${SELECT_MESSAGE} WHERE m.id = $1`, [id]);
   return rows[0];
@@ -191,6 +203,14 @@ async function markDelivered(userId: number) {
   for (const [sender, info] of bySender) emit(sender, "delivered", { to: userId, ...info });
 }
 
+/** La campana de un mensaje de la Administración: lleva a la conversación y se apaga al leerla. */
+const TIPO_DE_LA_ADMINISTRACION = "mensaje_administracion";
+/** Con Mensajes abierto, cuánto se espera a que lo lea antes de avisarle por los demás caminos. */
+export const SIN_LEER = { espera: 30_000 };
+/** Con el mensaje (`m`), la dirección cambia en cada aviso: si Mensajes ya está abierto, tocarlo abre la conversación otra vez. */
+const conversacionCon = (id: number, mensaje?: number) => `/mensajes?to=${id}${mensaje ? `&m=${mensaje}` : ""}`;
+const esDeLaAdministracion = (u: { role?: string | null; pendienteRevision?: boolean | null }) => !u.pendienteRevision && administraWeb(u.role);
+
 async function markRead(userId: number, otherId: number) {
   const { rows } = await pool.query(
     `UPDATE direct_messages
@@ -201,6 +221,7 @@ async function markRead(userId: number, otherId: number) {
   );
   if (rows.length) {
     const upTo = Math.max(...rows.map((r) => Number(r.id)));
+    await pool.query(`UPDATE notifications SET is_read = true WHERE user_id = $1 AND type = $2 AND link LIKE $3 AND NOT is_read`, [userId, TIPO_DE_LA_ADMINISTRACION, `${conversacionCon(otherId)}&%`]);
     emit(otherId, "read", { by: userId, upTo, at: rows[0].read_at });
     emit(userId, "unread", { from: otherId, count: 0 });
   }
@@ -343,7 +364,7 @@ export function registerChatRoutes(app: Express) {
             WHERE receiver_id = $1 AND is_read = false AND hidden_by_receiver = false
             GROUP BY sender_id
          )
-         SELECT last.*, u.username, u.display_name, u.avatar_url, COALESCE(unread.n, 0) AS unread_count
+         SELECT last.*, u.username, u.display_name, u.avatar_url, u.role, u.pendiente_revision, COALESCE(unread.n, 0) AS unread_count
            FROM last
            JOIN users u ON u.id = last.other_id
            LEFT JOIN unread ON unread.other_id = last.other_id
@@ -354,7 +375,10 @@ export function registerChatRoutes(app: Express) {
       const fuera = await apartadosDe(req.user);
       res.json(
         rows.map((r) => ({
-          user: { id: Number(r.other_id), username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
+          user: {
+            id: Number(r.other_id), username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url,
+            administra: esDeLaAdministracion({ role: r.role, pendienteRevision: r.pendiente_revision }),
+          },
           lastMessage: {
             id: Number(r.id),
             content: r.deleted_at ? "" : previewText(r.kind || "text", r.content, r.attachment_name),
@@ -384,6 +408,40 @@ export function registerChatRoutes(app: Express) {
       [me],
     );
     res.json({ count: Number(rows[0]?.n) || 0 });
+  });
+
+  // Antes de que la Administración le escriba a alguien: cómo se va a enterar y lo último que se dijeron los dos.
+  app.get("/api/admin/mensajes/:id", async (req, res) => {
+    const me = auth(req, res);
+    if (me === null) return;
+    if (!esDeLaAdministracion(req.user!)) return res.sendStatus(403);
+    const otra = Number(req.params.id);
+    try {
+      const persona = Number.isInteger(otra) && otra > 0 ? await storage.getUser(otra) : undefined;
+      if (!persona) return res.sendStatus(404);
+      const [avisos, ultimo, sinLeer] = await Promise.all([
+        pool.query(`SELECT count(*)::int AS n, count(*) FILTER (WHERE endpoint LIKE 'fcm:%')::int AS app FROM push_subscriptions WHERE user_id = $1`, [otra]),
+        pool.query(
+          `SELECT sender_id, kind, content, attachment_name, deleted_at, is_read, created_at FROM direct_messages
+            WHERE (sender_id = $1 AND receiver_id = $2 AND NOT hidden_by_sender) OR (sender_id = $2 AND receiver_id = $1 AND NOT hidden_by_receiver)
+            ORDER BY id DESC LIMIT 1`,
+          [me, otra],
+        ),
+        pool.query(`SELECT count(*)::int AS n FROM direct_messages WHERE sender_id = $2 AND receiver_id = $1 AND NOT is_read AND NOT hidden_by_receiver`, [me, otra]),
+      ]);
+      const u = ultimo.rows[0];
+      const antes: AntesDeEscribirle = {
+        avisos: isPushConfigured ? { aparatos: Number(avisos.rows[0]?.n) || 0, app: Number(avisos.rows[0]?.app) > 0 } : { aparatos: 0, app: false },
+        correo: isEmailConfigured && !!persona.email && persona.emailNotifyDirectMessage !== false,
+        ultimo: u ? { mio: Number(u.sender_id) === me, texto: u.deleted_at ? "" : previewText(u.kind || "text", u.content, u.attachment_name).slice(0, 220), cuando: u.created_at, visto: !!u.is_read } : null,
+        sinLeer: Number(sinLeer.rows[0]?.n) || 0,
+      };
+      res.setHeader("Cache-Control", "no-store");
+      res.json(antes);
+    } catch (err) {
+      console.error("[chat] antes de escribirle:", err);
+      res.sendStatus(500);
+    }
   });
 
   // "En línea" solo entre quienes ya conversan (no se puede espiar a cualquiera).
@@ -440,11 +498,14 @@ export function registerChatRoutes(app: Express) {
   app.post("/api/messages", async (req, res) => {
     const me = auth(req, res);
     if (me === null) return;
-    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está en revisión: podrás enviar mensajes cuando la Administración la apruebe." });
     try {
       const input = insertDirectMessageSchema.parse(req.body);
       if (input.receiverId === me) return res.status(400).json({ message: "No puedes enviarte mensajes a ti mismo" });
       const receiver = await storage.getUser(input.receiverId);
+      // En revisión solo puede contestarle a la Administración, cuando ella le escribió (server/cuenta-en-revision.ts).
+      if (!req.user!.isActive && !(receiver && esDeLaAdministracion(receiver) && (await leHaEscrito(receiver.id, me)))) {
+        return res.status(403).json({ message: "Tu cuenta está en revisión: podrás enviar mensajes cuando la Administración la apruebe." });
+      }
       if (!receiver) return res.status(404).json({ message: "Esa persona ya no está en la comunidad" });
       const bloqueo = await bloqueoEntre(me, input.receiverId);
       if (bloqueo) return res.status(403).json({ message: avisoDeBloqueo(bloqueo) });
@@ -480,7 +541,8 @@ export function registerChatRoutes(app: Express) {
       const meta = att ? { width: att.width, height: att.height, duration: att.duration } : null;
       const online = isOnline(receiver.id);
       const { rows: before } = await pool.query(
-        `SELECT count(*)::int AS n FROM direct_messages WHERE sender_id = $1 AND receiver_id = $2 AND is_read = false`,
+        `SELECT count(*)::int AS n, count(*) FILTER (WHERE created_at > now() - interval '12 hours')::int AS recientes
+           FROM direct_messages WHERE sender_id = $1 AND receiver_id = $2 AND is_read = false`,
         [me, receiver.id],
       );
       let inserted: Row;
@@ -510,20 +572,35 @@ export function registerChatRoutes(app: Express) {
       emit(receiver.id, "message", msg);
       emit(me, "message", msg); // las otras pestañas de quien lo mandó
 
-      // Avisos solo si la persona no está conectada en Mensajes. El nombre de quien escribe, como lo ven los demás: si no
-      // puso nombre y su usuario es un correo (cuentas viejas), su alias y no el correo.
-      if (!online) {
-        const senderName = nombrePublico(req.user!);
-        const preview = previewText(kind, content, att?.name).slice(0, 100);
+      // El nombre de quien escribe, como lo ven los demás: si no puso nombre y su usuario es un correo (cuentas viejas), su
+      // alias y no el correo.
+      const senderName = nombrePublico(req.user!);
+      const administracion = esDeLaAdministracion(req.user!);
+      const avisar = () => {
+        const entero = previewText(kind, content, att?.name);
+        const preview = entero.slice(0, 100);
+        // uno por tanda; el de la Administración vuelve a salir si lo que quedó sin leer es de otro día
+        const primero = Number(administracion ? before[0]?.recientes : before[0]?.n) === 0;
+        // A muchos no les llegan los avisos del teléfono ni miran Mensajes: el de la Administración sale también en la campana
+        // (uno solo por conversación, hasta que la lea).
+        if (administracion) {
+          pool
+            .query(`SELECT 1 FROM notifications WHERE user_id = $1 AND type = $2 AND link LIKE $3 AND NOT is_read LIMIT 1`, [receiver.id, TIPO_DE_LA_ADMINISTRACION, `${conversacionCon(me)}&%`])
+            .then(({ rows }) => rows.length ? undefined : storage.createNotification({
+              userId: receiver.id, type: TIPO_DE_LA_ADMINISTRACION, title: "Mensaje de la Administración",
+              content: `${senderName} te escribió. Toca aquí para leerlo y contestar.`, link: conversacionCon(me, msg.id),
+            }))
+            .catch((e) => console.error("[campana] mensaje:", e));
+        }
         if (isPushConfigured) {
           storage
             .getPushSubscriptionsByUser(receiver.id)
             .then((subs) => {
               if (!subs.length) return;
               const payload: PushPayload = {
-                title: `Mensaje de ${senderName}`,
-                body: preview,
-                url: `/mensajes?to=${me}`,
+                title: administracion ? "Mensaje de la Administración" : `Mensaje de ${senderName}`,
+                body: administracion ? `${senderName}: ${preview}` : preview,
+                url: conversacionCon(me, msg.id),
                 icon: "/icons/icon-192.png?v=6",
                 tag: `dm-${me}`,
               };
@@ -535,13 +612,24 @@ export function registerChatRoutes(app: Express) {
             .catch((e) => console.error("[push] mensaje:", e));
         }
         // Un correo por tanda: solo con el primer mensaje sin leer (no 20 correos por 20 mensajes).
-        if (isEmailConfigured && receiver.email && receiver.emailNotifyDirectMessage !== false && Number(before[0]?.n) === 0) {
+        if (isEmailConfigured && receiver.email && receiver.emailNotifyDirectMessage !== false && primero) {
           try {
-            sendDirectMessageEmail(receiver.email, senderName, preview, receiver.displayName);
+            sendDirectMessageEmail({ id: receiver.id, email: receiver.email }, { id: me, nombre: senderName, administracion }, administracion ? entero : preview, receiver.displayName);
           } catch (e) {
             console.error("[email] mensaje:", e);
           }
         }
+      };
+      // Avisos solo si la persona no está conectada en Mensajes. El de la Administración, si en un momento sigue sin leerse,
+      // también: puede tener Mensajes abierto en una pestaña que no mira.
+      if (!online) avisar();
+      else if (administracion) {
+        setTimeout(() => {
+          pool
+            .query(`SELECT 1 FROM direct_messages WHERE id = $1 AND NOT is_read AND deleted_at IS NULL`, [msg.id])
+            .then(({ rows }) => { if (rows.length) avisar(); })
+            .catch((e) => console.error("[chat] sigue sin leer:", e));
+        }, SIN_LEER.espera).unref();
       }
       res.status(201).json(msg);
     } catch (err) {
