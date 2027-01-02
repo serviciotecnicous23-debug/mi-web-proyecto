@@ -5,7 +5,6 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ContentResolver;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
@@ -74,7 +73,7 @@ public class ServicioCarro extends MediaLibraryService {
     public static final String CLAVE_ESTADO = "carro.estado";
     public static final String ORDEN_DORMIR = "carro.dormir";
     public static final String ORDEN_DETENER = "carro.detener";
-    private static final String ORDEN_RADIO = "com.ministerioavivandoelfuego.carro.RADIO";
+    static final String ORDEN_RADIO = "com.ministerioavivandoelfuego.carro.RADIO";
     private static final String ULTIMO = "ultimo";
     /** Un directo en pausa más de esto vuelve al momento actual al seguir. */
     private static final long PAUSA_CORTA_MS = 5000;
@@ -134,11 +133,6 @@ public class ServicioCarro extends MediaLibraryService {
         vigilarLaRed();
         publicar();
         fuente.refrescar(false, null);
-    }
-
-    /** El botón de escuchar de un widget: la radio en vivo, aunque la app esté cerrada. Va con PendingIntent.getForegroundService. */
-    public static Intent ponerLaRadio(Context contexto) {
-        return new Intent(ORDEN_RADIO).setClass(contexto, ServicioCarro.class);
     }
 
     static boolean suenaYa() {

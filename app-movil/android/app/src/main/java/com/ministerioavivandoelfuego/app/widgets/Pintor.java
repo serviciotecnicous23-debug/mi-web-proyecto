@@ -13,7 +13,6 @@ import android.widget.RemoteViews;
 import com.ministerioavivandoelfuego.app.MainActivity;
 import com.ministerioavivandoelfuego.app.R;
 import com.ministerioavivandoelfuego.carro.AvisoDeSonido;
-import com.ministerioavivandoelfuego.carro.ServicioCarro;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -101,7 +100,7 @@ final class Pintor {
 
     /** Pone la radio sin abrir la app. Es un servicio en primer plano: Android deja empezarlo porque lo toca la persona. */
     private PendingIntent tocar() {
-        Intent pon = ServicioCarro.ponerLaRadio(app);
+        Intent pon = AvisoDeSonido.ponerLaRadio(app);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return PendingIntent.getService(app, 0, pon, BANDERAS);
         return PendingIntent.getForegroundService(app, 0, pon, BANDERAS);
     }

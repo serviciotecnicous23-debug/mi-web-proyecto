@@ -23,3 +23,11 @@ export function salaDeVideo(sala: string, { nombre, escucha }: { nombre?: string
   }).filter(([, valor]) => valor !== undefined && valor !== "");
   return `https://meet.jit.si/${encodeURIComponent(sala)}#${ajustes.map(([cual, valor]) => `${cual}=${encodeURIComponent(JSON.stringify(valor))}`).join("&")}`;
 }
+
+type Puente = { PluginHeaders?: { name: string; methods: { name: string }[] }[]; nativePromise<T>(complemento: string, metodo: string, datos?: unknown): Promise<T> };
+const puente = () => (window as unknown as { Capacitor?: Puente }).Capacitor;
+
+/** La aplicación instalada trae los widgets y sabe agregarlos (1.2.0 o más). */
+export const tieneWidgets = (): boolean => !!puente()?.PluginHeaders?.some((c) => c.name === "Widgets" && c.methods.some((m) => m.name === "anadir"));
+
+export const pedirWidgets = <T,>(metodo: "puestos" | "anadir", datos: unknown = {}): Promise<T> => puente()!.nativePromise<T>("Widgets", metodo, datos);

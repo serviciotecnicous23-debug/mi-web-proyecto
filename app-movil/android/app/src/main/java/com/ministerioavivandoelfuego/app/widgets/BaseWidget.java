@@ -51,7 +51,8 @@ public abstract class BaseWidget extends AppWidgetProvider {
         int[] ids = puestos(contexto, cual);
         if (ids.length == 0) return;
         try {
-            cual.getDeclaredConstructor().newInstance().pintar(contexto, AppWidgetManager.getInstance(contexto), ids);
+            BaseWidget widget = cual.getDeclaredConstructor().newInstance();
+            widget.pintar(contexto, AppWidgetManager.getInstance(contexto), ids);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

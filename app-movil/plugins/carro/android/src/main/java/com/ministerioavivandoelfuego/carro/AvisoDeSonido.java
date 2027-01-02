@@ -69,6 +69,11 @@ public final class AvisoDeSonido {
         return new AvisoDeSonido(estado, caja.getString("titulo", ""), caja.getString("artista", ""), caja.getString("imagen", ""), caja.getBoolean("enVivo", false));
     }
 
+    /** El botón de escuchar de un widget: la radio en vivo, aunque la app esté cerrada. Va con PendingIntent.getForegroundService. */
+    public static Intent ponerLaRadio(Context contexto) {
+        return new Intent(ServicioCarro.ORDEN_RADIO).setClass(contexto, ServicioCarro.class);
+    }
+
     /** El botón de pausa de un widget: calla lo que esté sonando, el reproductor o la página. En el hilo principal. */
     public static void pausar() {
         ServicioCarro.pausarYa();

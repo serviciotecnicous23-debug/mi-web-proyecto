@@ -353,7 +353,7 @@ public class ServicioCarroTest {
     @Test
     public void elWidgetPoneLaRadioYLaCalla() throws Exception {
         Context contexto = ApplicationProvider.getApplicationContext();
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> ContextCompat.startForegroundService(contexto, ServicioCarro.ponerLaRadio(contexto)));
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> ContextCompat.startForegroundService(contexto, AvisoDeSonido.ponerLaRadio(contexto)));
         esperar(40, "el widget pone la radio",
             () -> navegador.isPlaying() && navegador.getCurrentMediaItem() != null && navegador.getCurrentMediaItem().mediaId.startsWith("radio:"));
         assertTrue("el widget tiene que enseñar que suena", sonidoParaLosWidgets().suena());
