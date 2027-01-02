@@ -41,6 +41,7 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["notifications", (id) => sql`user_id = ${id}`],
   ["push_subscriptions", (id) => sql`user_id = ${id}`],
   ["radio_guiones", (id) => sql`user_id = ${id}`],
+  ["radio_invitaciones", (id) => sql`user_id = ${id}`],
   // cuánto oyó la radio entrando con su cuenta (server/radio-escucha.ts)
   ["radio_escuchas", (id) => sql`user_id = ${id}`],
   // su lugar en el ministerio: la ficha, la iglesia, lo que pidió y a qué dijo que iba
