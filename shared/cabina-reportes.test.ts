@@ -124,6 +124,8 @@ test("las duraciones en palabras", () => {
 test("cada cosa del diario en palabras; lo desconocido no se pinta", () => {
   assert.equal(fraseDeHecho([0, "cancion", { t: "Fiel", a: "Ana" }])?.texto, "Empezó «Fiel» de Ana");
   assert.equal(fraseDeHecho([0, "voz"])?.texto, "Quitó el efecto de voz");
+  assert.equal(fraseDeHecho([0, "otra"])?.texto, "Puso el sonido de otra página");
+  assert.equal(fraseDeHecho([0, "otra-fin"])?.texto, "Quitó el sonido de otra página");
   assert.equal(fraseDeHecho([0, "algo-nuevo"]), null);
 });
 
