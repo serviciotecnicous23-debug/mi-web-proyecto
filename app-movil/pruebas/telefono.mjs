@@ -636,7 +636,7 @@ await paso("el de la academia abre la lección, y al salir de la cuenta ya no di
   tocaEn(await enElInicio(/^Lección 3: Cómo nos llegó la Biblia$/));
   await hasta("la app", () => alFrente().includes(APP));
   await conectar();
-  await hasta("la lección", async () => (await ruta()).startsWith("/academia/leccion/n1-biblia-3"), 40_000);
+  await hasta("la lección", async () => (await ruta()).startsWith("/academia/leccion/n1-biblia-3") && (await enPantalla()), 40_000);
   await espera(2500);
   foto("25-leccion-desde-el-widget");
   await dejaSitio();
