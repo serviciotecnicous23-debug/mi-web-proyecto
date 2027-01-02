@@ -218,9 +218,8 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
 
 // ---------------------------------------------------------------- el enlace
 type Fila = { codigo: string; quien: string; vence: number };
-const VIVA = `cerrada_at IS NULL AND vence_at > now()`;
 async function invitacionViva(codigo: string): Promise<Fila | null> {
-  const { rows } = await pool.query(`SELECT codigo, quien, ${enMs("vence_at")} AS vence FROM radio_invitaciones WHERE codigo = $1 AND ${VIVA}`, [codigo]);
+  const { rows } = await pool.query(`SELECT codigo, quien, ${enMs("vence_at")} AS vence FROM radio_invitaciones WHERE codigo = $1 AND cerrada_at IS NULL AND vence_at > now()`, [codigo]);
   return rows[0] ?? null;
 }
 
@@ -248,7 +247,7 @@ export function registrarInvitacion(app: Express) {
     if (!esDeLaCabina(req)) return void res.status(req.isAuthenticated() ? 403 : 401).json({ message: "Entra con la cuenta de la Administración." });
     const yo = req.user!, cuerpo = (req.body ?? {}) as { ver?: unknown; cambiar?: unknown; quien?: unknown }, suyo = nombreDe(cuerpo.quien);
     try {
-      const { rows } = await pool.query(`SELECT codigo, quien, ${enMs("vence_at")} AS vence FROM radio_invitaciones WHERE user_id = $1 AND ${VIVA} ORDER BY creada_at DESC LIMIT 1`, [yo.id]);
+      const { rows } = await pool.query(`SELECT codigo, quien, ${enMs("vence_at")} AS vence FROM radio_invitaciones WHERE user_id = $1 AND cerrada_at IS NULL AND vence_at > now() ORDER BY creada_at DESC LIMIT 1`, [yo.id]);
       let x: Fila | null = rows[0] ?? null;
       if (cuerpo.ver !== true && (cuerpo.cambiar === true || !x || x.vence - Date.now() < 24 * 3600_000)) {
         if (x && cuerpo.cambiar === true) {
