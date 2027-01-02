@@ -9,6 +9,7 @@ import { useMiPrueba, vieneAInstalar } from "@/components/app-movil/api-app";
 import { EnAndroid, EnElIPhone } from "@/components/app-movil/en-tu-pantalla";
 import { DosTelefonos, EMBLEMA, esteAparato, pantallasEn, useYaLaTiene } from "@/components/app-movil/descarga";
 import { Probarla } from "@/components/app-movil/probarla";
+import { ParaTuPantalla } from "@/components/app-movil/widgets";
 import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
 import { useAuth } from "@/hooks/use-auth";
@@ -129,7 +130,7 @@ export default function AplicacionPage() {
         </header>
 
         <div className="ap-marco ap-cuerpo" data-computadora={enComputadora || undefined}>
-          {!estado ? <div className="ap-hueco" aria-hidden="true" /> : dentro ? <YaLaTienes /> : enComputadora ? (
+          {!estado ? <div className="ap-hueco" aria-hidden="true" /> : dentro ? <><ParaTuPantalla /><YaLaTienes /></> : enComputadora ? (
             <div className="ap-columnas">
               <div><ParaAndroid estado={estado} /></div>
               <div><EnElIPhone /></div>

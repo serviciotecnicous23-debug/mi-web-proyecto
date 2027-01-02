@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
 // Cambiar el número cuando cambie este archivo: así se borran las cachés viejas.
-const CACHE_NAME = "avivando-app-v12";
+const CACHE_NAME = "avivando-app-v13";
 const OFFLINE_URL = "/offline.html"; // (28-dic-2026: en la lengua y el tema de cada quien; al cambiar este archivo se vuelve a guardar)
 const STATIC_ASSETS = [
   "/manifest.json",
@@ -104,6 +104,15 @@ self.addEventListener("fetch", (event) => {
 });
 
 // ========== AVISOS PUSH ==========
+// El número del ícono, también con la página cerrada: lo mismo que pone client/src/lib/numero-del-icono.ts con ella abierta.
+async function numeroDelIcono() {
+  if (!self.navigator.setAppBadge) return;
+  const r = await fetch("/api/sin-leer", { cache: "no-store" });
+  if (!r.ok) return;
+  const total = Number((await r.json()).total) || 0;
+  await (total > 0 ? self.navigator.setAppBadge(total) : self.navigator.clearAppBadge());
+}
+
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
@@ -122,7 +131,7 @@ self.addEventListener("push", (event) => {
       ],
     };
 
-    event.waitUntil(self.registration.showNotification(data.title || "Avivando el Fuego", options));
+    event.waitUntil(Promise.all([self.registration.showNotification(data.title || "Avivando el Fuego", options), numeroDelIcono().catch(() => undefined)]));
   } catch (err) {
     console.error("Push event error:", err);
   }

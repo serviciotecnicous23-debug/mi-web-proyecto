@@ -18,6 +18,7 @@ carpeta.
 | Prueba cerrada: la revisión de Google (unos 7 días) | Google | Aprobada: la pueden instalar desde el 29-dic quienes están en la lista |
 | **Prueba cerrada con 12 personas durante 14 días (parte 7)** | **Luis y el equipo** | **En marcha**: Google contó las 12 el 31-dic; los 14 días se cumplen hacia el 14-ene-2027. Subir una versión nueva no los reinicia: cuentan las personas que siguen dentro |
 | Versión 1.1.0 (avisos en el teléfono), «Seguridad de los datos» y la captura nueva del carné | Google | Enviada a revisión el 31-dic |
+| Versión 1.2.0 (los widgets de la pantalla de inicio) | Luis | Lista y probada; se sube cuando Google apruebe la 1.1.0 y Luis lo diga |
 | Pedir la publicación | Luis | Después de la prueba |
 
 ## 2. Lo que solo puede hacer el dueño de la cuenta
@@ -181,6 +182,10 @@ SUA CONTA É SUA
 Alguma dúvida? Escreva para nós: https://ministerioavivandoelfuego.com/contacto
 ```
 
+**Novedades de la versión 1.2.0** (los widgets): `Pon en tu pantalla de inicio la radio, tu próxima lección, el versículo del día y lo que viene. Agrégalos en Mi perfil → Tu pantalla de inicio.` ·
+`Put the radio, your next lesson, the verse of the day and what's coming up on your home screen. Add them in My profile → Your home screen.` ·
+`Coloque na sua tela inicial a rádio, sua próxima lição, o versículo do dia e o que vem por aí. Adicione em Meu perfil → Sua tela inicial.`
+
 **Novedades de la versión 1.1.0** (los avisos): `Ya puedes recibir avisos en tu teléfono: mensajes, academia, eventos y juegos. Actívalos en Mi perfil → Avisos.` ·
 `You can now get notifications on your phone: messages, academy, events and games. Turn them on in My profile → Notifications.` ·
 `Agora você pode receber notificações no celular: mensagens, academia, eventos e jogos. Ative em Meu perfil → Notificações.`
@@ -309,6 +314,9 @@ No payment is needed and no part of the app is locked behind a purchase.
   `gh workflow run app-movil.yml --ref <rama> -f trabajo=aviso -f 'equipos=[{"api":36,"parte":1}]'`; el teléfono dice su código
   en el commit («aviso de prueba») y espera siete minutos a que se le mande un aviso con el título «Aviso de prueba» y la
   página `/radio`.
+
+- Los **widgets** (desde la 1.2.0): `docs/widgets-de-la-aplicacion.md`. No piden permisos nuevos ni cambian «Seguridad de los datos»:
+  enseñan lo que la persona ya ve en la app y no mandan nada a nadie más.
 
 ### Qué llega solo y qué pide una versión nueva
 

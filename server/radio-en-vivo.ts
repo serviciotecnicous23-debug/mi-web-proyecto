@@ -38,6 +38,10 @@ export function crearRadioEnVivo(preguntar: () => Promise<unknown>, ahora: () =>
   };
 }
 
+let preguntarle: () => Promise<Directo | null> = async () => null;
+/** Quién transmite en la radio ahora mismo, con la misma memoria que la ruta (server/app-widgets.ts). */
+export const quienTransmite = () => preguntarle();
+
 /** Va antes de la sesión (server/routes.ts): no lee la cuenta ni la base. */
 export function registerRadioEnVivo(app: Express) {
   const direccion = process.env.RADIO_METADATA_URL || `${DEFAULT_AZURACAST_BASE_URL}/api/nowplaying/${AZURACAST_STATION_SHORTCODE}`;
@@ -46,6 +50,7 @@ export function registerRadioEnVivo(app: Express) {
     if (!r.ok) throw new Error(String(r.status));
     return r.json();
   });
+  preguntarle = enVivo;
   app.get(RUTAS.radio.enVivo, async (_req, res) => {
     const vivo = await enVivo();
     res.set("Cache-Control", "public, max-age=15").json({ vivo });

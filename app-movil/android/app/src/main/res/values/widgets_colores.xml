@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_hoja">#FFFDF9</color>
+    <color name="w_tinta">#1F1A17</color>
+    <color name="w_suave">#6B625B</color>
+    <color name="w_lila">#6537B3</color>
+    <color name="w_fecha_fondo">#FFE8D8</color>
+    <color name="w_fecha">#AC3A08</color>
+</resources>

@@ -14,6 +14,7 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
@@ -27,6 +28,7 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.MimeTypeMap;
 import android.webkit.URLUtil;
@@ -56,6 +58,8 @@ import org.json.JSONObject;
 public class TelefonoPlugin extends Plugin {
 
     private Drawable fondo;
+    /** Hay un video a pantalla completa. */
+    private boolean cine;
 
     @Override
     public void load() {
@@ -99,8 +103,27 @@ public class TelefonoPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Con un video a pantalla completa, detrás todo es negro: la franja de la cámara no se queda del color de la página. */
+    void cine(boolean abierto) {
+        cine = abierto;
+        ponerFondo();
+    }
+
     private void ponerFondo() {
-        if (fondo != null) getBridge().getWebView().post(() -> getActivity().getWindow().getDecorView().setBackground(fondo));
+        Drawable cual = cine ? new ColorDrawable(Color.BLACK) : fondo;
+        if (cual == null) return;
+        getBridge().getWebView().post(() -> {
+            View ventana = getActivity().getWindow().getDecorView();
+            int izquierda = ventana.getPaddingLeft();
+            int arriba = ventana.getPaddingTop();
+            int derecha = ventana.getPaddingRight();
+            int abajo = ventana.getPaddingBottom();
+            ventana.setBackground(cual);
+            // Al cambiarle el fondo, Android le borra a la ventana el sitio de la hora y de los botones (lo pone SystemBars de
+            // Capacitor cuando la vista web es anterior a la 140): la cabecera quedaba debajo del reloj.
+            ventana.setPadding(izquierda, arriba, derecha, abajo);
+            ventana.requestApplyInsets();
+        });
     }
 
     /** Media pantalla de cada color: la página tapa el centro y solo asoman las orillas. */

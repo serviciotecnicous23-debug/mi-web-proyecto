@@ -11,10 +11,12 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeWebChromeClient;
+import com.getcapacitor.PluginHandle;
 
 /** El video a pantalla completa (YouTube, las prédicas): Capacitor lo cierra apenas se abre; aquí se ve y gira con el teléfono. */
 final class PantallaCompleta extends BridgeWebChromeClient {
 
+    private final Bridge puente;
     private final Activity actividad;
     private FrameLayout marco;
     private CustomViewCallback alCerrar;
@@ -22,7 +24,13 @@ final class PantallaCompleta extends BridgeWebChromeClient {
 
     PantallaCompleta(Bridge puente) {
         super(puente);
+        this.puente = puente;
         actividad = puente.getActivity();
+    }
+
+    private void cine(boolean abierto) {
+        PluginHandle telefono = puente.getPlugin("Telefono");
+        if (telefono != null && telefono.getInstance() instanceof TelefonoPlugin suyo) suyo.cine(abierto);
     }
 
     private WindowInsetsControllerCompat barras() {
@@ -47,6 +55,7 @@ final class PantallaCompleta extends BridgeWebChromeClient {
         );
         barras().setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         barras().hide(WindowInsetsCompat.Type.systemBars());
+        cine(true);
         actividad.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
     }
 
@@ -62,6 +71,7 @@ final class PantallaCompleta extends BridgeWebChromeClient {
         marco.removeAllViews();
         marco = null;
         barras().show(WindowInsetsCompat.Type.systemBars());
+        cine(false);
         actividad.setRequestedOrientation(giroDeAntes);
         CustomViewCallback aviso = alCerrar;
         alCerrar = null;

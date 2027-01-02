@@ -15,6 +15,7 @@ import { useClubSummary, useInicioAcademia, useMensajesSinLeer, useMyEnrollments
 import { usarCatalogo } from "@/idioma/contexto";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { ACCESOS } from "@/lib/secciones";
+import { rutaDelPaso } from "@shared/academia-base";
 import { bibleBookLabel } from "@shared/bible";
 import type { ClubSummary } from "@shared/club";
 import type { PlanEnLista } from "@shared/lectura";
@@ -54,7 +55,7 @@ function SiguientePaso() {
         <h2 id="hoy-academia">{d.conMatricula ? "Completa tu inscripción" : "Inscríbete en la academia"}</h2>
         <p className="hy-academia-texto">Toma un minuto, es gratis y queda aprobada al instante. Después se abre tu primera lección.</p>
         <div className="my-4"><Recorrido actual={1} /></div>
-        <Link href="/academia/inscripcion?empezar=1" className="boton-dorado" data-testid="today-inscribirme">
+        <Link href={rutaDelPaso(d)} className="boton-dorado" data-testid="today-inscribirme">
           <span>Inscribirme ahora</span> <ArrowRight aria-hidden="true" />
         </Link>
       </section>
@@ -67,7 +68,7 @@ function SiguientePaso() {
         <p className="hy-academia-sobre"><GraduationCap aria-hidden="true" /> <span>{d.aprobadas ? "Tu siguiente materia" : "Tu primera materia"}</span></p>
         <h2 id="hoy-academia">{m?.titulo ?? "Tu academia"}</h2>
         <p className="hy-academia-texto">{d.aprobadas ? "Ya puedes inscribirte en la que sigue." : "Ya eres parte de la academia. Ahora inscríbete en tu primera materia."}</p>
-        <Link href="/academia/salon" className="boton-dorado mt-4" data-testid="today-elegir-materia">
+        <Link href={rutaDelPaso(d)} className="boton-dorado mt-4" data-testid="today-elegir-materia">
           <span>Ver mi materia e inscribirme</span> <ArrowRight aria-hidden="true" />
         </Link>
       </section>
@@ -84,7 +85,7 @@ function SiguientePaso() {
           <p className="hy-academia-texto">{`${m.hechas} de ${m.lecciones} lecciones`}</p>
         </>
       )}
-      <Link href={d.leccion ? `/academia/leccion/${d.leccion.id}` : `/academia/materia/${m?.id}`} className="boton-dorado mt-3" data-testid="today-seguir">
+      <Link href={rutaDelPaso(d)} className="boton-dorado mt-3" data-testid="today-seguir">
         <span>{d.leccion ? (m?.hechas ? "Seguir estudiando" : "Empezar mi lección") : "Ir a mi materia"}</span> <ArrowRight aria-hidden="true" />
       </Link>
       <Link href="/academia/salon" className="hy-academia-enlace" data-testid="today-salon"><span>Ver mi salón</span> <ChevronRight aria-hidden="true" /></Link>

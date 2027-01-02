@@ -1,15 +1,19 @@
 package com.ministerioavivandoelfuego.carro;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
@@ -345,5 +349,40 @@ public class ServicioCarroTest {
         });
         esperar(45, "vuelve a sonar al darle play", () -> navegador.isPlaying());
         esperar(10, "la foto dice que suena otra vez", () -> "playing".equals(estadoDeLaFoto()));
+    }
+
+    /** Los botones del widget de la radio: suena sin que nadie elija nada en la app, y se calla desde el mismo widget. */
+    @Test
+    public void elWidgetPoneLaRadioYLaCalla() throws Exception {
+        Context contexto = ApplicationProvider.getApplicationContext();
+        // dos toques seguidos, como quien cree que no le hizo caso
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            ContextCompat.startForegroundService(contexto, AvisoDeSonido.ponerLaRadio(contexto));
+            ContextCompat.startForegroundService(contexto, AvisoDeSonido.ponerLaRadio(contexto));
+        });
+        esperar(40, "el widget pone la radio",
+            () -> navegador.isPlaying() && navegador.getCurrentMediaItem() != null && navegador.getCurrentMediaItem().mediaId.startsWith("radio:"));
+        assertTrue("el widget tiene que enseñar que suena", sonidoParaLosWidgets().suena());
+        esperar(20, "el aviso con sus botones", ServicioCarroTest::avisoConBotones);
+        // otra vez «escuchar» cuando ya suena (otra app la calló un momento): el aviso no se queda sin el botón de pausa
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> ContextCompat.startForegroundService(contexto, AvisoDeSonido.ponerLaRadio(contexto)));
+        SystemClock.sleep(3000);
+        esperar(10, "el aviso sigue con sus botones", ServicioCarroTest::avisoConBotones);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(AvisoDeSonido::pausar);
+        esperar(10, "el widget la calla", () -> !navegador.getPlayWhenReady());
+        assertFalse("el widget tiene que enseñar la pausa", sonidoParaLosWidgets().suena());
+    }
+
+    private static boolean avisoConBotones() {
+        for (StatusBarNotification aviso : ApplicationProvider.getApplicationContext().getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if (aviso.getNotification().actions != null && aviso.getNotification().actions.length > 0) return true;
+        }
+        return false;
+    }
+
+    private static AvisoDeSonido sonidoParaLosWidgets() {
+        AtomicReference<AvisoDeSonido> sonido = new AtomicReference<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> sonido.set(AvisoDeSonido.leer(ApplicationProvider.getApplicationContext())));
+        return sonido.get();
     }
 }

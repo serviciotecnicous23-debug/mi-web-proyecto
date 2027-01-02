@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:id="@android:id/background" android:background="@drawable/w_fondo_hoja" android:padding="6dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:id="@+id/a_biblia" android:layout_weight="1" android:contentDescription="@string/w_biblia">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerInside" android:src="@drawable/w_a_biblia" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:id="@+id/a_academia" android:layout_weight="1" android:contentDescription="@string/w_academia_corto">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerInside" android:src="@drawable/w_a_academia" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:id="@+id/a_radio" android:layout_weight="1" android:contentDescription="@string/w_radio_corto">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerInside" android:src="@drawable/w_a_radio" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:id="@+id/a_oracion" android:layout_weight="1" android:contentDescription="@string/w_oracion">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerInside" android:src="@drawable/w_a_oracion" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:id="@+id/a_juegos" android:layout_weight="1" android:contentDescription="@string/w_juegos">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerInside" android:src="@drawable/w_a_juegos" android:importantForAccessibility="no" />
+    </LinearLayout>
+</LinearLayout>

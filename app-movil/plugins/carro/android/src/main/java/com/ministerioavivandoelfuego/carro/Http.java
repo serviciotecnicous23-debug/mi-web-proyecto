@@ -7,13 +7,13 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /** Pedidos pequeños (catálogo y «qué suena»): fuera del hilo principal. */
-final class Http {
+public final class Http {
     private static final int MAXIMO_BYTES = 2 * 1024 * 1024;
 
     private Http() {}
 
     /** El texto de la respuesta si fue 200, o null. */
-    static String traer(String direccion, String galletas, int esperaMs) {
+    public static String traer(String direccion, String galletas, int esperaMs) {
         HttpURLConnection conexion = null;
         try {
             conexion = (HttpURLConnection) new URL(direccion).openConnection();

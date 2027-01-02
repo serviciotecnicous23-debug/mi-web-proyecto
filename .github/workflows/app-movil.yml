@@ -13,7 +13,7 @@ on:
     branches: [main]
     paths: ["app-movil/**", ".github/workflows/app-movil.yml"]
   pull_request:
-    paths: ["app-movil/**", "server/carro*.ts", ".github/workflows/app-movil.yml"]
+    paths: ["app-movil/**", "server/carro*.ts", "server/app-widgets.ts", ".github/workflows/app-movil.yml"]
   workflow_dispatch:
     inputs:
       trabajo:
@@ -23,7 +23,7 @@ on:
         default: todo
       equipos:
         description: Los teléfonos simulados (JSON)
-        default: '[{"api":36,"parte":1},{"api":36,"parte":2}]'
+        default: '[{"api":36,"parte":1},{"api":36,"parte":2},{"api":36,"parte":3}]'
 
 concurrency:
   group: app-movil-${{ github.ref }}
@@ -86,12 +86,14 @@ jobs:
           target: google_apis
           disable-animations: true
           working-directory: app-movil/android
-          script: ./gradlew --no-daemon :capacitor-carro:connectedDebugAndroidTest
+          script: ./gradlew --no-daemon --continue :capacitor-carro:connectedDebugAndroidTest :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: informe-android
           path: |
+            app-movil/android/app/build/reports/androidTests/
+            app-movil/android/app/build/outputs/connected_android_test_additional_output/
             app-movil/plugins/carro/android/build/reports/
             app-movil/plugins/carro/android/build/outputs/androidTest-results/
           if-no-files-found: ignore
@@ -107,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        equipo: ${{ fromJSON(inputs.equipos || '[{"api":36,"parte":1},{"api":36,"parte":2}]') }}
+        equipo: ${{ fromJSON(inputs.equipos || '[{"api":36,"parte":1},{"api":36,"parte":2},{"api":36,"parte":3}]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

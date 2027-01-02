@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="110dp" android:targetCellWidth="4" android:targetCellHeight="2"
+    android:minResizeWidth="110dp" android:minResizeHeight="110dp" android:resizeMode="horizontal|vertical"
+    android:initialLayout="@layout/widget_academia" android:previewLayout="@layout/widget_academia_muestra" android:previewImage="@drawable/w_muestra_academia" android:description="@string/w_academia_idea"
+    android:updatePeriodMillis="1800000" android:widgetCategory="home_screen" />
