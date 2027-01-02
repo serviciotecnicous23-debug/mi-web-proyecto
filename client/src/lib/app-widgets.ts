@@ -34,6 +34,7 @@ export function prepararWidgets({ nativo, lengua, consultas }: PuenteDeWidgets):
     const r = await fetch("/api/app/widgets", { credentials: "include", cache: "no-store" });
     if (!r.ok) return;
     const [datos, { codigo, t }] = await Promise.all([r.json() as Promise<DatosDeWidgets>, lengua()]);
+    if (datos.cuenta && cuenta !== undefined && datos.cuenta.id !== cuenta) return; // mientras contestaba, salió de su cuenta o entró con otra
     await nativo("poner", { json: JSON.stringify(paraElTelefono(datos, codigo, t)) });
   };
   // varias cosas seguidas (terminar una lección cambia media docena de datos) son un solo envío
@@ -49,7 +50,7 @@ export function prepararWidgets({ nativo, lengua, consultas }: PuenteDeWidgets):
     const ahora = cuentaDe(e.query.state.data);
     if (ahora === cuenta) return;
     // quien sale no deja su avance en la pantalla de inicio, aunque no haya señal para preguntar
-    if (cuenta) void nativo("borrar").catch(() => undefined);
+    if (cuenta || ahora === null) void nativo("borrar").catch(() => undefined);
     cuenta = ahora;
     pronto();
   });

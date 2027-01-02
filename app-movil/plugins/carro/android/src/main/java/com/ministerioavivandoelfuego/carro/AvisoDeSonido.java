@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
+import androidx.annotation.MainThread;
 
 /**
  * Lo que está sonando, para los widgets de la pantalla de inicio. Lo cuentan el reproductor (ServicioCarro) y la página
@@ -61,7 +62,8 @@ public final class AvisoDeSonido {
         contexto.sendBroadcast(new Intent(CAMBIO).setPackage(contexto.getPackageName()));
     }
 
-    /** Cómo va ahora. Si Android cerró la app mientras sonaba, lo guardado ya no vale: está en pausa. */
+    /** Cómo va ahora; en el hilo principal, el del reproductor. Si Android cerró la app mientras sonaba, lo guardado ya no vale: está en pausa. */
+    @MainThread
     public static AvisoDeSonido leer(Context contexto) {
         SharedPreferences caja = caja(contexto);
         String estado = caja.getString("estado", "idle");

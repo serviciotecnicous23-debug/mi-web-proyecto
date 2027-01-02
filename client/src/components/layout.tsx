@@ -266,7 +266,13 @@ function NotificationBell() {
   };
 
   const mensajesSinLeer = useMensajesSinLeer(true);
-  useEffect(() => void numeroDelIcono(true), [unreadCount, mensajesSinLeer]);
+  useEffect(() => {
+    void numeroDelIcono(true);
+    // al volver a la página también: si lo leyó en otro aparato, aquí no cambió ninguna cuenta y el número del aviso seguiría puesto
+    const alVolver = () => void (document.visibilityState === "visible" && numeroDelIcono(true));
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, [unreadCount, mensajesSinLeer]);
   useEffect(() => {
     // si cambia el número de no leídos, la lista se pone al día
     queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });

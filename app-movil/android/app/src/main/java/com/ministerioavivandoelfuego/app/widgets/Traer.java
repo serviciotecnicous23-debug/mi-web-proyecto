@@ -6,8 +6,11 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.CookieManager;
 import com.ministerioavivandoelfuego.carro.Http;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Con la app cerrada, el teléfono pide lo de los widgets a la web (server/app-widgets.ts) con la misma sesión, cuando hay conexión. */
@@ -29,13 +32,18 @@ public class Traer extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters tarea) {
-        String galletas;
+        JSONObject antes = Datos.leer(this);
+        String galletas = null;
         try {
-            galletas = CookieManager.getInstance().getCookie(DIRECCION); // en el hilo principal, como pide la vista web
+            if (Datos.conSesion(antes)) galletas = CookieManager.getInstance().getCookie(DIRECCION); // en el hilo principal, como pide la vista web
         } catch (RuntimeException e) {
             return false; // el teléfono está actualizando la vista web: la próxima vez
         }
-        new Thread(() -> jobFinished(tarea, !traer(galletas))).start();
+        String sesion = galletas;
+        new Thread(() -> {
+            String json = Http.traer(DIRECCION, sesion, 15000);
+            new Handler(Looper.getMainLooper()).post(() -> jobFinished(tarea, !poner(antes, json)));
+        }).start();
         return true;
     }
 
@@ -44,14 +52,12 @@ public class Traer extends JobService {
         return true;
     }
 
-    private boolean traer(String galletas) {
+    private boolean poner(JSONObject antes, String json) {
+        if (json == null) return false; // sin señal o la web reiniciándose: queda lo que había
         try {
-            String json = Http.traer(DIRECCION, galletas, 15000);
-            if (json == null) return false; // sin señal o la web reiniciándose: queda lo que había
-            Datos.guardar(this, Datos.juntar(Datos.leer(this), new JSONObject(json)));
-            BaseWidget.pintarTodos(this);
+            if (Datos.renovar(this, antes, new JSONObject(json))) BaseWidget.pintarTodos(this);
             return true;
-        } catch (Exception e) {
+        } catch (JSONException e) {
             return false;
         }
     }

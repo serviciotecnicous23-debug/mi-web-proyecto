@@ -325,15 +325,13 @@ export function olvidarApertura(): void {
 /** La academia abierta a todos (la abre Luis desde la Dirección académica; mientras tanto, vista previa). */
 export async function academiaAbierta(): Promise<boolean> {
   if (Date.now() < abiertaCache.hasta) return abiertaCache.valor;
-  let valor = false;
   try {
     const { rows } = await pool.query(`SELECT content FROM site_content WHERE section_key = 'academia_abierta'`);
-    valor = rows[0]?.content === "1";
+    abiertaCache = { hasta: Date.now() + 30_000, valor: rows[0]?.content === "1" };
   } catch {
-    valor = false;
+    // un tropiezo de la base no cierra la academia: vale lo último que se supo, y a la próxima se pregunta otra vez
   }
-  abiertaCache = { hasta: Date.now() + 30_000, valor };
-  return valor;
+  return abiertaCache.valor;
 }
 
 export type Acceso = { ver: boolean; vistaPrevia: boolean; abierta: boolean; userId: number | null; role: string | null };

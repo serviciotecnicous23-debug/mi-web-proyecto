@@ -111,6 +111,9 @@ public class GaleriaTest {
         Datos.guardar(app, datos(lengua, verso, cita, "null", "[]", enRadio));
         fotos.add(foto(pantalla, new WidgetRadio(), CALLADA, 328, 80));
         fotos.add(juntas(foto(pantalla, new WidgetRadio(), CALLADA, 160, 160), foto(pantalla, new WidgetRadio(), CANCION, 160, 160), dp));
+        // en vivo, y el locutor no escribió cuál es el programa
+        Datos.guardar(app, datos(lengua, verso, cita, "null", "[]", "{que:'radio',titulo:'',con:'',desde:null,ir:'/radio'}"));
+        fotos.add(juntas(foto(pantalla, new WidgetRadio(), CALLADA, 160, 160), foto(pantalla, new WidgetRadio(), CALLADA, 190, 80), dp));
         // la academia
         for (String academia : new String[] {
             "null",
@@ -191,7 +194,7 @@ public class GaleriaTest {
         return foto;
     }
 
-    /** Un texto que no cabe a lo alto, o que queda fuera del widget, es un error. A lo ancho, los de una línea terminan en «…». */
+    /** Un texto que no cabe a lo alto, o que queda fuera del widget, es un error; y un título vacío, también. A lo ancho, los de una línea terminan en «…». */
     private void mirarTextos(View vista, String donde, int alto) {
         if (vista.getVisibility() != View.VISIBLE) return;
         if (vista instanceof ViewGroup) {
@@ -199,7 +202,11 @@ public class GaleriaTest {
             for (int i = 0; i < grupo.getChildCount(); i++) mirarTextos(grupo.getChildAt(i), donde, alto);
             return;
         }
-        if (!(vista instanceof TextView) || ((TextView) vista).length() == 0) return;
+        if (!(vista instanceof TextView)) return;
+        if (((TextView) vista).length() == 0) {
+            if (vista.getId() == R.id.titulo) cortados.add(donde + ": el título está vacío");
+            return;
+        }
         TextView texto = (TextView) vista;
         Layout letras = texto.getLayout();
         int sitio = texto.getHeight() - texto.getCompoundPaddingTop() - texto.getCompoundPaddingBottom();

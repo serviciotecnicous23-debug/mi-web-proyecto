@@ -1,7 +1,7 @@
 // La ruta de los widgets de la aplicación: qué enseña con cuenta y sin ella, y que nunca lleve lo que no debe. Con una base de mentira.
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
-import test, { after, before } from "node:test";
+import test, { after, before, mock } from "node:test";
 import express from "express";
 import { NIVELES } from "@shared/academia";
 import type { DatosDeWidgets } from "@shared/app-widgets";
@@ -23,13 +23,14 @@ let falla = false;
   if (/SELECT a\.matricula/.test(sql)) return { rows: [{ matricula: "AAF-1", ficha: true }] };
   if (/FROM academia_materias/.test(sql)) return { rows: [{ materia_id: primera.id, estado: "en-curso", inicio_at: new Date() }] };
   if (/FROM academia_lecciones/.test(sql)) return { rows: [] };
+  if (/academia_abierta/.test(sql)) return { rows: [{ content: "1" }] };
   if (/SELECT racha/.test(sql)) return { rows: [{ racha: 4, racha_fecha: diaTexas(), racha_gracia: null }] };
   return { rows: [] };
 };
 const app = express();
 app.use((req, _res, sigue) => {
-  const user = req.get("x-cuenta") ? { id: 7, role: "admin", isActive: true } : undefined;
-  Object.assign(req, { user, isAuthenticated: () => !!user });
+  const user = req.get("x-cuenta") ? { id: 7, role: "miembro", isActive: true } : undefined;
+  Object.assign(req, { user, isAuthenticated: () => !!user, session: { cookie: { expires: req.get("x-cuenta") === "prestado" ? null : manana } } });
   sigue();
 });
 registerAppWidgetsRoutes(app);
@@ -58,6 +59,13 @@ test("sin cuenta: lo de todos, y nada de nadie", async () => {
   assert.equal(d.viene.length, 2);
 });
 
+test("quien entró sin «Recordarme» no deja su avance a la vista en un teléfono que no es suyo", async () => {
+  const d = (await (await pedir("prestado")).json()) as DatosDeWidgets;
+  assert.equal(d.cuenta, null);
+  assert.equal(d.academia, null);
+  assert.equal(d.viene.length, 2);
+});
+
 test("queda a la vista en el teléfono: ni enlaces de reuniones ni quién las puso", async () => {
   assert.doesNotMatch(await (await pedir("yo")).text(), /zoom|secreto|quien\.la\.puso|AAF-1/);
 });
@@ -65,5 +73,11 @@ test("queda a la vista en el teléfono: ni enlaces de reuniones ni quién las pu
 test("si la base falla, 500: el teléfono se queda con lo que tenía en vez de creer que salió de su cuenta", async () => {
   falla = true;
   assert.equal((await pedir("yo")).status, 500);
+  // tampoco cuando ya hay que volver a preguntar si la academia está abierta, ni en los segundos de después
+  mock.timers.enable({ apis: ["Date"], now: Date.now() + 40_000 });
+  assert.equal((await pedir("yo")).status, 500);
   falla = false;
+  const d = (await (await pedir("yo")).json()) as DatosDeWidgets;
+  assert.equal(d.academia?.paso, "estudiar");
+  mock.timers.reset();
 });

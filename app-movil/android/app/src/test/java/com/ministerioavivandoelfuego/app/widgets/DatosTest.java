@@ -48,6 +48,16 @@ public class DatosTest {
     }
 
     @Test
+    public void preguntaConLaSesionSoloSiEnsenaAlgoDeAlguien() throws Exception {
+        assertTrue(Datos.conSesion(new JSONObject())); // recién instalada: todavía no se sabe
+        assertTrue(Datos.conSesion(new JSONObject("{v:1,cuenta:{id:7}}")));
+        assertFalse(Datos.conSesion(new JSONObject("{v:1,cuenta:null}")));
+        assertFalse(Datos.conSesion(new JSONObject("{v:1}"))); // salió de su cuenta
+        assertEquals("7", Datos.cuenta(new JSONObject("{cuenta:{id:7}}")));
+        assertEquals("", Datos.cuenta(new JSONObject("{cuenta:null}")));
+    }
+
+    @Test
     public void unDatoNuloNoSeEscribeComoNull() throws Exception {
         assertEquals("", Datos.texto(new JSONObject("{lugar:null}"), "lugar"));
         assertEquals("", Datos.texto(null, "lugar"));

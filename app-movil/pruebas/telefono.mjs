@@ -559,6 +559,10 @@ const suenaSola = () => {
   const t = tel("dumpsys media_session");
   return t.split(/\n(?=\s{4,}\S.*\(userId=)/).some((s) => s.includes(APP) && !s.includes("sonido-web") && /state=(PLAYING|3)\b|state=PLAYING\(3\)/.test(s));
 };
+const sinQuejas = () => {
+  const quejas = tel("logcat -d -v brief ActivityManager:W AudioService:I MediaFocusControl:I *:E").split("\n").filter((l) => /DidNotStartInTime|ForegroundServiceStartNotAllowed|Focus request DENIED|FATAL EXCEPTION/.test(l));
+  cierto(`Android se quejó: ${quejas[0]}`, !quejas.length);
+};
 /** Busca algo en la pantalla de inicio, también en las páginas de al lado: el teléfono pone cada widget donde le cabe. */
 async function enElInicio(que, ms = 25_000) {
   return hasta(`«${que.source}» en la pantalla de inicio`, async () => {
@@ -625,11 +629,30 @@ await paso("con la app cerrada, el botón del widget pone la radio y el mismo bo
     foto("23-widget-sonando");
     tocaEn(pausar);
     await hasta("la pausa", () => !suenaSola(), 10_000);
-    await enElInicio(/^Escuchar la radio$/);
+    tocaEn(await enElInicio(/^Escuchar la radio$/));
+    await hasta("la radio otra vez", suenaSola, 45_000);
   });
+  sinQuejas();
+});
+
+await paso("se abre la app con la radio sonando, la página pone y borra lo suyo, y nada se cierra ni se calla", async () => {
+  const proceso = tel(`pidof ${APP}`);
+  tel(`am start -n ${APP}/.MainActivity`);
+  await conectar();
+  await hasta("la portada", enPantalla, 60_000);
+  await espera(8000); // lo que manda la propia página al abrirse
+  await widgets("borrar");
+  await widgets("poner", { json: JSON.stringify(DATOS) });
+  await espera(1500);
+  cierto("la app se cerró", tel(`pidof ${APP} || true`) === proceso);
+  cierto("la radio se calló", suenaSola());
+  web.cerrar();
+  tecla("HOME");
+  tocaEn(await enElInicio(/^Pausar$/));
+  await hasta("la pausa", () => !suenaSola(), 10_000);
+  await enElInicio(/^Escuchar la radio$/);
   foto("24-widget-en-pausa");
-  const quejas = tel("logcat -d -v brief ActivityManager:W AudioService:I MediaFocusControl:I *:E").split("\n").filter((l) => /DidNotStartInTime|ForegroundServiceStartNotAllowed|Focus request DENIED|FATAL EXCEPTION/.test(l));
-  cierto(`Android se quejó: ${quejas[0]}`, !quejas.length);
+  sinQuejas();
 });
 
 await paso("el de la academia abre la lección, y al salir de la cuenta ya no dice nada suyo", async () => {

@@ -44,16 +44,37 @@ final class Datos {
         return edad(contexto) > VIEJO_MS;
     }
 
-    static void guardar(Context contexto, JSONObject datos) {
+    static synchronized void guardar(Context contexto, JSONObject datos) {
         caja(contexto).edit().putString("datos", datos.toString()).putLong("cuando", System.currentTimeMillis()).apply();
     }
 
     /** Salió de su cuenta: lo suyo se va de la pantalla de inicio; lo que es de todos se queda. */
-    static void borrarLoPersonal(Context contexto) {
+    static synchronized void borrarLoPersonal(Context contexto) {
         JSONObject datos = leer(contexto);
         datos.remove("cuenta");
         datos.remove("academia");
         caja(contexto).edit().putString("datos", datos.toString()).apply();
+    }
+
+    /** Lo que contestó la web, si mientras tanto no salió de su cuenta ni entró con otra; dice si valió. */
+    static synchronized boolean renovar(Context contexto, JSONObject antes, JSONObject nuevo) throws JSONException {
+        JSONObject ahora = leer(contexto);
+        if (!cuenta(antes).equals(cuenta(ahora))) return false;
+        guardar(contexto, juntar(ahora, nuevo));
+        return true;
+    }
+
+    /** El número de la cuenta de la que se enseña algo, o vacío. */
+    static String cuenta(JSONObject datos) {
+        return texto(datos.optJSONObject("cuenta"), "id");
+    }
+
+    /**
+     * ¿Se pregunta con su sesión? Solo si los widgets enseñan algo suyo, o si todavía no se sabe: cada pregunta alarga la sesión, y la
+     * de quien entró sin «Recordarme» tiene que acabarse.
+     */
+    static boolean conSesion(JSONObject datos) {
+        return !datos.has("v") || !cuenta(datos).isEmpty();
     }
 
     /**

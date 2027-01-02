@@ -6,6 +6,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.SizeF;
 import android.widget.RemoteViews;
 import java.util.LinkedHashMap;
@@ -43,11 +45,20 @@ public abstract class BaseWidget extends AppWidgetProvider {
     }
 
     static int[] puestos(Context contexto, Class<? extends BaseWidget> cual) {
-        return AppWidgetManager.getInstance(contexto).getAppWidgetIds(new ComponentName(contexto, cual));
+        AppWidgetManager manda = AppWidgetManager.getInstance(contexto);
+        return manda == null ? new int[0] : manda.getAppWidgetIds(new ComponentName(contexto, cual)); // un Chromebook no tiene widgets
     }
 
-    /** Dibuja otra vez los de esa clase que la persona tenga puestos. */
+    /**
+     * Dibuja otra vez los de esa clase que la persona tenga puestos. Siempre en el hilo principal: preguntarle al reproductor si suena
+     * desde otro cierra la app, y los complementos de Capacitor corren en el suyo.
+     */
     static void pintar(Context contexto, Class<? extends BaseWidget> cual) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            Context app = contexto.getApplicationContext();
+            new Handler(Looper.getMainLooper()).post(() -> pintar(app, cual));
+            return;
+        }
         int[] ids = puestos(contexto, cual);
         if (ids.length == 0) return;
         try {

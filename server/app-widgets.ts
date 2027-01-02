@@ -50,7 +50,10 @@ async function laAcademiaDe(userId: number): Promise<AcademiaDelWidget> {
 export function registerAppWidgetsRoutes(app: Express) {
   app.get("/api/app/widgets", async (req, res) => {
     try {
-      const { ver, userId } = await accesoDe(req);
+      const acceso = await accesoDe(req);
+      // quien entró sin «Recordarme» (la sesión no tiene fecha) está en un teléfono que no es suyo: a la vista no queda nada de nadie
+      const userId = req.session?.cookie.expires ? acceso.userId : null;
+      const { ver } = acceso;
       const [todos, academia] = await Promise.all([loDeTodos(), ver && userId ? laAcademiaDe(userId) : null]);
       res.setHeader("Cache-Control", "private, no-store");
       res.json({ v: 1, cuenta: userId ? { id: userId } : null, academia, ...todos } satisfies DatosDeWidgets);

@@ -68,19 +68,23 @@ final class Pintor {
         String nombre = app.getString(R.string.app_name);
         boolean suena = sonido.suena();
         boolean conPrograma = vivo != null && "radio".equals(Datos.texto(vivo, "que")) && (!suena || sonido.enVivo);
+        String titulo;
+        String detalle;
         vista.setViewVisibility(R.id.vivo, conPrograma ? View.VISIBLE : View.GONE);
         vista.setTextViewText(R.id.vivo, textos.getString(R.string.w_en_vivo));
         if (suena) {
             vista.setTextViewText(R.id.sobre, textos.getString(comoVa()));
-            vista.setTextViewText(R.id.titulo, sonido.titulo.isEmpty() ? nombre : sonido.titulo);
-            vista.setTextViewText(R.id.detalle, sonido.artista);
+            titulo = sonido.titulo;
+            detalle = sonido.artista;
         } else {
             vista.setTextViewText(R.id.sobre, textos.getString(R.string.w_radio_corto));
-            vista.setTextViewText(R.id.titulo, conPrograma ? Datos.texto(vivo, "titulo") : nombre);
+            titulo = conPrograma ? Datos.texto(vivo, "titulo") : ""; // vacío si el locutor no escribió cuál es
             String con = conPrograma ? Datos.texto(vivo, "con") : "";
-            vista.setTextViewText(R.id.detalle, con.isEmpty() ? textos.getString(R.string.w_radio_siempre) : textos.getString(R.string.w_con, con));
+            detalle = con.isEmpty() ? textos.getString(R.string.w_radio_siempre) : textos.getString(R.string.w_con, con);
         }
-        vista.setViewVisibility(R.id.detalle, conDetalle ? View.VISIBLE : View.GONE);
+        vista.setTextViewText(R.id.titulo, titulo.isEmpty() ? nombre : titulo);
+        vista.setTextViewText(R.id.detalle, detalle);
+        vista.setViewVisibility(R.id.detalle, conDetalle && !detalle.isEmpty() ? View.VISIBLE : View.GONE);
         vista.setViewVisibility(R.id.sobre, conPrograma && pantalla == R.layout.widget_radio_chico ? View.GONE : View.VISIBLE);
         Bitmap portada = suena ? Portada.ya(sonido.imagen) : null;
         if (portada != null) vista.setImageViewBitmap(R.id.portada, portada);

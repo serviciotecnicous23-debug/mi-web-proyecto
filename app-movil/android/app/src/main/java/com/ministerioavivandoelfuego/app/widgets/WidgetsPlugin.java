@@ -72,6 +72,7 @@ public class WidgetsPlugin extends Plugin {
     }
 
     private boolean sePuedeAgregar() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && AppWidgetManager.getInstance(getContext()).isRequestPinAppWidgetSupported();
+        AppWidgetManager manda = AppWidgetManager.getInstance(getContext());
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manda != null && manda.isRequestPinAppWidgetSupported();
     }
 }

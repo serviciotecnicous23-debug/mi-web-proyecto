@@ -58,6 +58,11 @@ test("se pone al día al entrar y al estudiar; al salir, lo personal se borra au
     consultas.setQueryData([RUTAS.auth.me], null);
     await pasa(2000);
     assert.deepEqual(hizo, ["poner", "poner", "borrar"]);
+    // entra otra cuenta y todavía llega lo que se preguntó con la anterior: no vuelve a la pantalla de inicio
+    senal = true;
+    consultas.setQueryData([RUTAS.auth.me], { id: 8 });
+    await pasa(2000);
+    assert.deepEqual(hizo, ["poner", "poner", "borrar"]);
   } finally {
     g.fetch = deVerdad;
     mock.timers.reset();
