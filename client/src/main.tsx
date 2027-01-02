@@ -50,11 +50,10 @@ if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
           }
         });
 
-        // Check for SW updates frequently (every 5 minutes)
-        setInterval(() => registration.update(), 5 * 60 * 1000);
-
-        // Also check for updates immediately
-        registration.update();
+        // Se mira si hay versión nueva al abrir y cada cinco minutos. Sin señal en ese instante no es un fallo: se mira después.
+        const mirar = () => void registration.update().catch(() => undefined);
+        setInterval(mirar, 5 * 60 * 1000);
+        mirar();
       },
       (error) => {
         console.log("SW registration failed:", error);
