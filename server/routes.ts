@@ -98,6 +98,8 @@ import { registerFallosRoutes } from "./fallos";
 import { cerrarCabinaDe, registrarCabinaEnVivo } from "./cabina-en-vivo";
 import { registrarGuionesDeCabina } from "./cabina-guiones";
 import { registrarEscribenos, registrarMensajesDeCabina } from "./cabina-mensajes";
+import { registrarReportesDeCabina } from "./cabina-reportes";
+import { registrarEscucha, registrarPaseDeLaRadio } from "./radio-escucha";
 import { registerVisitasRoutes } from "./visitas";
 import { anotarLlegada, registerAdminMiembrosRoutes } from "./admin-miembros";
 import { guardarTipo, quienInvita, registerComunidadRoutes } from "./comunidad";
@@ -634,6 +636,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // El tope ancho por IP, antes de la sesión (el de cada persona va después de passport.session()).
   // («Escríbenos», de la página de la radio, lleva sus propios topes y va antes: así sus respuestas siempre le llegan.)
   registrarEscribenos(app);
+  // (y lo que la página de la radio avisa mientras suena, que no guarda la IP)
+  registrarEscucha(app);
   app.use("/api/", ipLimiter as RequestHandler);
 
   // Archivos subidos (/files/<id>/<nombre>): antes de la sesión, sin cookies.
@@ -2832,6 +2836,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registrarCabinaEnVivo(app);
   registrarMensajesDeCabina(app);
   registrarGuionesDeCabina(app);
+  // Los reportes de la radio y el pase con el que la radio sabe quién oye con su cuenta
+  registrarReportesDeCabina(app);
+  registrarPaseDeLaRadio(app);
   // Quién entró, a qué hora y cuánto tiempo estuvo, para la Administración
   registerActividadRoutes(app);
   // La aplicación del teléfono: el enlace para descargarla, quién la prueba y en qué va (server/app-movil.ts)

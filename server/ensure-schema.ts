@@ -30,6 +30,8 @@ import { COMUNIDAD_SQL } from "./comunidad";
 import { CONTACTO_SQL } from "./contacto";
 import { CABINA_GUIONES_SQL } from "./cabina-guiones";
 import { CABINA_MENSAJES_SQL } from "./cabina-mensajes";
+import { CABINA_REPORTES_SQL } from "./cabina-reportes";
+import { RADIO_ESCUCHA_SQL } from "./radio-escucha";
 import { BIBLIA_SQL } from "./bible";
 import { LECTURA_SQL } from "./lectura";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
@@ -1253,9 +1255,11 @@ export async function ensureDatabaseSchema(): Promise<void> {
       console.log(`  Migration note (contacto): ${err?.message}`);
     }
     try {
-      // La Cabina de la radio: los mensajes de los oyentes y los guiones de los programas
+      // La Cabina de la radio: los mensajes de los oyentes, los guiones, los reportes y quién oye
       await pool.query(CABINA_MENSAJES_SQL);
       await pool.query(CABINA_GUIONES_SQL);
+      await pool.query(CABINA_REPORTES_SQL);
+      await pool.query(RADIO_ESCUCHA_SQL);
     } catch (err: any) {
       console.log(`  Migration note (cabina): ${err?.message}`);
     }
