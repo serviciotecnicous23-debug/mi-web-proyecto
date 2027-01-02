@@ -96,6 +96,7 @@ import { registerAppMovilRoutes } from "./app-movil";
 import { registerActividadRoutes } from "./actividad";
 import { registerFallosRoutes } from "./fallos";
 import { cerrarCabinaDe, registrarCabinaEnVivo } from "./cabina-en-vivo";
+import { registrarInvitacion, registrarInvitado, registrarJuntos } from "./invitado";
 import { registrarGuionesDeCabina } from "./cabina-guiones";
 import { registrarEscribenos, registrarMensajesDeCabina } from "./cabina-mensajes";
 import { registerVisitasRoutes } from "./visitas";
@@ -634,6 +635,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // El tope ancho por IP, antes de la sesión (el de cada persona va después de passport.session()).
   // («Escríbenos», de la página de la radio, lleva sus propios topes y va antes: así sus respuestas siempre le llegan.)
   registrarEscribenos(app);
+  // El enlace para hablar en la radio (server/invitado.ts), igual.
+  registrarInvitado(app);
   app.use("/api/", ipLimiter as RequestHandler);
 
   // Archivos subidos (/files/<id>/<nombre>): antes de la sesión, sin cookies.
@@ -735,6 +738,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
   // La presencia de la ciudad (WebSocket) lee la misma sesión al conectarse.
   registrarRedCiudad(httpServer, sessionMiddleware);
+  // Y el programa entre varios, que no necesita sesión: la Cabina trae su llave (server/invitado.ts).
+  registrarJuntos(httpServer);
 
   app.use(passport.initialize() as RequestHandler);
   app.use(passport.session() as RequestHandler);
@@ -2830,6 +2835,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerFallosRoutes(app);
   // La Cabina de la radio: los mensajes de los oyentes, los guiones y su canal en vivo
   registrarCabinaEnVivo(app);
+  registrarInvitacion(app);
   registrarMensajesDeCabina(app);
   registrarGuionesDeCabina(app);
   // Quién entró, a qué hora y cuánto tiempo estuvo, para la Administración

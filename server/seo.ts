@@ -190,6 +190,10 @@ export function metaDeAcademia(path: string): PageMeta | null {
   return null;
 }
 
+/** El enlace con que la Cabina de la radio invita a alguien a hablar (shared/invitado.ts): así se ve al mandarlo por WhatsApp. */
+const metaDeInvitado = (path: string): PageMeta | null =>
+  /^\/invitado\/[^/]+$/.test(path) ? { title: TITULOS["/invitado/:codigo"], description: "Te invitaron a hablar en la Radio Avivando el Fuego. Abre el enlace, escribe tu nombre y entra: no necesitas cuenta ni instalar nada." } : null;
+
 /** Las páginas de la academia con un id (materia, lección, nivel o especialidad) que no existe. */
 function esPaginaDeAcademiaInexistente(path: string): boolean {
   const [, raiz, tipo, id, ...resto] = path.split("/");
@@ -367,7 +371,7 @@ export function renderPageHtml(
     html = setMeta(html, /<meta property="og:image:alt" content="[^"]*"\s*\/?>/, `<meta property="og:image:alt" content="${escapeAttr(`Cartel del evento «${delEvento.title.replace(/ · Eventos Avivando el Fuego$/, "")}»`)}" />`);
   }
 
-  const meta: PageMeta | null = propia ? { title: propia.title, description: propia.description } : PAGE_META[path] ?? metaDeAcademia(path) ?? metaDeJuego(path, rawPath);
+  const meta: PageMeta | null = propia ? { title: propia.title, description: propia.description } : PAGE_META[path] ?? metaDeAcademia(path) ?? metaDeJuego(path, rawPath) ?? metaDeInvitado(path);
   if (!meta) return html;
   if (meta.portada) {
     const { ruta, ancho, alto, alt } = meta.portada;
