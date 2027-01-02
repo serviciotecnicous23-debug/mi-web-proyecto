@@ -102,6 +102,8 @@ export function serveStatic(app: Express) {
   const indexHtml = fs.readFileSync(path.resolve(distPath, "index.html"), "utf-8");
   app.use("/{*path}", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
+    // (la invitación para hablar en la radio es de quien la recibió: no va a los buscadores)
+    if (req.originalUrl.startsWith("/invitado/")) res.setHeader("X-Robots-Tag", "noindex");
     // Una publicación (/comunidad?p=), un evento (/eventos?ver=) o un grupo (/grupos?grupo=) compartido sale con lo suyo en la vista previa de WhatsApp,
     // Facebook y los demás.
     const compartida = await aTiempo(publicacionDeLaDireccion(req.originalUrl), publicacionCompartida);

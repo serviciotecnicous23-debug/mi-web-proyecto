@@ -1,7 +1,7 @@
 // Radio → La radio (25-dic-2026): lo que suena ahora mismo, cuántas personas escuchan, lo que sigue, lo que acaba de sonar y la
 // programación de hoy. La música y las cuñas se cambian en el panel propio de la radio (AzuraCast), a un toque.
 import { useEffect, useState } from "react";
-import { CalendarClock, ExternalLink, Headphones, History, MessageCircle, Mic, Music, NotebookPen, Radio, Share2, SkipForward, SlidersHorizontal } from "lucide-react";
+import { BarChart3, CalendarClock, ExternalLink, Headphones, History, MessageCircle, Mic, Music, NotebookPen, Radio, Share2, SkipForward, SlidersHorizontal } from "lucide-react";
 import { Link } from "wouter";
 import { Cargando } from "@/components/admin/campos";
 import { TituloCuenta } from "@/components/admin/personas-piezas";
@@ -48,10 +48,11 @@ export function PanelLaRadio() {
 
       <div className="ps-tarjeta" data-testid="radio-programa">
         <TituloCuenta icono={Mic}>Tu programa en vivo</TituloCuenta>
-        <div className="grid grid-cols-3 gap-2">
-          <a href={`${DEFAULT_AZURACAST_STATION_URL}/dj`} target="_blank" rel="noopener noreferrer" className="ps-boton px-2!" data-testid="radio-cabina"><Mic aria-hidden="true" className="max-sm:hidden" /> La Cabina</a>
-          <Link href="/cabina/guion" className="ps-suave px-2!" data-testid="radio-guion"><NotebookPen aria-hidden="true" className="max-sm:hidden" /> Guion</Link>
-          <Link href="/cabina/mensajes" className="ps-suave px-2!" data-testid="radio-mensajes"><MessageCircle aria-hidden="true" className="max-sm:hidden" /> Mensajes</Link>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <a href={`${DEFAULT_AZURACAST_STATION_URL}/dj`} target="_blank" rel="noopener noreferrer" className="ps-boton h-11! px-2!" data-testid="radio-cabina"><Mic aria-hidden="true" className="max-sm:hidden" /> La Cabina</a>
+          <Link href="/cabina/guion" className="ps-suave h-11! px-2!" data-testid="radio-guion"><NotebookPen aria-hidden="true" className="max-sm:hidden" /> Guion</Link>
+          <Link href="/cabina/mensajes" className="ps-suave h-11! px-2!" data-testid="radio-mensajes"><MessageCircle aria-hidden="true" className="max-sm:hidden" /> Mensajes</Link>
+          <Link href="/cabina/reportes" className="ps-suave h-11! px-2!" data-testid="radio-reportes"><BarChart3 aria-hidden="true" className="max-sm:hidden" /> Reportes</Link>
         </div>
       </div>
 

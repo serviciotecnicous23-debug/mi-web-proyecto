@@ -57,7 +57,7 @@ function mandar(c: Con, msg: RedEntra) {
   if (c.ws.readyState === 1) c.ws.send(JSON.stringify(msg));
 }
 
-function rechazar(socket: Duplex, codigo: number, texto: string) {
+export function rechazar(socket: Duplex, codigo: number, texto: string) {
   try {
     socket.write(`HTTP/1.1 ${codigo} ${texto}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
   } catch {
@@ -67,7 +67,7 @@ function rechazar(socket: Duplex, codigo: number, texto: string) {
 }
 
 /** El origen de la página debe ser el mismo sitio (evita que otra página abra la ciudad con tu sesión). */
-function mismoOrigen(req: IncomingMessage): boolean {
+export function mismoOrigen(req: IncomingMessage): boolean {
   const origin = req.headers.origin;
   const host = req.headers.host;
   if (!origin || !host) return false;

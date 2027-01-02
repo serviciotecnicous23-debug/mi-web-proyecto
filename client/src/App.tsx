@@ -53,6 +53,8 @@ const Profile = lazy(() => import("@/pages/profile"));
 const AdminDashboard = lazy(() => import("@/pages/admin"));
 const CabinaGuion = lazy(() => import("@/pages/cabina-guion"));
 const CabinaMensajes = lazy(() => import("@/pages/cabina-mensajes"));
+const Invitado = lazy(() => import("@/pages/invitado"));
+const CabinaReportes = lazy(() => import("@/pages/cabina-reportes"));
 const Comunidad = lazy(() => import("@/pages/comunidad"));
 const Capacitaciones = lazy(() => import("@/pages/capacitaciones"));
 const CursoDetalle = lazy(() => import("@/pages/curso-detalle"));
@@ -210,6 +212,9 @@ function Router() {
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/cabina/guion" component={CabinaGuion} />
       <Route path="/cabina/mensajes" component={CabinaMensajes} />
+      <Route path="/invitado/:codigo" component={Invitado} />
+      <Route path="/cabina/reportes" component={CabinaReportes} />
+      <Route path="/cabina/reportes/:clave" component={CabinaReportes} />
       <Route path="/comunidad" component={Comunidad} />
       <Route path="/mis-capacitaciones" component={MisCapacitaciones} />
       <Route path="/maestro" component={MaestroPanel} />
@@ -419,10 +424,10 @@ function CatalogosDeLaRuta() {
   return null;
 }
 
-/** El guion y los mensajes de la Cabina usan toda la pantalla: nada de la web les va encima. */
+/** El guion y los mensajes de la Cabina, y la página del invitado de la radio, usan toda la pantalla: nada de la web les va encima ni suena. */
 function FueraDeLaCabina({ children }: { children: ReactNode }) {
   const [ruta] = useLocation();
-  return ruta.startsWith("/cabina") ? null : children;
+  return ruta.startsWith("/cabina") || ruta.startsWith("/invitado/") ? null : children;
 }
 
 function App() {

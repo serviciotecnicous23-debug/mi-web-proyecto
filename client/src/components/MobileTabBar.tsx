@@ -18,7 +18,7 @@ import { enLaRadio } from "@/lib/incrustado";
  * `position: fixed` de dentro se colocaba al final del contenido (la barra «desaparecía» en cada cambio de página).
  */
 // Pantallas de cuenta, la escena para transmisiones y la Cabina: van sin barra.
-const SIN_BARRA = ["/login", "/registro", "/forgot-password", "/reset-password", "/verificar-email", "/radio-live-scene", "/cabina"];
+const SIN_BARRA = ["/login", "/registro", "/forgot-password", "/reset-password", "/verificar-email", "/radio-live-scene", "/cabina", "/invitado"];
 type Tab = { href: string; label: string; icon: LucideIcon; testId: string; tambien?: string[] };
 
 const INICIO: Tab = { href: "/", label: "Inicio", icon: Home, testId: "tab-inicio" };
