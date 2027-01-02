@@ -11,9 +11,9 @@ html:root.rp-dentro.dark:not([data-zona='academia']) .pa-sitio{
 html.rp-dentro .rp-pagina{padding-top:10px}
 
 /* todo lo que se toca mide 44 o más */
-.rp .rp-b{min-height:44px;height:auto}
+.rp .rp-b{min-height:44px;min-width:44px;height:auto}
 .rp .mi-filtro{height:44px;padding:0 16px}
-.rp .mi-filtros{margin-bottom:0!important}
+.rp .mi-filtros{margin:0 -12px!important;padding:2px 12px 6px}
 .rp .ig-mas,.rp-mas{display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;gap:6px;font:700 13.5px/1 var(--font-ac-ui);color:var(--ac-pri-texto)}
 .rp .ig-tabla summary{min-height:44px;display:flex;align-items:center;gap:6px}
 
@@ -26,7 +26,7 @@ html.rp-dentro .rp-pagina{padding-top:10px}
 @media (min-width:640px){.rp-partes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 :is(.rp-partes button,.rp-mas,.rp-minutos summary,.rp-dias a,.rp-linea):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
 
-.rp .ig-tejas.rp-tejas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;overflow:visible}
+.rp .ig-tejas.rp-tejas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:0;overflow:visible}
 .rp .rp-tejas .ig-teja{min-width:0}
 .rp .rp-tejas .ig-teja:first-child:nth-last-child(odd){grid-column:1/-1}
 .rp .rp-tejas .ig-teja>span:first-child{white-space:normal}
@@ -41,6 +41,7 @@ html.rp-dentro .rp-pagina{padding-top:10px}
 .rp-nota{font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2);text-wrap:pretty}
 .rp-aviso{display:inline-block;border-radius:10px;background:var(--ac-pri-suave);padding:4px 10px;font:650 12.5px/17px var(--font-ac-ui);color:var(--ac-pri-texto)}
 .rp-sub{margin:13px 0 6px;font:700 13.5px/18px var(--font-ac-ui)}
+.rp .ig-barras b{white-space:normal;overflow-wrap:anywhere}
 .rp-junto{display:inline;width:19px;height:19px;margin:0 7px 3px 0;color:var(--ac-pri-texto)}
 
 .rp-chips{display:flex;flex-wrap:wrap;gap:5px}
