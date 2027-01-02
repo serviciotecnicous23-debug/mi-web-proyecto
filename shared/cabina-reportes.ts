@@ -227,6 +227,18 @@ export function invitadosDe(p: Pick<Programa, "hechos">, fin: number) {
 
 const largo = (l: readonly Trecho[]) => l.reduce((ms, t) => ms + t.a - t.de, 0);
 
+/** Cuántos había de media: cada cuenta vale hasta la siguiente (no se apuntan a un ritmo fijo). */
+function mediaDeOyentes(l: Programa["oyentes"], fin: number): number | null {
+  if (!l.length) return null;
+  let suma = 0, ms = 0;
+  l.forEach(([de, n], i) => {
+    const dura = Math.max(0, (l[i + 1]?.[0] ?? Math.max(fin, de)) - de);
+    suma += n * dura;
+    ms += dura;
+  });
+  return Math.round(10 * (ms ? suma / ms : l[l.length - 1][1])) / 10;
+}
+
 export function resumenDe(p: Programa): Resumen {
   const fin = finDe(p) - p.empezo;
   const { cortes, pausas, todo } = fueraDelAire(p, fin);
@@ -257,7 +269,7 @@ export function resumenDe(p: Programa): Resumen {
     }),
     oyentes: {
       max,
-      promedio: p.oyentes.length ? Math.round((10 * p.oyentes.reduce((n, [, x]) => n + x, 0)) / p.oyentes.length) / 10 : null,
+      promedio: mediaDeOyentes(p.oyentes, fin),
       cuando: msMax === null ? null : p.empezo + msMax,
       con: msMax === null ? null : canciones.find((c) => c.de <= msMax && c.a > msMax)?.t ?? null,
     },
@@ -292,7 +304,11 @@ export type Linea = {
 export function lineaDe(p: Programa): Linea {
   const fin = finDe(p) - p.empezo;
   const dura = Math.max(60_000, fin);
-  const deMinutos = (i: 0 | 1 | 2) => p.minutos.flatMap((m, k) => (m[i] > 0 && k * 60_000 < dura ? [{ de: k * 60_000, a: Math.min(dura, (k + 1) * 60_000), f: m[i] / 60 }] : []));
+  // (el último minuto casi nunca está completo: se dibuja hasta donde llegó)
+  const deMinutos = (i: 0 | 1 | 2) => p.minutos.flatMap((m, k) => {
+    const de = k * 60_000, a = Math.min(Math.max(fin, 1), de + 60_000);
+    return m[i] > 0 && a > de ? [{ de, a, f: Math.min(1, m[i] / Math.max(1, (a - de) / 1000)) }] : [];
+  });
   const marcas = (que: string[]) => p.hechos.filter((h) => que.includes(h[1]) && h[2]?.t).map((h) => ({ ms: h[0], t: String(h[2]!.t) }));
   const { cortes, pausas } = fueraDelAire(p, fin);
   const solo = (l: Trecho[], tipo: "corte" | "fuera" | "pausa") => l.map(({ de, a }) => ({ de, a, tipo }));

@@ -66,7 +66,7 @@ test("las cuentas de un programa", () => {
   assert.deepEqual(r.cortes, [{ de: 16 * MIN, s: 20 }]);
   assert.deepEqual(r.salidas, [{ de: 19 * MIN, s: 30, sono: ["Fiel"], siguioLaRadio: false }]);
   assert.equal(r.oyentes.max, 7);
-  assert.equal(r.oyentes.promedio, 4.2);
+  assert.equal(r.oyentes.promedio, 4.8); // dos durante 5 minutos, siete durante 6, cinco durante 17…
   assert.equal(r.oyentes.cuando, EMPEZO + 6 * MIN);
   assert.equal(r.oyentes.con, "Amor Divino");
   assert.deepEqual(r.invitados, [{ id: "i1", n: "Marta", hablo: 150, estuvo: 240, de: 11 * MIN }]);

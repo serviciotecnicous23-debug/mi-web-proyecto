@@ -9,6 +9,10 @@ html:root.rp-dentro.dark:not([data-zona='academia']) .pa-sitio{
   --niv:var(--ac-pri-texto);--niv-vivo:#d8660a;color:var(--ac-texto);
 }
 html.rp-dentro .rp-pagina{padding-top:10px}
+/* por detrás se ve el fondo de la Cabina */
+html.rp-dentro,html.rp-dentro body,html.rp-dentro #root{background:transparent!important}
+html.rp-dentro{color-scheme:normal}
+html.rp-dentro body::before,html.rp-dentro body::after{content:none}
 
 /* todo lo que se toca mide 44 o más */
 .rp .rp-b{min-height:44px;min-width:44px;height:auto}
