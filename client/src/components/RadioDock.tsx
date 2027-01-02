@@ -2,6 +2,7 @@ import { enLaRadio } from "@/lib/incrustado";
 import { leerMensajeDeLaRadio, SALUDO_DE_LA_WEB } from "@/lib/radio-mensajes";
 import { ConQuien, Programa } from "@/components/radio-vivo";
 import { useRadioEnVivo } from "@/hooks/use-radio-en-vivo";
+import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -113,6 +114,7 @@ function RadioDockWeb() {
   // «Juegos» y «Ministerio» piden abrir esas páginas aquí (la radio sigue sonando debajo).
   // Solo se escucha al marco de la radio, desde su dirección, y solo las rutas de la lista.
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const [saludos, setSaludos] = useState(0);
   useEffect(() => {
     if (!src) return;
     let origenRadio: string;
@@ -126,12 +128,37 @@ function RadioDockWeb() {
       if (!marco || e.source !== marco || e.origin !== origenRadio) return;
       const mensaje = leerMensajeDeLaRadio(e.data);
       if (!mensaje) return;
-      if (mensaje.tipo === "hola") marco.postMessage(SALUDO_DE_LA_WEB, origenRadio);
-      else setLocation(mensaje.ruta);
+      if (mensaje.tipo === "hola") {
+        marco.postMessage(SALUDO_DE_LA_WEB, origenRadio);
+        setSaludos((n) => n + 1);
+      } else setLocation(mensaje.ruta);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [src, setLocation]);
+
+  // Quien entró con su cuenta: la web le da a la radio un pase firmado, y en los reportes de la radio sale su nombre
+  // (server/radio-escucha.ts). Si no se puede, la radio suena igual.
+  const { user } = useAuth();
+  const cuenta = user?.id;
+  useEffect(() => {
+    if (!saludos || !cuenta || !src) return;
+    let sigue = true;
+    const darElPase = () =>
+      fetch("/api/radio/pase", { credentials: "include" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (sigue && typeof d?.pase === "string") frameRef.current?.contentWindow?.postMessage({ af: "web", tipo: "pase", pase: d.pase }, new URL(src).origin);
+        })
+        .catch(() => {});
+    void darElPase();
+    // (dura 12 horas)
+    const cada = window.setInterval(darElPase, 11 * 3600_000);
+    return () => {
+      sigue = false;
+      window.clearInterval(cada);
+    };
+  }, [saludos, cuenta, src]);
 
   if (!alive) return null;
 

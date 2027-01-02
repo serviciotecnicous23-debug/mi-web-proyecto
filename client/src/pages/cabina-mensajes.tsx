@@ -6,6 +6,7 @@ import { ArrowLeft, Ban, Bookmark, Check, ChevronLeft, ChevronRight, ChevronsUp,
 import {
   AYUDA_URGENTE, LIMITES_MENSAJE, NOMBRE_DE_TIPO, PARA_CONTESTAR, paraElGuion, quienEs, type AjustesDeEscribenos, type BandejaDeCabina, type ConversacionDeCabina, type Lectura, type MensajeDeCabina,
 } from "@shared/cabina-mensajes";
+import { useCorreo } from "@/components/cabina/correo";
 import { conLoQueLlega, enElFiltro, filtrosCon, hace, hiloDe, sinLeer, type Filtro, type Llegada } from "@/components/cabina/bandeja";
 import { mensajeDe, pedir } from "@/components/cabina/guion-guardado";
 import { Cabina, Regreso, Ventana, useAviso } from "@/components/cabina/piezas";
@@ -18,6 +19,9 @@ const PERMISO: Record<Lectura, [string, typeof Check]> = { nombre: ["Puedes deci
 const PREGUNTAS = ["¿Desde dónde nos escuchas?", "¿Por qué quieres que oremos hoy?", "¿Qué versículo te sostiene?"];
 
 export default function CabinaMensajes() {
+  // Este marco está siempre abierto en la Cabina, aunque no se vea: por él guarda ella el diario del programa.
+  // (Fuera de la puerta: si no hay sesión, se le contesta eso.)
+  useCorreo();
   return <Cabina nombre="Mensajes de los oyentes">{() => <LosMensajes />}</Cabina>;
 }
 

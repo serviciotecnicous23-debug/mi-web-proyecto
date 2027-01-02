@@ -14,6 +14,7 @@ import {
 } from "@shared/cabina-mensajes";
 import { LEGACY_AZURACAST_BASE_URL, RADIO_OFFICIAL_URL } from "@shared/radio";
 import { avisarCabina, esDeLaCabina } from "./cabina-en-vivo";
+import { olvidarEnReportes } from "./cabina-reportes";
 import { pool } from "./db";
 import { claveDeRed, frenoDePedidos } from "./frenos-de-red";
 import { enMs, esRobot } from "./visitas";
@@ -198,6 +199,8 @@ export function registrarEscribenos(app: Express) {
       const { rows } = clave ? await pool.query(`DELETE FROM radio_conversaciones WHERE huella = $1 RETURNING id`, [huella(clave)]) : { rows: [] };
       for (const { id } of rows) avisarCabina("borrada", { conversacion: id });
       res.status(204).end();
+      // (y su nombre se quita de los reportes de los programas)
+      olvidarEnReportes(rows.map((r) => Number(r.id))).catch((err) => console.error("[escribenos] quitar de los reportes:", err));
     } catch (err) {
       noSePudo(res, "borrar su conversación", err);
     }

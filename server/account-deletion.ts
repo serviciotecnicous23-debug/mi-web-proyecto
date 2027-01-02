@@ -41,6 +41,8 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["notifications", (id) => sql`user_id = ${id}`],
   ["push_subscriptions", (id) => sql`user_id = ${id}`],
   ["radio_guiones", (id) => sql`user_id = ${id}`],
+  // cuánto oyó la radio entrando con su cuenta (server/radio-escucha.ts)
+  ["radio_escuchas", (id) => sql`user_id = ${id}`],
   // su lugar en el ministerio: la ficha, la iglesia, lo que pidió y a qué dijo que iba
   ["teacher_profiles", (id) => sql`user_id = ${id}`],
   ["teacher_requests", (id) => sql`user_id = ${id}`],
@@ -161,6 +163,9 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
 const SIN_SU_NOMBRE: Array<[tabla: string, orden: (id: number) => ReturnType<typeof sql>]> = [
   ["tithes", (id) => sql`UPDATE tithes SET donor_name = 'Cuenta eliminada', notes = NULL WHERE user_id = ${id}`],
   ["certificates", (id) => sql`UPDATE certificates SET student_name_override = NULL WHERE user_id = ${id}`],
+  // el reporte de un programa es del ministerio: se queda, sin decir quién lo guardó
+  ["radio_programas", (id) => sql`UPDATE radio_programas SET quien = 'Cuenta eliminada', user_id = NULL WHERE user_id = ${id}`],
+  ["radio_hechos", (id) => sql`UPDATE radio_hechos SET quien = 'Cuenta eliminada', user_id = NULL WHERE user_id = ${id}`],
   ["enrollments", (id) => sql`UPDATE enrollments SET observations = NULL WHERE user_id = ${id}`],
   ["team_members", (id) => sql`UPDATE team_members SET user_id = NULL, is_active = false WHERE user_id = ${id}`],
   ["ministry_churches", (id) => sql`UPDATE ministry_churches SET pastor_user_id = NULL WHERE pastor_user_id = ${id}`],

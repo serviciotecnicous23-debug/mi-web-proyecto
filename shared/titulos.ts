@@ -41,6 +41,8 @@ export const TITULOS = {
   "/cabina/guion": conMarca("Guion del programa"),
   "/cabina/mensajes": conMarca("Mensajes de los oyentes"),
   "/invitado/:codigo": conMarca("Habla en la radio"),
+  "/cabina/reportes": conMarca("Reportes de la radio"),
+  "/cabina/reportes/:clave": conMarca("Reporte del programa"),
   "/capacitaciones/:id": conMarca("Curso"),
   "/aula/:id": conMarca("Aula virtual"),
   "/forgot-password": conMarca("Recuperar la contraseña"),

@@ -31,6 +31,8 @@ import { CONTACTO_SQL } from "./contacto";
 import { CABINA_GUIONES_SQL } from "./cabina-guiones";
 import { CABINA_MENSAJES_SQL } from "./cabina-mensajes";
 import { INVITADO_SQL } from "./invitado";
+import { CABINA_REPORTES_SQL } from "./cabina-reportes";
+import { RADIO_ESCUCHA_SQL } from "./radio-escucha";
 import { BIBLIA_SQL } from "./bible";
 import { LECTURA_SQL } from "./lectura";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
@@ -716,8 +718,7 @@ CREATE TABLE IF NOT EXISTS "live_event_attendance" (
   "join_count" integer NOT NULL DEFAULT 1
 );
 
--- ========== REFORMA MINISTERIAL: NUEVAS TABLAS ==========
-
+-- ========== REFORMA MINISTERIAL: NUEVAS TABLAS ===
 -- Teacher Profiles (Ficha de Presentación Ministerial)
 CREATE TABLE IF NOT EXISTS "teacher_profiles" (
   "id" serial PRIMARY KEY,
@@ -825,8 +826,7 @@ CREATE TABLE IF NOT EXISTS "member_progress" (
   "details" text
 );
 
--- ========== AGENT ECOSYSTEM (Fase 1) ==========
--- Memoria compartida entre el bot de Telegram, Claude en Cowork, y futuros
+-- ========== AGENT ECOSYSTEM (Fase 1) ===-- Memoria compartida entre el bot de Telegram, Claude en Cowork, y futuros
 -- agentes en background. Sobrevive a cortes de sesion.
 CREATE TABLE IF NOT EXISTS "agent_missions" (
   "id" serial PRIMARY KEY,
@@ -1052,8 +1052,7 @@ const ADD_COLUMNS_SQL = [
   `ALTER TABLE "certificates" ADD COLUMN IF NOT EXISTS "custom_message" text`,
   `ALTER TABLE "certificates" ADD COLUMN IF NOT EXISTS "signature_url" text`,
   `ALTER TABLE "certificates" ADD COLUMN IF NOT EXISTS "issued_date_override" text`,
-  // ========== REFORMA MINISTERIAL ==========
-  // Users - alianza fields
+  // ========== REFORMA MINISTERIAL ===  // Users - alianza fields
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "church_id" integer`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "member_type" text DEFAULT 'independiente'`,
   // Courses - alianza fields
@@ -1073,8 +1072,7 @@ const ADD_COLUMNS_SQL = [
   `ALTER TABLE "certificates" ADD COLUMN IF NOT EXISTS "church_logo_url" text`,
   `ALTER TABLE "certificates" ADD COLUMN IF NOT EXISTS "church_name" text`,
   `ALTER TABLE "certificates" ADD COLUMN IF NOT EXISTS "is_co_certified" boolean NOT NULL DEFAULT false`,
-  // ========== CONTENIDO COMPARTIDO (enlaces, prédicas y documentos) ==========
-  `ALTER TABLE "member_posts" ADD COLUMN IF NOT EXISTS "file_url" text`,
+  // ========== CONTENIDO COMPARTIDO (enlaces, prédicas y documentos) ===  `ALTER TABLE "member_posts" ADD COLUMN IF NOT EXISTS "file_url" text`,
   `ALTER TABLE "member_posts" ADD COLUMN IF NOT EXISTS "file_name" text`,
   `ALTER TABLE "member_posts" ADD COLUMN IF NOT EXISTS "file_size" integer`,
   `ALTER TABLE "member_posts" ADD COLUMN IF NOT EXISTS "file_mime" text`,
@@ -1082,11 +1080,9 @@ const ADD_COLUMNS_SQL = [
   `ALTER TABLE "sermons" ADD COLUMN IF NOT EXISTS "document_url" text`,
   `ALTER TABLE "sermons" ADD COLUMN IF NOT EXISTS "document_name" text`,
   `ALTER TABLE "sermons" ADD COLUMN IF NOT EXISTS "document_size" integer`,
-  // ========== PLANILLAS DEL CURSO (evaluaciones y notas parciales) ==========
-  `ALTER TABLE "courses" ADD COLUMN IF NOT EXISTS "grade_items" jsonb`,
+  // ========== PLANILLAS DEL CURSO (evaluaciones y notas parciales) ===  `ALTER TABLE "courses" ADD COLUMN IF NOT EXISTS "grade_items" jsonb`,
   `ALTER TABLE "enrollments" ADD COLUMN IF NOT EXISTS "scores" jsonb`,
-  // ========== MENSAJERÍA TIPO WHATSAPP (fotos, voz, archivos, respuestas, reacciones, vistos) ==========
-  `ALTER TABLE "direct_messages" ADD COLUMN IF NOT EXISTS "kind" text NOT NULL DEFAULT 'text'`,
+  // ========== MENSAJERÍA TIPO WHATSAPP (fotos, voz, archivos, respuestas, reacciones, vistos) ===  `ALTER TABLE "direct_messages" ADD COLUMN IF NOT EXISTS "kind" text NOT NULL DEFAULT 'text'`,
   `ALTER TABLE "direct_messages" ADD COLUMN IF NOT EXISTS "attachment_url" text`,
   `ALTER TABLE "direct_messages" ADD COLUMN IF NOT EXISTS "attachment_name" text`,
   `ALTER TABLE "direct_messages" ADD COLUMN IF NOT EXISTS "attachment_size" integer`,
@@ -1254,10 +1250,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       console.log(`  Migration note (contacto): ${err?.message}`);
     }
     try {
-      // La Cabina de la radio: los mensajes de los oyentes y los guiones de los programas
+      // La Cabina de la radio: los mensajes de los oyentes, los guiones, los reportes y quién oye
       await pool.query(CABINA_MENSAJES_SQL);
       await pool.query(CABINA_GUIONES_SQL);
       await pool.query(INVITADO_SQL);
+      await pool.query(CABINA_REPORTES_SQL);
+      await pool.query(RADIO_ESCUCHA_SQL);
     } catch (err: any) {
       console.log(`  Migration note (cabina): ${err?.message}`);
     }

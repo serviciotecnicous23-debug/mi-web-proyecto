@@ -27,6 +27,12 @@ const SECCIONES: LegalSection[] = [
           la radio cuenta cuántas personas escuchan.
         </p>
         <p>
+          <b className="text-foreground">La escucha de la radio:</b> anotamos cuánto tiempo suena en cada aparato y de qué
+          país (lo sabemos por su hora), sin guardar la dirección IP. Si entraste con tu cuenta o dejaste tu nombre al
+          escribirnos, el equipo de la radio ve quién eres. Ese detalle se borra a los 120 días. En el reporte de cada
+          programa queda quién escribió, sin el texto del mensaje; si borras tu conversación, también se quita tu nombre.
+        </p>
+        <p>
           <b className="text-foreground">Si le escribes a la radio:</b> tu mensaje y, si quieres, tu nombre y tu ciudad. No
           hace falta cuenta: tu navegador guarda una clave para mostrarte la respuesta. Solo lo lee el equipo de la radio, y lo
           dice al aire solo si tú lo permites. Se borra a los 30 días del último mensaje, o antes si tocas «Borrar mi

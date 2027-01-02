@@ -99,6 +99,8 @@ import { cerrarCabinaDe, registrarCabinaEnVivo } from "./cabina-en-vivo";
 import { registrarInvitacion, registrarInvitado, registrarJuntos } from "./invitado";
 import { registrarGuionesDeCabina } from "./cabina-guiones";
 import { registrarEscribenos, registrarMensajesDeCabina } from "./cabina-mensajes";
+import { registrarReportesDeCabina } from "./cabina-reportes";
+import { registrarEscucha, registrarPaseDeLaRadio } from "./radio-escucha";
 import { registerVisitasRoutes } from "./visitas";
 import { anotarLlegada, registerAdminMiembrosRoutes } from "./admin-miembros";
 import { guardarTipo, quienInvita, registerComunidadRoutes } from "./comunidad";
@@ -147,8 +149,7 @@ import {
 
 const scryptAsync = promisify(scrypt);
 
-// ========== IMAGE OPTIMIZATION UTILITY ==========
-// Compresses images before storing as base64 to save database space
+// ========== IMAGE OPTIMIZATION UTILITY ===// Compresses images before storing as base64 to save database space
 async function optimizeImage(filePath: string, maxWidth = 800, quality = 80): Promise<Buffer> {
   try {
     const metadata = await sharp(filePath).metadata();
@@ -369,8 +370,7 @@ export async function registerRoutes(
   // Schema verification is now handled by ensureDatabaseSchema() in index.ts
   // before registerRoutes is called.
 
-  // ========== SEO: Google verification, robots.txt & sitemap.xml ==========
-  // La dirección oficial; una SITE_URL de onrender.com se ignora (ver shared/site.ts).
+  // ========== SEO: Google verification, robots.txt & sitemap.xml ===  // La dirección oficial; una SITE_URL de onrender.com se ignora (ver shared/site.ts).
   const SITE_URL = resolveSiteUrl(process.env.SITE_URL);
 
   app.get("/google2dc20426b22c049c.html", (_req, res) => {
@@ -438,13 +438,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.status(status).json(cuerpo);
   });
 
-  // ========== AGENT ECOSYSTEM (Fase 1) ==========
-  // Memoria compartida y revisor previo a acciones destructivas.
+  // ========== AGENT ECOSYSTEM (Fase 1) ===  // Memoria compartida y revisor previo a acciones destructivas.
   // Ver AGENT_MEMORY.md en la raiz del repo para el protocolo completo.
   registerAgentRoutes(app);
 
-  // ========== GLOBAL SEARCH ==========
-  app.get("/api/search", async (req, res) => {
+  // ========== GLOBAL SEARCH ===  app.get("/api/search", async (req, res) => {
     try {
       const q = ((req.query.q as string) || "").trim().toLowerCase();
       if (q.length < 2) return res.json({ results: [] });
@@ -581,8 +579,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== RATE LIMITING ==========
-  // (los de cada conexión de internet, en server/frenos-de-red.ts)
+  // ========== RATE LIMITING ===  // (los de cada conexión de internet, en server/frenos-de-red.ts)
   const authLimiter = frenoDeFallos(20);
   // (27-dic) Registrarse tiene el suyo: en la misma wifi, quienes no recuerdan su contraseña no dejan afuera a los nuevos.
   // (31-dic) Más ancho: pedir un usuario que ya está ocupado también cuenta como fallo, y en un culto pasa muchas veces.
@@ -637,6 +634,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registrarEscribenos(app);
   // El enlace para hablar en la radio (server/invitado.ts), igual.
   registrarInvitado(app);
+  // (y lo que la página de la radio avisa mientras suena, que no guarda la IP)
+  registrarEscucha(app);
   app.use("/api/", ipLimiter as RequestHandler);
 
   // Archivos subidos (/files/<id>/<nombre>): antes de la sesión, sin cookies.
@@ -649,8 +648,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // Set here as well as index.ts to cover all environments
   app.set("trust proxy", 1);
 
-  // ========== SESSION STORE (PostgreSQL-backed) ==========
-  // Sessions persist across deploys/restarts - users stay logged in
+  // ========== SESSION STORE (PostgreSQL-backed) ===  // Sessions persist across deploys/restarts - users stay logged in
   const isProduction = process.env.NODE_ENV === "production";
   const hasDatabase = !!process.env.DATABASE_URL;
   // (27-dic) Con base de datos, las cuentas se buscan y se guardan solo ahí: si no responde, no se hace nada y se pide
@@ -871,8 +869,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   })();
 
-  // ========== AUTH ===========
-  app.post(api.auth.login.path, authLimiter as RequestHandler, (req: Request, res: Response, next: NextFunction) => {
+  // ========== AUTH ====  app.post(api.auth.login.path, authLimiter as RequestHandler, (req: Request, res: Response, next: NextFunction) => {
     passport.authenticate("local", (err: Error | null, user: Express.User | false, info: { message?: string }) => {
       if (err) return next(err);
       if (!user) return res.status(401).json({ message: info?.message || "Error al iniciar sesión" });
@@ -1050,8 +1047,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== FORGOT PASSWORD ==========
-  app.post("/api/forgot-password", authLimiter, frenoDePedidos(15), async (req, res) => {
+  // ========== FORGOT PASSWORD ===  app.post("/api/forgot-password", authLimiter, frenoDePedidos(15), async (req, res) => {
     try {
       const { email, usuario } = req.body;
       if (!email || typeof email !== "string") {
@@ -1130,8 +1126,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== EMAIL VERIFICATION ==========
-  app.post("/api/verify-email", async (req, res) => {
+  // ========== EMAIL VERIFICATION ===  app.post("/api/verify-email", async (req, res) => {
     try {
       const { token } = req.body;
       if (!token || typeof token !== "string") {
@@ -1202,8 +1197,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== EMAIL STATUS (admin) ==========
-  app.get("/api/email-status", (req, res) => {
+  // ========== EMAIL STATUS (admin) ===  app.get("/api/email-status", (req, res) => {
     if (!isAdmin(req)) {
       return res.status(403).json({ message: "Solo administradores" });
     }
@@ -1257,8 +1251,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== EMAIL NOTIFICATION PREFERENCES ==========
-  app.get("/api/email-preferences", async (req, res) => {
+  // ========== EMAIL NOTIFICATION PREFERENCES ===  app.get("/api/email-preferences", async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "No autenticado" });
     const user = req.user!;
     res.json({
@@ -1298,8 +1291,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== PUSH NOTIFICATIONS ==========
-  app.get("/api/push/vapid-key", (_req, res) => {
+  // ========== PUSH NOTIFICATIONS ===  app.get("/api/push/vapid-key", (_req, res) => {
     res.json({ key: getVapidPublicKey(), configured: webConfigurada, app: appConfigurada });
   });
 
@@ -1361,8 +1353,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== AVATAR UPLOAD ==========
-  // (si la imagen no llega entera, se dice claro y queda en el registro, en vez de un error 500 sin explicación)
+  // ========== AVATAR UPLOAD ===  // (si la imagen no llega entera, se dice claro y queda en el registro, en vez de un error 500 sin explicación)
   const recibirAvatar: RequestHandler = (req, res, next) =>
     avatarUpload.single("avatar")(req, res, (err: unknown) => {
       if (!err) return next();
@@ -1395,8 +1386,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== REGION IMAGE UPLOAD ==========
-  app.post("/api/upload/region-image", uploadLimiter as RequestHandler, regionUpload.single("image") as RequestHandler, async (req: Request, res: Response) => {
+  // ========== REGION IMAGE UPLOAD ===  app.post("/api/upload/region-image", uploadLimiter as RequestHandler, regionUpload.single("image") as RequestHandler, async (req: Request, res: Response) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     if (!req.file) return res.status(400).json({ message: "No se envió ninguna imagen" });
     try {
@@ -1416,13 +1406,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== LIBRARY FILE UPLOAD ==========
-  // Documentos del Aula, la Biblioteca, la Cartelera y los anuncios: pasa por la subida
+  // ========== LIBRARY FILE UPLOAD ===  // Documentos del Aula, la Biblioteca, la Cartelera y los anuncios: pasa por la subida
   // general (PDF, Word, Excel, PowerPoint, texto, imágenes, audio y video; ver media-routes).
   app.post("/api/upload/library-file", uploadLimiter as RequestHandler, (req: Request, res: Response) => handleFileUpload(req, res, "file"));
 
-  // ========== CHANGE PASSWORD ==========
-  app.post("/api/users/change-password", claveLimiter as RequestHandler, async (req, res) => {
+  // ========== CHANGE PASSWORD ===  app.post("/api/users/change-password", claveLimiter as RequestHandler, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const { currentPassword, newPassword } = req.body ?? {};
@@ -1454,8 +1442,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== FRIENDS SYSTEM ==========
-  app.get("/api/friends", async (req, res) => {
+  // ========== FRIENDS SYSTEM ===  app.get("/api/friends", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const userId = req.user!.id;
     const friends = await storage.listFriends(userId);
@@ -1567,8 +1554,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== USER PROFILE ==========
-  app.get(api.users.get.path, async (req, res) => {
+  // ========== USER PROFILE ===  app.get(api.users.get.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const id = parseInt(req.params.id);
     const user = await storage.getUser(id);
@@ -1617,8 +1603,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== CONTACT ==========
-  app.post(api.contact.send.path, frenoDePedidos(10), async (req, res) => {
+  // ========== CONTACT ===  app.post(api.contact.send.path, frenoDePedidos(10), async (req, res) => {
     try {
       const input = api.contact.send.input.parse(req.body);
       await storage.createMessage(input);
@@ -1631,8 +1616,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== MEMBER POSTS ==========
-  app.get(api.posts.list.path, async (req, res) => {
+  // ========== MEMBER POSTS ===  app.get(api.posts.list.path, async (req, res) => {
     // Public read access — anyone can view community posts
     const posts = await storage.listMemberPosts();
     res.json(await sinApartados(req, posts, (p) => p.userId));
@@ -1680,8 +1664,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== EVENTS ==========
-  app.get(api.events.list.path, async (req, res) => {
+  // ========== EVENTS ===  app.get(api.events.list.path, async (req, res) => {
     if (isAdmin(req)) {
       res.json(await storage.listEvents());
     } else {
@@ -1759,8 +1742,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== EVENT RSVPS ==========
-  app.get(api.eventRsvps.list.path, async (req, res) => {
+  // ========== EVENT RSVPS ===  app.get(api.eventRsvps.list.path, async (req, res) => {
     const eventId = parseInt(req.params.eventId);
     // quiénes van lo ven los miembros; sin entrar, solo cuántos
     const rsvps = req.isAuthenticated() ? await storage.listEventRsvps(eventId) : [];
@@ -1836,9 +1818,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== SITE CONTENT ==========
-  // ========== COURSES ==========
-  app.get(api.courses.list.path, async (req, res) => {
+  // ========== SITE CONTENT ===  // ========== COURSES ===  app.get(api.courses.list.path, async (req, res) => {
     const { search, category, teacher } = req.query;
     let courseList;
     if (search || category) {
@@ -1961,8 +1941,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ resultado });
   });
 
-  // ========== COURSE MATERIALS ==========
-  // Materiales, anuncios y enlaces de clase son para quien está dentro del curso:
+  // ========== COURSE MATERIALS ===  // Materiales, anuncios y enlaces de clase son para quien está dentro del curso:
   // la administración, su maestro o un alumno con la inscripción aprobada.
   async function canAccessCourseContent(req: Request, courseId: number): Promise<boolean> {
     if (!req.isAuthenticated()) return false;
@@ -2036,8 +2015,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // Las salas de video y la clase en vivo de cada curso
   registerSalasDeVideoRoutes(app, { isTeacherOrAdmin, canManageCourse, canAccessCourseContent });
 
-  // ========== COURSE SESSIONS ==========
-  app.get(api.courseSessions.list.path, async (req, res) => {
+  // ========== COURSE SESSIONS ===  app.get(api.courseSessions.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const courseId = parseInt(req.params.courseId);
     const sessions = await storage.listCourseSessions(courseId);
@@ -2088,8 +2066,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== ENROLLMENTS ==========
-  app.get(api.enrollments.list.path, async (req, res) => {
+  // ========== ENROLLMENTS ===  app.get(api.enrollments.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const myEnrollments = await storage.listEnrollmentsByUser(req.user!.id);
     res.json(myEnrollments);
@@ -2193,8 +2170,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== TEACHER REQUESTS ==========
-  app.get(api.teacherRequests.list.path, async (req, res) => {
+  // ========== TEACHER REQUESTS ===  app.get(api.teacherRequests.list.path, async (req, res) => {
     if (!isAdmin(req)) return res.sendStatus(403);
     const requests = await storage.listTeacherRequests();
     res.json(requests);
@@ -2256,8 +2232,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== COURSE ANNOUNCEMENTS ==========
-  app.get(api.courseAnnouncements.list.path, async (req, res) => {
+  // ========== COURSE ANNOUNCEMENTS ===  app.get(api.courseAnnouncements.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const courseId = parseInt(req.params.courseId);
     if (!(await canAccessCourseContent(req, courseId))) {
@@ -2308,8 +2283,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== COURSE SCHEDULE ==========
-  app.get(api.courseScheduleEntries.list.path, async (req, res) => {
+  // ========== COURSE SCHEDULE ===  app.get(api.courseScheduleEntries.list.path, async (req, res) => {
     const courseId = parseInt(req.params.courseId);
     const schedule = await storage.listCourseSchedule(courseId);
     res.json(schedule);
@@ -2356,8 +2330,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== SESSION ATTENDANCE ==========
-  // Pasar asistencia: solo la administración o el maestro del curso de esa sesión, y solo a
+  // ========== SESSION ATTENDANCE ===  // Pasar asistencia: solo la administración o el maestro del curso de esa sesión, y solo a
   // personas inscritas en ese curso (antes cualquier maestro marcaba en cualquier sesión).
   async function attendanceContext(req: Request, sessionId: number) {
     const session = await storage.getCourseSession(sessionId);
@@ -2421,8 +2394,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== PLANILLAS DEL CURSO ==========
-  // Inscritos, asistencia, notas, seguimiento y hoja de firmas salen de esta sola consulta.
+  // ========== PLANILLAS DEL CURSO ===  // Inscritos, asistencia, notas, seguimiento y hoja de firmas salen de esta sola consulta.
   app.get(api.coursePlanillas.get.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const courseId = parseInt(req.params.courseId);
@@ -2542,8 +2514,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== ADMIN ==========
-  // La lista de cuentas para el panel: sin las cuentas que su dueño eliminó (quedan como filas anónimas e inactivas y no
+  // ========== ADMIN ===  // La lista de cuentas para el panel: sin las cuentas que su dueño eliminó (quedan como filas anónimas e inactivas y no
   // son solicitudes ni miembros) y sin datos que el navegador no necesita (la clave cifrada y el código de verificación).
   app.get(api.admin.listUsers.path, async (req, res) => {
     if (!isAdmin(req)) return res.sendStatus(403);
@@ -2774,8 +2745,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== ADMIN: DATABASE BACKUPS ==========
-  app.post("/api/admin/backups", async (req, res) => {
+  // ========== ADMIN: DATABASE BACKUPS ===  app.post("/api/admin/backups", async (req, res) => {
     if (!isAdmin(req)) return res.sendStatus(403);
     try {
       const { runBackup } = await import("./backup");
@@ -2796,8 +2766,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== BIBLIOTECA: TEXTO BÍBLICO ==========
-  // Público y cacheable (el texto no cambia). Proveedores y respaldo en server/bible.ts.
+  // ========== BIBLIOTECA: TEXTO BÍBLICO ===  // Público y cacheable (el texto no cambia). Proveedores y respaldo en server/bible.ts.
   app.get("/api/bible/chapter/:version/:book/:chapter", async (req, res) => {
     try {
       const payload = await getBibleChapter(req.params.version, req.params.book, Number(req.params.chapter));
@@ -2810,18 +2779,15 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== BIBLIOTECA: CLUB DE LECTURA VIVO ==========
-  // Lecturas comprobadas, desafíos del club, racha e insignias (server/club.ts).
+  // ========== BIBLIOTECA: CLUB DE LECTURA VIVO ===  // Lecturas comprobadas, desafíos del club, racha e insignias (server/club.ts).
   registerClubRoutes(app, { isTeacherOrAdmin });
   // Buscar en la Biblia, lo que cada quien marcó, y los planes por días (server/lectura.ts).
   registerLecturaRoutes(app);
 
-  // ========== ORACIÓN: MURO DE PETICIONES ==========
-  registerPrayerWallRoutes(app, { isTeacherOrAdmin, isAdmin });
+  // ========== ORACIÓN: MURO DE PETICIONES ===  registerPrayerWallRoutes(app, { isTeacherOrAdmin, isAdmin });
   registerReportRoutes(app, { isAdmin });
 
-  // ========== ACADEMIA AVIVANDO EL FUEGO ==========
-  // Niveles, materias, lecciones, repasos, versículos y exámenes con corrección automática (docs/academia.md).
+  // ========== ACADEMIA AVIVANDO EL FUEGO ===  // Niveles, materias, lecciones, repasos, versículos y exámenes con corrección automática (docs/academia.md).
   registerAcademiaRoutes(app);
   // Los correos listos: la Administración le escribe a cada persona con el enlace de lo que le toca (server/correos.ts)
   registerCorreosRoutes(app);
@@ -2838,6 +2804,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registrarInvitacion(app);
   registrarMensajesDeCabina(app);
   registrarGuionesDeCabina(app);
+  // Los reportes de la radio y el pase con el que la radio sabe quién oye con su cuenta
+  registrarReportesDeCabina(app);
+  registrarPaseDeLaRadio(app);
   // Quién entró, a qué hora y cuánto tiempo estuvo, para la Administración
   registerActividadRoutes(app);
   // La aplicación del teléfono: el enlace para descargarla, quién la prueba y en qué va (server/app-movil.ts)
@@ -2862,8 +2831,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // El cuaderno de apuntes: el mismo en la academia y en la Biblioteca (server/cuaderno.ts).
   registerCuadernoRoutes(app);
 
-  // ========== BIBLIOTECA: BIBLE HIGHLIGHTS ==========
-  app.get(api.bibleHighlights.list.path, async (req, res) => {
+  // ========== BIBLIOTECA: BIBLE HIGHLIGHTS ===  app.get(api.bibleHighlights.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const { book, chapter } = req.query;
     const highlights = await storage.listBibleHighlights(
@@ -2893,8 +2861,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== BIBLIOTECA: BIBLE NOTES ==========
-  app.get(api.bibleNotes.list.path, async (req, res) => {
+  // ========== BIBLIOTECA: BIBLE NOTES ===  app.get(api.bibleNotes.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const { book, chapter } = req.query;
     const notes = await storage.listBibleNotes(
@@ -2937,8 +2904,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== BIBLIOTECA: READING CLUB ==========
-  app.get(api.readingClub.list.path, async (req, res) => {
+  // ========== BIBLIOTECA: READING CLUB ===  app.get(api.readingClub.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     if (!req.user!.isActive) return res.sendStatus(403);
     res.json(await sinApartados(req, await storage.listReadingClubPosts(), (p) => p.userId));
@@ -3007,8 +2973,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== BIBLIOTECA: LIBRARY RESOURCES ==========
-  app.get(api.libraryResources.list.path, async (req, res) => {
+  // ========== BIBLIOTECA: LIBRARY RESOURCES ===  app.get(api.libraryResources.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     if (!req.user!.isActive) return res.sendStatus(403);
     const { category, search } = req.query;
@@ -3045,8 +3010,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json(result);
   });
 
-  // ========== NOTIFICACIONES ==========
-  app.get(api.notifications.list.path, async (req, res) => {
+  // ========== NOTIFICACIONES ===  app.get(api.notifications.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const notifs = await storage.listNotifications(req.user!.id);
     res.json(notifs);
@@ -3070,8 +3034,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ success: true });
   });
 
-  // ========== ACTIVIDADES DE ORACION ==========
-  app.get(api.prayerActivities.list.path, async (req, res) => {
+  // ========== ACTIVIDADES DE ORACION ===  app.get(api.prayerActivities.list.path, async (req, res) => {
     const activities = await storage.listPrayerActivities();
     res.json(activities);
   });
@@ -3150,8 +3113,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== ASISTENCIA A ACTIVIDADES DE ORACION ==========
-  app.get(api.prayerAttendees.list.path, async (req, res) => {
+  // ========== ASISTENCIA A ACTIVIDADES DE ORACION ===  app.get(api.prayerAttendees.list.path, async (req, res) => {
     const activityId = parseInt(req.params.activityId);
     const attendees = await storage.listPrayerAttendees(activityId);
     const count = {
@@ -3211,8 +3173,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== REGIONES DEL MINISTERIO ==========
-  app.get(api.ministryRegions.list.path, async (_req, res) => {
+  // ========== REGIONES DEL MINISTERIO ===  app.get(api.ministryRegions.list.path, async (_req, res) => {
     const regions = await storage.listMinistryRegions();
     res.json(regions);
   });
@@ -3251,8 +3212,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ success: true });
   });
 
-  // ========== MIEMBROS DEL EQUIPO ==========
-  app.get(api.teamMembers.list.path, async (_req, res) => {
+  // ========== MIEMBROS DEL EQUIPO ===  app.get(api.teamMembers.list.path, async (_req, res) => {
     const members = await storage.listTeamMembers();
     res.json(members);
   });
@@ -3291,8 +3251,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ success: true });
   });
 
-  // ========== CARTELERA CENTRAL ==========
-  // Aggregation endpoints (must be before parameterized routes)
+  // ========== CARTELERA CENTRAL ===  // Aggregation endpoints (must be before parameterized routes)
   app.get(api.cartelera.allAnnouncements.path, async (_req, res) => {
     const all = await storage.listAllCourseAnnouncements();
     res.json(all);
@@ -3366,8 +3325,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ success: true });
   });
 
-  // ========== POST IMAGE UPLOAD ==========
-  const postImgDir = path.join(process.cwd(), "uploads", "posts");
+  // ========== POST IMAGE UPLOAD ===  const postImgDir = path.join(process.cwd(), "uploads", "posts");
   if (!fs.existsSync(postImgDir)) {
     fs.mkdirSync(postImgDir, { recursive: true });
   }
@@ -3410,8 +3368,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== POST COMMENTS ==========
-  app.get(api.postComments.list.path, async (req, res) => {
+  // ========== POST COMMENTS ===  app.get(api.postComments.list.path, async (req, res) => {
     // Public read access — anyone can view comments
     const postId = parseInt(req.params.postId);
     const comments = await storage.listPostComments(postId);
@@ -3453,16 +3410,13 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== MENSAJES DIRECTOS (tipo WhatsApp, en tiempo real) ==========
-  // Fotos, notas de voz, documentos, respuestas, reacciones, vistos: ver server/chat.ts.
+  // ========== MENSAJES DIRECTOS (tipo WhatsApp, en tiempo real) ===  // Fotos, notas de voz, documentos, respuestas, reacciones, vistos: ver server/chat.ts.
   registerChatRoutes(app);
   registerBloqueosRoutes(app);
 
-  // ========== JUEGOS (puntajes y tabla de los mejores) ==========
-  registerGameRoutes(app);
+  // ========== JUEGOS (puntajes y tabla de los mejores) ===  registerGameRoutes(app);
 
-  // ========== JERUSALÉN EN LÍNEA (modo en línea del templo: personajes, temporada y cargos) ==========
-  registerJerusalenRoutes(app);
+  // ========== JERUSALÉN EN LÍNEA (modo en línea del templo: personajes, temporada y cargos) ===  registerJerusalenRoutes(app);
   // La ciudad (etapa 2): la casa de cada personaje y su barrio.
   registerCiudadRoutes(app);
   // Vecinos de la ciudad: bloquear y desbloquear, y sacar a alguien de la ciudad (administración).
@@ -3528,8 +3482,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerJuegosGrupoRoutes(app);
   registerJuegosPreguntasRoutes(app);
 
-  // ========== IGLESIAS DEL MINISTERIO (COBERTURA Y RESPALDO) ==========
-  app.get(api.ministryChurches.list.path, async (req, res) => {
+  // ========== IGLESIAS DEL MINISTERIO (COBERTURA Y RESPALDO) ===  app.get(api.ministryChurches.list.path, async (req, res) => {
     const churchType = req.query.type as string | undefined;
     const churches = await storage.listMinistryChurches(churchType);
     res.json(churches);
@@ -3575,8 +3528,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ success: true });
   });
 
-  // ========== PUBLICACIONES DE IGLESIAS ==========
-  app.get(api.churchPosts.list.path, async (req, res) => {
+  // ========== PUBLICACIONES DE IGLESIAS ===  app.get(api.churchPosts.list.path, async (req, res) => {
     const churchId = req.query.churchId ? parseInt(req.query.churchId as string) : undefined;
     const posts = await storage.listChurchPosts(churchId);
     res.json(await sinApartados(req, posts, (p) => p.userId));
@@ -3610,8 +3562,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ success: true });
   });
 
-  // ========== PUBLICACIONES REGIONALES ==========
-  app.get(api.regionPosts.list.path, async (req, res) => {
+  // ========== PUBLICACIONES REGIONALES ===  app.get(api.regionPosts.list.path, async (req, res) => {
     const region = req.query.region as string | undefined;
     const posts = await sinApartados(req, await storage.listRegionPosts(region), (p) => p.userId);
     res.json(await conReaccionesYEncuesta(posts, req.user?.id ?? null));
@@ -3641,8 +3592,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ success: true });
   });
 
-  // ========== REACCIONES REGIONALES ==========
-  app.post("/api/region-posts/:id/reactions", async (req, res) => {
+  // ========== REACCIONES REGIONALES ===  app.post("/api/region-posts/:id/reactions", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const postId = parseInt(req.params.id);
     const reactionType = String(req.body?.reactionType ?? "");
@@ -3658,8 +3608,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json(reactions);
   });
 
-  // ========== ENCUESTAS REGIONALES ==========
-  app.post("/api/region-posts/:id/poll", async (req, res) => {
+  // ========== ENCUESTAS REGIONALES ===  app.post("/api/region-posts/:id/poll", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const postId = parseInt(req.params.id);
     const encuesta = insertRegionPostPollSchema.safeParse(req.body);
@@ -3694,8 +3643,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ optionId });
   });
 
-  // ========== CERTIFICATES ==========
-  app.get(api.certificates.myList.path, async (req, res) => {
+  // ========== CERTIFICATES ===  app.get(api.certificates.myList.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const certs = await storage.listCertificatesByUser(req.user!.id);
     // Enrich with student name for display — use overrides if admin set them
@@ -3885,15 +3833,13 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== TITHES ==========
-  // La donación «manual» sin pago ya no se registra: sin pedir sesión, cualquiera inflaba las cifras de Finanzas con dinero
+  // ========== TITHES ===  // La donación «manual» sin pago ya no se registra: sin pedir sesión, cualquiera inflaba las cifras de Finanzas con dinero
   // que nunca llegó. Para dar, la web lleva a Contacto (asunto «ofrenda»); con Stripe, el pago con tarjeta se registra solo.
   app.post(api.tithes.publicDonate.path, (_req, res) => {
     res.status(410).json({ message: "Para dar una ofrenda, escríbenos en Contacto: te enviaremos los datos." });
   });
 
-  // ========== STRIPE INTEGRATION ==========
-  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+  // ========== STRIPE INTEGRATION ===  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   let stripe: any = null;
 
@@ -4020,8 +3966,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ received: true });
   });
 
-  // ========== SERMONS ==========
-  app.get(api.sermons.list.path, async (req, res) => {
+  // ========== SERMONS ===  app.get(api.sermons.list.path, async (req, res) => {
     const { category, preacherId, series, search } = req.query;
     const list = await storage.listSermons({
       category: category as string,
@@ -4093,8 +4038,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({ success: true });
   });
 
-  // ========== SMALL GROUPS ==========
-  // (26-dic-2026) El enlace para entrar por internet (Zoom, Meet) solo lo reciben los miembros del grupo y la
+  // ========== SMALL GROUPS ===  // (26-dic-2026) El enlace para entrar por internet (Zoom, Meet) solo lo reciben los miembros del grupo y la
   // Administración; los demás saben que existe (tieneEnlace) para ver «Por internet».
   async function conEnlaceSoloParaMiembros<T extends { id: number; meetingUrl: string | null }>(req: Request, grupos: T[]) {
     if (isAdmin(req)) return grupos;
@@ -4237,15 +4181,13 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // ========== CALENDAR ==========
-  app.get(api.calendar.events.path, async (req, res) => {
+  // ========== CALENDAR ===  app.get(api.calendar.events.path, async (req, res) => {
     const { start, end } = req.query;
     const items = await storage.getCalendarEvents(start as string, end as string);
     res.json(items);
   });
 
-  // ========== REFORMA MINISTERIAL: NUEVAS RUTAS ==========
-
+  // ========== REFORMA MINISTERIAL: NUEVAS RUTAS ===
   /** Un aviso en la campana de la administración (uno sin leer de cada tipo a la vez, para no llenarla). */
   async function avisarAdministracion(tipo: string, titulo: string, contenido: string, enlace: string): Promise<void> {
     try {
