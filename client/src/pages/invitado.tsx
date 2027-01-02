@@ -8,7 +8,7 @@ import { codigoDe, nombreDe } from "@shared/invitado";
 import { SelectorIdioma } from "@/components/SelectorIdioma";
 import { useConfirmar } from "@/components/confirmar";
 import { hazJuntos, type Estado, type Juntos, type Micro } from "@/components/invitado/juntos";
-import { abreCamara, abreMicro, cierraMicro, loGuardado, losMicros, miClave, porQueNo, recuerda } from "@/components/invitado/micro";
+import { abreCamara, abreMicro, cierraMicro, elPuesto, loGuardado, losMicros, miClave, porQueNo, recuerda, type UnMicro } from "@/components/invitado/micro";
 import { useAuth } from "@/hooks/use-auth";
 import "@/components/invitado/invitado.css";
 
@@ -347,10 +347,9 @@ function Prueba({ micro, camara, abierto }: { micro: React.RefObject<Micro | nul
 
 /** Si el aparato tiene más de un micrófono (unos audífonos con el suyo, por ejemplo), puede cambiar sin salir. */
 function ElegirMicro({ micro, alCambiar }: { micro: React.RefObject<Micro | null>; alCambiar: (id: string) => Promise<void> }) {
-  const [lista, setLista] = useState<{ id: string; nombre: string }[]>([]), [cual, setCual] = useState(""), [ocupado, setOcupado] = useState(false);
+  const [lista, setLista] = useState<UnMicro[]>([]), [cual, setCual] = useState(""), [ocupado, setOcupado] = useState(false);
   const mira = useCallback(() => {
-    void losMicros().then(setLista, () => undefined);
-    setCual(micro.current?.flujo.getAudioTracks()[0]?.getSettings().deviceId ?? "");
+    void losMicros().then((l) => (setLista(l), setCual(elPuesto(l, micro.current?.flujo.getAudioTracks()[0]))), () => undefined);
   }, [micro]);
   useEffect(() => {
     mira();

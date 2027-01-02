@@ -42,9 +42,15 @@ export async function abreMicro({ audifonos, id }: { audifonos: boolean; id?: st
   return { flujo, ctx, entrada, mide };
 }
 /** Los micrófonos que hay, sin los repetidos que añade Windows («Predeterminado», «Comunicaciones»). */
-export async function losMicros(): Promise<{ id: string; nombre: string }[]> {
+export type UnMicro = { id: string; nombre: string; grupo: string };
+export async function losMicros(): Promise<UnMicro[]> {
   const l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.deviceId), deVerdad = l.filter((d) => !/^(default|communications)$/.test(d.deviceId));
-  return (deVerdad.length ? deVerdad : l).map((d, i) => ({ id: d.deviceId, nombre: d.label.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i, "") || `#${i + 1}` }));
+  return (deVerdad.length ? deVerdad : l).map((d, i) => ({ id: d.deviceId, nombre: d.label.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i, "") || `#${i + 1}`, grupo: d.groupId }));
+}
+/** Cuál de ellos está puesto. Si nadie lo eligió, Windows solo dice «default»: se reconoce por su grupo o por su nombre. */
+export function elPuesto(lista: UnMicro[], t: MediaStreamTrack | undefined): string {
+  const s = t?.getSettings(), es = (si: (x: UnMicro) => boolean) => lista.find(si)?.id;
+  return es((x) => x.id === s?.deviceId) ?? es((x) => !!x.grupo && x.grupo === s?.groupId) ?? es((x) => !!t?.label.includes(x.nombre)) ?? "";
 }
 export function cierraMicro(m: Micro | null) {
   for (const t of m?.flujo.getTracks() ?? []) t.stop();
