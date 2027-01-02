@@ -36,6 +36,7 @@
         <item quantity="one">%d jour</item>
         <item quantity="other">%d jours</item>
     </plurals>
+    <string name="w_racha_de">Votre série : %1$s</string>
     <string name="w_racha_hoy">Vous avez déjà étudié aujourd\'hui</string>
     <string name="w_entra">Connectez-vous à votre compte</string>
     <string name="w_entra_idea">Ici, vous verrez votre prochaine leçon et votre série.</string>

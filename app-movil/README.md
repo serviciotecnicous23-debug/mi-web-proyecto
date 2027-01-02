@@ -30,6 +30,7 @@ académica y los profesores, todas.
 - **El complemento «Telefono»** (`android/app/.../TelefonoPlugin.java`): guardar en Descargas, abrir, compartir, imprimir, el
   color de las barras y quitar el emblema del inicio cuando la página ya se ve. Lo usa la web desde
   `client/src/lib/app-puente.tsx`, que pregunta antes si la app instalada sabe hacerlo.
+- **Los widgets** (`android/app/.../widgets/`): los cinco de la pantalla de inicio, `docs/widgets-de-la-aplicacion.md`.
 - `MainActivity`: pantalla completa, el botón «atrás», los enlaces del ministerio (con la app abierta no recargan) y volver
   a la misma página si el teléfono cierra la vista web por falta de memoria.
 - `www/sin-conexion.html`: lo que se ve si se abre sin internet por primera vez. Se reintenta sola.
@@ -49,7 +50,7 @@ falta Mac. El APK de prueba y el `.aab` para Google Play (sin firmar) se descarg
 ### La prueba en teléfonos simulados
 
 `pruebas/telefono.mjs` instala la app en un teléfono de verdad simulado, la usa como una persona (con el sitio en vivo) y
-deja fotos, un video y el registro en «Artifacts». La parte 1 recorre la app; la 2, el sonido. A mano:
+deja fotos, un video y el registro en «Artifacts». La parte 1 recorre la app; la 2, el sonido; la 3, los widgets en la pantalla de inicio. A mano:
 
 ```bash
 gh workflow run app-movil.yml --ref <rama> -f trabajo=telefono \

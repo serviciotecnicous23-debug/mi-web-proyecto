@@ -36,6 +36,7 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <string name="w_racha_de">Your streak: %1$s</string>
     <string name="w_racha_hoy">You already studied today</string>
     <string name="w_entra">Sign in to your account</string>
     <string name="w_entra_idea">Here you\'ll see your next lesson and your streak.</string>

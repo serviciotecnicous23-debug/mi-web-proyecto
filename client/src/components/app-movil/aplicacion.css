@@ -63,7 +63,8 @@
 
 /* lo de los otros teléfonos y las preguntas */
 .ap-widgets{margin-top:10px}
-.ap-widgets>li{display:flex;align-items:center;gap:12px;padding:13px 0}
+.ap-tarjeta[data-testid=app-widgets]{scroll-margin-top:110px}
+.ap-widgets>li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:13px 0}
 .ap-widgets>li+li{border-top:1px solid hsl(var(--border))}
 .ap-widgets i{display:grid;width:44px;height:44px;flex-shrink:0;place-items:center;border-radius:14px;background:linear-gradient(135deg,#8352dd,#4f2a9c);color:#fff}
 .ap-widgets i[data-cual=radio]{background:linear-gradient(135deg,#f5861c,#c4271a)}
@@ -71,13 +72,13 @@
 .ap-widgets i[data-cual=viene]{background:linear-gradient(135deg,#169384,#08564d)}
 .ap-widgets i[data-cual=accesos]{background:linear-gradient(135deg,#3d82d8,#1f4b93)}
 .ap-widgets i>svg{width:23px;height:23px}
-.ap-widgets div{min-width:0;flex:1}
+.ap-widgets div{min-width:0;flex:1 1 120px}
 .ap-widgets b{display:block;font-size:16px;line-height:1.25}
 .ap-widgets small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:hsl(var(--muted-foreground));text-wrap:pretty}
 .ap-widgets em{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:14px;font-style:normal;font-weight:700;color:#12724a}
 .dark .ap-widgets em{color:#5fd6a0}
 .ap-widgets em>svg{width:16px;height:16px;flex-shrink:0}
-.ap-widgets .ap-suave{width:auto;min-height:46px;flex-shrink:0;padding:6px 14px}
+.ap-widgets .ap-suave{width:auto;min-height:46px;flex-shrink:0;margin-left:auto;padding:6px 14px}
 .ap-plegable{border:1px solid hsl(var(--border));border-radius:18px;background:hsl(var(--card))}
 .ap-plegable>summary{display:flex;min-height:56px;align-items:center;justify-content:space-between;gap:12px;border-radius:18px;padding:10px 16px;font-size:16px;font-weight:700;line-height:1.3;list-style:none;cursor:pointer}
 .ap-plegable>summary::-webkit-details-marker{display:none}

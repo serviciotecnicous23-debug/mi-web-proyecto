@@ -73,6 +73,7 @@ public class GaleriaTest {
     private void lamina(String lengua, boolean oscuro, String verso, String cita) throws Exception {
         Configuration como = new Configuration(app.getResources().getConfiguration());
         como.uiMode = (como.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | (oscuro ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+        como.densityDpi = 320; // el teléfono simulado dibuja con pocos puntos: así las fotos salen nítidas
         Context pantalla = new ContextThemeWrapper(app.createConfigurationContext(como), android.R.style.Theme_DeviceDefault);
         float dp = pantalla.getResources().getDisplayMetrics().density;
         List<Bitmap> fotos = new ArrayList<>();
@@ -110,6 +111,9 @@ public class GaleriaTest {
         // el versículo y lo que viene
         fotos.add(foto(pantalla, new WidgetVersiculo(), CALLADA, 276, 117));
         fotos.add(foto(pantalla, new WidgetVersiculo(), CALLADA, 328, 180));
+        Datos.guardar(app, new JSONObject());
+        fotos.add(foto(pantalla, new WidgetVersiculo(), CALLADA, 328, 130)); // recién instalada
+        Datos.guardar(app, datos(lengua, verso, cita, "null", "[]", "null"));
         Bitmap vacio = foto(pantalla, new WidgetViene(), CALLADA, 160, 160);
         fotos.add(juntas(foto(pantalla, new WidgetVersiculo(), CALLADA, 160, 160), vacio, dp));
         Datos.guardar(app, datos(lengua, verso, cita, "null", cosas, "null"));
@@ -118,11 +122,26 @@ public class GaleriaTest {
         fotos.add(foto(pantalla, new WidgetViene(), CALLADA, 328, 150));
         Datos.guardar(app, datos(lengua, verso, cita, "null", cosas, enRadio));
         fotos.add(foto(pantalla, new WidgetViene(), CALLADA, 276, 57));
+        Datos.guardar(app, datos(lengua, verso, cita, "null", cosas, "null"));
+        fotos.add(foto(pantalla, new WidgetViene(), CALLADA, 276, 57));
+        Datos.guardar(app, datos(lengua, verso, cita, "null", new JSONArray(cosas).remove(0) == null ? "[]" : "[" + new JSONArray(cosas).get(2) + "]", "null"));
+        fotos.add(foto(pantalla, new WidgetViene(), CALLADA, 160, 160));
         // los accesos
         fotos.add(foto(pantalla, new WidgetAccesos(), CALLADA, 328, 90));
         fotos.add(foto(pantalla, new WidgetAccesos(), CALLADA, 276, 57));
+        if (lengua.equals("es") && !oscuro) muestras(pantalla, datos(lengua, "Jehová es mi pastor; nada me faltará.", "Salmos 23:1", String.format(estudiar, 1, 3, "Cómo orar cada día", 4, 5, "2027-01-07"), cosas, "null"));
 
         guardar(lengua + (oscuro ? "-oscuro" : "-claro"), fotos, dp, oscuro);
+    }
+
+    /** Las que salen en la lista de widgets de Android 11 o menos (res/drawable-nodpi/w_muestra_*.webp). */
+    private void muestras(Context pantalla, JSONObject datos) throws Exception {
+        Datos.guardar(app, datos);
+        guardar("muestra-radio", foto(pantalla, new WidgetRadio(), CALLADA, 328, 80));
+        guardar("muestra-academia", foto(pantalla, new WidgetAcademia(), CALLADA, 328, 156));
+        guardar("muestra-versiculo", foto(pantalla, new WidgetVersiculo(), CALLADA, 328, 150));
+        guardar("muestra-viene", foto(pantalla, new WidgetViene(), CALLADA, 328, 190));
+        guardar("muestra-accesos", foto(pantalla, new WidgetAccesos(), CALLADA, 328, 90));
     }
 
     private Bitmap foto(Context pantalla, BaseWidget widget, AvisoDeSonido sonido, int ancho, int alto) {
@@ -131,7 +150,7 @@ public class GaleriaTest {
         int h = Math.round(alto * dp);
         Bitmap foto = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-            BaseWidget.Forma forma = BaseWidget.laQueCabe(widget.formas(new Pintor(app, sonido, ahora)), ancho, alto);
+            BaseWidget.Forma forma = BaseWidget.laQueCabe(widget.formas(new Pintor(pantalla, sonido, ahora)), ancho, alto);
             FrameLayout marco = new FrameLayout(pantalla);
             View vista = forma.dibujo.apply(pantalla, marco);
             marco.addView(vista, new FrameLayout.LayoutParams(w, h));
@@ -190,11 +209,15 @@ public class GaleriaTest {
             lienzo.drawBitmap(foto, columna * ancho + Math.round(16 * dp), alto[columna], new Paint(Paint.FILTER_BITMAP_FLAG));
             alto[columna] += foto.getHeight() + hueco;
         }
+        guardar("widgets-" + nombre, lamina);
+    }
+
+    private void guardar(String nombre, Bitmap foto) throws Exception {
         String carpeta = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir");
         File donde = carpeta == null ? app.getExternalFilesDir(null) : new File(carpeta);
         donde.mkdirs();
-        try (FileOutputStream salida = new FileOutputStream(new File(donde, "widgets-" + nombre + ".png"))) {
-            lamina.compress(Bitmap.CompressFormat.PNG, 100, salida);
+        try (FileOutputStream salida = new FileOutputStream(new File(donde, nombre + ".png"))) {
+            foto.compress(Bitmap.CompressFormat.PNG, 100, salida);
         }
     }
 }

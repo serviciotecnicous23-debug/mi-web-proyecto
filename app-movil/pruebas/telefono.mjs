@@ -2,7 +2,7 @@
 // maneja desde la notificación, comparte, guarda, imprime, vuelve atrás y se queda sin internet. Deja fotos de cada paso
 // y un video de la radio (el que Google Play pide para el audio en segundo plano).
 //
-//   node pruebas/telefono.mjs <app-debug.apk> <carpeta donde dejar las fotos> [parte: 1 la app, 2 el sonido; sin parte, todo]
+//   node pruebas/telefono.mjs <app-debug.apk> <carpeta donde dejar las fotos> [parte: 1 la app, 2 el sonido, 3 los widgets; sin parte, todo]
 //
 // Abre la web en vivo como visitante: no entra con ninguna cuenta ni escribe nada en ella.
 import { execFileSync, spawn } from "node:child_process";
@@ -524,6 +524,122 @@ await paso("la lección cuenta su avance, y al sonar se pausa la radio", async (
   await haz("document.querySelector('[data-testid=\"lectura-pausar\"]')?.click()");
   await hasta("la pausa", () => reproductor() && !reproductor().sonando);
   return suena;
+});
+}
+
+// ---------------------------------------------------------------- los widgets, en la pantalla de inicio de verdad (docs/widgets-de-la-aplicacion.md)
+
+if (parte(3)) {
+/** Lo que se ve en la pantalla, con su sitio. */
+const cosas = () =>
+  [...tel("uiautomator dump /sdcard/pantalla.xml >/dev/null 2>&1; cat /sdcard/pantalla.xml").matchAll(/<node [^>]*>/g)].map(([n]) => {
+    const de = (x) => (n.match(new RegExp(` ${x}="([^"]*)"`))?.[1] ?? "").replaceAll("&amp;", "&").replaceAll("&quot;", '"');
+    const [x0, y0, x1, y1] = de("bounds").match(/\d+/g).map(Number);
+    return { texto: de("text"), dice: de("content-desc"), medio: [(x0 + x1) >> 1, (y0 + y1) >> 1] };
+  });
+const buscar = (que) => cosas().find((c) => que.test(c.texto) || que.test(c.dice));
+const tocaEn = (cosa) => tel(`input tap ${cosa.medio.join(" ")}`);
+const widgets = (metodo, datos = {}) => haz(`return Capacitor.nativePromise('Widgets', ${JSON.stringify(metodo)}, ${JSON.stringify(datos)})`);
+/** Lo que suena en el reproductor de la app (ServicioCarro), no en la página. */
+const suenaSola = () => {
+  const t = tel("dumpsys media_session");
+  return t.split(/\n(?=\s{4,}\S.*\(userId=)/).some((s) => s.includes(APP) && !s.includes("sonido-web") && /state=(PLAYING|3)\b|state=PLAYING\(3\)/.test(s));
+};
+/** Busca algo en la pantalla de inicio, también en las páginas de al lado: el teléfono pone cada widget donde le cabe. */
+async function enElInicio(que, ms = 25_000) {
+  return hasta(`«${que.source}» en la pantalla de inicio`, async () => {
+    const esta = buscar(que);
+    if (esta) return esta;
+    tel("input swipe 620 900 100 900 250");
+    await espera(900);
+    const alLado = buscar(que);
+    if (alLado) return alLado;
+    tecla("HOME");
+    await espera(900);
+    return null;
+  }, ms);
+}
+const manana = new Date(Date.now() + 86_400_000);
+manana.setUTCHours(1, 0, 0, 0);
+const dia = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(Date.now() + n * 86_400_000));
+const DATOS = {
+  v: 1, lengua: "es", cuenta: { id: 1 },
+  academia: { paso: "estudiar", materia: { titulo: "Introducción a la Biblia", nivel: 1, hechas: 2, lecciones: 8 }, leccion: { titulo: "Cómo nos llegó la Biblia", n: 3 }, racha: { dias: 5, ultima: dia(0), hasta: dia(1) }, ir: "/academia/leccion/n1-biblia-3" },
+  viene: [{ tipo: "evento", titulo: "Noche de adoración", cuando: manana.toISOString(), hasta: new Date(+manana + 3 * 3_600_000).toISOString(), lugar: "Templo principal", ir: "/eventos" }],
+  vivo: null,
+  versos: [{ cita: "Salmos 23:1", texto: "Jehová es mi pastor; nada me faltará.", ir: "/biblioteca?libro=Salmos&cap=23&v=1" }],
+};
+
+await paso("la app deja agregar los cinco widgets a la pantalla de inicio", async () => {
+  tel(`am start -n ${APP}/.MainActivity`);
+  await conectar();
+  await hasta("la portada", enPantalla, 60_000);
+  await hasta("el aviso del idioma", enEspanol, 8000).catch(() => {});
+  await espera(8000); // lo que manda la propia página al abrirse
+  await widgets("poner", { json: JSON.stringify(DATOS) });
+  cierto("este teléfono no deja agregarlos", (await widgets("puestos")).puede);
+  for (const cual of ["radio", "academia", "accesos", "versiculo", "viene"]) {
+    cierto(`no pidió ${cual}`, (await widgets("anadir", { cual })).pedido);
+    const boton = await hasta(`la pregunta del teléfono por ${cual}`, () => cosas().find((c) => /^(add to home screen|add automatically|agregar a la pantalla|añadir a la pantalla)/i.test(c.texto)), 15_000);
+    await espera(1200);
+    foto(`20-pregunta-${cual}`);
+    tocaEn(boton);
+    await hasta(`${cual} puesto`, async () => (await widgets("puestos")).puestos[cual] === 1, 15_000);
+  }
+  tecla("HOME");
+  await espera(2500);
+  foto("21-inicio");
+  tel("input swipe 620 900 100 900 250");
+  await espera(1500);
+  foto("22-inicio-al-lado");
+  tecla("HOME");
+});
+
+await paso("con la app cerrada, el botón del widget pone la radio y el mismo botón la calla", async () => {
+  web.cerrar();
+  await espera(1500);
+  tel(`am kill ${APP}`);
+  await hasta("la app cerrada", () => tel(`pidof ${APP} || true`) === "", 10_000);
+  const escuchar = await enElInicio(/^Escuchar la radio$/);
+  await grabando("widget-de-la-radio", 60, async () => {
+    tocaEn(escuchar);
+    await hasta("la radio", suenaSola, 45_000);
+    const servicio = tel(`dumpsys activity services ${APP}`);
+    cierto("no está en primer plano", /ServicioCarro[\s\S]*?isForeground=true/.test(servicio));
+    const pausar = await enElInicio(/^Pausar$/);
+    await espera(6000); // la canción y su portada
+    foto("23-widget-sonando");
+    tocaEn(pausar);
+    await hasta("la pausa", () => !suenaSola(), 10_000);
+    await enElInicio(/^Escuchar la radio$/);
+  });
+  foto("24-widget-en-pausa");
+  const quejas = tel("logcat -d -v brief ActivityManager:W AudioService:I MediaFocusControl:I *:E").split("\n").filter((l) => /DidNotStartInTime|ForegroundServiceStartNotAllowed|Focus request DENIED|FATAL EXCEPTION/.test(l));
+  cierto(`Android se quejó: ${quejas[0]}`, !quejas.length);
+});
+
+await paso("el de la academia abre la lección, y al salir de la cuenta ya no dice nada suyo", async () => {
+  tocaEn(await enElInicio(/^Lección 3: Cómo nos llegó la Biblia$/));
+  await hasta("la app", () => alFrente().includes(APP));
+  await conectar();
+  await hasta("la lección", async () => (await ruta()).startsWith("/academia/leccion/n1-biblia-3"), 40_000);
+  await espera(2500);
+  foto("25-leccion-desde-el-widget");
+  await widgets("borrar");
+  web.cerrar();
+  tecla("HOME");
+  await espera(1500);
+  await enElInicio(/^Entra con tu cuenta$/);
+  cierto("sigue su materia en la pantalla", !buscar(/Introducción a la Biblia/));
+  foto("26-sin-cuenta");
+});
+
+await paso("en oscuro también se leen", async () => {
+  tel("cmd uimode night yes");
+  tecla("HOME");
+  await espera(3000);
+  foto("27-oscuro");
+  tel("cmd uimode night no");
 });
 }
 

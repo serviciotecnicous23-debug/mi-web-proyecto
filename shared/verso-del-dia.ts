@@ -33,7 +33,7 @@ export const VERSOS_DEL_DIA = [
   { ref: "Salmos 121:1-2", text: "Alzaré mis ojos a los montes; ¿De dónde vendrá mi socorro? Mi socorro viene de Jehová, Que hizo los cielos y la tierra." },
 ];
 
-/** El de hoy: el mismo para todos, y cambia cada día. Por fechas, no por horas: con el cambio de hora no se repite ninguno. (Los widgets hacen la misma cuenta: VersiculoDelDia.java.) */
+/** El de hoy: el mismo para todos, y cambia cada día. Por fechas, no por horas: con el cambio de hora no se repite ninguno. (Los widgets hacen la misma cuenta: diaDelAno, en app-movil/android/…/widgets/Datos.java.) */
 export function versoDeHoy(hoy = new Date()) {
   const dia = Math.round((Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - Date.UTC(hoy.getFullYear(), 0, 0)) / 86400000);
   return VERSOS_DEL_DIA[dia % VERSOS_DEL_DIA.length];

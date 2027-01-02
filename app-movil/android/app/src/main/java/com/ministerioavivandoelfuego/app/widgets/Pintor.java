@@ -61,22 +61,26 @@ final class Pintor {
 
     // ---- la radio
 
-    RemoteViews radio(int pantalla) {
+    RemoteViews radio(int pantalla, boolean conDetalle) {
         RemoteViews vista = nueva(pantalla);
+        // en la pantalla ya dice «Radio» encima: aquí basta el nombre, que así cabe
+        String nombre = app.getString(R.string.app_name);
         boolean suena = sonido.suena();
         boolean conPrograma = vivo != null && "radio".equals(Datos.texto(vivo, "que")) && (!suena || sonido.enVivo);
         vista.setViewVisibility(R.id.vivo, conPrograma ? View.VISIBLE : View.GONE);
         vista.setTextViewText(R.id.vivo, textos.getString(R.string.w_en_vivo));
         if (suena) {
             vista.setTextViewText(R.id.sobre, textos.getString(comoVa()));
-            vista.setTextViewText(R.id.titulo, sonido.titulo.isEmpty() ? textos.getString(R.string.w_radio) : sonido.titulo);
+            vista.setTextViewText(R.id.titulo, sonido.titulo.isEmpty() ? nombre : sonido.titulo);
             vista.setTextViewText(R.id.detalle, sonido.artista);
         } else {
             vista.setTextViewText(R.id.sobre, textos.getString(R.string.w_radio_corto));
-            vista.setTextViewText(R.id.titulo, conPrograma ? Datos.texto(vivo, "titulo") : textos.getString(R.string.w_radio));
+            vista.setTextViewText(R.id.titulo, conPrograma ? Datos.texto(vivo, "titulo") : nombre);
             String con = conPrograma ? Datos.texto(vivo, "con") : "";
             vista.setTextViewText(R.id.detalle, con.isEmpty() ? textos.getString(R.string.w_radio_siempre) : textos.getString(R.string.w_con, con));
         }
+        vista.setViewVisibility(R.id.detalle, conDetalle ? View.VISIBLE : View.GONE);
+        vista.setViewVisibility(R.id.sobre, conPrograma && pantalla == R.layout.widget_radio_chico ? View.GONE : View.VISIBLE);
         Bitmap portada = suena ? Portada.ya(sonido.imagen) : null;
         if (portada != null) vista.setImageViewBitmap(R.id.portada, portada);
         else vista.setImageViewResource(R.id.portada, R.drawable.w_portada);
@@ -154,7 +158,11 @@ final class Pintor {
         String hoy = Datos.diaDeTexas(ahora);
         // Si no volvió a estudiar y ya se le pasó el día, la racha se acabó aunque el teléfono no haya podido preguntar.
         boolean viva = racha != null && racha.optInt("dias") > 0 && hoy.compareTo(Datos.texto(racha, "hasta")) <= 0;
-        if (viva) vista.setTextViewText(R.id.racha, textos.getResources().getQuantityString(R.plurals.w_racha, racha.optInt("dias"), racha.optInt("dias")));
+        if (viva) {
+            String dias = textos.getResources().getQuantityString(R.plurals.w_racha, racha.optInt("dias"), racha.optInt("dias"));
+            vista.setTextViewText(R.id.racha, dias);
+            vista.setContentDescription(R.id.racha, textos.getString(R.string.w_racha_de, dias));
+        }
         if (viva && grande && hoy.equals(Datos.texto(racha, "ultima"))) detalle = unir(textos.getString(R.string.w_racha_hoy), detalle);
         vista.setViewVisibility(R.id.racha, viva ? View.VISIBLE : View.GONE);
         vista.setViewVisibility(R.id.barra, conBarra ? View.VISIBLE : View.GONE);
@@ -184,8 +192,11 @@ final class Pintor {
 
     // ---- lo que viene
 
+    /** `caben`: cuántas cosas. En una sola fila del teléfono no cabe el título y se le quita margen. */
     RemoteViews viene(int caben, boolean conTitulo) {
         RemoteViews vista = nueva(R.layout.widget_viene);
+        float dp = app.getResources().getDisplayMetrics().density;
+        if (!conTitulo) vista.setViewPadding(android.R.id.background, Math.round(12 * dp), Math.round(4 * dp), Math.round(12 * dp), Math.round(4 * dp));
         vista.setTextViewText(R.id.sobre, textos.getString(R.string.w_viene));
         vista.setViewVisibility(R.id.sobre, conTitulo ? View.VISIBLE : View.GONE);
         vista.setOnClickPendingIntent(android.R.id.background, abrir("/eventos"));
@@ -198,7 +209,12 @@ final class Pintor {
         }
         if (filas.isEmpty()) filas.add(fila(textos.getString(R.string.w_pronto), textos.getString(R.string.w_pronto_idea), "/eventos"));
         vista.removeAllViews(R.id.filas);
-        for (RemoteViews fila : filas.subList(0, Math.min(caben, filas.size()))) vista.addView(R.id.filas, fila);
+        for (RemoteViews fila : filas.subList(0, Math.min(caben, filas.size()))) {
+            // si sobra sitio, los títulos largos salen enteros
+            if (filas.size() < caben) fila.setInt(R.id.titulo, "setMaxLines", 2);
+            if (filas.size() == 1 && caben > 1) fila.setInt(R.id.detalle, "setMaxLines", 2);
+            vista.addView(R.id.filas, fila);
+        }
         return vista;
     }
 
@@ -207,7 +223,10 @@ final class Pintor {
         String con = Datos.texto(vivo, "con");
         String detalle = "radio".equals(Datos.texto(vivo, "que")) ? textos.getString(R.string.w_radio_corto) : "";
         if (!con.isEmpty()) detalle = unir(detalle, textos.getString(R.string.w_con, con));
-        return fila(titulo.isEmpty() ? textos.getString(R.string.w_transmision) : titulo, unir(textos.getString(R.string.w_en_vivo), detalle), Datos.texto(vivo, "ir"));
+        RemoteViews fila = fila(titulo.isEmpty() ? textos.getString(R.string.w_transmision) : titulo, detalle, Datos.texto(vivo, "ir"));
+        fila.setViewVisibility(R.id.vivo, View.VISIBLE);
+        fila.setTextViewText(R.id.vivo, textos.getString(R.string.w_en_vivo));
+        return fila;
     }
 
     private RemoteViews cosa(JSONObject cosa) {

@@ -23,7 +23,7 @@ on:
         default: todo
       equipos:
         description: Los teléfonos simulados (JSON)
-        default: '[{"api":36,"parte":1},{"api":36,"parte":2}]'
+        default: '[{"api":36,"parte":1},{"api":36,"parte":2},{"api":36,"parte":3}]'
 
 concurrency:
   group: app-movil-${{ github.ref }}
@@ -109,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        equipo: ${{ fromJSON(inputs.equipos || '[{"api":36,"parte":1},{"api":36,"parte":2}]') }}
+        equipo: ${{ fromJSON(inputs.equipos || '[{"api":36,"parte":1},{"api":36,"parte":2},{"api":36,"parte":3}]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

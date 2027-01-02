@@ -36,6 +36,7 @@
         <item quantity="one">%d jou</item>
         <item quantity="other">%d jou</item>
     </plurals>
+    <string name="w_racha_de">Seri jou w yo: %1$s</string>
     <string name="w_racha_hoy">Ou deja etidye jodi a</string>
     <string name="w_entra">Konekte ak kont ou</string>
     <string name="w_entra_idea">La a w ap wè pwochen leson w ak seri jou w yo.</string>
