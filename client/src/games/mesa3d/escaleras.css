@@ -6,6 +6,8 @@
 .esc-fila .m3-vista button{min-height:42px;padding:0 11px}
 .esc-tirar{flex:0 1 auto;min-width:0;min-height:52px;padding-inline:16px;white-space:nowrap;animation:esc-late 1.7s ease-in-out infinite;transition:transform .12s}
 .esc-tirar:active{transform:translateY(2px) scale(.96);animation:none}
+/* en el teléfono más angosto el letrero cabe entero sin el dibujo */
+@media(max-width:350px) and (orientation:portrait){.esc-tirar{padding-inline:12px;font-size:15px;line-height:1.15;white-space:normal;text-wrap:balance}.esc-tirar svg{display:none}}
 @keyframes esc-late{50%{box-shadow:inset 0 1px #fff8,0 0 0 7px #f6dca62e,0 9px 20px -9px #000}}
 .esc-frase{flex:1 1 auto;min-width:0;overflow:hidden;padding:11px 10px;font-weight:800;line-height:1.25;text-overflow:ellipsis;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--suyo) 70%,transparent)}
 /* cuánto lleva cada quien, de la salida a la cien */

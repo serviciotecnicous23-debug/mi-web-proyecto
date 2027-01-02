@@ -1,5 +1,5 @@
 /** Una sala por dentro: la espera (el código, la gente, la computadora), la partida y el final. */
-import { Fragment, Suspense, lazy, useEffect, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Check, Loader2, Play, Plus, Share2, X } from "lucide-react";
 import { t } from "@/idioma/contexto";
@@ -12,7 +12,7 @@ import { VIVOS, portadaDeVivo } from "@shared/vivo";
 import { LoGanado } from "@/games/camino/camino";
 import { PremioDeVitrina } from "@/games/mesa3d/premio";
 import { juegosRed, pedirJuegos } from "@/games/templo/juegos-red";
-import { Cara, fijarCaras, sinRobot } from "@/games/templo/mesa/vida";
+import { Cara, ESPERA_FINAL, fijarCaras, sinRobot } from "@/games/templo/mesa/vida";
 import { BotonCharla, CharlaDelFinal, CharlaEnSala } from "@/games/voz/Charla";
 import { Mesa } from "./abierta";
 import { loDe } from "./enlinea";
@@ -32,6 +32,9 @@ export default function Sala({ sala, en, red, salir, luego }: { sala: SalaVista;
   const [aviso, setAviso] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [pausa, setPausa] = useState(false);
+  // terminó mientras la miraba: el resultado deja ver la última jugada (si ya estaba terminada al abrirla, sale de una vez)
+  const laVi = useRef(false);
+  if (sala.estado === "jugando") laVi.current = true;
   const conFigura = CON_FIGURA.has(sala.mesa ?? sala.resultado?.mesa ?? ""), personas = sala.miembros.filter((m) => !m.bot), deCada = figurasDePersonas(personas);
   fijarCaras(sala.miembros.map((m) => m.nombre), null, conFigura ? personas : null);
   useEffect(() => () => fijarCaras([]), []);
@@ -71,7 +74,7 @@ export default function Sala({ sala, en, red, salir, luego }: { sala: SalaVista;
     const gane = r.puestos.some((x) => x.yo && x.gano);
     return (
       <Mesa id={id} vista={f.vista} en={en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino charla={<BotonCharla sala={sala} />} jugar={async () => null} salir={salir}>
-        <Final verso={MESAS[id].verso} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<><CharlaDelFinal sala={sala} />{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}{r.mio && <LoGanado juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={salir} />
+        <Final espera={laVi.current ? ESPERA_FINAL[id] ?? 1600 : 0} verso={MESAS[id].verso} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<><CharlaDelFinal sala={sala} />{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}{r.mio && <LoGanado juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={salir} />
       </Mesa>
     );
   }

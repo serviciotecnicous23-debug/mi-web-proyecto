@@ -25,8 +25,12 @@ export default function Marrojo({ inicio, pausa, pausar, salir, alTerminar }: Pr
   const [mesa, setMesa] = useState<Mar3D | null>(null);
   const [lista, setLista] = useState(false);
   const [aviso, setAviso] = useState<{ t: string; n: number } | null>(null);
+  /** El destello con que se pasa a mirar el mar desde la otra orilla. */
+  const [destello, setDestello] = useState(false);
   const puntos = useRef<HTMLElement>(null), visto = useRef(0), fin = useRef(false), racha = useRef(0), cerca = useRef(false);
   const [capa, vuela] = useVuelan();
+  /** Lo que falta para dar el resultado (al llegar, primero se cierra el mar; un toque no espera más). */
+  const acaba = useRef<(() => void) | null>(null);
   const mano = useRef<Mar3D | null>(null), bucle = useRef<Bucle<EstadoMar>>(null!);
   const pasa = useRef<(s: Suceso, x: number, y: number) => void>(() => {});
   bucle.current ??= new Bucle(MARROJO, inicio, () => mano.current!.mando(), (s) => mano.current!.suceso(s));
@@ -76,6 +80,21 @@ export default function Marrojo({ inicio, pausa, pausar, salir, alTerminar }: Pr
       suena.triunfo();
       setAviso({ t: "¡La otra orilla!", n: Date.now() });
     } else if (que === "alcanzado") suena.pena();
+    else if (que === "destello") setDestello(true);
+    else if (que === "vara") suena.viento();
+    else if (que === "cae") {
+      suena.derrumbe();
+      setAviso({ t: "¡El mar se cierra!", n: Date.now() });
+      navigator.vibrate?.([60, 40, 120, 40, 200]);
+    } else if (que === "choca") {
+      suena.chapoteo(1.6);
+      suena.derrumbe();
+      suena.hondo();
+      addEventListener("pointerdown", () => acaba.current?.(), { once: true });
+    } else if (que === "calma") {
+      suena.triunfo();
+      suena.gente();
+    } else if (que === "listo") acaba.current?.();
   };
   const cuadro = () => {
     const e = b.e;
@@ -95,11 +114,15 @@ export default function Marrojo({ inicio, pausa, pausar, salir, alTerminar }: Pr
     if (e.fin === null || fin.current) return;
     fin.current = true;
     const c = e.cuenta;
-    setTimeout(() => alTerminar({
+    const resultado = () => alTerminar({
       partida: b.partida(), gano: e.fin!, puntos: e.puntos,
       titulo: e.fin === 1 ? "¡Pasaron en seco!" : e.fin ? "¡Ya se veía la orilla!" : "Los carros los alcanzaron",
       filas: [{ t: "Pueblo que va contigo", v: num(e.fila.length) }, { t: "Familias completas", v: num(c.familias ?? 0) }, { t: "Animales", v: num(c.animales ?? 0) }, { t: "Tropiezos", v: num(c.tropiezos ?? 0) }],
-    }), e.fin === 1 ? 2100 : 900);
+    });
+    let ya = false;
+    acaba.current = () => void (!ya && ((ya = true), resultado()));
+    // si se cierra el mar, él avisa cuándo acaba; lo demás es por si acaso
+    setTimeout(() => acaba.current?.(), e.fin !== 1 ? 900 : matchMedia("(prefers-reduced-motion: reduce)").matches ? 2100 : 10_500);
   };
   const cuadroYa = useRef(cuadro);
   cuadroYa.current = cuadro;
@@ -139,7 +162,7 @@ export default function Marrojo({ inicio, pausa, pausar, salir, alTerminar }: Pr
       crea={(e) => new Mar3D(e, b, { suceso: (s, x, y) => pasa.current(s, x, y), cuadro: () => cuadroYa.current() })}
       alCrear={(m) => (setMesa(m), (mano.current = m))}
       arriba={
-        <div data-orilla="arriba" className="ac-arriba">
+        <div data-orilla="arriba" className="ac-arriba" data-final={destello || undefined}>
           <Cabeza salir={salir} pausar={pausar} marcador={puntos} />
           <div className="ac-fila">
             <span className="ac-dato ac-con"><img src="/arte-juegos/v1/accion/mr-moises.webp" alt={t("Pueblo que va contigo")} width={20} height={26} /><b translate="no" data-testid="mar-pueblo">{v.van}</b></span>
@@ -159,6 +182,7 @@ export default function Marrojo({ inicio, pausa, pausar, salir, alTerminar }: Pr
       abajo={null}
     >
       <div className="ac-polvareda" data-cerca={v.lejos <= 9 || undefined} aria-hidden="true" />
+      {destello && <i className="ac-destello" aria-hidden="true" />}
       <div ref={capa} className="ac-vuelan" aria-hidden="true" />
       {lista && v.empieza && !pausa && <p className="ac-pista ac-pista-mar" role="status">Desliza el dedo para guiar al pueblo. Junta a todos y esquiva las rocas.</p>}
       {aviso && <p className="ac-cartel ac-cartel-alto" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{t(aviso.t)}</p>}

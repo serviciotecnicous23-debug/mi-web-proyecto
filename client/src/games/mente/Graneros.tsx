@@ -1,12 +1,17 @@
 /** Los graneros de José: cada ciudad junto al Nilo es una fila; se toca lo que se quiere hacer y se termina el año. Las reglas están en shared/mente/graneros.ts. */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Check, Footprints, Heart, Rat, ShieldCheck, Waves } from "lucide-react";
 import { CABE, CIUDADES, CON_BENJAMIN, FUERZAS, GRANEROS, HERMANOS, MAX_GRANEROS, TANDA, VISITAS, aconseja, cabe, esMalo, falta, pierde, total, type Ciudad, type EstadoGraneros, type JugadaGraneros, type Peligro } from "@shared/mente/graneros";
 import { t, tf } from "@/idioma/contexto";
+import { anillo, chispas, quieto, vibra } from "@/games/chispa";
+import { lanza } from "./mueve";
 import { sacude, useAviso, useToque, useUnToque } from "./piezas";
 import { suena } from "./sonido";
+import { GENTE, gente, granos, huye, limpia, useSaltaFinal } from "./demas2-comun";
+import { son } from "./demas2-sonido";
 import type { PropsDeMente } from "./tipos";
 import "./mente-5.css";
+import "./mente-demas2.css";
 
 export const motor = GRANEROS;
 const arte = (n: string) => `/arte-juegos/v1/mente/${n}.webp`;
@@ -19,12 +24,68 @@ const NILO = ["Nilo bajo", "Nilo bueno", "Nilo alto"];
 const nombre = (q: Ciudad) => t(CIUDADES[q.c].nombre);
 /** Un granero de barro, y una barca de juncos con sus costales. */
 const Silo = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-7c0-5 3.5-9 8-9s8 4 8 9v7Z" /><path d="M9.5 20v-5h5v5M4 12h16" /></svg>;
+const CARA: Record<Peligro, string> = {
+  ratones: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 15c0-4 4-6 8-6 3 0 6 2 8 6-2 2-5 3-9 3s-7-1-7-3Z"/><circle cx="14" cy="9" r="2.6"/><path d="M4 16c-3 0-3 4 1 4" stroke="currentColor" fill="none" stroke-width="1.5"/></svg>',
+  ladrones: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 4c3-2 6 0 5 3l-2 4 4 10H6l2-9Z"/><circle cx="17" cy="14" r="4.5" fill="#e8cf95"/></svg>',
+  crecida: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2 9c3-3 5 3 8 0s5 3 8 0 3 0 4 0M2 16c3-3 5 3 8 0s5 3 8 0 3 0 4 0"/></svg>',
+};
 const Barca = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 9c1.5 2.8 3 4 5 4h11c2 0 3.5-1.2 5-4 .3 6-3.5 10-8.5 10h-4C5 19 1.2 15 1.5 9Z" /><path d="M7 13c0-5 5-5 5 0M12 13c0-6 5.5-6 5.5 0" /></svg>;
 
-export default function Graneros({ e, juega, quieta, ponPista, vuela, di }: PropsDeMente<EstadoGraneros>) {
+/** El final: los graneros se llenan de uno en uno, la gente pasa con sus costales y se cuenta el pan que llegó. */
+function Cosecha({ e, pan }: { e: EstadoGraneros; pan: number }) {
+  const [v, pon] = useState(0), caja = useRef<HTMLDivElement>(null), bien = e.fin === 1;
+  useEffect(() => {
+    let id = 0;
+    const t0 = performance.now() + 2100, paso = (ya: number) => {
+      const u = Math.max(0, Math.min(1, (ya - t0) / 1600));
+      pon(Math.round(pan * (1 - (1 - u) ** 2)));
+      if (u < 1) id = requestAnimationFrame(paso);
+    };
+    id = requestAnimationFrame(paso);
+    const ids = [
+      ...e.ciudades.map((_, i) => setTimeout(() => (son.granos(6), son.costal(0.35)), 1750 + i * 300)),
+      setTimeout(() => {
+        const r = caja.current?.getBoundingClientRect();
+        if (!r) return;
+        gente(caja.current, r.right + 10, r.left + 30, r.bottom - 8, { n: Math.min(8, e.ciudades.length + 3), sin: !bien });
+        if (bien) (chispas(r.left + r.width / 2, r.top + 30, { n: 40, fuerza: 1.3 }), son.contentos(5));
+      }, 2700),
+    ];
+    return () => (cancelAnimationFrame(id), ids.forEach(clearTimeout));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="dm-cosecha" aria-hidden="true">
+      <div ref={caja}>
+        <ul>{e.ciudades.map((q, i) => <li key={i} style={{ "--n": `${Math.min(1, q.grano / (q.graneros * CABE)) * 100}%`, "--i": i } as CSSProperties}><i /><b translate="no">{q.grano}</b><span>{t(CIUDADES[q.c].nombre)}</span></li>)}</ul>
+        <p><span>Trigo que llegó a la gente</span><b translate="no">{v}</b></p>
+      </div>
+    </div>
+  );
+}
+
+export default function Graneros({ e, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoGraneros>) {
   const filas = useRef<(HTMLLIElement | null)[]>([]), pie = useRef<HTMLDivElement>(null), rio = useRef<HTMLUListElement>(null);
   const [aviso, avisa] = useAviso(di), seguido = useToque(), con = useUnToque(), [de, setDe] = useState<number | null>(null), seguro = useRef(-1);
   const [barca, setBarca] = useState<{ a: number; b: number; k: number } | null>(null);
+  // la hoja del año que se voltea, y el final contado (solo lo que pasó ahora, no al volver a abrir)
+  const [hoja, setHoja] = useState<{ k: number; t: string; d: string; vaca: string; tarda: number } | null>(null), [vivo, setVivo] = useState(false);
+  /** Lo que llegó a la gente: lo comido y lo dado a los que llegaron (queda guardado con la partida). */
+  const repartido = useRef(Number((extra as { pan?: number } | undefined)?.pan) || 0);
+  const porVer = useRef<(() => void) | null>(null), ids = useRef<number[]>([]);
+  // los vecinos pintados, listos antes de que les toque salir
+  useEffect(() => void (new Image().src = GENTE), []);
+  const luego = (f: () => void, ms: number) => void ids.current.push(window.setTimeout(f, ms));
+  useEffect(() => () => ids.current.forEach(clearTimeout), []);
+  // los efectos se ponen cuando el tablero ya cambió: así salen de donde están las cosas
+  useLayoutEffect(() => (porVer.current?.(), void (porVer.current = null)), [e.pasos]);
+  useSaltaFinal(e.fin !== null && vivo);
+  // un toque pasa la hoja
+  useEffect(() => {
+    if (!hoja) return;
+    const ya = () => setHoja(null), id = setTimeout(() => addEventListener("pointerdown", ya, true), hoja.tarda + 250), fin = setTimeout(ya, hoja.tarda + 2600);
+    return () => (clearTimeout(id), clearTimeout(fin), removeEventListener("pointerdown", ya, true));
+  }, [hoja]);
   const malo = esMalo(e), acabo = e.fin !== null, hay = total(e), pide = falta(e), k = e.ano - e.buenos, { consejo } = e;
   const en = (i: number) => nombre(e.ciudades[i]);
   if (import.meta.env.DEV) Object.assign(window, { __egipto: e });
@@ -36,10 +97,89 @@ export default function Graneros({ e, juega, quieta, ponPista, vuela, di }: Prop
   }, []);
   useEffect(() => { if (quieta) setDe(null); }, [quieta]);
 
+  const silos = (i: number) => filas.current[i]?.querySelector(".mn-silos")?.getBoundingClientRect();
+  const caja = (s: string, i?: number) => (i === undefined ? rio.current?.parentElement : filas.current[i])?.querySelector(s) ?? null;
+  /** Lo que se ve de la jugada: de dónde sale cada cosa y adónde va. */
+  const muestra = (j: Record<string, unknown>, habia: number[], eraMalo: boolean, costal: DOMRect | undefined) => {
+    const marco = rio.current;
+    if (quieto() || !marco) return;
+    limpia(marco);
+    ids.current.forEach(clearTimeout);
+    ids.current = [];
+    // el trabajo que se gastó: su costal va a donde se hizo
+    const hecho = e.sucesos.find((s) => ["cosecha", "granero", "cuida", "barca"].includes(s.t));
+    if (hecho) lanza(marco, arte("graneros-costal"), costal, silos(hecho.i!), { ms: 520, arco: 50, giro: 20, de: 30, a: 22 });
+    const salta = (el: Element | null, px = 7, tarda = 0) => el?.animate([{ translate: "0 0", scale: "1" }, { translate: `0 ${-px}px`, scale: "1.04 .96", offset: 0.35 }, { translate: "0 0", scale: "1.06 .92", offset: 0.65 }, { translate: "0 0", scale: "1" }], { duration: 380, delay: tarda });
+    for (const s of e.sucesos) {
+      const i = s.i ?? -1, n = s.n ?? 0;
+      if (s.t === "cosecha") {
+        son.granos(Math.min(10, n + 2));
+        granos(marco, caja(`[data-testid="graneros-cosecha-${i}"] span`)?.getBoundingClientRect(), silos(i), { n: n + 5 });
+        salta(caja(".mn-silos", i), 6, 560);
+        luego(() => son.costal(), 620);
+      } else if (s.t === "granero") {
+        const nuevo = [...(filas.current[i]?.querySelectorAll<HTMLElement>(".mn-silos i") ?? [])].at(-1);
+        nuevo?.animate([{ translate: "0 -90px", opacity: 0, scale: "1" }, { opacity: 1, offset: 0.2 }, { translate: "0 0", scale: "1.2 .75", offset: 0.62 }, { translate: "0 -8px", scale: ".94 1.06", offset: 0.8 }, { translate: "0 0", scale: "1" }], { duration: 640, easing: "ease-in", fill: "backwards" });
+        luego(() => {
+          son.costal();
+          vibra(24);
+          const r = silos(i);
+          if (r) chispas(r.left + r.width / 2, r.bottom - 6, { n: 20, colores: ["#d9b98a", "#b98f5c", "#f0dcb4"], fuerza: 0.8, arriba: 0.5 });
+          salta(filas.current[i], 4);
+        }, 400);
+      } else if (s.t === "cuida") {
+        const q = caja(".mn-peligro[data-si]", i);
+        q?.animate([{ scale: "2.8", opacity: 0 }, { scale: ".85", opacity: 1, offset: 0.6 }, { scale: "1" }], { duration: 520, easing: "ease-in" });
+        luego(() => { const r = q?.getBoundingClientRect(); if (r) anillo(r.left + r.width / 2, r.top + r.height / 2, 46); vibra(16); }, 320);
+      } else if (s.t === "barca") {
+        granos(marco, silos(i), silos(s.j!), { n: 14, tarda: 120, ms: 900 });
+        salta(caja(".mn-silos", s.j!), 6, 1050);
+        luego(() => son.costal(), 1100);
+      } else if (s.t === "pierde") {
+        huye(marco, silos(i), CARA[s.q!]);
+        salta(caja(".mn-silos", i), 3);
+        vibra([20, 40, 20]);
+      } else if (s.t === "come" || s.t === "falta") {
+        const f = filas.current[i]?.getBoundingClientRect(), r = silos(i), falto = e.sucesos.some((x) => x.t === "falta" && x.i === i);
+        // el último año la gente pasa por el cuadro del final, no por las ciudades
+        if (s.t === "come" && f && r && e.fin === null) {
+          const t = i * 110;
+          gente(marco, f.right - 96, r.left + r.width * 0.7, f.bottom - 4, { n: 3, sin: falto, tarda: t });
+          if (n) granos(marco, r, new DOMRect(r.left + r.width + 8, r.bottom - 46, 40, 40), { n: 6, tarda: t + 740, ms: 300 });
+          if (!falto) luego(() => son.contentos(i * 2), t + 1040);
+        }
+      } else if (s.t === "visita") {
+        const r = pie.current?.getBoundingClientRect();
+        if (!r) continue;
+        // sale de donde más sobraba: se ve de cada granero cuánto dio
+        const de = e.ciudades.map((q, c) => habia[c] - q.grano);
+        de.forEach((d, c) => {
+          if (d <= 0) return;
+          vuela(`−${d}`, filas.current[c], "mn-menos");
+          granos(marco, silos(c), new DOMRect(r.left + 20, r.top - 20, 40, 40), { n: Math.min(9, d + 2), ms: 700 });
+        });
+        gente(marco, r.right + 20, r.left + 40, r.top + 2, { n: 4, tarda: 350 });
+        luego(() => son.contentos(4), 1300);
+      }
+    }
+    if (!("f" in j)) return;
+    // la hoja del año: después de que la gente comió
+    const k = e.ano - e.buenos, tarda = eraMalo ? 2050 : 250;
+    if (e.fin === null) {
+      const h = esMalo(e);
+      luego(() => (son.hoja(), setHoja({ k: e.pasos, t: h ? tf("Año {0} de hambre", k + 1) : tf("Año {0} de abundancia", e.ano + 1), d: h ? (k ? t("No hay siembra ni siega") : tf("Guardaste {0} de trigo. Empiezan los años de hambre.", e.guardado)) : t(NILO[e.nilo[e.ano]]), vaca: arte(h ? "graneros-flaca" : "graneros-gorda"), tarda: 0 })), tarda);
+    }
+  };
+
   const da = (j: Record<string, unknown>): boolean => {
-    const antes = e.puntos;
+    const antes = e.puntos, habia = e.ciudades.map((q) => q.grano), eraMalo = esMalo(e), costal = rio.current?.parentElement?.querySelector(".mn-trabajos img:not([data-usado]):last-of-type, .mn-trabajos img:not([data-usado])")?.getBoundingClientRect();
     if (quieta || !juega({ ...j, n: e.pasos } as JugadaGraneros)) return false;
     seguro.current = -1;
+    setHoja(null);
+    const pan = e.sucesos.reduce((a, s) => a + (s.t === "come" || s.t === "visita" ? (s.n ?? 0) : 0), 0);
+    if (pan) (repartido.current += pan), guarda({ pan: repartido.current });
+    porVer.current = () => muestra(j, habia, eraMalo, costal);
+    if (e.fin !== null) setVivo(true);
     setDe(null);
     const dice: string[] = [], salvas = e.sucesos.filter((s) => s.t === "salva");
     let sin = 0, comio = 0;
@@ -94,6 +234,7 @@ export default function Graneros({ e, juega, quieta, ponPista, vuela, di }: Prop
 
   const es = (q: JugadaGraneros | null, x: "c" | "g" | "u", i: number) => (q && x in q && (q as unknown as Record<string, unknown>)[x] === i) || undefined;
   const va = consejo && "b" in consejo ? consejo.b : null;
+  const nivel = malo ? 0 : e.ciudades.some((q) => q.peligro === "crecida") ? 2 : e.nilo[e.ano];
   return (
     <div className="mn-egipto" data-malos={malo || undefined} data-fin={e.fin ?? undefined}>
       <picture className="mn-seco" aria-hidden="true"><source media="(min-aspect-ratio:1/1)" srcSet={arte("f-graneros-seco-ancho")} /><img src={arte("f-graneros-seco-alto")} alt="" /></picture>
@@ -112,7 +253,7 @@ export default function Graneros({ e, juega, quieta, ponPista, vuela, di }: Prop
         </div>
         {malo && <em data-pocas={e.fuerzas < 5 || undefined} role="img" aria-label={tf("Fuerzas del pueblo: {0} de {1}", e.fuerzas, FUERZAS)}><Heart aria-hidden="true" />{e.fuerzas}</em>}
       </div>
-      <ul className="mn-nilo" ref={rio} data-n={e.ciudades.length}>
+      <ul className="mn-nilo" ref={rio} data-n={e.ciudades.length} data-nivel={nivel}>
         <li className="mn-corre" aria-hidden="true" />
         {barca && <li key={barca.k} className="mn-barca" aria-hidden="true" style={{ "--a": `${barca.a}px`, "--b": `${barca.b}px` } as CSSProperties} onAnimationEnd={() => setBarca(null)}><Barca /></li>}
         {e.ciudades.map((q, i) => {
@@ -148,6 +289,12 @@ export default function Graneros({ e, juega, quieta, ponPista, vuela, di }: Prop
           );
         })}
       </ul>
+      {hoja && (
+        <div key={hoja.k} className="dm-anio" aria-hidden="true">
+          <div><img src={hoja.vaca} alt="" /><b>{hoja.t}</b><span>{hoja.d}</span></div>
+        </div>
+      )}
+      {acabo && vivo && !quieto() && <Cosecha e={e} pan={repartido.current} />}
       <div className="mn-pie" ref={pie}>
         {e.visita && !acabo && (
           <div className="mn-visita" data-hermanos={e.visita.quien >= HERMANOS || undefined}>

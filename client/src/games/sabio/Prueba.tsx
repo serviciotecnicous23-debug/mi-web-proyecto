@@ -9,6 +9,7 @@ import { COLUMNAS, IMPLEMENTOS, columnaLista, deCapitulo, lamparasDe, reglasDe, 
 import { t, tf } from "@/idioma/contexto";
 import { useAvance, useMiCuenta } from "@/games/camino/avance-red";
 import { Ganado } from "@/games/camino/camino";
+import { chispasDe, pedazos, quieto, vibra } from "@/games/chispa";
 import { Confeti } from "@/games/templo/mesa/vida";
 import { Esperando, Explica, Opciones, Pregunta, Reloj } from "@/games/templo/sabio-comun";
 import { sonido } from "@/games/templo/sabio-sonido";
@@ -27,6 +28,8 @@ const AL_USAR: Record<Implemento, string> = {
   pluma: "La pluma tachó una respuesta.",
   aguja: "Remendado: tienes una falta menos.",
 };
+/** La respuesta se dice por partes: sellada, se rompe la que no era, se enciende la buena, y al final el porqué (en milisegundos). */
+const SELLADA = 700, CAE = 680, LEE = 620;
 const azar = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
 
 export function BotonDeSonido() {
@@ -40,6 +43,8 @@ export function Prueba({ k, llevo, salir }: { k: number; llevo: Implemento[]; /*
   const [v, setV] = useState<LamparaVista | null>(null);
   const [r, setR] = useState<RespuestaDeLampara | null>(null);
   const [elegida, setElegida] = useState<number | null>(null);
+  /** 1: se supo si era esa · 2: se enciende la buena · 3: el porqué y «Seguir». */
+  const [acto, setActo] = useState(3);
   const [ocupado, setOcupado] = useState(false);
   const [falla, setFalla] = useState<{ falla: string; seFue: boolean } | null>(null);
   const [fin, setFin] = useState<FinDeLampara | null>(null);
@@ -47,7 +52,14 @@ export function Prueba({ k, llevo, salir }: { k: number; llevo: Implemento[]; /*
   const [dice, setDice] = useState("");
   const [habla, setHabla] = useState(true);
   const [restan, setRestan] = useState(reglas.segundos);
-  const hasta = useRef(Infinity), viva = useRef(true), rueda = useRef<HTMLDivElement>(null);
+  const hasta = useRef(Infinity), viva = useRef(true), rueda = useRef<HTMLDivElement>(null), turnos = useRef<number[]>([]);
+  const luego = (f: () => void, ms: number) => void turnos.current.push(window.setTimeout(f, quieto() ? 0 : ms));
+  /** Un toque termina de contarlo de una vez. */
+  const apura = () => {
+    if (!r || acto > 2) return;
+    turnos.current.splice(0).forEach(clearTimeout);
+    setActo(3);
+  };
 
   const di = (que: string) => (setDice(que), setHabla(true));
   /** Llegó la lámpara como va: su pregunta y su reloj. */
@@ -75,6 +87,7 @@ export function Prueba({ k, llevo, salir }: { k: number; llevo: Implemento[]; /*
     void enciende();
     return () => {
       viva.current = false;
+      turnos.current.splice(0).forEach(clearTimeout);
     };
   }, [enciende]);
   // el sabio habla un momento y se queda escuchando
@@ -91,12 +104,18 @@ export function Prueba({ k, llevo, salir }: { k: number; llevo: Implemento[]; /*
     if (!v || r || ocupado) return;
     setOcupado(true);
     setElegida(i);
+    const sello = performance.now(), reloj = hasta.current;
+    hasta.current = Infinity;
+    if (i !== null) sonido.fijar();
     const d = await responder(v.id, v.pregunta.n, i);
     if (!viva.current) return;
-    setOcupado(false);
-    if ("falla" in d) return setElegida(null), setFalla(d);
+    if ("falla" in d) return setOcupado(false), (hasta.current = reloj), setElegida(null), setFalla(d);
     setFalla(null);
     const y = d.x;
+    // un respiro con la respuesta sellada, antes de saber
+    if (i !== null && !quieto()) await new Promise((s) => setTimeout(s, Math.max(0, SELLADA - (performance.now() - sello))));
+    if (!viva.current) return;
+    setOcupado(false);
     if (y.bien === null) {
       sonido.mal();
       setElegida(null);
@@ -105,8 +124,21 @@ export function Prueba({ k, llevo, salir }: { k: number; llevo: Implemento[]; /*
     }
     setV(y.vista);
     setR(y);
-    if (y.bien) sonido.bien();
-    else sonido.mal();
+    const opcion = (n: number | null) => (n === null ? null : document.querySelector(`[data-testid="sabio-prueba-opcion-${n}"]`));
+    if (y.bien) {
+      setActo(2);
+      sonido.bien();
+      vibra(30);
+      chispasDe(opcion(y.correcta), { n: 26 });
+      luego(() => setActo(3), LEE);
+    } else {
+      setActo(1);
+      sonido.mal();
+      vibra([40, 60, 40]);
+      luego(() => pedazos(opcion(i), { n: 20, colores: ["#b23a27", "#842416", "#dc6a53"] }), 260);
+      luego(() => (setActo(2), chispasDe(opcion(y.correcta), { n: 12, fuerza: 0.7 })), CAE);
+      luego(() => setActo(3), CAE + LEE);
+    }
     di(t(y.guardada ? AL_USAR.granero : y.tarde ? "Se acabó el tiempo…" : y.bien ? azar(BIEN) : azar(MAL)));
     if (y.fin) void cobrar(uid ?? null, k, y.fin).then((g) => viva.current && setGana(g));
   }
@@ -175,7 +207,7 @@ export function Prueba({ k, llevo, salir }: { k: number; llevo: Implemento[]; /*
         {fin ? (
           <FinDe k={k} fin={fin} gana={gana} antes={antes} otra={() => void enciende()} salir={() => salir(fin.encendida ? k : null)} />
         ) : (
-          <section className="sb-panel">
+          <section className="sb-panel" onPointerDown={apura}>
             <div className="sb-mesa">
               {!v && !falla && <Esperando />}
               {v && q && (
@@ -193,12 +225,12 @@ export function Prueba({ k, llevo, salir }: { k: number; llevo: Implemento[]; /*
                   {q.cita && !r && <p className="sj-cita">{t("Lo dice")} <b>{t(q.cita)}</b></p>}
                   <Opciones
                     opciones={q.opciones}
-                    estado={(_o, i) => (r ? (i === r.correcta ? "bien" : i === elegida ? "mal" : "tenue") : q.quitadas.includes(i) ? "fuera" : i === elegida ? "elegida" : undefined)}
+                    estado={(_o, i) => (r ? (i === r.correcta && acto > 1 ? "bien" : i === elegida ? "mal" : acto > 1 ? "tenue" : undefined) : q.quitadas.includes(i) ? "fuera" : i === elegida ? "elegida" : undefined)}
                     elegir={(_o, i) => void contesta(i)}
                     cerradas={!!r || ocupado}
                     testid="sabio-prueba-opcion"
                   />
-                  {r ? (
+                  {r ? acto > 2 && (
                     <>
                       {r.explica && <Explica bien={!!r.bien} texto={r.explica} cita={r.ref ?? ""} />}
                       <button type="button" className="sb-boton grande" disabled={ocupado} onClick={() => void adelante()} data-testid="sabio-prueba-seguir">{r.fin ? "Ver cómo quedó la lámpara" : "Seguir"}</button>
@@ -240,10 +272,17 @@ function FinDe({ k, fin, gana, antes, otra, salir }: { k: number; fin: FinDeLamp
   const nueva = fin.encendida && !((antes[k] ?? 0) & 1);
   const completa = nueva && (d ? columnaLista(ya, d.columna) : true);
   const presta = nueva && d?.lampara === 0 ? COLUMNAS[d.columna].implemento : null;
+  // la llama prende un instante después de llegar, y entonces saltan las chispas
+  const luz = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!fin.encendida) return;
+    const id = setTimeout(() => chispasDe(luz.current?.querySelector(".llama"), { n: 46, fuerza: 1.35 }), 820);
+    return () => clearTimeout(id);
+  }, [fin.encendida]);
   return (
     <div className="sb-panel pagina" data-testid="sabio-prueba-fin">
       <div className="sb-mesa">
-        <div className="sj-final" data-luz={fin.encendida || undefined}>
+        <div className="sj-final" data-luz={fin.encendida || undefined} ref={luz}>
           <Candil luz={fin.encendida} />
           <h2 className="font-serif">{fin.encendida ? "¡Lámpara encendida!" : "Se acabó el aceite"}</h2>
           <p>

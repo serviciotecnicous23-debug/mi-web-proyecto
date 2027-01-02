@@ -9,7 +9,7 @@ import {
 } from "three";
 import { azarConSemilla } from "@shared/mesa";
 import { CUADROS, type Suceso } from "@shared/arcade/base";
-import { BOLA, COPA, altura, camino, corre, dentro, golpeDe, ladosDe, mueveA, saleA, terreno, type EstadoCanaan, type P, type Terreno } from "@shared/arcade/canaan";
+import { BOLA, COPA, altura, camino, corre, dentro, golpeDe, ladosDe, mueveA, rueda, saleA, terreno, type EstadoCanaan, type P, type Terreno } from "@shared/arcade/canaan";
 import { mezcla, type Aire, type Escena, type Mirada, type Orillas } from "@/games/mesa3d/escena";
 import { cargaFiguras } from "@/games/mesa3d/figuras";
 import { junta, losa, marco, mueve, pinta, reparte, torno } from "@/games/mesa3d/geometria";
@@ -17,7 +17,7 @@ import type { Mesa3D } from "@/games/mesa3d/Lienzo";
 import { Materiales, redondel } from "@/games/mesa3d/materiales";
 import type { Bucle } from "./bucle";
 import { Bandera, Flecha, Fotos, Plantas, agua, aleja, bordillo, canto, farol, franja, fuego, hoyuelos, mancha, redondo, seBorra, type Agua, type Sembrada } from "./campo3d";
-import { Cascajo, Estelas, Luces } from "./efectos";
+import { Cascajo, Estelas, Luces, aroDeLuz } from "./efectos";
 
 export const AIRE_CANAAN: Aire = { pared: "#8d8373", piso: "#5b4d3a", ventana: "#fff3dc", cielo: "#cfdbe4", sol: "#ffffff", hojas: false };
 /** Qué tan abajo queda el suelo de afuera, y cuánto hay que arrastrar para dar el golpe más fuerte. */
@@ -25,6 +25,8 @@ const SUELO = -0.6, TIRO = 4.6;
 export const COLORES = ["#ffffff", "#ff6a4d", "#58a8ff", "#ffc23d"];
 const M = new Matrix4(), Q = new Quaternion(), V = new Vector3(), W = new Vector3(), Y = new Vector3(0, 1, 0), C = new Color();
 const ACCION = "/arte-juegos/v1/accion/";
+/** La llegada: en segundos desde la última copa, cuándo baja la cámara a mirar la tierra, cuándo sale el letrero y cuándo el resultado. */
+const LLEGA = { mira: 0.15, letrero: 1.1, ya: 4.3 };
 
 type Lugar = {
   suelo: "adobe" | "arena" | "hierba" | "pedrego"; tinte: string; piedra: ["travertino" | "caliza" | "pizarra", string]; cesped: string;
@@ -140,6 +142,14 @@ export class Canaan3D implements Mesa3D {
   /** Las llamas: siempre dan la cara a quien juega. */
   private llamas: { malla: Mesh; m: ReturnType<typeof fuego> }[] = [];
   private relampago = 0;
+  private ondas: Luces;
+  /** Qué tan rápido va la partida: la bola que va a entrar se ve despacio. */
+  private ritmo = 1;
+  /** La cámara está junto a la copa. */
+  private cerca = false;
+  /** La llegada a la tierra prometida: los segundos que lleva (-1: no ha empezado). */
+  private llega = -1;
+  private salto = false;
   private sombras = 0;
   private reloj = 0;
   private o: Orillas = { arriba: 90, abajo: 90, lados: 5 };
@@ -161,6 +171,7 @@ export class Canaan3D implements Mesa3D {
     this.flecha = new Flecha(e.mundo);
     this.estelas = new Estelas(e.mundo, 1, 22, 0.16);
     this.polvo = new Luces(e.mundo, 120, this.blanco);
+    this.ondas = new Luces(e.mundo, 10, aroDeLuz());
     this.cascajo = new Cascajo(e.mundo, 60, -0.1);
     const piel = hoyuelos();
     this.bola = new Mesh(new SphereGeometry(BOLA, 40, 28), new MeshPhysicalMaterial({ color: "#fff", roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.2, bumpMap: piel, bumpScale: 1.6 }));
@@ -718,6 +729,7 @@ export class Canaan3D implements Mesa3D {
     } else if (s.t === "copa") {
       this.polvo.chispas(x, y + 0.2, z, "#ffdf8a", Math.round(34 * menos), 5);
       this.polvo.pon(x, y + 0.1, z, "#ffe9b0", { a: 0.5, b: 5, dura: 0.7, fuerza: 0.9 });
+      for (let i = 0; i < 2; i++) this.ondas.pon(x, y + 0.07, z, "#ffe3a0", { a: 0.4, b: 3.4 + i * 2, dura: 0.9 + i * 0.4, fuerza: 0.75 * menos });
       this.cascajo.salta(x, y + 0.2, z, "#ffcf5a", Math.round(14 * menos), { tam: 0.55, ancho: 0.2 });
     } else if (s.t === "agua") {
       this.cascajo.salta(x, 0, z, "#bfeef2", Math.round(12 * menos), { tam: 0.5, ancho: 0.15, fuerza: 0.8 });
@@ -731,7 +743,15 @@ export class Canaan3D implements Mesa3D {
     const e = this.b.e, dt = ms / 1000, quieto = this.e.quieto;
     let mueve = false;
     if (!this.b.pausa) {
-      const k = this.b.corre(ms);
+      if (!quieto) {
+        if (e.fase === "rueda" && !this.cerca && this.entrara()) this.asoma();
+        // después de la copa hay tiempo de leer cómo quedó, antes de la tarjeta
+        const quiere = e.fase === "rueda" && this.cerca ? 0.36 : e.fase === "copa" ? 0.5 : 1;
+        this.ritmo = quiere < this.ritmo ? quiere : Math.min(quiere, this.ritmo + dt * 2);
+        if (this.cerca && e.fase !== "rueda" && e.fase !== "copa" && e.fin === null && !this.ultima) (this.cerca = false), this.encuadra(this.o, 900);
+        if (e.fin === 1 && e.hoyos.length > 1) this.llegada(dt);
+      }
+      const k = this.b.corre(ms * this.ritmo);
       this.reloj += dt;
       this.dibuja(k, dt);
       mueve = true;
@@ -752,12 +772,13 @@ export class Canaan3D implements Mesa3D {
     if (e2 && this.sombras < 1 && !(e.n % 4)) this.sombras = 1;
     this.cascajo.avanza(dt);
     this.polvo.avanza(dt);
+    this.ondas.avanza(dt);
     if (this.sombras > 0) {
       this.sombras--;
       this.e.renderer.shadowMap.needsUpdate = true;
     }
     this.avisa.cuadro();
-    return mueve || this.cascajo.activos || this.polvo.activas;
+    return mueve || this.cascajo.activos || this.polvo.activas || this.ondas.activas;
   }
   private tormenta(dt: number) {
     if (this.e.quieto) return;
@@ -773,6 +794,45 @@ export class Canaan3D implements Mesa3D {
     const f = Math.max(0, this.relampago);
     this.nube?.color.set("#aab0c4").multiplyScalar(1 + f * f * 0.9);
     this.otra.intensity = LUGARES[6].cielo[1] * (1 + f * f * 1.1);
+  }
+  /** Si la bola, como va, entra en la copa en el próximo medio segundo. */
+  private entrara(): boolean {
+    const e = this.b.e, [cx, cz] = this.t.h.copa, d = Math.hypot(e.b.x - cx, e.b.z - cz);
+    if (d > 1.9) return false;
+    const b = { ...e.b };
+    for (let i = 0; i < 34; i++) {
+      const r = rueda(b, this.t, (e.t + i) / CUADROS, e.nivel);
+      if (r !== "rueda") return r === "copa";
+    }
+    return false;
+  }
+  private get ultima() {
+    return this.b.e.k === this.b.e.hoyos.length - 1 && this.b.e.turno === this.b.e.gente - 1;
+  }
+  private asoma() {
+    this.cerca = true;
+    const [x, z] = this.t.h.copa, y = this.alto(x, z), v = this.e.casa;
+    this.e.lleva(this.e.resuelve([-1, 1].flatMap((i) => [new Vector3(x + i * 2, y, z - 1.5), new Vector3(x + i * 2, y, z + 1.5), new Vector3(x, y + 1.3, z)]), { alto: v.alto - 10, giro: v.giro + 7 }, this.o), 650);
+  }
+  /** Todavía se está viendo la llegada: el cuadro del resultado espera. */
+  get contando() {
+    const e = this.b.e;
+    return !this.e.quieto && !this.salto && e.fin === 1 && e.hoyos.length > 1 && this.llega < LLEGA.ya;
+  }
+  /** Después del último hoyo, la cámara baja a mirar la tierra, y la luz corre por el campo. */
+  private llegada(dt: number) {
+    const antes = this.llega, s = (this.llega = Math.max(0, antes) + dt), pasa = (t: number) => antes < t && s >= t, [x, z] = this.t.h.copa, y = this.alto(x, z);
+    if (pasa(LLEGA.mira)) {
+      const v = this.e.casa;
+      this.e.lleva(this.e.resuelve([-1, 1].flatMap((i) => [new Vector3(x + i * 4.4, y, z - 2.4), new Vector3(x + i * 3.6, y, z + 3.4), new Vector3(x, y + 1.8, z)]), { alto: 24, giro: v.giro - 30 }, this.o), 3600);
+      for (let i = 0; i < 4; i++) this.ondas.pon(x, y + 0.08 + i * 0.01, z, ["#fff2c4", "#ffdc85", "#ffc95f", "#fff0bf"][i], { a: 0.4, b: 9 + i * 7, dura: 1.5 + i * 0.5, fuerza: 0.7 });
+    }
+    // chispas de luz que se levantan del campo, aquí y allá
+    if (s < LLEGA.ya - 0.6 && Math.floor(s * 7) !== Math.floor(antes * 7)) {
+      const a = s * 2.4 + Math.random() * 3, r = 0.8 + Math.random() * 4.2;
+      this.polvo.chispas(x + Math.cos(a) * r, y + 0.25, z + Math.sin(a) * r, Math.random() < 0.5 ? "#ffe9a8" : "#ffc9a0", 7, 1.6);
+    }
+    if (pasa(LLEGA.letrero)) this.avisa.suceso({ t: "llega" }, 0, 0);
   }
   private dibuja(k: number, dt: number) {
     const e = this.b.e, b = e.b, x = mezcla(e.ax, b.x, k), z = mezcla(e.az, b.z, k), [cx, cz] = this.t.h.copa, o = this.bola, y = this.alto(x, z), antes = V.copy(o.position), dx = x - antes.x, dz = z - antes.z, d = Math.hypot(dx, dz);
@@ -867,6 +927,7 @@ export class Canaan3D implements Mesa3D {
   /** Con el teclado: `lado` gira, `mas` cambia la fuerza y `tira` da el golpe. */
   tecla(lado: number, mas: number, tira = false) {
     const e = this.b.e;
+    if (this.llega > LLEGA.letrero + 0.6) this.salto = true;
     if (this.b.pausa || e.fase !== "apunta") return;
     const [cx, cz] = this.t.h.copa, a = this.apunta ?? { rumbo: ((Math.round((Math.atan2(cx - e.b.x, -(cz - e.b.z)) * 360) / Math.PI) % 720) + 720) % 720, fuerza: 28 };
     this.apunta = { rumbo: (a.rumbo + lado + 720) % 720, fuerza: Math.max(1, Math.min(63, a.fuerza + mas)) };
@@ -898,6 +959,7 @@ export class Canaan3D implements Mesa3D {
     this.flecha.suelta();
     this.estelas.suelta();
     this.polvo.suelta();
+    this.ondas.suelta();
     this.cascajo.suelta();
     this.bandera.suelta();
     this.propios.forEach((x) => x.dispose());

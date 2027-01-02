@@ -40,6 +40,13 @@ const avanza = (f: FotoG, e: EvGenerala): FotoG => {
   const k = CATEGORIAS_GENERALA.indexOf(e.t === "anoto" ? e.cat : "generala"), x = e.t === "anoto" ? e.puntos : 50;
   return { ...f, planilla: f.planilla.map((l, a) => (a === e.a ? l.map((y, i) => (i === k ? (e.t === "anoto" ? x : (y ?? x)) : y)) : l)) };
 };
+/** La partida como estaba antes de la última anotación: así se abre la mesa del final en la ciudad. */
+export function antesDeAcabar(v: GeneralaVista) {
+  const t = v.eventos.map((x) => x.t), k = Math.max(t.lastIndexOf("anoto"), t.lastIndexOf("servida")), u = v.eventos[k];
+  if (v.fase !== "fin" || (u?.t !== "anoto" && u?.t !== "servida")) return null;
+  const casa = CATEGORIAS_GENERALA.indexOf(u.t === "anoto" ? u.cat : "generala");
+  return { k, v: { ...v, fase: "jugando" as const, turno: u.a, planilla: v.planilla.map((l, a) => (a === u.a ? l.map((y, i) => (i === casa ? null : y)) : l)) } };
+}
 /** La jugada grande que acaba de salir, si todavía le sirve a quien tiró. */
 const grande = (f: FotoG, a: number): CatGenerala | null => {
   const l = f.planilla[a], ya = (l[9] ?? 0) > 0;
@@ -228,9 +235,9 @@ export class MesaGenerala extends MesaTablero {
   alEmpezar: (ev: Ev, f: FotoG) => void = () => {};
   /** Ya se vio: los dados se quedaron quietos, los puntos se anotaron. */
   alPasar: (ev: Ev, f: FotoG, grande: CatGenerala | null) => void = () => {};
-  alTerminar: (n: number) => void = () => {};
+  alTerminar: (f: FotoG) => void = () => {};
   /** Se puso todo como está, sin contarlo: al llegar, o si se perdió algo. */
-  alArmar: () => void = () => {};
+  alArmar: (fin: boolean) => void = () => {};
   private tanda = 0;
 
   // el cubilete se mueve con un resorte hacia donde tiene que estar; agitarlo le suma un temblor
@@ -577,8 +584,8 @@ export class MesaGenerala extends MesaTablero {
     }
     return mejor;
   }
-  /** Salta de un sitio a otro dando una vuelta entera, y cae con su mismo número. */
-  private brinca(i: number, v: number, a: Vector3, giro: number, { ms = 360, sube = 1.5, espera = 0, fin = undefined as (() => void) | undefined } = {}) {
+  /** Salta de un sitio a otro dando una vuelta entera, y cae con su mismo número (`crece`: sale con el tamaño que tenía en el cubilete). */
+  private brinca(i: number, v: number, a: Vector3, giro: number, { ms = 360, sube = 1.5, espera = 0, crece = false, fin = undefined as (() => void) | undefined } = {}) {
     const o = this.dados[i].obj, d = this.dados[i], q = new Quaternion(), eje = new Vector3(), mia = ++this.vez[i];
     this.donde[i].copy(a);
     let de: Vector3 | null = null, q0 = new Quaternion(), q1 = new Quaternion();
@@ -596,8 +603,8 @@ export class MesaGenerala extends MesaTablero {
       o.position.set(mezcla(de.x, a.x, s), mezcla(de.y, a.y + 0.5, s) + Math.sin(k * Math.PI) * sube, mezcla(de.z, a.z, s));
       o.quaternion.setFromAxisAngle(eje, s * Math.PI * 2).multiply(q.slerpQuaternions(q0, q1, s));
       // se aplasta un poquito al caer
-      const r = k > 0.86 ? Math.sin(((k - 0.86) / 0.14) * Math.PI) * 0.11 : 0;
-      o.scale.set(1 + r * 0.6, 1 - r, 1 + r * 0.6);
+      const r = k > 0.86 ? Math.sin(((k - 0.86) / 0.14) * Math.PI) * 0.11 : 0, t = crece ? mezcla(DENTRO, 1, Math.min(1, k * 2.4)) : 1;
+      o.scale.set((1 + r * 0.6) * t, (1 - r) * t, (1 + r * 0.6) * t);
     }, () => {
       if (this.vez[i] !== mia) return;
       o.scale.setScalar(1);
@@ -643,11 +650,20 @@ export class MesaGenerala extends MesaTablero {
 
   // ---------------------------------------------------------------- contar lo que pasa
   private yo: number | null = null;
-  /** Llegó la partida: lo que falta por contar se pone en fila; la primera vez (o si se perdió algo), se arma como está. */
-  pon(v: GeneralaVista) {
-    const ult = v.eventos[v.eventos.length - 1]?.n ?? 0, sigue = this.visto + this.cola.length;
+  /**
+   * Llegó la partida: lo que falta por contar se pone en fila; la primera vez (o si se perdió algo), se arma como está.
+   * `contar`: se abre con la partida ya terminada, a ver los últimos puntos y cómo ganó (en la ciudad).
+   */
+  pon(v: GeneralaVista, contar = false) {
+    const ult = v.eventos[v.eventos.length - 1]?.n ?? 0, sigue = this.visto + this.cola.length, antes = contar && !this.foto ? antesDeAcabar(v) : null;
     this.vista = v;
     this.yo = v.yo;
+    if (antes) {
+      this.arma(antes.v);
+      this.visto = v.eventos[antes.k].n - 1;
+      this.cola = v.eventos.slice(antes.k);
+      return this.cuenta();
+    }
     if (!this.foto || ult < this.visto || (ult > sigue && !v.eventos.some((x) => x.n === sigue + 1))) return this.arma(v);
     this.cola.push(...v.eventos.filter((x) => x.n > sigue));
     if (this.cola.length > 9 || document.hidden) return this.arma(v);
@@ -658,7 +674,7 @@ export class MesaGenerala extends MesaTablero {
     this.cola = [];
     this.tanda++;
     this.e.apura();
-    this.corre = false;
+    this.corre = this.cuentaFinal = false;
     this.agarre = null;
     this.agitando = 0;
     this.c.bate = 0;
@@ -678,8 +694,8 @@ export class MesaGenerala extends MesaTablero {
       d.deja(v.dados[i], this.donde[i].copy(nido >= 0 ? this.enNido(nido) : new Vector3(x, 0, z)), (this.giros[i] = nido >= 0 ? 0 : g));
     });
     this.reposa();
-    this.alArmar();
-    this.alTerminar(this.visto);
+    this.alArmar(v.fase === "fin");
+    this.alTerminar(this.foto);
     this.e.pide();
   }
   /** El cubilete, donde le toca: en la mano de quien va a tirar, o en su esquina. */
@@ -701,7 +717,7 @@ export class MesaGenerala extends MesaTablero {
     if (!ev) {
       this.corre = false;
       this.foto = fotoG(this.vista!);
-      return this.alTerminar(this.visto);
+      return this.alTerminar(this.foto);
     }
     this.corre = true;
     this.visto = ev.n;
@@ -755,6 +771,87 @@ export class MesaGenerala extends MesaTablero {
     }
     this.alPasar(ev, f, null);
     sigue();
+    if (ev.t === "fin") this.remata();
+  }
+
+  // ---------------------------------------------------------------- cómo acaba
+  /** ¿Se está viendo todavía cómo acabó? (el resultado espera) */
+  cuentaFinal = false;
+  /** Se levantó el cubilete y los dados cayeron en fila: se dice quién ganó; y más tarde, cuando ya se vio, `alAcabar`. */
+  alDestapar: () => void = () => {};
+  alAcabar: () => void = () => {};
+  /** Los cinco al cubilete, una última sacudida, y cae boca abajo; un silencio, se levanta y los dados saltan en fila. */
+  private remata() {
+    this.cuentaFinal = true;
+    const acaba = () => this.cuentaFinal && ((this.cuentaFinal = false), this.alAcabar()), servida = this.vista!.servida !== null;
+    if (this.e.quieto || servida) {
+      // la generala servida ya se celebró: no hace falta nada más
+      if (!servida) this.alDestapar();
+      return this.e.quieto ? void setTimeout(acaba, 1600) : this.luego(1700, acaba);
+    }
+    const caras = this.foto!.dados.map((d) => d || 6), Z = PANO.z + 0.3, fila = (k: number) => new Vector3((k - 2) * 1.34, 0, Z), cuadro = [-1, 1].flatMap((s) => [new Vector3(s * 3.5, 0, Z + 1.6), new Vector3(s * 3.3, 2.5, Z - 1)]);
+    this.foto = { ...this.foto!, dados: caras };
+    // si los últimos puntos son de quien mira, primero se cierra su hoja
+    let vez = 0;
+    const cuando = () => (this.tapado && vez++ < 14 ? this.luego(240, cuando) : this.luego(vez ? 420 : 560, empieza)), empieza = () => {
+      this.cerca = cuadro;
+      this.e.encuadra(cuadro, { alto: this.parado ? 52 : 42, giro: this.giro }, this.libres, 1000);
+      this.c.rumbo.copy(ACA);
+      this.enMano = true;
+      this.va(new Vector3(0, 2.7, Z), 0.14, 150);
+      const entran = this.recoge([0, 1, 2, 3, 4], 1.3);
+      this.agitando = 1.1;
+      const voltea = entran + 760, cae = voltea + 340, abre = cae + 800;
+      this.luego(voltea, () => {
+        this.agitando = 0;
+        this.c.bate *= 0.3;
+        this.va(new Vector3(0, 4, Z), Math.PI, 170);
+        golpe(0, 0.3, 700, 0.12, 0.7);
+      });
+      this.luego(cae, () => this.va(new Vector3(0, 1.07, Z), Math.PI, 620));
+      this.luego(cae + 110, () => {
+        // boca abajo contra el paño: se siente
+        golpe(0, 0.18, 130, 0.6, 0.8);
+        golpe(0.01, 0.06, 480, 0.3, 1.6);
+        this.e.anima(260, (k) => this.e.empuja(Math.sin(k * Math.PI) * 0.045, 0));
+        for (let i = 0; i < 8; i++) this.chispas(new Vector3(Math.cos(i * 0.785) * 1.15, 0.12, Z + Math.sin(i * 0.785) * 1.15), "#e9c98e", 0, 5);
+      });
+      this.luego(abre, () => {
+        this.va(new Vector3(0, 4.4, Z - 0.6), Math.PI, 300);
+        this.luego(330, () => ((this.enMano = false), this.c.rumbo.copy(ALLA), this.aCasa()));
+        [0, 1, 2, 3, 4].sort((a, b) => caras[a] - caras[b] || a - b).forEach((i, k) => {
+          const o = this.dados[i].obj;
+          this.sale(i);
+          o.scale.setScalar(DENTRO);
+          o.position.set((k < 3 ? k - 1 : k - 3.5) * 0.64, k < 3 ? 0.31 : 0.93, Z + (k % 2) * 0.1);
+          this.brinca(i, caras[i], fila(k), 0, { ms: 640, sube: 2.5, espera: 40 + k * 85, crece: true, fin: () => {
+            nota(ESCALA[k + 2], 0, 0.4, "triangle", 0.15);
+            golpe(0, 0.05, 620, 0.26, 1.8);
+            this.chispas(fila(k).setY(0.5), k % 2 ? "#ffe2a0" : "#ffb648", 0, 16);
+          } });
+        });
+        this.e.anima(2600, (k) => (this.luz.intensity = Math.sin(Math.min(1, k * 2) * Math.PI * 0.5) * (1 - k) * 85), () => (this.luz.intensity = 0), 260);
+        this.luego(1060, () => this.alDestapar());
+        this.luego(1500, () => this.saltan([0, 1, 2, 3, 4].sort((a, b) => caras[a] - caras[b] || a - b), 0.95, 80, true));
+        this.luego(3300, acaba);
+        this.luego(3500, () => {
+          this.cerca = null;
+          super.encuadra(this.libres, 1100);
+        });
+      });
+    };
+    cuando();
+  }
+  /** Un toque mientras se ve el final: que salga ya el resultado. */
+  apuraFinal() {
+    for (let i = 0; i < 12 && this.cuentaFinal; i++) this.e.apura();
+    // el cubilete no tiene prisa: si iba de camino, se pone ya en su sitio para no pasar por encima de los dados
+    this.c.p.copy(this.meta.p);
+    this.c.v.set(0, 0, 0);
+    this.c.a = this.meta.a;
+    this.c.va = this.c.bate = this.agitando = 0;
+    this.coloca();
+    this.e.pide();
   }
 
   // ---------------------------------------------------------------- lo bueno

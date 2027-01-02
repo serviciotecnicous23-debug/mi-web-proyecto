@@ -348,14 +348,14 @@ export class Campamento3D implements Vista<DatoCampo> {
       this.niveles = niveles;
       this.acomoda();
     } else if (niveles.some((n, i) => n !== this.niveles[i])) this.crece(niveles, primera);
-    const fin = d.fase === "fin", robo = d.fase === "robo", lugar = (n: number) => d.tribus.findIndex((t) => t.n === n), turno = d.turno === null ? -1 : lugar(d.turno), gano = d.gano && d.fase === "revelar" ? lugar(d.gano.tribu) : -1;
+    const fin = d.fase === "fin", robo = d.fase === "robo", lugar = (n: number) => d.tribus.findIndex((t) => t.n === n), turno = d.turno === null ? -1 : lugar(d.turno), ganan = d.fase === "revelar" ? (d.suman ?? (d.gano ? [d.gano.tribu] : [])).map(lugar) : [];
     d.tribus.forEach((t, i) => {
-      const suya = gano >= 0 ? i === gano : robo ? i !== turno : i === turno;
-      this.meta[i] = fin ? (d.ganadoras.includes(t.n) ? 1 : 0.5) : d.fase === "preparar" || (turno < 0 && gano < 0) ? 0.5 : suya ? 1 : 0.1;
-      this.alegria[i] = fin ? (d.ganadoras.includes(t.n) ? 1 : 0.35) : i === gano ? 1 : 0;
+      const suya = ganan.length ? ganan.includes(i) : robo ? i !== turno : i === turno;
+      this.meta[i] = fin ? (d.ganadoras.includes(t.n) ? 1 : 0.5) : d.fase === "preparar" || (turno < 0 && !ganan.length) ? 0.5 : suya ? 1 : 0.1;
+      this.alegria[i] = fin ? (d.ganadoras.includes(t.n) ? 1 : 0.35) : ganan.includes(i) ? 1 : 0;
     });
     if (this.e.quieto || primera) this.alumbra(1);
-    if (!primera && d.fase === "revelar" && d.gano && (antes?.fase !== "revelar" || !antes.gano)) this.celebra(gano, d.gano.como === "robo" ? turno : -1);
+    if (!primera && ganan.length && (antes?.fase !== "revelar" || !(antes.gano || antes.suman?.length))) ganan.forEach((i, k) => this.celebra(i, !d.suman && d.gano?.como === "robo" ? turno : -1, k * 260));
     if (fin !== !!this.vecesMarcha) fin ? this.sale(d, primera) : this.vuelve();
     this.mira(primera ? 0 : 900);
     this.e.pide();
@@ -451,12 +451,12 @@ export class Campamento3D implements Vista<DatoCampo> {
     for (const t of this.tipos.values()) this.ordena(t);
     this.fuegos();
   }
-  private celebra(i: number, de: number) {
+  private celebra(i: number, de: number, luego: number) {
     const s = this.sitios[i];
     if (!s || this.e.quieto) return;
     const fiesta = (espera: number) => { for (let k = 0; k < 3; k++) chispas(this.e, this.mancha, P.set(s.x + (k - 1) * 0.9, 1.2 + (k % 2) * 0.5, s.z + 0.4), { cuantas: 18, color: k % 2 ? "#ffe9b0" : this.dato!.tribus[i].color, tam: 0.26, fuerza: 1.15, ms: 1300, espera: espera + k * 110 }); };
     const d = this.sitios[de];
-    if (!d) return fiesta(160);
+    if (!d) return fiesta(160 + luego);
     // el rollo de la pregunta pasa de un campamento al otro
     const a = new Vector3(d.x, 1.4, d.z + 0.3), b = new Vector3(s.x, 1.1, s.z + 0.5), r = this.rollo;
     let ultima = 0;
@@ -603,7 +603,7 @@ export class Campamento3D implements Vista<DatoCampo> {
     const z = this.casa.position.z;
     ps.push(new Vector3(-1.9, 0, 3 + z), new Vector3(1.9, 0, 3 + z), new Vector3(0, this.forma === "franja" ? 2.6 : this.forma === "baja" ? 3.4 : 4, z - 0.6));
     // se inclina un poco hacia quien responde (o hacia quien acertó)
-    const i = d ? d.tribus.findIndex((t) => t.n === (d.fase === "revelar" && d.gano ? d.gano.tribu : d.turno)) : -1, s = d && d.fase !== "fin" && d.fase !== "preparar" ? this.sitios[i] : undefined;
+    const i = d ? d.tribus.findIndex((t) => t.n === (d.fase !== "revelar" ? d.turno : d.suman ? (d.suman.length === 1 ? d.suman[0] : null) : (d.gano?.tribu ?? d.turno))) : -1, s = d && d.fase !== "fin" && d.fase !== "preparar" ? this.sitios[i] : undefined;
     // la que gana, entera: su gente, su ruedo y su bandera
     const van = fin ? this.sitios.filter((_, k) => d.ganadoras.includes(d.tribus[k].n)) : [];
     lugaresDeMarcha(van).forEach((x, j) => { const z = van[j].sale[1]; ps.push(new Vector3(x - 1.5, 0, z), new Vector3(x + 1.5, 0, z), new Vector3(x, 0, z + 1.1), new Vector3(x + 1.5, ASTA + 0.1, z)); });

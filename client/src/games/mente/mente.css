@@ -24,6 +24,8 @@
 /* el hueco del tablero: mide lo que queda, y el tablero se acomoda dentro */
 .mn-hueco{display:grid;place-items:center;flex:1;min-width:0;min-height:0;overflow:hidden}
 .mn .ac-vuelan{z-index:6}
+/* lo que sube de una jugada se lee sobre cualquier dibujo */
+.mn .ac-vuelan span{padding:3px 12px 4px;border-radius:99px;background:#1a100cd9;box-shadow:0 5px 14px -5px #000b;text-shadow:none}
 .mn-aviso{position:absolute;z-index:8;inset:calc(64px + max(0px,var(--app-safe-top) - 8px)) 16px auto;text-align:center;pointer-events:none}
 .mn-aviso span{display:inline-block;padding:11px 21px;border-radius:99px;background:#1a100cf2;box-shadow:0 10px 26px -8px #000,inset 0 0 0 1.5px #ffcf6b66;font-size:16px;line-height:1.3;font-weight:750;text-wrap:balance;animation:ac-sale .25s both}
 .mn .mn-mucho{font-size:26px;color:#ffc14d}
@@ -198,6 +200,13 @@ line.mn-capsula[pathLength]{stroke-dasharray:1 1;animation:mn-traza .38s ease-ou
 @media(max-width:899px) and (orientation:portrait){
 .mn-pedazos[data-muchos]{gap:7px 6px}
 .mn-pedazos[data-muchos] button{min-height:44px;padding:7px 14px 8px;font-size:16px}
+}
+/* en el teléfono más bajito, que quepan todos los pedazos sin rodar */
+@media(max-height:620px) and (orientation:portrait){
+.mn-rollo{gap:8px}
+.mn-rollo .mn-pliego{min-height:21svh;padding-block:20px}
+.mn-pedazos,.mn-pedazos[data-muchos]{gap:5px 6px;padding-block:0 4px}
+.mn-pedazos button{min-height:44px;padding:6px 15px 7px;font-size:16.5px}
 }
 .mn-pedazos button:active{scale:.95}
 .mn-pedazos button[data-usado]{opacity:0;scale:.7;pointer-events:none}

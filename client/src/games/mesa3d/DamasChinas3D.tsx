@@ -20,7 +20,7 @@ function direccion(i: number, mia: number) {
   return { fila: val(i) + 9, lugar: CELDAS.filter((c) => val(c.i) === val(i) && x(c.i) < x(i) - 0.01).length + 1 };
 }
 
-export function DamasChinas3D({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMesa<DamasChinasVista, JugadaDamasChinas>) {
+export function DamasChinas3D({ vista: v, nombres, bots, jugar, recibidaEn, contar }: PropsMesa<DamasChinasVista, JugadaDamasChinas>) {
   useMusicaDeJuego("damas-chinas");
   const ahora = useAhora(250);
   const [mesa, setMesa] = useState<MesaDamasChinas | null>(null);
@@ -33,6 +33,8 @@ export function DamasChinas3D({ vista: v, nombres, bots, jugar, recibidaEn }: Pr
   const [sello, setSello] = useState<{ n: number; texto: string; sub?: string; color?: string } | null>(null);
   const [confeti, setConfeti] = useState(0);
   const mandando = useRef(false);
+  // el resultado espera a que se vea cómo llegaron las diez (si se abre una partida ya terminada, no)
+  const [visto, setVisto] = useState(v.fase === "fin" && !contar), contando = v.fase === "fin" && !visto;
   const yo = v.yo, miTurno = yo !== null && v.turno === yo && v.fase === "jugando";
 
   /** A dónde puede ir cada canica mía. */
@@ -52,7 +54,9 @@ export function DamasChinas3D({ vista: v, nombres, bots, jugar, recibidaEn }: Pr
     mesa.alCuadrar = (x) => {
       setVistaYa(x);
       setTurno(x.turno);
+      if (x.fase === "fin" && !mesa.cuentaFinal) setTimeout(() => setVisto(true), 900);
     };
+    mesa.alAcabar = () => setVisto(true);
     mesa.alPasar = (ev) => {
       if (ev.t === "turno") {
         setTurno(ev.a);
@@ -64,8 +68,15 @@ export function DamasChinas3D({ vista: v, nombres, bots, jugar, recibidaEn }: Pr
         setSello({ n: ev.n, texto: "¡Llegó a la meta!", sub: nombres[ev.a], color: colorDe(ev.a) });
       }
     };
-    mesa.pon(v);
+    mesa.pon(v, contar);
   }, [mesa, lista, v]); // eslint-disable-line react-hooks/exhaustive-deps
+  // un toque apura el final; y si la página se quedó dormida, el resultado sale igual
+  useEffect(() => {
+    if (!contando) return;
+    const apura = () => mesa?.apuraFinal(), x = setTimeout(() => setVisto(true), 14000);
+    window.addEventListener("pointerdown", apura);
+    return () => (clearTimeout(x), window.removeEventListener("pointerdown", apura));
+  }, [contando, mesa]);
   // otra jugada en la mesa: lo elegido se suelta
   useEffect(() => setElegida(null), [v.hoyos, miTurno]);
   useEffect(() => {
@@ -107,7 +118,7 @@ export function DamasChinas3D({ vista: v, nombres, bots, jugar, recibidaEn }: Pr
     mesa.seLleva = (i) => jugadas.has(i);
     mesa.alTocar = tocar;
   }
-  useGolpeFinal(v.fase === "fin", v.ganador !== null && v.ganador === yo, yo !== null);
+  useGolpeFinal(v.fase === "fin" && !contando, v.ganador !== null && v.ganador === yo, yo !== null && !contar);
 
   const asientos = nombres.map((nombre, n) => ({ n, nombre, bot: bots[n] }) as never);
   // mientras mi canica va saltando ya no me toca: se nombra a quien sigue
@@ -116,7 +127,7 @@ export function DamasChinas3D({ vista: v, nombres, bots, jugar, recibidaEn }: Pr
     v.fase === "preparar" ? (
       <>Lleva tus diez canicas a la punta de tu color.</>
     ) : v.fase === "fin" ? (
-      v.ganador === null ? <>Terminó la partida.</> : v.ganador === yo ? <>¡Llevaste tus diez canicas a la meta!</> : `¡${sinRobot(nombres[v.ganador] ?? "")} llevó sus diez canicas a la meta!`
+      foto.fase !== "fin" && v.ganador !== null ? <>¡La última canica!</> : v.ganador === null ? <>Terminó la partida.</> : v.ganador === yo ? <>¡Llevaste tus diez canicas a la meta!</> : `¡${sinRobot(nombres[v.ganador] ?? "")} llevó sus diez canicas a la meta!`
     ) : mio ? (
       elegida === null ? <>Te toca: toca una de tus canicas.</> : <>Ahora toca un hoyo encendido.</>
     ) : (
@@ -136,11 +147,12 @@ export function DamasChinas3D({ vista: v, nombres, bots, jugar, recibidaEn }: Pr
           <p className="m3-pista" role="status" data-mio={mio || undefined}>{frase}</p>
           <div className="m3-fila">
             {v.fase !== "fin" && <span className="dch-reloj"><RelojAnillo ms={quedaMs(v.restanteMs, recibidaEn, ahora)} total={v.fase === "preparar" ? DAMAS_CHINAS.prepararMs : v.turnoMs} tam={42} /></span>}
-            <Vista3D cenital={cenital} pon={setCenital} />
+            {!contar && <Vista3D cenital={cenital} pon={setCenital} />}
           </div>
         </div>
       }
     >
+      {contando && <span hidden data-contando />}
       <Confeti disparo={confeti} />
       {sello && <Sello llave={sello.n} texto={sello.texto} sub={sello.sub} color={sello.color} />}
       <div className="dch-aviso"><AvisoMesa texto={aviso} /></div>

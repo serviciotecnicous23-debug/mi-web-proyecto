@@ -71,6 +71,8 @@ export const TRES_EN_RAYA: JuegoDeMesa<EstadoTres, JugadaTres, VistaTres> = {
   modo: "turnos",
   relojMs: 30_000,
   pensarMs: { facil: [700, 1600], normal: [900, 2000], dificil: [1100, 2400] },
+  // la equis se clava de dos golpes; el aro gira como una moneda hasta quedar plano
+  esperaMs: (e) => (!e.jugadas || lineaGanadora(e.tablero) || !libres(e.tablero).length ? 0 : e.turno === 0 ? 1260 : 760),
 
   estadoInicial(asientos: AsientoMesa[]) {
     return { tablero: Array<Celda>(9).fill(null), turno: 0, asientos: asientos.slice(0, 2), jugadas: 0 };

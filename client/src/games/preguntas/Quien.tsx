@@ -38,7 +38,7 @@ export default function Quien({ p, queda, hace, retrato, fin }: Pantalla<QuienVi
   useTeclas((k) => {
     const n = Number(k), o = p.opciones[n - 1];
     if (o && puede && !l?.falladas.includes(o)) return responde(o), true;
-    if (k === "Enter" && revela && l) return hace.jugada?.("seguir"), true;
+    if (k === "Enter" && revela && (l || p.siguen)) return l ? hace.jugada?.("seguir") : hace.seguir?.(), true;
     if (k === "0" && l?.puedePasar) return hace.jugada?.("pasar"), true;
     const quien = l?.pueden.find((x) => teclaDe(x, filas.length) === k);
     if (quien !== undefined) return toca(quien), true;
@@ -77,7 +77,7 @@ export default function Quien({ p, queda, hace, retrato, fin }: Pantalla<QuienVi
             </div>
           )}
           <div className="jq-pie">
-            {revela && l && <Seguir l={l} ultima={p.ronda === p.rondas} sigue={() => hace.jugada?.("seguir")} />}
+            {revela && <Seguir l={l} siguen={p.siguen} ultima={p.ronda === p.rondas} hace={hace} />}
             {personas.length > 0 && l && <Sabe quienes={personas} l={l} dice="¡Lo sé!" de={filas.length} toca={toca} ficha={ficha} van={revela} />}
             {l && pistas && (l.puedePasar || toco !== null) && <Pasar oculto={toco !== null} pasa={() => hace.jugada?.("pasar")} texto={t("Nadie lo sabe")} />}
           </div>

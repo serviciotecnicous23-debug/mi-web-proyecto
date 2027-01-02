@@ -151,12 +151,19 @@ export function aconseja(e: EstadoGraneros): JugadaGraneros {
     return { f: 1, n };
   }
   const k = e.ano - e.buenos, luego = (i: number) => (k + 1 < e.malos ? come(e, i, k + 1) : 0);
-  /** La barca más útil: de donde más sobra a donde más falta, contando también `mas` de cada ciudad. */
+  /** La barca más útil: la que más hambre quita, contando también `mas` de cada ciudad. La que solo cambia el hambre de sitio no se aconseja. */
   const barca = (mas: (i: number) => number): JugadaGraneros | null => {
-    const corto = l.map((q, i) => q.come + mas(i) - q.grano + pierde(e, q)), j = mejor((q, i) => (cabe(q) > 0 ? corto[i] : -1), 1);
-    if (j < 0) return null;
-    const i = mejor((q, x) => (x === j ? -99 : q.grano - q.come - mas(x) - pierde(e, q)), 1);
-    return i < 0 ? null : { b: [i, j], n };
+    const corto = (i: number, trigo: number) => Math.max(0, l[i].come + mas(i) + pierde(e, l[i]) - trigo);
+    let la: JugadaGraneros | null = null, tope = 0;
+    for (const i of va) for (const j of va) {
+      const lleva = Math.min(TANDA, l[i].grano, cabe(l[j]));
+      if (i === j || lleva <= 0) continue;
+      const quita = corto(j, l[j].grano) + corto(i, l[i].grano) - corto(j, l[j].grano + lleva) - corto(i, l[i].grano - lleva);
+      // si dan lo mismo, de donde más sobra
+      const vale = quita + (quita > 0 ? Math.min(0.9, Math.max(0, l[i].grano - lleva - l[i].come - mas(i)) / 200) : 0);
+      if (vale > tope) [la, tope] = [{ b: [i, j], n }, vale];
+    }
+    return la;
   };
   if (hay) {
     const hoy = barca(() => 0);

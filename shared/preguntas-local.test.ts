@@ -5,12 +5,13 @@ import { azarDeJugada } from "./mesa/repetir";
 import "./mente/todos";
 import { personasDe } from "./mente/soy";
 import {
-  BIBLIA_MS, CUANTAS, PARTES_BIBLIA, TOCO_MS, VER_MS, andar, avanzarLocal, contraLaComputadora, cuantasPreguntas, empezarLocal, enTurnoLocal, esperaBots, hechosLocal, horaDe, jugarLocal, opcionesPreguntas, paraMandar, parar,
+  BIBLIA_MS, CUANTAS, PARTES_BIBLIA, TOCO_MS, VER_MS, VER_TRIBUS_MS, andar, avanzarLocal, contestanTodas, contraLaComputadora, cuantasPreguntas, empezarLocal, enTurnoLocal, esperaBots, hechosLocal, horaDe, jugarLocal, opcionesPreguntas, paraMandar, parar,
   partesDe, pistasLocal, puedeAyudar, puedeLocal, quedaLocal, rejuegaDePreguntas, repartoQuien, responderLocal, resultadoLocal, retratoLocal, rutaReparto, tribuEn, vistaLocal,
   type JugadaLocal, type OpcionesPreguntas, type PartidaLocal, type Reparto, type Silla,
 } from "./preguntas-local";
 import { ESGRIMA, PREPARAR_MS, QUIEN, TRIBUS, type EsgrimaVista, type QuienVista, type TribusVista } from "./juegos-grupo";
-import { AYUDAS, DOCE_TRIBUS, vaUltima } from "./tribus";
+import { AYUDAS, DOCE_TRIBUS, estaGastada, loDeCada, vaUltima } from "./tribus";
+import { acertoTribu, notaDeTodas } from "./preguntas-hechos";
 
 const PERSONAS = personasDe("es");
 const DE = ["bien", "mal 1", "mal 2", "mal 3"];
@@ -72,13 +73,64 @@ test("tribus: 100 puntos en el turno; si falla, la roba otra por 50, sin la resp
 });
 
 test("tribus: a quien se le acaba el tiempo también se la pueden robar, a la hora exacta", () => {
-  const s = contraLaComputadora("tribus", 2, "normal", ["juda", "neftali"]);
+  const s = gente("Ana", "Beto").map((x, n) => ({ ...x, tribu: ["juda", "neftali"][n] }));
   const p = avanzarLocal(abierta(deTribus(8), s), T0 + TRIBUS.segundos * 1000);
   assert.deepEqual([p.fase, p.desde], ["robo", T0 + TRIBUS.segundos * 1000]);
 });
 
+/** Contra la computadora, con lo que ella contesta ya decidido. */
+const contra = (ids: string[], contestan: (number | null)[], ronda = 0): PartidaLocal => {
+  const p = abierta(deTribus(8), contraLaComputadora("tribus", ids.length, "normal", ids));
+  const listas: PartidaLocal = { ...p, ronda, bots: {}, resp: {}, notas: Array.from({ length: ronda }, () => ({ turno: 0, gano: null, robo: false, ms: 0, ayuda: null })) };
+  contestan.forEach((j, n) => n && (listas.resp[n] = { o: j === null ? "" : listas.reparto.rondas[ronda].opciones[j], ms: 900, pistas: 0 } as PartidaLocal["resp"][number]));
+  return listas;
+};
+test("tribus contra la computadora: contestan todas, y cada respuesta suma solo para quien la dio", () => {
+  const ids = ["juda", "neftali", "zabulon"];
+  // mi turno: 100 para mí y 50 para la otra que la sabía; la que falló, nada
+  let p = ya(jugarLocal(contra(ids, [null, BIEN, MAL]), 0, BIEN, T0 + 1000));
+  assert.ok(contestanTodas(p));
+  assert.deepEqual([p.fase, p.puntos], ["revelar", [100, 50, 0]], "no hay robo: se revela al contestar todas");
+  // el turno de otra (la segunda): ella acierta y yo también. Lo mío es mío
+  p = ya(jugarLocal(contra(ids, [null, BIEN, MAL], 1), 0, BIEN, T0 + 1000));
+  assert.deepEqual(p.puntos, [50, 100, 0]);
+  // ella acierta y yo fallo: no me quita ni me da
+  p = ya(jugarLocal(contra(ids, [null, BIEN, MAL], 1), 0, MAL, T0 + 1000));
+  assert.deepEqual(p.puntos, [0, 100, 0]);
+  // ella falla y yo acierto: se la robé, y quien también acertó, igual
+  p = ya(jugarLocal(contra(ids, [null, MAL, BIEN], 1), 0, BIEN, T0 + 1000));
+  assert.deepEqual([p.puntos, p.cada!.map((c) => c.robo)], [[50, 0, 50], [true, false, true]]);
+  const v = vistaLocal(p, 0, T0 + 1000) as TribusVista;
+  assert.deepEqual(v.revelado!.cada!.map((c) => [c.tribu, c.bien, c.puntos]), [[0, true, 50], [1, false, 0], [2, true, 50]]);
+  assert.deepEqual(v.tribus.map((x) => x.aciertos), [1, 0, 1]);
+  assert.equal(hechosLocal(p, 0).robos, 1);
+  assert.equal(avanzarLocal(p, T0 + 1000 + VER_TRIBUS_MS).ronda, 2, "si nadie toca «Seguir», sale la otra");
+});
+test("tribus contra la computadora: se dice quién ya contestó, pero no qué; y cuánto vale para mí", () => {
+  const ids = ["juda", "levi"], mio = vistaLocal(contra(ids, [null, MAL]), 0, T0 + 500) as TribusVista, suyo = vistaLocal(contra(ids, [null, MAL], 1), 0, T0 + 500) as TribusVista;
+  assert.deepEqual([mio.contestaron, mio.pregunta!.vale, mio.puedoResponder], [[1], 100, true]);
+  assert.deepEqual([suyo.contestaron, suyo.pregunta!.vale, suyo.puedoResponder], [[1], 50, true]);
+  assert.ok(!JSON.stringify({ ...mio, pregunta: null }).includes("mal 1"), "lo que contestó la otra no se ve hasta el final");
+});
+test("tribus contra la computadora: a quien no contesta se le acaba el tiempo y no suma", () => {
+  const p = avanzarLocal(contra(["juda", "levi"], [null, BIEN]), T0 + TRIBUS.segundos * 1000);
+  assert.deepEqual([p.fase, p.puntos, p.cada![0].o], ["revelar", [0, 50], null]);
+});
+test("lo que le deja cada pregunta a cada tribu", () => {
+  const ayudas = ["doble", "entero", "quitar"] as const, op = { correcta: "a", turno: 0, usada: null, ayudas, gastadas: [false, false, false] };
+  const suma = (x: Parameters<typeof loDeCada>[0], y: Partial<Parameters<typeof loDeCada>[1]> = {}) => loDeCada(x, { ...op, ...y }).map((c) => c.puntos);
+  assert.deepEqual(suma(new Map([[0, "a"], [1, "a"], [2, "b"]])), [100, 50, 0]);
+  assert.deepEqual(suma(new Map([[0, "b"], [1, "a"], [2, "a"]])), [0, 100, 50], "«Robo entero»: falló la del turno y ella acertó");
+  assert.deepEqual(suma(new Map([[0, "b"], [1, "a"]]), { gastadas: [false, true, false] }), [0, 50, 0]);
+  assert.deepEqual(suma(new Map([[0, "a"], [2, "a"]]), { usada: "doble" }), [200, 0, 50], "el doble es solo para la que lo usó");
+  assert.deepEqual(suma(new Map([[0, "a"], [2, "a"]]), { usada: "cambiar" }), [75, 0, 50]);
+  assert.deepEqual(suma(new Map()), [0, 0, 0]);
+  const nota = notaDeTodas(loDeCada(new Map([[0, "b"], [1, "a"], [2, "a"]]), op), 0, null, () => 1200);
+  assert.deepEqual([0, 1, 2].map((n) => acertoTribu(nota, n)), [false, true, true]);
+});
+
 test("ayudas: «Vale el doble» solo con la tribu de última, y paga 200", () => {
-  assert.ok(vaUltima([0, 50, 50], 0) && !vaUltima([50, 50, 50], 0) && !vaUltima([0, 50], 0) && vaUltima([0, 100], 0));
+  assert.ok(vaUltima([0, 50, 100], 0) && !vaUltima([0, 50, 50], 0) && !vaUltima([0, 0, 50], 0) && !vaUltima([50, 50, 50], 0) && !vaUltima([0, 50], 0) && vaUltima([0, 100], 0));
   const s = gente("Ana", "Beto").map((x, n) => ({ ...x, tribu: ["juda", "jose"][n] }));
   let p = abierta(deTribus(8), s);
   assert.ok(!puedeAyudar(p, 0), "al empezar nadie va de última");
@@ -91,7 +143,7 @@ test("ayudas: «Vale el doble» solo con la tribu de última, y paga 200", () =>
   p = ya(jugarLocal(p, 0, BIEN, (t += 500)));
   assert.equal(p.puntos[0], 200);
   assert.equal((vistaLocal(p, null, t) as TribusVista).revelado!.gano!.puntos, 200);
-  assert.equal(p.gastadas[0], true);
+  assert.ok(estaGastada("doble", p.usos[0]) && !estaGastada("quitar", 1) && estaGastada("quitar", 2));
 });
 
 test("ayudas: «Quita dos» deja la buena y otra; si falla, para robarla vuelven las quitadas", () => {
@@ -100,11 +152,21 @@ test("ayudas: «Quita dos» deja la buena y otra; si falla, para robarla vuelven
   const quedan = (vistaLocal(p, null, T0 + 1000) as TribusVista).pregunta!.opciones;
   assert.equal(quedan.length, 2);
   assert.ok(quedan.includes("bien p0"));
-  assert.equal(jugarLocal(p, 0, "ayuda", T0 + 1100), null, "una vez en la partida");
+  assert.equal(jugarLocal(p, 0, "ayuda", T0 + 1100), null, "una sola vez por pregunta");
   const q = p.reparto.rondas[0].opciones;
   assert.equal(jugarLocal(p, 0, q.findIndex((o) => !quedan.includes(o)), T0 + 1200), null, "la quitada no se puede elegir");
   p = ya(jugarLocal(p, 0, q.indexOf(quedan.find((o) => o !== "bien p0")!), T0 + 1500));
   assert.equal((vistaLocal(p, null, T0 + 1500) as TribusVista).pregunta!.opciones.length, 3);
+});
+test("ayudas: «Quita dos» sirve dos veces; las otras, una", () => {
+  const s = gente("Ana", "Beto").map((x, n) => ({ ...x, tribu: ["levi", "juda"][n] }));
+  let p = abierta(deTribus(8), s), t = T0;
+  for (const puede of [true, true, false]) {
+    assert.equal(puedeAyudar(p, 0), puede);
+    if (puede) p = ya(jugarLocal(p, 0, "ayuda", (t += 500)));
+    p = ya(jugarLocal(ya(jugarLocal(p, 0, BIEN, (t += 500))), 0, "seguir", (t += 500)));
+    p = ya(jugarLocal(ya(jugarLocal(p, 1, BIEN, (t += 500))), 0, "seguir", (t += 500)));
+  }
 });
 
 test("ayudas: «Otra pregunta» la cambia por una del repuesto, con el reloj desde el comienzo, y vale 75", () => {
@@ -281,8 +343,8 @@ test("lo que se elige: lo que no vale queda como viene, y con tres tribus todas 
 test("cuando solo falta la computadora se sabe, para que el reloj corra y nadie se quede mirando", () => {
   const p = abierta(deTribus(8), contraLaComputadora("tribus", 2, "facil", ["juda", "levi"]));
   assert.equal(esperaBots(p), false, "es el turno de la persona");
-  const robo = ya(jugarLocal(p, 0, MAL, T0 + 3000));
-  assert.deepEqual([robo.fase, esperaBots(robo)], ["robo", true]);
+  const puesta = ya(jugarLocal(p, 0, MAL, T0 + 1));
+  assert.deepEqual([puesta.fase, esperaBots(puesta)], ["pregunta", true]);
   const e = abierta(deEsgrima(8), contraLaComputadora("esgrima", 3, "facil"));
   assert.deepEqual([esperaBots(e), esperaBots(ya(jugarLocal(e, 0, MAL, T0 + 1)))], [false, true]);
 });

@@ -67,18 +67,26 @@ export const avanceDe = (pos: number) => (pos === CASA ? 0 : pos === META ? META
 
 /** Lo que tarda en la pantalla cada cosa que pasa (ms): la sala espera eso antes de que juegue la computadora. */
 export const ANIMA = {
-  dado: 900,
+  /** Sale de la mano, bota, rueda y se queda quieto un momento para leerlo. */
+  dado: 1150,
   /** El salto de la casa a la salida. */
-  sale: 450,
+  sale: 620,
   /** Cada casilla del camino de una ficha (más rápido en las cuentas largas). */
   paso: 170,
   pasoLargo: 85,
   asentar: 220,
-  come: 950,
-  meta: 1000,
+  /** Dos del mismo color que se juntan, además de lo que tardó en llegar la segunda. */
+  barrera: 380,
+  /** El golpe, el vuelo hasta su casa y quien comió que se luce. */
+  come: 3250,
+  meta: 1700,
   sin: 900,
-  pierde: 700,
-  tres: 1300,
+  pierde: 900,
+  /** Una ficha que choca contra una barrera (en «sin» y en «pierde»), rebota y vuelve. */
+  choca: 1650,
+  /** Tres seises: el dado se enoja y, si hay ficha que vuelve a casa, va a los tumbos. */
+  enojo: 1450,
+  tres: 2350,
   turno: 150,
 } as const;
 export const pasoMs = (casillas: number) => (casillas >= 10 ? ANIMA.pasoLargo : ANIMA.paso);
@@ -284,12 +292,30 @@ function masAdelante(e: EstadoParchis): number {
   return mejor;
 }
 
+/**
+ * La ficha que no puede contar `n` porque se lo impide una barrera (o una casilla llena), y a qué avance suyo está: la pantalla la
+ * hace chocar ahí, y por eso tarda más en verse. Si hay varias, la que tiene el estorbo más cerca. null si no es por eso.
+ */
+export function topaCon(e: Pick<EstadoParchis, "fichas" | "colores">, a: number, n: number, mapa = mapaDePista(e)): { f: number; en: number } | null {
+  let mejor: { f: number; en: number } | null = null;
+  e.fichas[a].forEach((pos, f) => {
+    if (pos === CASA || pos + n > META) return;
+    for (let p = pos + 1; p <= pos + n && p <= ULTIMA_PISTA; p++) {
+      const ahi = mapa.get(casillaDe(e.colores[a], p)!);
+      if (!esBarrera(ahi) && !(p === pos + n && (ahi?.length ?? 0) >= 2)) continue;
+      if (!mejor || p - pos < mejor.en - e.fichas[a][mejor.f]) mejor = { f, en: p };
+      return;
+    }
+  });
+  return mejor;
+}
+
 /** Una cuenta nueva (20 o 10): si ninguna ficha la puede jugar, se pierde. */
 function nuevaCuenta(e: EstadoParchis, a: number, cuenta: Cuenta) {
   e.cuenta = cuenta;
   e.fase = "mover";
   if (!movimientos(e, a).length) {
-    anotar(e, { t: "pierde", a, cuenta }, ANIMA.pierde);
+    anotar(e, { t: "pierde", a, cuenta }, topaCon(e, a, cuenta.n) ? ANIMA.choca : ANIMA.pierde);
     e.cuenta = null;
   }
 }
@@ -308,7 +334,7 @@ function tirar(e: EstadoParchis, azar: Azar) {
       const pos = f === null ? CASA : e.fichas[a][f];
       const vuelve = f !== null && pos >= 0 && pos <= ULTIMA_PISTA;
       if (vuelve) e.fichas[a][f] = CASA;
-      anotar(e, { t: "tres", a, f: vuelve ? f : null, desde: vuelve ? pos : null }, ANIMA.tres);
+      anotar(e, { t: "tres", a, f: vuelve ? f : null, desde: vuelve ? pos : null }, vuelve ? ANIMA.tres : ANIMA.enojo);
       if (e.tiradas >= PARCHIS.maxTiradas) return terminar(e, null);
       return siguienteTurno(e);
     }
@@ -318,7 +344,7 @@ function tirar(e: EstadoParchis, azar: Azar) {
   e.fase = "mover";
   if (e.tiradas >= PARCHIS.maxTiradas) return terminar(e, null);
   if (!movimientos(e, a).length) {
-    anotar(e, { t: "sin", a, v }, ANIMA.sin);
+    anotar(e, { t: "sin", a, v }, topaCon(e, a, v) ? ANIMA.choca : ANIMA.sin);
     e.cuenta = null;
     cerrarCuenta(e);
   }
@@ -333,7 +359,7 @@ function mover(e: EstadoParchis, a: number, m: JugadaMover & { d: Destino }) {
   e.llegada[a][m.f] = e.orden;
   e.ultima = m.f;
   e.cuenta = null;
-  anotar(e, { t: "mueve", a, f: m.f, desde, hasta, cuenta, barrera: m.d.barrera }, msDeMover(desde, hasta));
+  anotar(e, { t: "mueve", a, f: m.f, desde, hasta, cuenta, barrera: m.d.barrera }, msDeMover(desde, hasta) + (m.d.barrera ? ANIMA.barrera : 0));
   if (come) {
     const vdesde = e.fichas[come.a][come.f];
     e.fichas[come.a][come.f] = CASA;

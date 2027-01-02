@@ -34,6 +34,9 @@
 .gn-libreta em{display:flex;align-items:center;gap:5px;font-style:normal}
 .gn-libreta strong{min-width:21px;padding:0 5px;border-radius:7px;background:#a8482c;color:#fff;font-size:12.5px;line-height:18px;text-align:center}
 .gn-libreta small{color:#7b6548;font-size:12.5px}
+/* donde es angosta (teléfonos chicos, la ventana de la ciudad), el lápiz deja su sitio a lo que dice */
+@media(orientation:portrait){.gn-abajo{container-type:inline-size}}
+@container (max-width:350px){.gn-libreta{grid-template-columns:minmax(0,1fr)}.gn-libreta svg{display:none}.gn-libreta>span{grid-column:1}}
 .gn-libreta[data-brilla]{animation:gn-llama 1.5s ease-in-out infinite}
 @keyframes gn-llama{50%{box-shadow:inset 0 1px #fff,0 0 0 6px #ffc45c40,0 12px 24px -8px #f0a02f}}
 .gn-barra .gn-tirar{position:relative;display:grid;flex:1.28 1 0;grid-template:auto auto/auto auto;justify-content:center;align-content:center;gap:4px 10px;min-height:60px;padding:0 12px;border-radius:20px;font-size:17px;font-weight:800;line-height:1.1;touch-action:none;-webkit-touch-callout:none}

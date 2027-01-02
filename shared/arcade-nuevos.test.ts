@@ -1,4 +1,4 @@
-/** «El racimo de Escol», «El salterio», «En seco», «Rumbo a la tierra prometida», «Atrapa el fuego» y «Los carros de Salomón»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
+/** «El racimo de Escol», «El salterio», «En seco», «Los viajes de Pablo», «Rumbo a la tierra prometida», «Atrapa el fuego» y «Los carros de Salomón»: cada capítulo se gana, cada estrella se alcanza y la partida repetida da lo mismo. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { azarConSemilla, type NivelBot } from "./mesa";
@@ -12,7 +12,11 @@ import { FUEGO, LUGARES, NOCHE, type EstadoFuego } from "./arcade/fuego";
 import { HIMNOS, leeNotas } from "./arcade/himnos";
 import { MAR, MARROJO, TRAMOS, type EstadoMar } from "./arcade/marrojo";
 import { SALTERIO, partitura } from "./arcade/salterio";
+import { VIAJE, ZARPA, type EstadoViaje } from "./arcade/viajes";
+import { SITIOS, TRAMOS as TRAMOS_DE_MAR, VIAJES } from "./arcade/viajes-puertos";
+import { rejuega } from "./mesa/hechos";
 import { carrera, piloto, type Quien } from "../scripts/juegos/mide-carros";
+import { TIMONELES, mano } from "../scripts/juegos/mide-viajes";
 
 type Jugada = { e: Estado; cinta: string; h: Hechos };
 /** Cada capítulo: la partida se repite igual, sin el final no cuenta, y entre varias semillas se logran las tres estrellas. */
@@ -198,6 +202,36 @@ test("En seco: cada tramo se cruza, sus estrellas se alcanzan y chocar siempre t
     const { cosas, largo } = MARROJO.empezar({ semilla: s, nivel: "dificil", opciones: { tramo: String(1 + (s % 7)) } });
     assert.ok(cosas.every((c, i) => (!i || c.z >= cosas[i - 1].z) && Math.abs(c.x) <= MAR.medio && c.z > 15 && c.z < largo + 6), `semilla ${s}`);
   }
+});
+
+// ---------------------------------------------------------------- «Los viajes de Pablo»
+const juegaViaje = (t: number) => (o: Inicio): Jugada => cierra(VIAJE, VIAJE.empezar(o) as EstadoViaje, mano(TIMONELES[t][1], o.semilla));
+test("los viajes de Pablo: cada capítulo es un viaje, y cada lugar tiene su nombre y su cita", () => {
+  assert.equal(CAMINOS_DE_ACCION.viajes.historia!.capitulos.length, VIAJES.length - 1);
+  for (const { tramos } of VIAJES) for (const x of tramos) for (const id of [TRAMOS_DE_MAR[x].de, ...TRAMOS_DE_MAR[x].pueblos.map(([p]) => p)]) assert.ok(SITIOS[id]?.nombre && SITIOS[id].ref, `${x}: ${id}`);
+  for (const { a, pueblos } of Object.values(TRAMOS_DE_MAR)) assert.equal(pueblos[0][0], a, "se llega primero al puerto");
+  for (const [id, { dicho }] of Object.entries(SITIOS)) if (Object.values(TRAMOS_DE_MAR).some((x) => x.pueblos.some(([p]) => p === id))) assert.ok(dicho, `${id}: qué pasó allí`);
+  recorre("viajes", juegaViaje(0), 3);
+});
+test("los viajes de Pablo no son difíciles: el timonel más torpe llega siempre a Roma", () => {
+  for (const c of CAMINOS_DE_ACCION.viajes.historia!.capitulos) for (const semilla of [11, 4242]) assert.equal(juegaViaje(2)({ semilla, nivel: c.nivel, opciones: c.opciones! }).h.gano, 1, `${c.titulo}, ${semilla}`);
+});
+test("los viajes de Pablo: nadie se pierde; en Fácil llega hasta quien no toca nada, y sin tablas la tripulación ciñe la nave una vez por tramo", () => {
+  const e = VIAJE.empezar({ semilla: 9, nivel: "facil", opciones: { viaje: "8" } }) as EstadoViaje;
+  for (; e.fin === null && e.n < 54000; e.sucesos.length = 0) VIAJE.cuadro(e, e.muelle === null ? 0 : ZARPA);
+  assert.equal(e.fin, 1);
+  const golpes = (nivel: NivelBot) => {
+    const x = VIAJE.empezar({ semilla: 9, nivel, opciones: { viaje: "1" } }) as EstadoViaje;
+    let n = 0;
+    for (const c of (x.cosas.length = 0, [...Array(12).keys()])) x.cosas.push({ i: c, t: "r", k: 0, u: 0, s: 30 + c * 30, r: 2, u0: 0, a: 0, f: 0, ya: 0 });
+    for (; x.fin === null && x.n < 9000; x.sucesos.length = 0) VIAJE.cuadro(x, 101), (n += x.sucesos.filter((s) => s.t === "golpe").length);
+    return [n, x.fin];
+  };
+  assert.deepEqual(golpes("normal"), [7, 0]);
+  assert.deepEqual(golpes("dificil"), [5, 0]);
+});
+test("una partida del mapa de antes, sin su cinta, no se cuenta ni rompe nada", () => {
+  assert.equal(rejuega("viajes", { nivel: "facil", semilla: 5, sillas: 1, opciones: { tramo: "1" }, jugadas: [] }), null);
 });
 
 test("Rumbo a la tierra prometida: los nueve hoyos están bien puestos", () => {

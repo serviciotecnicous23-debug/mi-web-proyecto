@@ -34,7 +34,7 @@ const como = (g: number, par: number) => (g === 1 ? t("¡Hoyo en uno!") : g > GO
 export default function Canaan({ inicio, pausa, pausar, salir, alTerminar }: PropsDePantalla) {
   const [mesa, setMesa] = useState<Canaan3D | null>(null);
   const [lista, setLista] = useState(false);
-  const [aviso, setAviso] = useState<{ t: string; n: number } | null>(null);
+  const [aviso, setAviso] = useState<{ t: string; n: number; largo?: boolean } | null>(null);
   const puntos = useRef<HTMLElement>(null);
   const [capa, vuela] = useVuelan();
   const visto = useRef(0);
@@ -78,6 +78,9 @@ export default function Canaan({ inicio, pausa, pausar, salir, alTerminar }: Pro
     } else if (que === "parada") {
       setAviso(null);
       suena.zumba();
+    } else if (que === "llega") {
+      suena.triunfo();
+      setAviso({ t: t("¡Llegaste a la tierra prometida!"), n: Date.now(), largo: true });
     }
   };
   const cuadro = () => {
@@ -88,7 +91,7 @@ export default function Canaan({ inicio, pausa, pausar, salir, alTerminar }: Pro
     setV(vista(e, mano.current?.apunta?.fuerza ?? 0));
     // después del último hoyo no hace falta la tarjeta: sigue el final
     if (e.fin === null && e.fase === "tarjeta" && e.k === e.hoyos.length - 1 && e.turno === e.gente - 1) mano.current?.sigamos();
-    if (e.fin === null || fin.current) return;
+    if (e.fin === null || fin.current || mano.current?.contando) return;
     fin.current = true;
     const c = e.cuenta, suma = e.tarjeta.map((x) => x.reduce((s, g) => s + g, 0)), menos = Math.min(...suma), ganan = suma.flatMap((x, i) => (x === menos ? [i] : [])), par = e.hoyos.reduce((s, i) => s + HOYOS[i].par, 0), r = RETOS[e.reto - 1];
     setTimeout(() => alTerminar({
@@ -159,7 +162,7 @@ export default function Canaan({ inicio, pausa, pausar, salir, alTerminar }: Pro
     >
       <div ref={capa} className="ac-vuelan" aria-hidden="true" />
       {lista && v.primera && !v.luces && v.fase === "apunta" && !pausa && <p className="ac-pista ac-pista-golf" role="status">{t("Arrastra hacia atrás y suelta.")}</p>}
-      {aviso && !tarjeta && <p className="ac-cartel ac-cartel-golf" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{aviso.t}</p>}
+      {aviso && !tarjeta && <p className={`ac-cartel ac-cartel-golf${aviso.largo ? " ac-cartel-largo" : ""}`} key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{aviso.t}</p>}
       {tarjeta && (
         <div className="ac-tarjeta">
           <div role="dialog" aria-modal="true" aria-labelledby="golf-t" data-testid="golf-tarjeta">

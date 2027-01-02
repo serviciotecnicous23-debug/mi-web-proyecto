@@ -2,13 +2,14 @@
  * La pantalla del tres en raya (shared/mesa/tres-en-raya.ts): un tablero de madera con nueve hoyos tallados (sin líneas
  * que se crucen) y dos fichas propias, la llama (el fuego) y la gota (el agua viva): nada con forma de equis, que es una
  * cruz. La ficha cae en su hoyo con su sonido, se ve la tuya asomando antes de jugar, la última jugada lleva su aro y la
- * línea ganadora se traza con luz de oro.
+ * línea ganadora se traza con luz de oro, mientras las del que perdió se deshacen.
  */
 import { useEffect, useRef } from "react";
 import type { VistaTres } from "@shared/mesa/tres-en-raya";
 import type { PantallaMesaProps } from "./index";
 import { mesaSonido } from "./mesa-sonido";
 import { Placa, useJugadaNueva, useMiTurno } from "./vida";
+import { TECLAS_FINAL, useCuentaFinal } from "./contando";
 import { PIEDRA, pintada } from "./pintado";
 
 const NOMBRE = ["la llama", "la gota"] as const;
@@ -21,10 +22,11 @@ export function FichaTres({ quien, className = "", style }: { quien: 0 | 1; clas
 /** El centro de cada hoyo (en %), con el relleno del 5 % y la separación del 6 %. */
 const CENTRO = [18, 50, 82];
 
-export function TresEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento }: PantallaMesaProps<VistaTres, number>) {
+export function TresEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento, contar }: PantallaMesaProps<VistaTres, number>) {
   const libres = new Set(ocupado ? [] : jugadas);
   const linea = vista.linea ?? [];
   const enLinea = new Set(linea);
+  const { seVe, contando } = useCuentaFinal(linea.length > 0 || vista.tablero.every((x) => x !== null), linea.length ? 2200 : 1300, contar), gano = linea.length ? vista.tablero[linea[0]] : null;
   const mio = (miAsiento ?? 0) as 0 | 1;
   useMiTurno(miAsiento !== null && juegan.includes(miAsiento));
   useJugadaNueva(ultima, () => mesaSonido.pieza());
@@ -44,6 +46,7 @@ export function TresEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asi
 
   return (
     <div className="flex flex-col items-center gap-2.5" data-testid="mesa-tres-en-raya">
+      {contando && <span hidden data-contando />}
       <div className="mesa-dos">
         {([0, 1] as const).map((n) => (
           <Placa key={n} nombre={asientos[n]?.nombre ?? `Asiento ${n + 1}`} n={n} bot={!!asientos[n]?.bot} activo={juegan.includes(n)} yo={n === miAsiento} detalle={NOMBRE[n]}>
@@ -85,7 +88,7 @@ export function TresEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asi
                     key={`${i}-${c}`}
                     quien={c}
                     className={`absolute inset-[11%] h-[78%] w-[78%] drop-shadow-[0_3px_2px_rgba(0,0,0,0.55)] ${enLinea.has(i) ? "tres-brilla" : ""}`}
-                    style={enLinea.has(i) ? undefined : { animation: "tres-cae 380ms cubic-bezier(.25,1.5,.45,1)" }}
+                    style={enLinea.has(i) ? undefined : seVe && gano !== null && c !== gano ? { animation: `mesa-deshace 520ms ${950 + ((i * 5) % 4) * 90}ms ease-in both` } : { animation: "tres-cae 380ms cubic-bezier(.25,1.5,.45,1)" }}
                   />
                 )}
                 {esUltima && <span className="pointer-events-none absolute inset-[-5%] rounded-full ring-[3px] ring-amber-300/80" />}
@@ -107,7 +110,7 @@ export function TresEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asi
 @keyframes tres-brilla { 0%, 100% { filter: drop-shadow(0 0 3px rgba(255,230,140,.6)) } 50% { filter: drop-shadow(0 0 10px rgba(255,230,140,1)) } }
 .tres-brilla { animation: tres-brilla 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tres-traza, .tres-brilla { animation: none } }
-`}</style>
+${TECLAS_FINAL}`}</style>
     </div>
   );
 }

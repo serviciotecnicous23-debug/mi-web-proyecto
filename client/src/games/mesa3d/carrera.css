@@ -1,0 +1,13 @@
+/* Los letreros y el marcador del ludo, el parchís y el backgammon (Letrero.tsx, Carrera3D.tsx, Backgammon3D.tsx) */
+.m3-abajo>.m3-dice{display:grid;justify-items:center;width:100%;pointer-events:none}
+.m3-dice .m3-cuento{display:grid;gap:2px;padding:11px 20px 12px;box-shadow:0 0 0 2px var(--suyo,#e2bd8566),0 12px 26px -12px #000}
+.m3-dice .m3-cuento small{color:var(--oro);font-size:15px;font-weight:700}
+.m3-dice .m3-cuento small::first-letter{text-transform:uppercase}
+.m3-dice .m3-pista{animation:m3-cuento .25s ease-out}
+/* el marcador da un saltito cuando cambia */
+.m3-marca{display:inline-block;animation:m3-marca .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes m3-marca{25%{transform:translateY(-5px) scale(1.55);color:#ffe29a}60%{transform:translateY(1px) scale(.94)}}
+/* en la ciudad, la mesa del final solo se toca para terminar ya lo que está contando */
+.mesa-fondo:has([data-contando]) :is([data-juego=ludo],[data-juego=parchis],[data-juego=backgammon]){pointer-events:auto}
+@media(min-aspect-ratio:1/1) and (max-height:600px){.m3-dice .m3-cuento{padding:7px 16px 8px;font-size:16px}.m3-dice .m3-cuento small{font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){.m3-dice .m3-cuento,.m3-dice .m3-pista,.m3-marca{animation:none}}

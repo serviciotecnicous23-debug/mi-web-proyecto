@@ -96,7 +96,12 @@
 .ac-luces>i:nth-of-type(n+9)[data-si]{background:linear-gradient(#ffc08a,#f0702f)}
 .ac-luces[data-si]{box-shadow:inset 0 0 0 1.5px #ffc45c,0 0 24px #ffac304d}
 .ac .ac-pista-golf{inset:auto 24px calc(max(12px,var(--app-safe-bottom)) + 56px);padding:7px 18px;font-size:15px}
+.ac-destello{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 42%,#fffdf4,#ffe9b8 60%,#ffd68c);animation:ac-destello .95s ease-in-out both}
+@keyframes ac-destello{0%,100%{opacity:0}26%,40%{opacity:1}}
+.ac-arriba[data-final] .ac-fila{opacity:0;transition:opacity .5s}
 .ac-cartel-golf{inset:36% 12px auto}
+.ac .ac-cartel-largo{inset:26% 18px auto;font-size:min(38px,9.6vw);animation-duration:3s}
+@media(min-aspect-ratio:1/1){.ac .ac-cartel-golf{inset:15% 12px auto}}
 .ac-tarjeta{position:absolute;inset:0;z-index:6;display:grid;place-items:center;overflow-y:auto;padding:max(16px,var(--app-safe-top)) 16px max(16px,var(--app-safe-bottom));background:#140d0973;animation:ac-sale .3s both;touch-action:pan-y}
 .ac-tarjeta>div{display:grid;justify-items:center;gap:7px;width:min(430px,100%);padding:22px 18px 18px;border-radius:30px;background:var(--papel,#fffaf1);color:var(--tinta-papel,#2c1b0e);box-shadow:0 24px 70px #000a;text-align:center}
 .ac-tarjeta small{font-size:14px;font-weight:700;color:#8a5a17}
@@ -132,6 +137,9 @@
 .ac-polvareda{position:absolute;inset:auto 0 0;z-index:1;height:46%;background:radial-gradient(130% 100% at 50% 108%,#6b4a26f5,#7a5a3499 48%,transparent 76%);opacity:0;transition:opacity .6s;pointer-events:none}
 .ac-polvareda[data-cerca]{opacity:1}
 .ac-pista-mar{inset:auto 24px 12%}
+.ac .ac-cartel-cielo{inset:20% 12px auto}
+.ac .ac-cartel-chico{inset:52% 20px auto;font-size:min(31px,8vw)}
+@media(min-aspect-ratio:1/1){.ac .ac-cartel-chico{inset:68% 20px auto}}
 .ac-cartel-alto{inset:32% 12px auto;font-size:min(40px,9.4vw)}
 .ac-vuelan{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
 .ac-vuelan span{position:absolute;font-size:19px;font-weight:900;color:#ffe3a8;text-shadow:0 2px 6px #000c,0 0 2px #000;white-space:nowrap;will-change:transform}
@@ -244,4 +252,5 @@
 .ac-tarjeta .ac-hoyos{grid-area:1/2/6/3;align-self:center;margin:0}
 .ac-tarjeta .jg-jugar{grid-area:6/1/7/3;width:min(340px,100%);min-height:50px;margin-top:8px}
 }
-@media(prefers-reduced-motion:reduce){.ac-tabla li,.ac-grito[data-lleno],.ac-letrero[data-prisa],.ac-pista,.ac-pausa,.ac-cuenta span{animation:none}}
+@keyframes ac-quieto{0%,86%{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ac .ac-cartel{animation:ac-quieto 2.1s both!important}.ac-tabla li,.ac-grito[data-lleno],.ac-letrero[data-prisa],.ac-pista,.ac-pausa,.ac-cuenta span{animation:none}}

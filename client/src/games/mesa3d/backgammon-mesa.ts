@@ -1,35 +1,62 @@
 /**
  * El estuche del backgammon (diseño de Luis, 26-dic-2026): dos bandejas de nogal con bisagras de latón, los veinticuatro
  * puntos de dos maderas, las fichas torneadas y los dos dados. Tu casa queda siempre abajo a la derecha: en pantalla ancha el
- * estuche va a lo ancho y, con el teléfono parado, a lo largo.
+ * estuche va a lo ancho y, con el teléfono parado, a lo largo. Aquí está puesta la mesa; cómo se ve cada momento (los dados, la
+ * comida, las que salen, el final) está en `backgammon-actos.ts`.
  */
-import { CylinderGeometry, Group, Mesh, Shape, ShapeGeometry, Vector3, type BufferGeometry, type Object3D } from "three";
-import { BARRA, type EvBg, type LadoBg, type VistaBg } from "@shared/mesa/backgammon";
+import { CylinderGeometry, Group, Mesh, Quaternion, Shape, ShapeGeometry, Vector3, type BufferGeometry } from "three";
+import { BARRA, type EvBg, type FichasBg, type LadoBg, type VistaBg } from "@shared/mesa/backgammon";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
+import * as actos from "./backgammon-actos";
+import { ALTO, BORDE, PISO, R, type Ev, type Ficha } from "./backgammon-actos";
 import { Dado } from "./dados";
-import { suave, type Escena, type Orillas } from "./escena";
+import { mezcla, suave, type Escena, type Orillas } from "./escena";
 import { discoTorneado } from "./fichas-mesas";
 import { contorno, cuenco, junta, losa, marco, reparte, tabla } from "./geometria";
-import { MesaTablero } from "./tablero3d";
+import { MesaRelato, arco, azar, type Acto } from "./relato";
 
-const PARED = 0.46, X0 = PARED, HONDO = 10.9, R = 0.455, ALTO = 0.25, BORDE = 0.42;
-const FUERA = X0 + 6 + PARED;
+const PARED = 0.46, X0 = PARED, HONDO = 10.9, FUERA = X0 + 6 + PARED;
+/** El tamaño de un dado, y cuánto se encoge el que ya se usó. */
+const DADO = 0.78, GASTADO = 0.62;
+/** Los dobles son cuatro dados, y se gastan de un lado al otro. */
+const ORDEN = [2, 0, 1, 3];
 /** El centro de cada punto, contado desde la orilla de la casa (1) hasta la otra (12). */
 const xc = (c: number) => (c <= 6 ? X0 + 6.5 - c : -(X0 + c - 6.5));
+/** Las fichas como estaban antes de que pasara eso. */
+export function antesDe(f: FichasBg, l: readonly EvBg[]): FichasBg {
+  const g: FichasBg = [[...f[0]], [...f[1]]];
+  for (const x of [...l].reverse()) {
+    if (x.t !== "mueve") continue;
+    g[x.a][x.a2]--;
+    g[x.a][x.d]++;
+    if (!x.come) continue;
+    g[1 - x.a][BARRA]--;
+    g[1 - x.a][25 - x.a2]++;
+  }
+  return g;
+}
+type Tiro = { a: LadoBg; n: number; v: number[]; p: Vector3[]; g: number[] };
 
-export class MesaBackgammon extends MesaTablero {
+export class MesaBackgammon extends MesaRelato {
   static readonly TIRAR = 26;
-  private en: Group[][][] = [[], []];
-  private yo: LadoBg = 0;
+  /** Las fichas de cada lado por distancia, como se ven en la mesa: mientras se cuenta algo, van detrás de la partida. */
+  en: Ficha[][][] = [[], []];
+  /** El lado del que mira: su casa va abajo a la derecha. */
+  yo: LadoBg = 0;
+  /** Con el teléfono parado, el estuche se mira desde el otro lado. */
+  espejo = 1;
+  /** Lo que salió en los dados que se ven, y cuáles ya se usaron. */
+  tiro: (Tiro & { usado: boolean[] }) | null = null;
+  readonly dados: Dado[];
+  private brillos: Mesh[];
   private quien: LadoBg = 0;
-  private espejo = 1;
   private ev = -1;
   private vista: VistaBg | null = null;
-  private dados: Dado[];
   private cajas = new Group();
-  private corre = false;
+  /** Avisa cada cosa cuando se ve, para decirla con palabras (`sobra`: el dado que no se pudo usar). */
+  alPasar: (ev: EvBg & { n: number }, sobra?: number) => void = () => {};
+  /** Avisa cuando ya se vio todo lo que pasó hasta ese evento. */
   alTerminar: (ev: number) => void = () => {};
-  alPasar: (ev: EvBg) => void = () => {};
 
   constructor(e: Escena) {
     super(e);
@@ -72,29 +99,42 @@ export class MesaBackgammon extends MesaTablero {
     this.fijo.add(this.cajas);
     this.mesaDePiedra(11.4, -0.58, "#9c9184");
     this.sombraBajo(FUERA * 2, HONDO + PARED * 2, -0.58);
-    this.dados = [0, 1].map(() => new Dado(this.m, 0.78));
+    this.dados = [0, 1, 2, 3].map(() => new Dado(this.m, DADO));
     this.dados.forEach((d) => {
       d.obj.visible = false;
       this.vivas.add(d.obj);
     });
+    this.brillos = this.dados.map(() => {
+      const o = this.marcaEn("luz", new Vector3(), 2.1);
+      o.visible = false;
+      this.fijo.add(o);
+      return o;
+    });
     const disco = discoTorneado(ALTO / R).scale(R, R, R);
     const pieles = [this.m.de("marmol", { tinte: "#e9d8bb", pulido: 0.64, relieve: 0.08, barniz: 0.55 }), this.m.liso("#25272a", { pulido: 0.6, barniz: 0.7 })];
     this.fichas = [0, 1].map((a) => Array.from({ length: 15 }, () => {
-      const g = new Group(), o = new Mesh(disco, pieles[a]);
-      o.castShadow = o.receiveShadow = true;
-      g.add(this.pie(1.15), o);
+      const g = new Group(), pie = this.pie(1.15), fig = new Mesh(disco, pieles[a]);
+      fig.castShadow = fig.receiveShadow = true;
+      g.add(pie, fig);
       this.vivas.add(g);
-      return g;
+      return { g, fig, pie };
     }));
     this.ladea();
   }
-  private fichas: Group[][] = [];
+  private fichas: Ficha[][] = [];
+  listas = () => this.m.listas().then(() => this.prepara());
+  get cara() {
+    return this.giro;
+  }
+  get desdeArriba() {
+    return this.cenital;
+  }
 
   /** Desde qué lado se mira (el que juega en este aparato). */
   soy(a: LadoBg) {
     if (this.yo === a) return;
     this.yo = a;
-    if (this.vista) this.acomoda(this.vista);
+    this.repone();
   }
   private ladea() {
     this.espejo = this.parado ? -1 : 1;
@@ -107,11 +147,7 @@ export class MesaBackgammon extends MesaTablero {
   encuadra(o: Orillas, ms = 0) {
     const antes = this.espejo;
     this.ladea();
-    if (antes !== this.espejo && this.vista) {
-      this.e.apura();
-      this.acomoda(this.vista);
-      this.dejaDados(this.vista);
-    }
+    if (antes !== this.espejo) this.repone();
     // en pantalla ancha las placas van en las esquinas: el estuche les deja lugar
     super.encuadra(this.parado ? o : { ...o, lados: Math.max(o.lados, this.e.ancho * 0.125) }, ms);
   }
@@ -120,106 +156,155 @@ export class MesaBackgammon extends MesaTablero {
     return [[a, -z], [b, -z], [a, z], [b, z]].map(([x, w]) => new Vector3(x * this.espejo, 0, w));
   }
 
+  // ---------------------------------------------------------------- dónde va cada cosa
+  /** De qué lado del estuche juega ese asiento: 1, el de quien mira. */
+  ladoDe = (a: LadoBg) => (a === this.yo ? 1 : -1);
   /** Dónde va la ficha número `k` del asiento `a` que está a la distancia `d`. */
-  private lugar(a: LadoBg, d: number, k: number): Vector3 {
-    const mio = a === this.yo, s = mio ? 1 : -1;
+  lugar(a: LadoBg, d: number, k: number): Vector3 {
+    const mio = a === this.yo, s = this.ladoDe(a);
     if (d === 0) return new Vector3(this.espejo * (FUERA + 1.1), -0.4 + R + 0.02, s * (1.12 + k * 0.283));
     if (d === BARRA) return new Vector3(0, BORDE + 0.05 + Math.floor(k / 4) * ALTO, -s * (0.75 + (k % 4) * 0.95));
     const p = mio ? d : 25 - d, cerca = p <= 12, capa = Math.floor(k / 5);
-    return new Vector3(this.espejo * xc(cerca ? p : 25 - p), 0.006 + capa * ALTO, (cerca ? 1 : -1) * (HONDO / 2 - 0.52 - (k % 5) * 0.93 - (capa % 2) * 0.2));
+    return new Vector3(this.espejo * xc(cerca ? p : 25 - p), PISO + capa * ALTO, (cerca ? 1 : -1) * (HONDO / 2 - 0.52 - (k % 5) * 0.93 - (capa % 2) * 0.2));
   }
-  private posa(o: Object3D, a: LadoBg, d: number, k: number) {
-    o.position.copy(this.lugar(a, d, k));
-    o.rotation.x = d === 0 ? Math.PI / 2 : 0;
-    o.children[0].visible = d !== 0;
+  /** Lo mismo, por su centro y su giro: en la bandeja van de canto. */
+  reposo(a: LadoBg, d: number, k: number): { c: Vector3; q: Quaternion } {
+    const q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), d === 0 ? Math.PI / 2 : 0);
+    return { c: new Vector3(0, ALTO / 2, 0).applyQuaternion(q).add(this.lugar(a, d, k)), q };
   }
-  private acomoda(v: VistaBg) {
-    for (const a of [0, 1] as const) {
-      const bien = v.f[a].every((n, d) => (this.en[a][d]?.length ?? 0) === n);
-      if (!bien) {
-        let i = 0;
-        this.en[a] = v.f[a].map((n) => Array.from({ length: n }, () => this.fichas[a][i++]));
-      }
-      this.en[a].forEach((l, d) => l.forEach((o, k) => this.posa(o, a, d, k)));
-    }
+  private posa({ g, fig, pie }: Ficha, a: LadoBg, d: number, k: number) {
+    g.position.copy(this.lugar(a, d, k));
+    g.rotation.set(d === 0 ? Math.PI / 2 : 0, 0, 0);
+    fig.position.set(0, 0, 0);
+    fig.quaternion.identity();
+    pie.visible = d !== 0;
+    pie.scale.setScalar(1.15);
+  }
+  /** Cada ficha en su sitio. */
+  asienta() {
+    this.en.forEach((l, a) => l.forEach((x, d) => x.forEach((p, k) => this.posa(p, a as LadoBg, d, k))));
     this.e.pide();
+  }
+  private acomoda(f: FichasBg) {
+    for (const a of [0, 1] as const) {
+      if (!f[a].some((n, d) => (this.en[a][d]?.length ?? 0) !== n)) continue;
+      let i = 0;
+      this.en[a] = f[a].map((n) => Array.from({ length: n }, () => this.fichas[a][i++]));
+    }
+    this.asienta();
+  }
+  /** Todo puesto como va la partida, sin contar nada. */
+  private repone() {
+    if (!this.vista) return;
+    this.acaba();
+    this.borraEstelas(0);
+    this.acomoda(this.vista.f);
+    this.tiro = this.tiroDe(this.vista);
+    this.dejaDados();
   }
 
   // ---------------------------------------------------------------- los dados
-  private enDados(a: LadoBg, i: number) {
-    const s = a === this.yo ? 1 : -1;
-    return new Vector3(this.espejo * s * (X0 + 2.45 + i * 1.12), 0.006, i ? 0.16 : -0.12);
+  private enDados = (a: LadoBg, i: number) => new Vector3(this.espejo * this.ladoDe(a) * [2.46, 3.81][i], PISO, 0);
+  /** Dónde quedan los dados de esa tirada: siempre igual para la misma jugada. Los dobles son cuatro. */
+  reposoDados(x: Ev<"tira">): Tiro {
+    const S = this.espejo * this.ladoDe(x.a), [v, w] = x.dados, r = (k: number) => azar(x.n, k) - 0.5;
+    const p = (v === w ? [2.46, 3.81, 1.2, 5.06] : [2.46, 3.81]).map((c, i) => new Vector3(S * (c + r(i + 3) * 0.1), PISO, r(i + 7) * 0.3));
+    return { a: x.a, n: x.n, v: v === w ? [v, v, v, v] : [v, w], p, g: p.map((_, i) => 0.3 + i * 0.5 + r(i + 11) * 0.7) };
   }
-  /** Los dados que ya se usaron se quedan chiquitos. */
-  private gasta(v: VistaBg) {
-    if (!v.dados) return;
-    const [x, y] = v.dados, q = [...v.quedan], doble = x === y;
-    const sirve = doble ? [q.length > 2, q.length > 0] : [q.includes(x), q.includes(y)];
-    this.dados.forEach((d, i) => d.obj.scale.setScalar(v.fase === "mover" && !sirve[i] ? 0.62 : 1));
+  private tiroDe(v: VistaBg): MesaBackgammon["tiro"] {
+    const x = [...v.eventos].reverse().find((y): y is Ev<"tira"> => y.t === "tira");
+    if (!x || !v.dados) return null;
+    const t = this.reposoDados(x), quedan = v.fase === "mover" ? v.quedan : [], van = 4 - quedan.length;
+    return { ...t, usado: t.v.map((n, i) => (t.v.length > 2 ? ORDEN.indexOf(i) < van : !quedan.includes(n))) };
   }
-  private dejaDados(v: VistaBg) {
-    const tira = [...v.eventos].reverse().find((x) => x.t === "tira");
-    if (!v.dados || !tira || tira.t !== "tira") return this.dados.forEach((d) => (d.obj.visible = false));
+  /** Los dados quietos, cada uno con su número; los que ya se usaron, chiquitos. */
+  dejaDados() {
+    const t = this.tiro;
     this.dados.forEach((d, i) => {
-      d.obj.visible = true;
-      d.obj.scale.setScalar(1);
-      d.deja(v.dados![i], this.enDados(tira.a, i), 0.3 + i * 0.5);
+      d.obj.visible = !!t && i < t.v.length;
+      if (!t || i >= t.v.length) return;
+      const e = t.usado[i] ? GASTADO : 1;
+      d.deja(t.v[i], t.p[i], t.g[i]);
+      d.obj.scale.setScalar(e);
+      d.obj.position.y = PISO + (DADO / 2) * e;
     });
-    this.gasta(v);
+    this.brillan(!!t && t.v.length > 2);
+  }
+  /** La luz de los dobles: los dados que todavía se pueden jugar. */
+  brillan(si: boolean) {
+    this.brillos.forEach((o, i) => {
+      o.visible = si && !!this.tiro && i < this.tiro.v.length && !this.tiro.usado[i];
+      if (o.visible) o.position.copy(this.tiro!.p[i]).setY(PISO + 0.006);
+    });
+    this.e.pide();
+  }
+  /** Gasta el dado de esa jugada: da un brinco y se encoge. Al sacar sirve uno más grande que el justo: se mira cuál queda. */
+  gasta(x: Ev<"mueve">) {
+    const t = this.tiro, v = this.vista;
+    if (!t) return;
+    const libres = (t.v.length > 2 ? ORDEN : [0, 1]).filter((i) => !t.usado[i]), queda = v?.ev === x.n && v.fase === "mover" && t.v.length === 2 ? v.quedan : null;
+    this.usaDado((queda ? libres.find((i) => !queda.includes(t.v[i])) : libres.find((i) => t.v[i] === x.d - x.a2)) ?? [...libres].sort((i, j) => t.v[j] - t.v[i])[0]);
+  }
+  private usaDado(i: number | undefined) {
+    const t = this.tiro;
+    if (i === undefined || !t || t.usado[i]) return;
+    t.usado[i] = true;
+    this.brillos[i].visible = false;
+    const o = this.dados[i].obj;
+    this.e.anima(240, (k) => {
+      if (this.tiro !== t) return;
+      const e = mezcla(1, GASTADO, suave(k));
+      o.scale.setScalar(e);
+      o.position.y = PISO + (DADO / 2) * e + 0.34 * arco(k);
+    });
   }
 
-  // ---------------------------------------------------------------- jugar
-  pon(v: VistaBg) {
-    this.e.apura();
-    const nuevos = v.eventos.filter((x) => x.n > this.ev), sigue = this.ev > 0 && nuevos.length > 0 && nuevos[0].n === this.ev + 1;
+  // ---------------------------------------------------------------- contar lo que pasó
+  fiesta = () => mesaSonido.fiesta();
+  /** El golpe se siente alrededor: las fichas de cerca brincan, primero las más próximas. */
+  salpica(c: Vector3, f: number, menos: Ficha[]) {
+    this.en.forEach((l) => l.forEach((x, d) => d && d !== BARRA && x.forEach((p) => {
+      const lejos = p.g.position.distanceTo(c);
+      if (!menos.includes(p) && lejos < 3.4) this.e.anima(260, (k) => (p.fig.position.y = 0.3 * f * (1 - lejos / 4) * arco(k)), undefined, 15 + lejos * 42);
+    })));
+  }
+  private relata(l: VistaBg["eventos"]): (() => Acto | null)[] {
+    return l.map((x, i) => () => {
+      // por si acaso: si esa ficha no está donde dice, no se cuenta (al final queda todo como va la partida)
+      if (x.t === "mueve" && !this.en[x.a][x.d].length) return null;
+      if (x.t === "tira") return actos.tira(this, x);
+      if (x.t === "mueve") return x.come ? actos.golpea(this, x) : x.a2 ? actos.mueve(this, x) : actos.saca(this, x, l[i + 1]?.t === "gana");
+      if (x.t === "paso") return actos.noPuede(this, x);
+      if (x.t === "gana") return actos.gano(this, x);
+      // le toca al otro: los dados que no se pudieron usar se apagan
+      const sobra = l[i - 1]?.t === "paso" ? undefined : this.tiro?.v.find((_, k) => !this.tiro!.usado[k]);
+      this.dados.forEach((_, k) => k < (this.tiro?.v.length ?? 0) && this.usaDado(k));
+      this.alPasar(x, sobra);
+      return null;
+    });
+  }
+  /** Muestra la mesa. Lo que pasó desde la última vez se ve en orden; `contar`: también la última ficha que salió, aunque la partida ya terminó. */
+  pon(v: VistaBg, contar = false) {
+    this.acaba();
+    const i = v.eventos.map((x) => x.t).lastIndexOf("mueve"), nuevos = contar ? v.eventos.slice(Math.max(0, i)) : this.ev < 0 ? [] : v.eventos.filter((x) => x.n > this.ev);
+    const seguidos = contar || (nuevos.length > 0 && nuevos[0].n === this.ev + 1 && nuevos.length <= 10);
     this.ev = v.ev;
     this.vista = v;
-    if (!sigue) {
-      this.acomoda(v);
-      this.dejaDados(v);
-      return this.alTerminar(v.ev);
+    if (contar) {
+      this.acomoda(antesDe(v.f, nuevos));
+      this.tiro = this.tiroDe(v);
+      this.dejaDados();
     }
-    this.corre = true;
-    let t = 0;
-    for (const x of nuevos) {
-      if (x.t === "tira") {
-        this.dados.forEach((d, i) => {
-          const a = this.enDados(x.a, i), de = new Vector3(a.x + this.espejo * (x.a === this.yo ? 4 : -4), 0, a.z + (x.a === this.yo ? 3.4 : -3.4) + i * 0.8);
-          d.obj.scale.setScalar(1);
-          d.tira(this.e, x.dados[i], de, a, { ms: 860 + i * 110, espera: t });
-        });
-        this.luego(t, () => mesaSonido.dados(2));
-        t += 1000;
-      } else if (x.t === "mueve") {
-        const o = this.en[x.a][x.d].pop();
-        if (!o) continue;
-        this.en[x.a][x.a2].push(o);
-        const saca = x.a2 === 0, otro = (1 - x.a) as LadoBg;
-        // si come, la ficha de abajo se va a la barra: la nueva llega al primer lugar
-        const presa = x.come ? this.en[otro][25 - x.a2].pop() : null;
-        this.lleva(o, this.lugar(x.a, x.a2, this.en[x.a][x.a2].length - 1), { ms: 420, sube: saca ? 1.7 : 1.15, espera: t, fin: () => (saca ? mesaSonido.sube() : mesaSonido.pieza()) });
-        if (saca) {
-          o.children[0].visible = false;
-          this.e.anima(420, (k) => (o.rotation.x = (suave(k) * Math.PI) / 2), undefined, t);
-        }
-        if (presa) {
-          this.en[otro][BARRA].push(presa);
-          this.lleva(presa, this.lugar(otro, BARRA, this.en[otro][BARRA].length - 1), { ms: 420, sube: 1.4, espera: t + 260 });
-          this.luego(t + 300, () => mesaSonido.comer());
-        }
-        this.luego(t + 60, () => this.gasta(v));
-        t += presa ? 700 : 440;
-      } else if (x.t === "paso") {
-        this.luego(t, () => this.alPasar(x));
-        t += 500;
-      }
-      if (x.t === "mueve") this.luego(t - 100, () => this.alPasar(x));
-    }
-    this.luego(t + 20, () => {
-      this.corre = false;
-      this.acomoda(v);
-      this.alTerminar(v.ev);
-    });
+    if (seguidos && nuevos.length) return this.cuenta(this.relata(nuevos));
+    this.repone();
+    this.alTerminar(v.ev);
+  }
+  protected yaConto() {
+    const v = this.vista!, t = this.tiroDe(v);
+    this.acomoda(v.f);
+    // los dados solo se vuelven a poner si no quedaron como dice la partida
+    if (t?.n !== this.tiro?.n || t?.usado.join() !== this.tiro?.usado.join()) (this.tiro = t), this.dejaDados();
+    this.alTerminar(v.ev);
   }
 
   // ---------------------------------------------------------------- tocar
@@ -231,7 +316,7 @@ export class MesaBackgammon extends MesaTablero {
   }
   sitios = () => this.juego;
   sitio = (d: number) => (d === MesaBackgammon.TIRAR ? this.enDados(this.quien, 0) : this.lugar(this.quien, d, Math.max(0, (this.en[this.quien][d]?.length ?? 1) - 1)));
-  protected agarra = (d: number) => (d === MesaBackgammon.TIRAR ? null : (this.en[this.quien][d]?.at(-1) ?? null));
+  protected agarra = (d: number) => (d === MesaBackgammon.TIRAR ? null : (this.en[this.quien][d]?.at(-1)?.g ?? null));
   /** Sirve tocar en cualquier parte del punto, de la barra o de la bandeja. */
   protected apunta(x: number, y: number, vale: (id: number) => boolean): number | null {
     const r = this.e.lienzo.getBoundingClientRect(), px = x - r.left, py = y - r.top;
@@ -248,7 +333,7 @@ export class MesaBackgammon extends MesaTablero {
   /** Las que puedes mover llevan un aro; adonde puede ir la elegida, un punto verde. */
   marca({ origenes, elegida, destinos, tirar }: { origenes: number[]; elegida: number | null; destinos: number[]; tirar: boolean }) {
     this.borraMarcas();
-    if (this.corre) return;
+    if (this.viendo) return;
     const encima = (d: number) => this.lugar(this.quien, d, this.en[this.quien][d].length - 1);
     if (elegida === null) for (const d of origenes) this.marcaEn("aro", encima(d), 0.98, ALTO + 0.012);
     else {
@@ -261,9 +346,10 @@ export class MesaBackgammon extends MesaTablero {
         this.marcaEn("punto", new Vector3(this.espejo * (FUERA + 1.1), 0.14, 3.1 * (this.quien === this.yo ? 1 : -1)), 1.8);
         continue;
       }
-      // sobre una ficha sola del otro, el punto va encima: la va a comer
-      const sola = this.en[1 - this.quien][25 - d]?.length === 1;
+      // sobre una ficha sola del otro, el punto va encima: la va a comer (y ella ya tiembla)
+      const otras = this.en[1 - this.quien][25 - d], sola = otras.length === 1;
       this.marcaEn("punto", this.lugar(this.quien, d, this.en[this.quien][d].length), 1.35, sola ? ALTO + 0.014 : 0.012);
+      if (sola) this.e.anima(520, (h) => otras[0].fig.rotation.set(0.06 * Math.sin(h * 44) * (1 - h), 0, 0.06 * Math.cos(h * 37) * (1 - h)));
     }
     if (tirar) for (const i of [0, 1]) this.marcaEn("luz", this.enDados(this.quien, i), 2.2);
   }

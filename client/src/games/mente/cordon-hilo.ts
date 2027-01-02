@@ -163,6 +163,16 @@ export class Hilo {
     this.golpea(c.f, c.x, Math.abs(fuerza) * 34);
     this.anda();
   }
+  /** El renglón de esa carta da un tirón y se queda vibrando (`f` mayor que cero, se tensa hacia arriba) o se afloja (menor, cede). Sin carta, todos. */
+  tira(id: number | null, f: number) {
+    if (quieto()) return;
+    const c = id === null ? undefined : this.cartas.get(id);
+    this.filas.forEach((r, k) => {
+      if (c && c.f !== k) return;
+      for (let i = 1; i < M; i++) r.v[i] -= f * Math.sin((Math.PI * i) / M);
+    });
+    this.anda();
+  }
   brisa() {
     let i = 0;
     for (const id of this.cartas.keys()) this.empuja(id, 0.5 + Math.sin(i++ * 1.1) * 0.35);

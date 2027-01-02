@@ -264,6 +264,13 @@ export const DAMAS: JuegoDeMesa<EstadoDamas, JugadaDamas, VistaDamas> = {
   modo: "turnos",
   relojMs: 45_000,
   pensarMs: { facil: [800, 1600], normal: [1000, 2000], dificil: [1200, 2400] },
+  // resbalar tarda según lo lejos que va; comer salta, aplasta y rebota, una vez por cada una; y a la que corona le cae otra encima
+  esperaMs({ ultima: u, ganador, tablas }) {
+    if (!u || ganador !== null || tablas) return 0;
+    const n = u.comidas.length;
+    if (n) return 2300 + (n > 1 ? 480 + 390 * (n - 1) : 0) + (u.corona ? 400 : 0);
+    return 560 + 130 * Math.abs((u.camino[0] >> 3) - (u.camino[1] >> 3)) + (u.corona ? 1180 : 0);
+  },
   estadoInicial: (asientos) => ({ t: tableroInicial(), turno: 0, asientos, quietas: 0, jugadas: 0, ultima: null, ganador: null, tablas: false }),
   turnoDe: (e) => (e.ganador !== null || e.tablas ? null : e.turno),
   jugadasValidas: (e, a) => (e.ganador !== null || e.tablas || a !== e.turno ? [] : jugadasDamas(e.t, e.turno)),

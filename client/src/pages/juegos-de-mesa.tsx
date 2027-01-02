@@ -14,7 +14,7 @@ import { NIVELES_BOT, NOMBRES_BOT, opcionesElegidas, type NivelBot } from "@shar
 import { limpiarCodigo } from "@shared/juegos-grupo";
 import { esPreguntas } from "@shared/preguntas-local";
 import { esVivo } from "@shared/vivo";
-import { Cara, conNombres, fijarCaras, sinRobot } from "@/games/templo/mesa/vida";
+import { Cara, ESPERA_FINAL, conNombres, fijarCaras, sinRobot } from "@/games/templo/mesa/vida";
 import { Mesa } from "@/games/mesa/abierta";
 import { EnLinea } from "@/games/mesa/enlinea";
 import { Fichas } from "@/games/mesa/fichas";
@@ -143,8 +143,7 @@ function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inici
   const [fin, setFin] = useState(false);
   useEffect(() => {
     if (!p.fin) return;
-    // en la generala y la lotería, lo que se gana se celebra en la mesa: el cuadro espera a que se vea
-    const t = setTimeout(() => setFin(true), cfg.juego === "generala" || cfg.juego === "loteria" ? 2800 : 1600);
+    const t = setTimeout(() => setFin(true), ESPERA_FINAL[cfg.juego] ?? 1600);
     return () => clearTimeout(t);
   }, [p.fin, cfg.juego]);
   const varios = cfg.modo === "telefono";

@@ -6,15 +6,23 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Delete, Hand, Shuffle, Users } from "lucide-react";
 import { CESTAS, GENTE, PANES, comieron, faltanDe, racionDe, type EstadoPanes } from "@shared/mente/panes";
+import { citaDe } from "@shared/mente/citas";
 import { t, tf } from "@/idioma/contexto";
-import { ORO, chispas, chispasDe, hojas, quieto } from "@/games/chispa";
+import { ORO, chispas, chispasDe, hojas, pedazos, quieto, vibra } from "@/games/chispa";
 import { copia, lanza, llega, useCorre, useOcio } from "./mueve";
 import { agarra, num, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
+import { useCierre } from "./demas3";
+import { suena3 } from "./demas3-sonido";
 import "./mente-7.css";
+import "./mente-demas3.css";
 
 export const motor = PANES;
+/** Los colores de la corteza y la miga, y lo que salpica un pez. */
+const MIGA = ["#e8b45a", "#c98a34", "#fff0c8"], AGUA = ["#bfe6ff", "#6fb6e0", "#ffffff"];
+/** El final: cuándo empiezan a recoger las cestas, cada cuánto llega una y cuánto se queda para leer. */
+const ANTES = 750, CADA = 210, LEER = 3600;
 const ARTE = "/arte-juegos/v1/mente/";
 /** La rueda: cinco panes y, abajo, los dos peces. Su dibujo y dónde va (del centro hacia afuera, de -1 a 1). */
 const RUEDA: [dibujo: string, x: number, y: number][] = [
@@ -36,6 +44,20 @@ export default function Panes({ e, juega, quieta, extra, guarda, ponPista, vuela
   const todo = useRef<HTMLDivElement>(null), ladera = useRef<HTMLDivElement>(null), rueda = useRef<HTMLDivElement>(null), armada = useRef<HTMLParagraphElement>(null), lista = useRef<HTMLUListElement>(null), cestas = useRef<HTMLDivElement>(null), hilo = useRef<SVGPolylineElement>(null);
   const dedo = useRef<{ id: number; ultima: number; /** Ya salió de esa letra: si vuelve a entrar, la repite. */ fuera: boolean; corrio: boolean; /** La palabra empezó con este dedo. */ empezo: boolean } | null>(null), plazos = useRef<number[]>([]), ocio = useOcio(quieta || va.length > 0, 9000);
   const palabra = va.map((i) => e.letras[i]).join(""), lista4 = va.length > 3 && !dice;
+  // al terminar, antes del resultado, se recogen las doce cestas una por una
+  const [contado, setContado] = useState(false), [recogen, setRecogen] = useState(false), cuenta = e.fin === 1 && !contado && !quieto(), doce = useRef<HTMLDivElement>(null), verso = e.fin === 1 ? citaDe("Juan 6:11") : undefined;
+  useCierre(cuenta, ANTES + 12 * CADA + LEER, () => setContado(true));
+  useEffect(() => {
+    if (!cuenta) return;
+    const van = [window.setTimeout(() => setRecogen(true), ANTES), ...Array.from({ length: 12 }, (_, i) => window.setTimeout(() => {
+      suena3.bulto(i * 2);
+      const c = doce.current?.children[i], r = c?.getBoundingClientRect();
+      if (!r) return;
+      chispas(r.left + r.width / 2, r.bottom - 10, { n: 6, colores: MIGA, fuerza: 0.6, arriba: 0.7 });
+      if (i === 11) (vibra(30), chispasDe(doce.current, { n: 30 }));
+    }, ANTES + 230 + i * CADA))];
+    return () => van.forEach(clearTimeout);
+  }, [cuenta]);
   const luego = (ms: number, f: () => void) => void plazos.current.push(window.setTimeout(f, quieto() ? 0 : ms));
   useEffect(() => () => plazos.current.forEach(clearTimeout), []);
   useEffect(() => {
@@ -84,9 +106,22 @@ export default function Panes({ e, juega, quieta, extra, guarda, ponPista, vuela
       lanza(todo.current, `${ARTE}${i % 3 === 2 ? "pez1" : `pan${(i % 3) + 1}`}.webp`, c, g?.getBoundingClientRect(), { tarda: i * 50, arco: 70 + i * 7, de: 42, a: 24, giro: i % 2 ? 260 : -220, al: () => {
         suena.pasa(i + 2);
         const r = g?.getBoundingClientRect();
-        if (r) chispas(r.left + r.width / 2, r.top + r.height / 2, { n: 5, fuerza: 0.45 });
+        if (r) chispas(r.left + r.width / 2, r.top + r.height / 2, { n: 6, colores: MIGA, fuerza: 0.45 });
+        // el pan les llega calientito
+        g?.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.5) drop-shadow(0 0 7px #ffc04d)", offset: 0.25 }, { filter: "brightness(1)" }], 620);
       } });
     });
+    // con una palabra larga saltan además los dos peces, uno por cada lado
+    if (h.l.length >= 6 && cajas.length) {
+      const r = ladera.current?.getBoundingClientRect();
+      if (r) [0, 1].forEach((k) => {
+        const hasta = grupo(k ? Math.max(g0, g1 - 1) : g1)?.getBoundingClientRect(), sale = new DOMRect(k ? r.right - 60 : r.left + 10, r.bottom - 30, 56, 40);
+        lanza(todo.current, `${ARTE}pez${k + 1}.webp`, sale, hasta, { ms: 820, tarda: 120 + k * 130, arco: 150, de: 70, a: 34, giro: k ? -360 : 360, al: () => {
+          suena.agua();
+          if (hasta) chispas(hasta.left + hasta.width / 2, hasta.top + hasta.height / 2, { n: 14, colores: AGUA, fuerza: 0.8, arriba: 0.7 });
+        } });
+      });
+    }
     luego(TARDA, () => {
       vuela(tf("+{0} personas", num(h.n)), grupo(Math.round((g0 + g1) / 2)), racionDe(h.l) > 4 ? "mn-mucho" : "");
       for (let g = g0; g <= g1; g++) grupo(g)?.animate([{ translate: "0 0" }, { translate: "0 -9px", scale: "1.06 1.06", easing: "ease-in" }, { translate: "0 0", scale: "1.05 .94" }, { translate: "0 0", scale: "1 1" }], { duration: 460, delay: (g - g0) * 70 });
@@ -112,6 +147,9 @@ export default function Panes({ e, juega, quieta, extra, guarda, ponPista, vuela
     if (e.halladas.some((h) => h.l === palabra)) return no(tf("«{0}» ya la repartiste", palabra));
     const antes = gente, llenasAntes = e.cestas, cajas = [...(armada.current?.querySelectorAll("b") ?? [])].map((b) => b.getBoundingClientRect());
     if (!juega({ w: palabra })) return no(tf("«{0}» no está en nuestra lista", palabra));
+    // el pan se parte
+    for (const b of armada.current?.querySelectorAll("b") ?? []) pedazos(b, { n: 9, colores: MIGA, fuerza: 0.55 });
+    suena3.pan();
     setVa([]);
     setDice(null);
     tras(antes, llenasAntes, cajas);
@@ -177,9 +215,16 @@ export default function Panes({ e, juega, quieta, extra, guarda, ponPista, vuela
     sigueHilo();
     if (d.corrio && d.empezo) reparte();
   };
-  const faltan = acabo ? faltanDe(e) : [], unidas = va.map((i) => orden.indexOf(i));
+  const faltan = acabo && !cuenta ? faltanDe(e) : [], unidas = va.map((i) => orden.indexOf(i));
   return (
     <div className="mn-panes" data-fin={e.fin ?? undefined} ref={todo}>
+      {cuenta && recogen && (
+        <div className="mp-recogen" data-testid="panes-cestas">
+          <h2>Y sobraron doce cestas llenas</h2>
+          <div ref={doce} aria-hidden="true">{Array.from({ length: CESTAS }, (_, i) => <span key={i} data-tuya={i < e.cestas || undefined} style={{ animationDelay: `${i * CADA}ms` }}><img src={`${ARTE}cesta-llena.webp`} alt="" /></span>)}</div>
+          {verso && <blockquote data-no-traducir>{t(verso.t)}<cite>{t(verso.ref)}</cite></blockquote>}
+        </div>
+      )}
       <div className="mn-multitud">
         <p><Users aria-hidden="true" /><b translate="no">{num(corre)}</b> <span>{tf("de {0} ya comieron", num(GENTE))}</span></p>
         <div className="mn-barra" role="progressbar" aria-label={t("Cuántos comieron")} aria-valuemin={0} aria-valuemax={GENTE} aria-valuenow={gente}><i style={{ width: `${(corre / GENTE) * 100}%` }} /></div>

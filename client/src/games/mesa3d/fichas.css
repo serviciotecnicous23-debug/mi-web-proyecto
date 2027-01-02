@@ -1,0 +1,9 @@
+/* Las damas, el cuatro y el tres en raya: lo que se dice mientras se ve la jugada, encima de la mesa y sin moverla de su sitio. */
+.m3-racha{position:absolute;z-index:3;inset-inline:12px;top:max(132px,19%);width:max-content;max-width:calc(100% - 24px);margin-inline:auto;color:#ffe3a6;font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,11.5vw,58px);font-style:italic;font-weight:700;line-height:1;text-align:center;text-shadow:0 2px 0 #6b3d10,0 4px 18px #000c,0 0 34px #ffb34780;pointer-events:none;animation:m3-racha .42s cubic-bezier(.2,1.5,.4,1)}
+@keyframes m3-racha{from{opacity:0;transform:scale(1.7) rotate(-5deg)}}
+.m3-racha[data-calma]{padding:12px 22px;border-radius:22px;background:#15100eeb;box-shadow:0 0 0 1.5px #e2bd8566,0 12px 26px -12px #000;color:#f7efe2;font-family:inherit;font-size:20px;font-style:normal;text-shadow:none;animation-name:m3-cuento}
+/* en la ciudad, la mesa del final solo se toca para terminar ya lo que está contando */
+.mesa-fondo:has([data-contando]) :is([data-juego=damas],[data-juego=cuatro-en-raya],[data-juego=tres-en-raya]){pointer-events:auto}
+/* con el teléfono acostado las placas van a los lados, y arriba queda libre */
+@media (orientation:landscape) and (max-height:600px){.m3-racha{top:58px;font-size:clamp(30px,10vh,46px)}}
+@media (prefers-reduced-motion:reduce){.m3-racha{animation:none}}

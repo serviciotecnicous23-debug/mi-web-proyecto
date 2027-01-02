@@ -1,0 +1,19 @@
+/* La memoria: el letrero de la pareja que se muestra, la cascada del final y la cuenta que brinca cuando llega la pareja. */
+.mem-letrero{position:absolute;z-index:3;translate:-50% -100%;display:grid;justify-items:center;gap:2px;width:max-content;max-width:calc(100% - 20px);margin-top:-10px;padding:8px 22px 10px;border-radius:20px;background:#15100eee;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--suyo) 80%,#fff),0 12px 26px -12px #000;pointer-events:none;text-align:center;animation:mem-entra .34s cubic-bezier(.2,1.5,.4,1) both}
+.mem-letrero b{color:#ffe3a6;font-family:Georgia,"Times New Roman",serif;font-size:27px;font-style:italic;line-height:1.1;white-space:nowrap}
+.mem-letrero small{color:#fff4df;font-size:14.5px;font-weight:700;line-height:1.25}
+@keyframes mem-entra{from{opacity:0;transform:scale(.4)}}
+.mem-cascada{position:absolute;inset:0;z-index:4;width:100%;height:100%;touch-action:none}
+.mem-llega{animation:mem-llega .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes mem-llega{35%{transform:scale(1.16);filter:brightness(1.35)}}
+.mem-pastilla{white-space:nowrap}
+.mem-pastilla b{font-variant-numeric:tabular-nums}
+/* en la ciudad, la mesa del final: más alta, y solo se toca para terminar ya lo que está contando */
+.mesa-fondo[data-testid=mesa-final]>.m3[data-juego=memoria]{height:min(74cqh,500px)}
+.mesa-fondo:has([data-contando]) [data-juego=memoria]{pointer-events:auto}
+/* mientras la pareja se lee, el visor de abajo se aparta (en la ciudad les tapaba el pie a las cartas) */
+.m3[data-juego=memoria] .m3-visor{transition:opacity .2s}
+.m3[data-juego=memoria]:has(.mem-letrero) .m3-visor{opacity:0;pointer-events:none}
+@media (orientation:landscape) and (max-height:600px){.mem-letrero{padding:3px 16px 5px;margin-top:-4px}
+.mem-letrero b{font-size:19px}.mem-letrero small{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.mem-letrero,.mem-llega{animation:none}}

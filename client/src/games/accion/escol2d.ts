@@ -29,9 +29,17 @@ export class Escol2D implements Escena2D {
   private entra = 1;
   /** Lo que la mano quiere hacer en el cuadro que sigue. */
   private pide = 0;
+  /** Lo que se está viendo: la cámara lenta del racimo, la sacudida, las manchas de jugo, las ondas y la escena del final. */
+  private lento = 0;
+  private temblor = 0;
+  private manchas: { x: number; y: number; t: number; c: string; r: number }[] = [];
+  private ondas: { x: number; y: number; t: number; c: string; r: number }[] = [];
+  private cierre = -1;
   private tecla = 0;
   private corre = 0;
-  constructor(private b: Bucle<EstadoEscol>, private av: { cuadro: () => void }) {}
+  constructor(private b: Bucle<EstadoEscol>, private av: { cuadro: () => void }) {
+    if (import.meta.env.DEV) Object.assign(window, { __ac: { m: this, b } });
+  }
   async listas() {
     const l = [...FRUTAS.map((f) => `accion/fr-${f}`), "accion/fr-nudo", "accion/fr-racimo", "accion/fr-hoja", "accion/fr-miel", "accion/fr-podadera", "accion/fr-canasta", "mesa/tx-caoba"];
     const i = await Promise.all(l.map(pinta));
@@ -128,14 +136,36 @@ export class Escol2D implements Escena2D {
 
   // ---------------------------------------------------------------- lo que pasa
   suceso(s: Suceso) {
-    if (s.t === "suelta") this.salpica(s.x!, s.z!, JUGO[Number(s.k)] ?? "#fff", 5);
-    else if (s.t === "pega") this.golpe = { x: s.x!, y: s.z!, t: 0 };
-    else if (s.t === "crece") this.bajo = 1;
+    const calma = quieto();
+    if (s.t === "suelta") {
+      const j = JUGO[Number(s.k)] ?? "#fff";
+      this.salpica(s.x!, s.z!, j, 11);
+      if (!calma && this.manchas.length < 40) (this.manchas.push({ x: s.x!, y: s.z!, t: 0, c: j, r: 0.5 + Math.random() * 0.25 }), this.ondas.push({ x: s.x!, y: s.z!, t: 0, c: "#fff4d6", r: 1 }));
+    } else if (s.t === "pega") this.golpe = { x: s.x!, y: s.z!, t: 0 };
+    else if (s.t === "corta" && !calma) {
+      const n = s.n ?? 0;
+      this.temblor = Math.max(this.temblor, Math.min(0.2, 0.04 + n * 0.009));
+      if (s.x !== undefined) this.ondas.push({ x: s.x, y: s.z!, t: 0, c: "#ffd978", r: Math.min(3.4, 1.4 + n * 0.14) });
+    } else if (s.t === "racimo" && !calma) ((this.lento = 1.15), (this.temblor = 0.22));
+    else if (s.t === "crece") ((this.bajo = 1), calma || (this.temblor = 0.1));
     else if (s.t === "otra") this.entra = 1;
-    else if (s.t === "canasta") this.salpica(s.x!, s.z! - 0.4, "#ffe08a", 4);
+    else if (s.t === "canasta") {
+      const gordo = s.k === String(RACIMO);
+      this.salpica(s.x!, s.z! - 0.4, gordo ? JUGO[RACIMO] : "#ffe08a", gordo ? 60 : 4);
+      if (gordo && !calma) {
+        this.temblor = 0.42;
+        this.ondas.push({ x: s.x!, y: s.z! - 0.5, t: 0, c: "#ffd978", r: 4.2 });
+        for (let i = 0; i < 14; i++) this.manchas.push({ x: s.x! + (Math.random() - 0.5) * 3.4, y: s.z! - 0.4 + Math.random() * 0.5, t: 0, c: "#d9b98a", r: 0.25 + Math.random() * 0.4 });
+      }
+    }
+  }
+  /** Empieza el final: ganando, los dos espías cruzan con el racimo; perdiendo, la parra se apaga. */
+  final() {
+    this.cierre = quieto() ? -1 : 0;
+    this.ve = false;
   }
   private salpica(x: number, y: number, c: string, n: number) {
-    if (this.gotas.length > 160 || quieto()) return;
+    if (this.gotas.length > 260 || quieto()) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3.5, t = 0.35 + Math.random() * 0.35;
       this.gotas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, r: 0.05 + Math.random() * 0.09, t, de: t, c });
@@ -156,10 +186,18 @@ export class Escol2D implements Escena2D {
     c.restore();
   }
   pinta(c: CanvasRenderingContext2D, dt: number) {
-    const e = this.b.e, a = this.b.corre(dt), u = this.u, s = dt / 1000, calma = quieto();
+    // la cámara lenta son menos milisegundos para el mismo juego: sus cuadros no cambian
+    const e = this.b.e, s = dt / 1000, a = this.b.corre(this.lento > 0 ? dt * 0.32 : dt), u = this.u, calma = quieto();
+    this.lento = Math.max(0, this.lento - s);
     this.av.cuadro();
     if (!this.fondo) return;
     this.t += s;
+    if (this.cierre >= 0) this.cierre += s;
+    // la sacudida, y un temblor pequeño cuando el próximo tiro en falso la baja
+    this.temblor = Math.max(0, this.temblor - s * 0.75);
+    const avisa = !calma && e.fin === null && e.nivel.crece - e.secas === 1 && this.t % 1.7 < 0.45 ? 0.05 : 0, tm = this.temblor + avisa;
+    c.save();
+    if (tm > 0) c.translate(Math.sin(this.t * 61) * tm * u, Math.cos(this.t * 47) * tm * u * 0.6);
     c.imageSmoothingQuality = "high";
     c.drawImage(this.fondo, this.x0 - u / 2, this.y0 - u, this.fondo.width / this.fino, this.fondo.height / this.fino);
     this.bajo = Math.max(0, this.bajo - s * 3.2);
@@ -196,6 +234,21 @@ export class Escol2D implements Escena2D {
     c.beginPath();
     c.rect(this.x0 - u * 0.4, this.y0 - u * 0.25, VID.ancho * u + u * 0.8, this.h);
     c.clip();
+    // las manchas de jugo, detrás de la fruta
+    this.manchas = this.manchas.filter((m) => (m.t += s) < 0.9);
+    for (const m of this.manchas) {
+      const [px, py] = this.en(m.x, m.y), r = u * m.r * (0.5 + Math.min(1, m.t * 9) * 0.5);
+      c.globalAlpha = 0.5 * (1 - m.t / 0.9);
+      c.fillStyle = m.c;
+      c.beginPath();
+      c.arc(px, py, r, 0, 7);
+      for (let i = 0; i < 6; i++) {
+        const g = i * 1.13 + m.x, d = r * (1.15 + (i % 3) * 0.2);
+        c.moveTo(px + Math.cos(g) * d + r * 0.22, py + Math.sin(g) * d);
+        c.arc(px + Math.cos(g) * d, py + Math.sin(g) * d, r * 0.22, 0, 7);
+      }
+      c.fill();
+    }
     c.globalAlpha = 0.92;
     e.red.forEach((r, f) => r.forEach((k, i) => {
       if (k < 0 || (i * 5 + k * 3 + r.length) % 4) return;
@@ -220,11 +273,52 @@ export class Escol2D implements Escena2D {
     c.restore();
     this.palo(c);
     this.guia(c, e);
+    // perdiendo, la parra se queda sin luz
+    const apaga = this.cierre >= 0 && e.fin !== 1 ? Math.min(1, this.cierre / 1.2) : 0;
+    if (apaga) {
+      c.fillStyle = `rgba(22,14,8,${apaga * 0.66})`;
+      c.fillRect(0, 0, this.w, this.h);
+      for (let i = 0; i < 12; i++) {
+        const t = (this.cierre * 0.75 + i * 0.173) % 1.3;
+        c.globalAlpha = apaga * 0.8 * (1 - t / 1.3);
+        this.pon(c, "hoja", 0.6 + ((i * 2.7) % VID.ancho), 1 + t * 11, i + this.cierre * 2 + i, 0.55);
+      }
+      c.globalAlpha = 1;
+    }
     // lo que cae, y la canasta por delante
-    for (const x of e.caen) this.pon(c, x.k, x.ax + (x.x - x.ax) * a, x.ay + (x.y - x.ay) * a, (x.x + x.y) * 0.9, x.k === RACIMO ? 0.92 : 1);
+    for (const x of e.caen) {
+      const cx = x.ax + (x.x - x.ax) * a, cy = x.ay + (x.y - x.ay) * a + (this.cierre > 0 ? 7 * this.cierre * this.cierre : 0);
+      // el racimo grande pesa: deja su estela de luz al caer
+      if (x.k === RACIMO && !calma) {
+        const [px, py] = this.en(cx, cy), g = c.createRadialGradient(px, py, u * 0.4, px, py, u * 2.6);
+        g.addColorStop(0, "#ffd978aa");
+        g.addColorStop(1, "#ffd97800");
+        c.fillStyle = g;
+        c.fillRect(px - u * 2.6, py - u * 2.6, u * 5.2, u * 5.2);
+        for (let i = 3; i > 0; i--) {
+          c.globalAlpha = 0.16 * (4 - i);
+          this.pon(c, RACIMO, cx, cy - i * 0.55, (cx + cy - i * 0.55) * 0.9, 0.92);
+        }
+        c.globalAlpha = 1;
+      }
+      this.pon(c, x.k, cx, cy, (x.x + x.y) * 0.9, x.k === RACIMO ? 1.06 : 1);
+    }
+    // las ondas de cada corte
+    this.ondas = this.ondas.filter((o) => (o.t += s) < 0.5);
+    for (const o of this.ondas) {
+      const [px, py] = this.en(o.x, o.y), t = o.t / 0.5;
+      c.globalAlpha = 1 - t;
+      c.strokeStyle = o.c;
+      c.lineWidth = Math.max(1.5, u * 0.16 * (1 - t));
+      c.beginPath();
+      c.arc(px, py, u * o.r * (0.25 + 0.75 * (1 - (1 - t) ** 3)), 0, 7);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
     const paso = calma ? 0 : this.t * 7;
-    this.pon(c, "canasta", e.canasta.ax + (e.canasta.x - e.canasta.ax) * a, VID.suelo - 0.5 - Math.abs(Math.sin(paso)) * 0.05, Math.sin(paso) * 0.012, 1, e.canasta.va < 0);
-    this.mano(c, e);
+    const gana = this.cierre >= 0 && e.fin === 1;
+    if (!gana) this.pon(c, "canasta", e.canasta.ax + (e.canasta.x - e.canasta.ax) * a, VID.suelo - 0.5 - Math.abs(Math.sin(paso)) * 0.05, Math.sin(paso) * 0.012, 1, e.canasta.va < 0);
+    if (this.cierre < 0) this.mano(c, e);
     const s0 = e.tiro;
     if (s0) this.pon(c, s0.k, s0.ax + (s0.x - s0.ax) * a, s0.ay + (s0.y - s0.ay) * a, s0.k === PODA ? this.t * 14 : this.t * 5);
     // el jugo
@@ -241,6 +335,62 @@ export class Escol2D implements Escena2D {
       c.fill();
     }
     c.globalAlpha = 1;
+    if (gana) this.vuelta(c, this.cierre);
+    c.restore();
+  }
+  /** Los dos espías cruzan despacio llevando en el palo un racimo enorme, entre rayos de luz y fruta que cae. */
+  private vuelta(c: CanvasRenderingContext2D, t: number) {
+    const u = this.u, W = VID.ancho, entra = Math.min(1, t / 0.5);
+    const g = c.createLinearGradient(0, 0, 0, this.h);
+    g.addColorStop(0, `rgba(255,206,110,${0.5 * entra})`);
+    g.addColorStop(0.55, `rgba(150,92,30,${0.62 * entra})`);
+    g.addColorStop(1, `rgba(40,24,8,${0.75 * entra})`);
+    c.fillStyle = g;
+    c.fillRect(-u, -u, this.w + 2 * u, this.h + 2 * u);
+    const [sx, sy] = this.en(W / 2, 7.4);
+    c.fillStyle = `rgba(255,238,180,${0.13 * entra})`;
+    for (let i = 0; i < 11; i++) {
+      const a = t * 0.25 + (i * Math.PI * 2) / 11;
+      c.beginPath();
+      c.moveTo(sx, sy);
+      c.arc(sx, sy, u * 11, a, a + 0.22);
+      c.fill();
+    }
+    // lluvia de uvas
+    for (let i = 0; i < 26; i++) {
+      const v = (t * (0.28 + (i % 5) * 0.05) + i * 0.137) % 1;
+      c.globalAlpha = entra * 0.9;
+      this.pon(c, i % 6, (i * 1.87) % W, -1 + v * 17, i + t * 2, 0.5);
+    }
+    c.globalAlpha = 1;
+    // entran por la izquierda y llegan al centro con el paso marcado: uno delante, otro detrás, y el racimo colgando del palo
+    const f = this.fotos["fr-canasta"];
+    if (f) {
+      const va = Math.min(1, t / 2.2), paso = t * 8, q = (u * 4.4) / f.height, hueco = u * 3.1, izq = f.width * 0.41, der = f.width * 0.4;
+      const ancho = (izq + der) * q + hueco, x = -ancho + (W / 2 - ancho / u / 2) * u + ancho + this.x0 - (1 - va) ** 2 * (W * u), sube = (k: number) => (va < 1 ? Math.abs(Math.sin(paso + k)) * u * 0.16 : 0);
+      const top = this.y0 + u * 8, palo = top + f.height * q * 0.167;
+      c.save();
+      c.shadowColor = "#000a";
+      c.shadowBlur = u * 0.45;
+      c.shadowOffsetY = u * 0.15;
+      c.drawImage(f, 0, 0, izq, f.height, x, top - sube(0), izq * q, f.height * q);
+      c.drawImage(f, f.width - der, 0, der, f.height, x + izq * q + hueco, top - sube(1.6), der * q, f.height * q);
+      c.strokeStyle = "#7a5230";
+      c.lineWidth = Math.max(3, u * 0.14);
+      c.beginPath();
+      c.moveTo(x + izq * q - 2, palo - sube(0));
+      c.lineTo(x + izq * q + hueco + 2, palo - sube(1.6));
+      c.stroke();
+      const pende = Math.sin(paso * 0.5) * 0.09 * (1.1 - va * 0.7), mx = x + izq * q + hueco / 2, my = palo - (sube(0) + sube(1.6)) / 2;
+      c.translate(mx, my);
+      c.rotate(pende);
+      const s = this.sellos[RACIMO], por = 1.3 + (va >= 1 ? Math.sin(t * 5) * 0.02 : 0);
+      if (s) {
+        const w = (s.width / this.fino) * por, h = (s.height / this.fino) * por;
+        c.drawImage(s, -w / 2, -h * 0.12, w, h);
+      }
+      c.restore();
+    }
   }
   /** El palo de donde cuelga todo, con sus hojas. */
   private palo(c: CanvasRenderingContext2D) {

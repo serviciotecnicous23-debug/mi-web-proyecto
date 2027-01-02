@@ -98,7 +98,7 @@ function esClase(s: string): boolean {
  * (nunca tres letras seguidas, como en una palabra), nada más.
  */
 const esTrazoSvg = (n: string) =>
-  /^[MmLlHhVvCcSsQqTtAa][\s\d.,{}-][\s\d.,{}MmLlHhVvCcSsQqTtAaZz-]*$/.test(n) && !/[A-Za-z]{3}/.test(n) && (n.match(/\d/g) ?? []).length >= 3;
+  /^[MmLlHhVvCcSsQqTtAa][\s\d.,{}-][\s\d.,{}MmLlHhVvCcSsQqTtAaZz-]*$/.test(n) && !/[A-Za-z]{3}/.test(n) && (n.match(/\d/g) ?? []).length >= 3 || /^M[\d.]+ [\d.]+$/.test(n);
 /** Un estilo (CSS): un color, un fondo o una medida («clamp({0}, 97% - {1}, 3%)», «(100% - {0}) / 2»). */
 const esEstilo = (n: string) => /^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url|min|max|clamp)\(|^\(?\d+(?:\.\d+)?% [-+] /i.test(n);
 /** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
@@ -106,7 +106,11 @@ const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM
 /** Cómo se mueve o se pinta una pieza desde el código («y 90deg», «brightness(1.16) saturate(1.14)», «40px {0}px», «left:{0}px;top:…»,
  *  «translate3d(…)», «mn6-brota .5s {0}ms cubic-bezier(…)») y el nombre de una falla del navegador («NotSupportedError»). */
 const esMovimiento = (n: string) =>
-  /^(?:[xyz] )?-?[\d.{}]+deg$|^(?:brightness|saturate|contrast|grayscale|blur|drop-shadow|translate3d|translate[XYZ]|rotate[XYZ]|rotate3d|perspective)\(|^-?[\d.{}]+(?:px)? -?[\d.{}]+px$|^[a-z-]+:[^ ]*\{\d+\}[a-z%]*;|\bcubic-bezier\(|^[A-Z][A-Za-z]+Error$/.test(n);
+  /^(?:[xyz] )?-?[\d.{}]+deg$|^(?:brightness|saturate|contrast|grayscale|sepia|invert|hue-rotate|blur|drop-shadow|translate3d|translate[XYZ]|rotate[XYZ]|rotate3d|perspective)\(|^-?[\d.{}]+(?:px)? -?[\d.{}]+px$|^[a-z-]+:[^ ]*\{\d+\}[a-z%]*;|\bcubic-bezier\(|^[A-Z][A-Za-z]+Error$/.test(n);
+/** Una sombra, un borde, un margen o unos estilos enteros puestos desde el código («0 0 12px #fff», «4px solid #cf3a1c», «2px 0»,
+ *  «position:fixed;left:0;…»). */
+const esAdorno = (n: string) =>
+  /^(?:inset )?-?[\d.]+(?:px)?(?: -?[\d.]+(?:px)?){1,3} (?:#[\da-f]{3,8}|transparent|rgba?\()|^[\d.]+px (?:solid|dashed|dotted) |^-?[\d.]+(?:px)? -?[\d.]+(?:px)?$|^[a-z-]+:[^;{}]+;[a-z-]+:[^;]/i.test(n);
 /** Un pedazo de una consulta a la base. */
 const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,|= \$\d+\)?$/.test(n);
 /** Un pedazo de un programa de la tarjeta de video (GLSL) o el nombre de una figura de three. */
@@ -120,7 +124,7 @@ const esLetra = (s: string) => /^(?:italic )?(?:\d{3}|bold|\{\d+\}) [\d.{}]+px\b
 
 export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (tipo === "respuesta") return /\p{L}/u.test(n); // una respuesta de los bancos («sal», «Bet-el»): siempre se ve
-  if (n.length < 2 || !tieneLetras(n)) return false;
+  if (n.length < 2 || !tieneLetras(n) || /^@(?:keyframes|media)\b/.test(n)) return false;
   // El texto del JSX siempre se ve en la pantalla («Apoya el <span>ministerio</span>»): solo se descartan los signos.
   if (tipo === "jsx") return !/^[\d\s.,:;%+\-–—/()x×]+$/i.test(n);
   // (la palabra de un plural: solo letras, con 3 o más; así no entran «le» y «les», que solos no se pueden
@@ -129,7 +133,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (esEstilo(n)) return false;
-  if (esTrazoSvg(n) || esDibujo(n) || esMovimiento(n)) return false; // un dibujo
+  if (esTrazoSvg(n) || esDibujo(n) || esMovimiento(n) || esAdorno(n)) return false; // un dibujo
   if (esConsulta(n) || esLetra(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
   if (/\S\|\S/.test(n)) return false; // una lista para comparar («Mateo|Marcos|Lucas»)
@@ -203,7 +207,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
     if (sola && !UTILIDADES.has(sola[1])) agregar(cat, sola[1], donde, "palabra");
     return;
   }
-  if (esMovimiento(patron)) return;
+  if (esMovimiento(patron) || /^@(?:keyframes|media)\b/.test(patron)) return;
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (esEstilo(patron)) return;
   if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esLetra(patron) || esSombreador(patron)) return; // un dibujo, una letra, una consulta o la tarjeta de video

@@ -100,7 +100,7 @@ const Casa = memo(function Casa({ c, k, ya, cae, falta, pista, gana, mal, quieta
 function Tabla({ tabla, marcas, modo, patron, sigue = true, pistas, mal, quieta, tocar }: { tabla: number[]; marcas: boolean[]; modo: ModoLoteria; patron?: number[] | null; /** Todavía se juega: se ve lo que falta. */ sigue?: boolean; pistas?: Set<number>; mal?: { k: number; n: number } | null; quieta?: boolean; tocar?: DeCasa["tocar"] }) {
   const antes = useRef(marcas), faltan = sigue && !patron ? faltantes(marcas, modo) : null;
   return (
-    <div className="lt-tabla">
+    <div className="lt-tabla" style={{ "--cada": modo === "llena" ? ".09s" : ".24s" } as CSSProperties}>
       {tabla.map((c, k) => (
         <Casa key={k} c={c} k={k} ya={marcas[k]} cae={!antes.current[k]} falta={!!faltan?.has(k)} pista={!marcas[k] && !!pistas?.has(c)} gana={patron?.indexOf(k) ?? -1} mal={mal?.k === k ? mal.n : undefined} quieta={quieta} tocar={tocar} />
       ))}
@@ -193,7 +193,7 @@ const leFalta = (n: number, mio: boolean) => mio ? (n < 1 ? "¡Ya la tienes!" : 
 /** Un nombre no se traduce; «Tú», sí. */
 const Nombre = ({ de }: { de: string }) => (sinRobot(de) === "Tú" ? <>Tú</> : <span translate="no">{sinRobot(de)}</span>);
 
-export function LoteriaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMesa<LoteriaVista, JugadaLoteria>) {
+export function LoteriaUI({ vista: v, nombres, bots, jugar, recibidaEn, contar }: PropsMesa<LoteriaVista, JugadaLoteria>) {
   useMusicaDeJuego("loteria");
   const sonido = useSonidoMesa(), yo = v.yo;
   const [voz, setVoz] = useState(leerVoz);
@@ -209,6 +209,17 @@ export function LoteriaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
 
   // ------------------------------------------------------------ lo que pasa
   const cerca = v.jugadores.filter((j) => j.faltan === 1 && !j.gano), aMi = cerca.some((j) => j.a === yo), otros = cerca.filter((j) => j.a !== yo), quienes = cerca.map((j) => j.a).join();
+  /** Las cartas que ganan se prenden una por una (loteria.css), cada una con su nota; después, la fiesta. */
+  const suena = (a: number) => {
+    mesaSonido.campana();
+    const son = v.jugadores.find((j) => j.a === a)?.patron?.length ?? 4, cada = son > 4 ? 90 : 240;
+    if (!quieto()) for (let k = 0; k < son; k++) nota(523.25 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][son > 4 ? k >> 1 : k] / 12), 0.42 + (k * cada) / 1000, 0.5, "triangle", 0.12);
+    setTimeout(() => (mesaSonido.fiesta(), setConfeti((x) => x + 1)), quieto() ? 300 : 420 + son * cada);
+  };
+  // en la ciudad, la tabla que ganó se enseña aparte, antes del resultado
+  useEffect(() => {
+    if (contar && v.ganadores.length) suena(v.ganadores[0]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEventosNuevos(v.eventos, (e) => {
     if (e.t === "carta") {
       // si llegaron varias de golpe (volvió la señal), solo suena la última
@@ -220,9 +231,7 @@ export function LoteriaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
       if (cerca.length) late(0.7);
       if (sonido && voz && c) setTimeout(() => cantarEnVoz(`${tr(c.nombre)}. ${tr(c.copla)}`), 420);
     } else if (e.t === "loteria") {
-      mesaSonido.campana();
-      setTimeout(() => mesaSonido.fiesta(), 500);
-      setConfeti((x) => x + 1);
+      suena(e.a);
       setSello({ n: e.n, texto: "¡LOTERÍA!", sub: e.a === yo ? "¡Ganaste!" : (nombres[e.a] ?? ""), color: "#b8432f" });
       setVerSalidas(false);
       // se enseña la tabla que ganó (la mía, si fui yo)
@@ -339,7 +348,7 @@ export function LoteriaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
   ) : null);
 
   return (
-    <div ref={raiz} className="lt" data-tension={(aMi && !fin) || undefined} data-testid="mesa-loteria">
+    <div ref={raiz} className="lt" data-tension={(aMi && !fin) || undefined} data-final={contar || undefined} data-testid="mesa-loteria">
       <Confeti disparo={confeti} />
       <span className="lt-botones">
         <button type="button" onClick={() => setVoz(!voz)} aria-pressed={voz} aria-label={voz ? "Callar la voz del cantor" : "Oír la voz del cantor"} data-testid="loteria-voz">{voz ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}</button>

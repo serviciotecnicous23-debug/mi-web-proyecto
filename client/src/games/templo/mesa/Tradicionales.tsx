@@ -18,12 +18,12 @@ const sinJugar = async () => ({ ok: false, message: "La partida terminó." });
 
 function envolver(id: JuegoMesaId): ComponentType<PantallaMesaProps> {
   const UI = UI_MESAS[id];
-  function Pantalla({ vista, asientos, ocupado }: PantallaMesaProps) {
+  function Pantalla({ vista, asientos, ocupado, contar }: PantallaMesaProps) {
     const llegada = useRef<{ v: unknown; en: number }>({ v: vista, en: Date.now() });
     if (llegada.current.v !== vista) llegada.current = { v: vista, en: Date.now() };
     // el tablero final (MesaFinal) llega «ocupado»: ahí ya no se juega
     const fin = ocupado;
-    return <UI vista={vista} nombres={asientos.map((a) => a.nombre)} bots={asientos.map((a) => !!a.bot)} jugar={fin ? sinJugar : jugar} recibidaEn={llegada.current.en} />;
+    return <UI vista={vista} nombres={asientos.map((a) => a.nombre)} bots={asientos.map((a) => !!a.bot)} jugar={fin ? sinJugar : jugar} recibidaEn={llegada.current.en} contar={contar} />;
   }
   Pantalla.displayName = `Pantalla-${id}`;
   return Pantalla;

@@ -44,7 +44,7 @@ export default function EnSala({ sala, salir, otra }: { sala: SalaVista; salir: 
       {aviso && <p className="jm-aviso" role="status">{aviso}</p>}
       {r && (cuadro || !p) && (
         <Final gane={gane} mirar={MIRAR[juego]} verso={def.verso}
-          titulo={tribu ? tf("¡Ganó la tribu de {0}!", t(tribu.nombre)) : gane && (ganan?.length ?? 0) < 2 ? t("¡Ganaste!") : r.titulo} filas={filas}
+          titulo={tribu ? (gane ? tf("¡Ganó tu tribu: {0}!", t(tribu.nombre)) : tf("¡Ganó la tribu de {0}!", t(tribu.nombre))) : gane && (ganan?.length ?? 0) < 2 ? t("¡Ganaste!") : r.titulo} filas={filas}
           premio={<><CharlaDelFinal sala={sala} />{r.mio && r.mio.gozo > 0 && <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p>}{r.mio && juego !== "quien" && <LoGanado juego={juego} partida={null} />}</>}
           otra={sala.soyAnfitrion ? otra : null} salir={salir} />
       )}

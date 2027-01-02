@@ -78,7 +78,7 @@
 /* el teléfono acostado: todo a la izquierda, y la mesa con toda la altura */
 @media(min-aspect-ratio:1/1) and (max-height:600px){.m3-lado{inset-inline:max(12px,var(--app-safe-left)) auto;width:clamp(150px,23vw,220px)}
 .m3-arriba .m3-lado{top:62px}.m3-abajo .m3-lado{bottom:10px}
-.m3-placa em{font-size:0}.m3-placa[data-juega] em::before{width:10px;height:10px;margin-right:3px}
+.m3-placa{gap:8px;padding-right:10px}.m3-placa em{position:absolute;top:9px;right:13px;font-size:0;line-height:0}.m3-placa[data-juega] em::before{width:10px;height:10px;margin:0}.m3-placa[data-juega] b{padding-right:14px}
 .m3-gente{flex-direction:column;align-items:flex-start;gap:5px}.m3-gente>div{min-width:140px;padding-block:3px}
 .m3-puntos{gap:12px;margin-inline:0;padding-inline:14px}.m3-puntos em{display:none}
 .m3-repite{max-width:340px;margin-left:auto;padding:10px 14px}
@@ -136,7 +136,7 @@
 .m3-corren[data-son="4"] span,.m3-corren[data-son="5"] span,.m3-corren[data-son="6"] span{display:flex;align-items:baseline;gap:4px;max-width:100%}
 .m3-corren[data-son="4"] b,.m3-corren[data-son="5"] b,.m3-corren[data-son="6"] b{font-size:12.5px}
 }
-.m3-suya{display:inline-block;width:13px;height:13px;margin-right:3px;border-radius:50%;box-shadow:inset 0 1px 1px #fff6,0 0 0 1.5px rgba(255,246,226,.62);vertical-align:-2px}
+.m3-suya{display:inline-block;flex:none;width:13px;height:13px;margin-right:3px;border-radius:50%;box-shadow:inset 0 1px 1px #fff6,0 0 0 1.5px rgba(255,246,226,.62);vertical-align:-2px}
 .m3-tirar{min-height:50px;padding-inline:22px;font-size:16px}
 .m3-pista[data-vacia]{visibility:hidden}
 .m3-lista:focus-within{grid-template-columns:1fr}

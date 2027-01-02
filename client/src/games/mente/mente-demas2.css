@@ -1,0 +1,85 @@
+/* ¿Dónde fue?, Los graneros de José y La oveja perdida: más vivos. Los tiempos de ¿Dónde fue? van con los de Donde.tsx (340 y 1150 ms). */
+
+/* ---- ¿Dónde fue? ---- */
+/* las letras del mapa: la de los rótulos no existía aquí y salían enormes, unas tapadas por otras */
+.mn-donde{--sa-ui:var(--font-sans);--font-ac-lectura:Georgia,serif}
+.mn-donde .atl-rotulo{font:800 12.5px/1 var(--font-sans);stroke-width:3.5px}
+.mn-donde .atl-rotulo[data-clase=mar]{font:italic 700 14px/1 Georgia,serif}
+.mn-donde .mn-lugar{font-size:14.5px;animation:none;box-shadow:0 2px 6px -1px #0008}
+.mn-donde .mn-lugar[data-toca]{pointer-events:auto;cursor:pointer}
+.mn-donde .mn-lugar[data-toca]::after{content:"";position:absolute;inset:-8px -2px}
+.mn-donde .mn-lugar[data-si]{background:#1f7a4c;color:#fff;z-index:3;animation:mn-cae .3s}
+.dm-lente{position:absolute;inset:0}
+.mn-mapa[data-escena] .dm-lente{animation:dm-acerca 3s cubic-bezier(.4,0,.3,1) .1s both}
+@keyframes dm-acerca{0%{scale:1}28%,78%{scale:var(--z)}100%{scale:1}}
+/* cae el alfiler y clava */
+.mn-mapa[data-escena] .mn-alfiler{transform-origin:50% 93%;animation:dm-clava .5s both}
+@keyframes dm-clava{0%{translate:0 -110px;scale:.9 1.2;opacity:0}20%{opacity:1}68%{translate:0 0;scale:1.25 .75;animation-timing-function:ease-out}84%{translate:0 -7px;scale:.92 1.1}100%{translate:0 0;scale:1}}
+.mn-mapa[data-escena] .mn-lejos{animation:mn-traza .75s ease-in-out .38s both}
+/* el lugar no se delata hasta que llega la línea */
+.mn-mapa[data-escena] .mn-punto[data-si]{animation:dm-aparece .45s 1.1s both}
+.mn-mapa[data-escena] .mn-lugar[data-si]{animation:dm-nombre .45s 1.15s both}
+@keyframes dm-aparece{0%{opacity:0;scale:2.4}60%{opacity:1;scale:.85}100%{opacity:1;scale:1}}
+@keyframes dm-nombre{0%{opacity:0;translate:0 -14px}65%{opacity:1;translate:0 3px}100%{opacity:1;translate:0}}
+.dm-onda{position:absolute;z-index:1;width:96px;height:96px;margin:-48px 0 0 -48px;border:3px solid #ffb347;border-radius:50%;pointer-events:none;opacity:0;animation:dm-onda 1.1s ease-out forwards}
+.dm-onda[data-bien]{border-color:#7dffb0;box-shadow:0 0 14px #7dffb0aa,inset 0 0 14px #7dffb066}
+@keyframes dm-onda{0%{opacity:1;scale:.15}100%{opacity:0;scale:1.35}}
+.dm-km{position:absolute;z-index:4;translate:-50% -50%;padding:3px 10px;border:2px solid #d2401d;border-radius:99px;background:#fff8ecf2;color:#8a2a0e;font:900 14px/1.2 var(--font-sans);font-style:normal;white-space:nowrap;pointer-events:none;animation:dm-aparece .35s .4s both,dm-se-va .4s 3.4s forwards}
+.dm-km[data-bien]{border-color:#1f8a55;color:#14603b}
+@keyframes dm-se-va{to{opacity:0}}
+.mn-donde .mn-listo[data-escena] p{animation:dm-nombre .5s 1.15s both}
+.mn-mapa[data-apurada] *,.mn-mapa[data-apurada] .dm-lente{animation-delay:0s!important;animation-duration:.01s!important}
+.mn-mapa[data-apurada] .dm-km{display:none}
+/* el recorrido del final */
+.dm-ruta{position:absolute;inset:0;z-index:5;overflow:hidden;background:linear-gradient(var(--atl-mar-a),var(--atl-mar-b));animation:dm-entra .45s both}
+@keyframes dm-entra{from{opacity:0;scale:1.18}}
+.dm-ruta svg{position:absolute;inset:0}
+.dm-tramo{stroke:#ffd36b;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;filter:drop-shadow(0 1px 2px #000a);animation:mn-traza .26s linear both}
+.dm-marca{position:absolute;width:26px;height:26px;margin:-31px 0 0 -13px;border:2px solid #fff;border-radius:50% 50% 50% 0;background:#c2410c;rotate:-45deg;box-shadow:0 3px 8px #000a;animation:dm-cae-marca .45s both}
+.dm-marca[data-bien]{background:#1f7a4c}
+.dm-marca i{display:block;rotate:45deg;text-align:center;font:900 13px/22px var(--font-sans);font-style:normal;color:#fff}
+@keyframes dm-cae-marca{0%{opacity:0;translate:0 -46px;scale:1.5}60%{opacity:1;translate:0 2px;scale:.85}80%{translate:0 -4px}100%{translate:0;scale:1}}
+.dm-nombre{position:absolute;display:grid;place-items:center;height:20px;padding:0 6px;border-radius:7px;background:#fffaf0f0;color:#3b2a1c;font:800 12.5px/1 var(--font-sans);white-space:nowrap;box-shadow:0 2px 5px -1px #0008;animation:dm-nombre .35s both}
+.mn-donde[data-fin] .mn-repaso li{animation:dm-nombre .4s calc(.5s + var(--i)*.24s) both}
+
+@media(prefers-reduced-motion:reduce){.mn-donde *{animation:none!important}.dm-onda,.dm-km{display:none}}
+
+/* ---- Los graneros de José ---- */
+/* el Nilo sube y baja según el año */
+.mn-egipto:not([data-malos]) .mn-nilo::after{transition:left .8s,width 1.1s}
+.mn-egipto:not([data-malos]) .mn-nilo[data-nivel="0"]::after{left:10px;width:17px}
+.mn-egipto:not([data-malos]) .mn-nilo[data-nivel="2"]::after{left:0;width:38px}
+.mn-egipto:not([data-malos]) .mn-nilo[data-nivel="2"] .mn-corre{left:4px;width:30px}
+.mn-egipto:not([data-malos]) .mn-nilo[data-nivel="2"] .mn-corre::before{animation-duration:2.6s}
+.mn-egipto:not([data-malos]) .mn-nilo[data-nivel="0"] .mn-corre::before{animation-duration:9s;opacity:.5}
+/* la hoja del año que se voltea */
+.mn-egipto>.dm-anio{position:fixed;inset:0;z-index:12;display:grid;place-items:center;padding:24px;perspective:900px;pointer-events:none}
+.dm-anio>div{display:grid;justify-items:center;gap:6px;width:min(320px,100%);padding:18px 20px 22px;border-radius:18px;background:linear-gradient(100deg,#f3e2bd,#fff9ea 18%,#fff6e0);box-shadow:0 24px 50px -10px #000c,inset 0 0 0 2px #b9813f;color:#3a2206;text-align:center;transform-origin:0 50%;animation:dm-pasa 2.6s both}
+.dm-anio img{width:84px;height:56px;object-fit:contain}
+.dm-anio b{font:italic 800 27px/1.15 var(--font-serif,Georgia,serif)}
+.dm-anio span{font-size:16px;font-weight:750;line-height:1.35;text-wrap:balance}
+@keyframes dm-pasa{0%{opacity:0;transform:translateX(30px) rotateY(75deg)}14%{opacity:1;transform:rotateY(-6deg)}19%,86%{opacity:1;transform:none}100%{opacity:0;transform:rotateY(-95deg)}}
+/* el final: los graneros y el pan repartido */
+.mn-egipto>.dm-cosecha{position:fixed;inset:0;z-index:11;display:grid;place-items:center;padding:16px;pointer-events:none;background:#1b0f06a6;animation:dm-fundido .5s 1.5s both}
+@keyframes dm-fundido{from{opacity:0}}
+.dm-cosecha>div{display:grid;gap:12px;width:min(360px,100%);padding:18px 12px 52px;border-radius:22px;background:linear-gradient(#fff6df,#eed9a8);box-shadow:0 24px 50px -10px #000c,inset 0 0 0 2px #b9813f;color:#3a2206;animation:dm-sube .6s 1.5s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes dm-sube{from{translate:0 40px;scale:.9;opacity:0}}
+.dm-cosecha ul{display:flex;justify-content:center;align-items:flex-end;gap:4px}
+.dm-cosecha li{display:grid;justify-items:center;flex:1;min-width:0;animation:dm-cae-silo .5s calc(1.7s + var(--i)*.3s) both}
+@keyframes dm-cae-silo{0%{opacity:0;translate:0 -40px}65%{opacity:1;translate:0;scale:1.14 .82}100%{scale:1}}
+.dm-cosecha li i{position:relative;width:100%;max-width:74px;aspect-ratio:1;background:url(/arte-juegos/v1/mente/graneros-silo.webp) center/contain no-repeat}
+.dm-cosecha li i::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffdf6b,#ffb52e);-webkit-mask:url(/arte-juegos/v1/mente/graneros-silo.webp) center/contain no-repeat;mask:url(/arte-juegos/v1/mente/graneros-silo.webp) center/contain no-repeat;opacity:.75;mix-blend-mode:hard-light;clip-path:inset(calc(100% - var(--n)) 0 0 0);animation:dm-llena .8s calc(2s + var(--i)*.3s) both}
+@keyframes dm-llena{from{clip-path:inset(100% 0 0 0)}}
+.dm-cosecha li b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.dm-cosecha li span{font-size:13px;font-weight:750;color:#7a5b40}
+.dm-cosecha p{display:grid;justify-items:center;margin:0}
+.dm-cosecha p span{font-size:15px;font-weight:800;color:#7a4312}
+.dm-cosecha p b{font:900 42px/1.1 var(--font-sans);font-variant-numeric:tabular-nums}
+@media(max-height:500px){.dm-cosecha>div{gap:4px;padding:8px 12px 40px}.dm-cosecha li i{max-width:52px}.dm-cosecha p b{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.dm-anio,.dm-cosecha{display:none!important}}
+/* en los teléfonos más angostos los nombres de las ciudades se cortaban */
+@media(max-width:340px){.mn-egipto .mn-nilo>li:not(.mn-barca,.mn-corre){grid-template-columns:52px minmax(0,1fr) auto;gap:0 4px;padding-inline:4px}.mn-egipto .mn-hace{gap:4px}.mn-egipto .mn-hace button{width:61px;font-size:12px}.mn-egipto .mn-silos:not([data-n="1"]) i{width:25px}.mn-egipto .mn-ciudad>b{font-size:14px}}
+/* los nombres de mares y tierras se apartan mientras la cámara se acerca, para que no salgan cortados */
+.mn-donde .mn-mapa[data-escena] .atl-rotulo{animation:dm-rotulo 3s .1s both}
+@keyframes dm-rotulo{0%,100%{opacity:1}14%,84%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.mn-donde .atl-rotulo{opacity:1}}

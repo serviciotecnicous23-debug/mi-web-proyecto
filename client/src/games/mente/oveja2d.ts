@@ -46,6 +46,16 @@ export class Noche2D {
   private dia = 0; private r = 3; private antes = 0; private suelo: CanvasPattern | null = null; private corriente: CanvasPattern | null = null;
   /** Al final, el mapa se corre con el dedo. */
   corre = { x: 0, y: 0 };
+  /** El tamaño de casilla sin el acercamiento, y cuánto se acerca ahora. */
+  private base = 56; private z = 1;
+  /** Lo que se está viendo: la huella que brilla, el polvo de los pasos, el susto, la oveja que corre a los hombros y la llegada a casa. */
+  private pisadas: { x: number; y: number; de: number; rumbo: number }[] = [];
+  private polvo: { x: number; y: number; de: number }[] = [];
+  private asusta = -1e9;
+  private llega: { i: number; de: number; x: number; y: number } | null = null;
+  private casa = -1e9;
+  /** Cuándo terminó (para contar el final antes de que amanezca). */
+  private acabo = 0;
 
   constructor(private lienzo: HTMLCanvasElement, private hoja: HTMLImageElement, private img: HTMLImageElement, private imgAgua: HTMLImageElement, private e: EstadoOveja) {
     this.c = lienzo.getContext("2d")!;
@@ -73,7 +83,8 @@ export class Noche2D {
     (this.W = b.width), (this.H = b.height), (this.dpr = dpr);
     this.lienzo.width = Math.round(b.width * dpr);
     this.lienzo.height = Math.round(b.height * dpr);
-    this.s = tope(Math.min(b.width / 6.9, b.height / 5.9), 40, 92);
+    this.base = tope(Math.min(b.width / 6.9, b.height / 5.9), 40, 92);
+    this.s = this.base * this.z;
     this.datos = null;
   }
   /** Adónde va cada quien después de una jugada. */
@@ -84,6 +95,12 @@ export class Noche2D {
       if (Math.abs(x - p.x) > 0.05) m.mira = x > p.x ? 1 : -1;
       Object.assign(m, { x: p.x, y: p.y, ax: x, ay: y, de: ahora, dura: Math.max(1, dura * Math.max(1, Math.hypot(x - p.x, y - p.y) * 0.55)) });
     };
+    // cada paso levanta un poco de polvo, y la huella que se pisa se enciende
+    if (ahora && (this.quien.ax !== e.x || this.quien.ay !== e.y)) {
+      this.polvo.push({ x: e.x, y: e.y, de: ahora });
+      const h = e.huella[e.y * e.w + e.x];
+      if (h) this.pisadas.push({ x: e.x, y: e.y, de: ahora, rumbo: h - 1 });
+    }
     a(this.quien, e.x, e.y);
     if (e.mira % 2) this.quien.mira = e.mira === 1 ? 1 : -1;
     e.ovejas.forEach((o, i) => {
@@ -99,7 +116,19 @@ export class Noche2D {
   suceso(q: SucesoNoche, ahora: number) {
     if (q.t === "balido" || q.t === "responde") this.ondas.push({ x: q.x!, y: q.y!, de: ahora, fuerte: q.t === "responde" });
     if (q.t === "halla" || q.t === "olivo" || q.t === "pozo") this.chispas.push({ x: this.e.x, y: this.e.y, de: ahora, n: 12 });
-    if (q.t === "casa") this.chispas.push({ x: this.e.puerta.x, y: this.e.puerta.y - 1, de: ahora, n: 26 });
+    if (q.t === "casa") (this.chispas.push({ x: this.e.puerta.x, y: this.e.puerta.y - 1, de: ahora, n: 26 }), (this.casa = ahora));
+    if (q.t === "susto" || q.t === "derrama") this.asusta = ahora;
+    // la que se halla corre hasta el pastor desde donde estaba
+    if (q.t === "halla" && !quieto()) {
+      const p = this.en(this.suyas[q.i!], ahora);
+      this.llega = { i: q.i!, de: ahora, x: p.x, y: p.y };
+    }
+  }
+  /** Un toque salta lo que se esté contando. */
+  apura() {
+    this.llega = null;
+    this.asusta = this.casa = -1e9;
+    if (this.e.fin !== null) (this.acabo = -1e9), (this.dia = 1);
   }
   private en(m: Movil, ahora: number) {
     const t = tope((ahora - m.de) / m.dura, 0, 1);
@@ -132,16 +161,26 @@ export class Noche2D {
     if (!W) return;
     const dt = Math.min(0.05, (ahora - this.antes) / 1000 || 0.016), quien = this.en(this.quien, ahora), calma = quieto();
     this.antes = ahora;
-    this.dia = e.fin === null ? 0 : Math.min(1, this.dia + dt / (calma ? 0.2 : 2.2));
-    const va = 1 - Math.exp(-dt * 5.5);
-    this.cam.x += (quien.x + this.corre.x - this.cam.x) * va;
-    this.cam.y += (quien.y - 0.35 + this.corre.y - this.cam.y) * va;
+    if (e.fin !== null && !this.acabo) this.acabo = this.acabo || ahora;
+    // antes de amanecer se ve el final: las ovejas brincan en el corral bajo las estrellas (o la lámpara se ahoga)
+    const ido = e.fin === null ? 0 : ahora - this.acabo, espera = calma ? 0 : e.fin === 1 ? 2600 : 1300;
+    this.dia = e.fin === null ? 0 : Math.max(this.dia, ido < espera ? 0 : Math.min(1, this.dia + dt / (calma ? 0.2 : 2.2)));
+    // la cámara se acerca cuando se encuentra una y cuando llegan a casa
+    const hallando = this.llega && ahora - this.llega.de < 1500, fiesta = e.fin === 1 && ido < espera + 700 && !calma;
+    this.z += ((hallando ? 1.24 : fiesta ? 1.14 : 1) - this.z) * (1 - Math.exp(-dt * 4));
+    this.s = this.base * this.z;
+    const va = 1 - Math.exp(-dt * 5.5), mx = fiesta ? e.puerta.x : quien.x, my = fiesta ? e.puerta.y - 0.4 : quien.y - 0.35;
+    this.cam.x += (mx + this.corre.x - this.cam.x) * va;
+    this.cam.y += (my + this.corre.y - this.cam.y) * va;
     this.r += (radio(e) - this.r) * (1 - Math.exp(-dt * 3));
+    // el susto: la lámpara se ahoga un instante y todo se sacude
+    const susto = ahora - this.asusta, ahogo = calma || susto > 900 ? 1 : susto < 260 ? 1 - (susto / 260) * 0.88 : susto < 420 ? 0.12 : Math.min(1, 0.12 + ((susto - 420) / 420) * 0.88 + (Math.sin(susto / 28) > 0 ? 0.12 : -0.1));
+    const sacude = calma || susto > 420 ? 0 : (1 - susto / 420) * 7;
     for (let i = 0; i < this.brillo.length; i++) if (e.visto[i] && this.brillo[i] < 1) this.brillo[i] = Math.min(1, this.brillo[i] + dt * 3.4);
     const [x0, y0] = this.casilla(-s * 0.6, -s * 0.4), [x1, y1] = this.casilla(W + s * 0.6, H + s * 2.2), dia = suave(this.dia);
     const alfa = (i: number) => Math.max(this.brillo[i], dia);
 
-    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.setTransform(this.dpr, 0, 0, this.dpr, sacude * Math.sin(susto / 17) * this.dpr, sacude * 0.6 * Math.cos(susto / 23) * this.dpr);
     // el suelo
     this.suelo ??= c.createPattern(this.img, "repeat");
     const k = (s * 6.5) / 1024, [ox, oy] = this.aPantalla(0, 0);
@@ -192,8 +231,9 @@ export class Noche2D {
       pon(puerta.y - 0.6, () => (this.sombra(puerta.x, puerta.y - 1.1, 3.5, 0.45), this.pinta("corral", puerta.x, puerta.y - 0.5, 2.42, { alfa: ac })));
       if (e.cantaro > 0 && e.fin === null) pon(puerta.y - 0.1, () => (this.sombra(puerta.x + 1.5, puerta.y - 0.25, 0.6), this.pinta("cantaro", puerta.x + 1.5, puerta.y - 0.12, 0.62, { alfa: ac })));
     }
+    const llega = this.llega && ahora - this.llega.de < 1150 ? this.llega : null;
     e.ovejas.forEach((o, i) => {
-      if (e.hombros === i) return;
+      if (e.hombros === i || llega?.i === i) return;
       const m = this.suyas[i], p = this.en(m, ahora), j = Math.round(p.y) * e.w + Math.round(p.x), a = o.est === 0 ? Math.min(1, alfa(j) * 1.5) : 1, brinca = p.va && !calma ? Math.abs(Math.sin(ahora / 85 + i)) * 0.07 : 0;
       if (a < 0.03) return;
       pon(o.est === 2 ? e.puerta.y - 0.58 + p.y * 0.001 : p.y + 0.3, () => {
@@ -202,7 +242,11 @@ export class Noche2D {
         if (o.est === 0) {
           this.pinta(o.herida ? "herida" : i % 2 ? "echada" : "cordero", p.x, p.y + 0.36, (o.herida ? 0.62 : i % 2 ? 0.52 : 0.66) + resuella, { alfa: a, voltea: i % 3 === 1 });
           if (o.enredada) this.pinta("espino", p.x + 0.2, p.y + 0.5, 0.62, { alfa: a * 0.95 });
-        } else this.pinta(i % 2 ? "cordero" : "oveja", p.x, p.y + 0.36, (o.est === 2 ? 0.52 : 0.68) + resuella, { voltea: m.mira > 0, sube: brinca });
+        } else {
+          // las que ya están en casa celebran, cada una a su tiempo
+          const t = (ahora - this.casa - i * 180) / 340, salto = o.est === 2 && !calma && ((t > 0 && t < 3) || (fiesta && t > 0)) ? Math.abs(Math.sin(t * Math.PI)) * 0.3 : 0;
+          this.pinta(i % 2 ? "cordero" : "oveja", p.x, p.y + 0.36, (o.est === 2 ? 0.52 : 0.68) + resuella, { voltea: m.mira > 0, sube: brinca + salto });
+        }
       });
     });
     e.lobos.forEach((b, i) => {
@@ -214,16 +258,43 @@ export class Noche2D {
       const lado = e.mira % 2 === 1, q: Que = lado ? "lado" : e.mira === 0 ? "espalda" : "pastor", paso = quien.va && !calma ? Math.sin(ahora / 95) : 0, sube = Math.abs(paso) * 0.045;
       this.sombra(quien.x, quien.y + 0.26, 0.74, 0.45);
       // la que lleva en los hombros le rodea el cuello: de frente asoma por los dos lados; de lado y de espaldas se ve entera
-      const frente = q === "pastor", carga = () => { if (e.hombros !== null) this.pinta("cordero2", quien.x - (lado ? 0.13 * this.quien.mira : 0), quien.y + 0.38, frente ? 0.6 : 0.5, { sube: sube + (frente ? 0.86 : lado ? 0.92 : 0.84), voltea: this.quien.mira < 0, gira: paso * 0.03, gordo: frente ? 1.45 : 1.08 }); };
+      const frente = q === "pastor", carga = () => { if (e.hombros !== null && llega?.i !== e.hombros) this.pinta("cordero2", quien.x - (lado ? 0.13 * this.quien.mira : 0), quien.y + 0.38, frente ? 0.6 : 0.5, { sube: sube + (frente ? 0.86 : lado ? 0.92 : 0.84), voltea: this.quien.mira < 0, gira: paso * 0.03, gordo: frente ? 1.45 : 1.08 }); };
       if (frente) carga();
       this.pinta(q, quien.x, quien.y + 0.38, 1.52, { voltea: lado && this.quien.mira < 0, gira: paso * 0.022, sube });
       if (!frente) carga();
     });
+    // corre hacia ti, brinca de gusto y (si va en hombros) sube de un salto
+    if (llega) {
+      const t = ahora - llega.de, corre = tope(t / 620, 0, 1), salta = tope((t - 620) / 500, 0, 1), arriba = e.hombros === llega.i;
+      const fin = arriba ? quien : this.en(this.suyas[llega.i], ahora), lado = llega.x < quien.x ? -0.55 : 0.55;
+      const x = corre < 1 ? llega.x + (quien.x + lado - llega.x) * suave(corre) : quien.x + lado + (fin.x - quien.x - lado) * salta;
+      const y = corre < 1 ? llega.y + (quien.y - llega.y) * suave(corre) : quien.y + (fin.y - quien.y) * salta + (arriba ? 0 : 0);
+      const sube = corre < 1 ? Math.abs(Math.sin(corre * Math.PI * 4)) * 0.2 : Math.sin(salta * Math.PI) * 0.9 + (arriba ? salta * 0.85 : 0);
+      pon(y + (salta > 0.5 && arriba ? 0.5 : 0.31), () => {
+        this.sombra(x, y + 0.24, 0.7, 0.36 * (1 - Math.min(1, sube)));
+        this.pinta(salta > 0 ? "cordero2" : "oveja", x, y + 0.38, 0.66, { voltea: corre < 1 ? quien.x > llega.x : lado < 0, sube, gira: calma ? 0 : Math.sin(t / 70) * 0.08 });
+      });
+    }
+    // el polvo de los pasos
+    this.polvo = this.polvo.filter((q) => ahora - q.de < 520);
+    if (!calma) for (const q of this.polvo) {
+      const t = (ahora - q.de) / 520;
+      pon(q.y + 0.33, () => {
+        c.fillStyle = `rgba(214,186,140,${0.5 * (1 - t)})`;
+        for (let i = 0; i < 5; i++) {
+          const [px, py] = this.aPantalla(q.x + (azarDe(i, 7) - 0.5) * (0.3 + t * 0.7), q.y + 0.34 - t * 0.12 * azarDe(i, 8));
+          c.beginPath();
+          c.arc(px, py, s * (0.03 + 0.06 * t), 0, 7);
+          c.fill();
+        }
+      });
+    }
     l.sort((a, b) => a.y - b.y).forEach((q) => q.f());
 
     // ---- la noche
     const lx = quien.x + (e.mira === 1 ? 0.3 : e.mira === 3 ? -0.3 : 0), ly = quien.y + (e.mira === 0 ? -0.2 : 0.1), tiembla = calma ? 1 : 1 + Math.sin(ahora / 130) * 0.012 + Math.sin(ahora / 47) * 0.008;
-    this.capaDeLuz(x0 - 1, y0 - 2, x1 + 1, y1 + 1, lx, ly, this.r * tiembla, dia);
+    const apagada = e.fin !== null && e.fin !== 1 && !calma ? tope(1 - (ahora - this.acabo) / 900, 0, 1) * (Math.sin(ahora / 40) > -0.4 ? 1 : 0.6) : 1;
+    this.capaDeLuz(x0 - 1, y0 - 2, x1 + 1, y1 + 1, lx, ly, this.r * tiembla * ahogo * Math.max(0.15, apagada), dia);
     if (dia > 0.05) {
       // el sol que sale
       const g = c.createLinearGradient(0, 0, 0, H);
@@ -235,8 +306,9 @@ export class Noche2D {
     c.globalCompositeOperation = "lighter";
     if (dia < 1) {
       const [px, py] = this.aPantalla(lx, ly), alto = e.mira === 0 ? 0.95 : 0.82, g = c.createRadialGradient(px, py - alto * s, 0, px, py - alto * s, s * 1.15);
-      g.addColorStop(0, `rgba(255,214,140,${0.75 * (1 - dia)})`);
-      g.addColorStop(0.16, `rgba(255,170,80,${0.3 * (1 - dia)})`);
+      const llama = (1 - dia) * ahogo * apagada;
+      g.addColorStop(0, `rgba(255,214,140,${0.75 * llama})`);
+      g.addColorStop(0.16, `rgba(255,170,80,${0.3 * llama})`);
       g.addColorStop(1, "rgba(255,140,40,0)");
       c.fillStyle = g;
       c.beginPath();
@@ -258,6 +330,53 @@ export class Noche2D {
           c.fill();
         }
       });
+    }
+    // las huellas que se pisan brillan y se van apagando
+    this.pisadas = this.pisadas.filter((q) => ahora - q.de < 1600);
+    for (const q of this.pisadas) {
+      const t = (ahora - q.de) / 1600, [dx, dy] = RUMBOS[q.rumbo], a = Math.atan2(dy, dx);
+      for (const [f, l] of [[-0.27, -0.1], [0.02, 0.11], [0.3, -0.08]]) {
+        const [px, py] = this.aPantalla(q.x + dx * f - dy * l, q.y + dy * f + dx * l), h = c.createRadialGradient(px, py, 0, px, py, s * 0.17);
+        h.addColorStop(0, `rgba(255,236,170,${0.95 * (1 - t)})`);
+        h.addColorStop(1, "rgba(255,180,60,0)");
+        c.fillStyle = h;
+        c.beginPath();
+        c.ellipse(px, py, s * 0.17, s * 0.1, a, 0, 7);
+        c.fill();
+      }
+      // y señalan hacia dónde siguen
+      if (!calma) {
+        const [px, py] = this.aPantalla(q.x + dx * (0.3 + t * 1.1), q.y + dy * (0.3 + t * 1.1));
+        c.fillStyle = `rgba(255,240,190,${0.8 * (1 - t)})`;
+        c.beginPath();
+        c.arc(px, py, s * 0.035, 0, 7);
+        c.fill();
+      }
+    }
+    // al llegar a casa, las estrellas: titilan arriba y alguna cruza el cielo
+    const gozo = e.fin === 1 ? ahora - this.acabo : ahora - this.casa;
+    if (!calma && gozo < (e.fin === 1 ? 5200 : 2200)) {
+      const f = Math.min(1, gozo / 250, ((e.fin === 1 ? 5200 : 2200) - gozo) / 500);
+      for (let i = 0; i < 34; i++) {
+        const px = azarDe(i, 40) * W, py = azarDe(i, 41) * H * 0.42, r = (0.9 + azarDe(i, 42) * 2.2) * (0.6 + 0.4 * Math.sin(ahora / 130 + i * 2.3));
+        c.fillStyle = `rgba(255,244,206,${f * (1 - dia * 0.6)})`;
+        c.beginPath();
+        for (let k = 0; k < 8; k++) c.lineTo(px + Math.cos((k * Math.PI) / 4) * r * (k % 2 ? 0.8 : 2.4), py + Math.sin((k * Math.PI) / 4) * r * (k % 2 ? 0.8 : 2.4));
+        c.fill();
+      }
+      for (let i = 0; i < 4; i++) {
+        const t = (gozo - 300 - i * 520) / 800;
+        if (t <= 0 || t >= 1) continue;
+        const x = W * (0.1 + azarDe(i, 50) * 0.5) + t * W * 0.45, y = H * (0.04 + azarDe(i, 51) * 0.18) + t * H * 0.14, g = c.createLinearGradient(x - 70, y - 22, x, y);
+        g.addColorStop(0, "rgba(255,240,200,0)");
+        g.addColorStop(1, `rgba(255,248,220,${Math.sin(Math.PI * t)})`);
+        c.strokeStyle = g;
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(x - 70, y - 22);
+        c.lineTo(x, y);
+        c.stroke();
+      }
     }
     // el camino que enseñó la pista
     e.guia.forEach(([x, y], i) => {

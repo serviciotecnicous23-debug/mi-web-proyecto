@@ -26,7 +26,7 @@ export const PALABRAS_DIBUJA = [
 export const DIBUJA = {
   dibujarMs: 75_000,
   practicaMs: 60_000,
-  revelarMs: 5500,
+  revelarMs: 6800,
   prepararMs: 3500,
   opciones: 8,
   maxRondas: 6,

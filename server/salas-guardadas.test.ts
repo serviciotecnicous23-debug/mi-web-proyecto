@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { azarConSemilla, jugadaValida, opcionesElegidas, quienesJuegan } from "@shared/mesa";
+import { azarConSemilla, jugadaValida, opcionesElegidas, quienesJuegan, soloSuyo } from "@shared/mesa";
 import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
 import { VIVOS } from "@shared/vivo";
 import { inicioVivo, opcionesVivo } from "@shared/vivo-reglas";
@@ -80,6 +80,9 @@ for (const id of ORDEN_MESAS) {
         ahora += Math.max(50, Math.min(4000, juego.proximoCambio?.(a, ahora) ?? 1500));
       }
       assert.ok(cambios > 3, `${id}: la partida cambió solo ${cambios} veces`);
+      // al terminar, a cada quien le llega la mesa como la veía desde su asiento
+      const mira = juego.vistaPara(a, null) as object;
+      for (const { n: s } of sillas) assert.deepEqual(ida({ ...mira, ...soloSuyo(juego.vistaPara(a, s), mira) }), ida(juego.vistaPara(a, s)), `la mesa final de ${s}`);
       assert.equal(empaca(juego.terminado(b)), empaca(juego.terminado(a)));
     }
   });

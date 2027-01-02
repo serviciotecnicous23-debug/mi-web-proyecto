@@ -123,12 +123,17 @@
 .sj-aceite{display:flex}
 .sj-aceite svg{width:25px;height:25px;fill:#ffffff24;stroke:none}
 .sj-aceite svg[data-hay]{fill:#ffc14a}
+/* una falta: la gota de aceite se suelta y cae */
+.sj-aceite svg:not([data-hay]){animation:sj-gota .8s cubic-bezier(.5,0,.9,.6) both}
+@keyframes sj-gota{0%{fill:#ffc14a}28%{fill:#ffc14a;transform:scale(1.14,1.34)}72%{fill:#ffc14a;opacity:1;transform:translateY(38px) scale(.72,1.3)}73%,76%{opacity:0;fill:#ffffff24;transform:none}}
 .sj-pasos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
 .sj-pasos i{display:grid;place-items:center;height:16px;border-radius:99px;background:#ffffff1f}
 .sj-pasos svg{width:12px;height:12px;stroke-width:4}
 .sj-pasos i[data-es=bien]{background:#5fce8c;color:#0b3a20}
 .sj-pasos i[data-es=mal]{background:#e8806c;color:#4a1006}
 .sj-pasos i[data-es=ahora]{background:#fff3d2}
+.sj-pasos i[data-es=bien],.sj-pasos i[data-es=mal]{animation:sj-brota .5s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes sj-brota{0%{transform:scale(.3)}}
 .sj-cita{justify-self:center;padding:6px 16px;border-radius:99px;background:#ffffff1a;font-size:15px}
 .sj-cita b{color:#ffd98a}
 .sj-usar{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:9px;padding:0;list-style:none}
@@ -140,7 +145,13 @@
 .sj-usar button[data-usado]{opacity:.5}
 .sj-usar button[data-solo]{background:#ffffff0d}
 .sj-final{display:grid;justify-items:center;gap:5px;text-align:center}
-.sj-final .sj-candil{width:104px;height:87px}
+.sj-final .sj-candil{width:104px;height:87px;overflow:visible}
+/* la lámpara del final llega apagada, prende de un golpe y alumbra */
+.sj-final .sj-candil[data-luz] .llama{animation:sj-prende .8s .5s cubic-bezier(.3,1.3,.5,1) both,sj-llama 1.7s 1.3s ease-in-out infinite}
+@keyframes sj-prende{0%{opacity:0;transform:scale(0)}30%{opacity:1;transform:scale(.35,.5)}62%{transform:scale(1.7,2)}}
+.sj-final[data-luz]{position:relative;isolation:isolate}
+.sj-final[data-luz]::before{content:"";position:absolute;z-index:-1;top:-64px;left:50%;width:300px;height:220px;margin-left:-150px;background:radial-gradient(closest-side,#ffb74a80,#ff9d2e2e 55%,transparent);animation:sj-halo 1.1s .78s ease-out both}
+@keyframes sj-halo{0%{opacity:0;transform:scale(.2)}45%{opacity:1;transform:scale(1.25)}}
 .sj-final h2{font-size:31px;line-height:1.08;font-weight:700;color:#fff0cf}
 .sj-final p{max-width:44ch;font-size:16.5px;line-height:1.42;color:#e9dff8;text-wrap:balance}
 .sj-presta{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border-radius:26px;background:linear-gradient(#ffe6ab,#f7c75f);color:#2b1606}
@@ -192,4 +203,4 @@
   .sj-columna .sb-boton{min-height:42px}
   .sj-pie button{grid-auto-flow:column;min-height:46px;gap:7px}
 }
-@media(prefers-reduced-motion:reduce){.sj-candil .llama,.sj-hoja,.sj-fondo{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.sj-candil .llama,.sj-hoja,.sj-fondo,.sj-aceite svg,.sj-pasos i,.sj-final::before{animation:none!important}}

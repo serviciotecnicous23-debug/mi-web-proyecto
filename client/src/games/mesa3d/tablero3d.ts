@@ -36,7 +36,7 @@ export abstract class MesaTablero {
   private halo = redondel("rgba(0,0,0,.6)", "rgba(0,0,0,0)");
   private brillo = redondel("rgba(255,214,130,.95)", "rgba(255,190,90,0)");
   readonly sombraDePie = new MeshBasicMaterial({ map: this.halo, transparent: true, depthWrite: false });
-  private tintas: Record<Marca, Material> = {
+  protected tintas: Record<Marca, Material> = {
     punto: new MeshStandardMaterial({ color: "#5fbf45", emissive: "#3f9e27", emissiveIntensity: 0.75, roughness: 0.4, transparent: true, opacity: 0.94, polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false }),
     aro: new MeshStandardMaterial({ color: "#6fd650", emissive: "#46b32a", emissiveIntensity: 0.95, roughness: 0.4, transparent: true, opacity: 0.96, polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false }),
     casilla: new MeshStandardMaterial({ color: "#5fbf45", emissive: "#3f9e27", emissiveIntensity: 0.5, roughness: 0.4, transparent: true, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }),
@@ -74,10 +74,10 @@ export abstract class MesaTablero {
     en.add(o);
     return o;
   }
-  /** La mesa redonda de piedra donde se apoya el juego. */
+  /** La mesa redonda de piedra donde se apoya el juego. (El perfil va de abajo hacia arriba: al revés se vería por dentro, más abajo, y todo flotaría.) */
   mesaDePiedra(radio: number, y: number, tinte = "#a89c8e"): Mesh {
     const r = radio;
-    const g = reparte(torno([[0, 0], [r - 0.3, 0], [r - 0.08, -0.05], [r, -0.2], [r - 0.04, -0.8], [r - 0.3, -1], [0, -1]], 96), r * 0.7);
+    const g = reparte(torno([[0, -1], [r - 0.3, -1], [r - 0.04, -0.8], [r, -0.2], [r - 0.08, -0.05], [r - 0.3, 0], [0, 0]], 96), r * 0.7);
     const o = this.mete(g, this.m.de("caliza", { tinte, pulido: 0.42, relieve: 0.5 }));
     o.position.y = y;
     return o;

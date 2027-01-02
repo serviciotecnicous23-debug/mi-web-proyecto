@@ -39,7 +39,7 @@ import { MESAS, ORDEN_MESAS, esMesa } from "@shared/mesa/index";
 import { esFigura } from "@shared/mesa/figuras";
 import { ponerListaBasta } from "@shared/mesa/basta";
 import * as LISTA_BASTA from "./mesa-basta-lista";
-import { SIN_TIEMPO, azarConSemilla, esNivelBot, jugadaValida, nombreDeBot, opcionesDeSala, opcionesElegidas, quienesJuegan, relojElegido, type AsientoMesa, type MesaVista, type NivelBot, type ResultadoMesa } from "@shared/mesa";
+import { SIN_TIEMPO, azarConSemilla, esNivelBot, jugadaValida, nombreDeBot, opcionesDeSala, opcionesElegidas, quienesJuegan, relojElegido, soloSuyo, type AsientoMesa, type MesaVista, type NivelBot, type ResultadoMesa } from "@shared/mesa";
 import { JERUSALEN_JUEGO } from "@shared/jerusalen";
 import { VERSICULOS_RAPIDOS } from "@shared/ciudad";
 import type { Camino } from "@shared/caminos";
@@ -53,8 +53,8 @@ import {
   type EstadoSala, type FraseVista, type InvitableSala, type JuegoId, type LugarCarrera, type MiembroVista, type PartidaVista, type PatioEstado,
   type ResultadoVista, type SalaAbierta, type SalaVista, type TribuVista,
 } from "@shared/juegos-grupo";
-import { dosQueNoSon, puedeAyuda, valeRobo, valeTurno, type ClaseAyuda } from "@shared/tribus";
-import { hechosDeEsgrima, hechosDeTribus, type NotaEsgrima, type NotaTribus } from "@shared/preguntas-hechos";
+import { PUNTOS_TRIBUS, dosQueNoSon, estaGastada, loDeCada, puedeAyuda, valeTurno, type ClaseAyuda, type LoDeCada } from "@shared/tribus";
+import { acertoTribu, hechosDeEsgrima, hechosDeTribus, notaDeTodas, type NotaEsgrima, type NotaTribus } from "@shared/preguntas-hechos";
 import { SENALES_POR_MINUTO, VOZ_MAX, leeSenal, leeVoz, type VozVista } from "@shared/voz";
 import { gastaVoz, quedaVoz, reparte, sinRelevo } from "./voz";
 
@@ -145,21 +145,19 @@ type PartidaTribus = {
   preguntas: PreguntaTribus[];
   turno: number;
   enTurno: number;
-  fase: "pregunta" | "robo" | "revelar";
+  fase: "pregunta" | "revelar";
   servida: number;
-  roboDesde: number | null;
   revelada: number | null;
-  respTurno: Resp | null;
-  respRobo: Map<number, Resp>;
-  quitada: string | null;
-  gano: { tribu: number; como: "turno" | "robo"; puntos?: number } | null;
-  falloTurno: string | null;
+  /** Lo que contestó cada tribu. Todas contestan todas las preguntas, y vale la primera respuesta de cada una. */
+  resp: Map<number, Resp>;
+  /** Lo que le dejó la pregunta a cada una (al revelar). */
+  cada: LoDeCada[] | null;
   puntos: number[];
   tribuDe: Map<number, number>;
   /** (una sala guardada por la versión anterior no lo trae: ver `extraDe`) */
   extra?: ExtraTribus;
 };
-/** Las ayudas de las tribus (shared/tribus.ts) y lo que dejó cada pregunta. `inicio`: los puntos con que empezó la vuelta. */
+/** Las ayudas de las tribus (shared/tribus.ts) y lo que dejó cada pregunta. `gastadas`: quién la usó, una vez por cada uso. `inicio`: los puntos con que empezó la vuelta. */
 type ExtraTribus = { repuesto: PreguntaTribus[]; ayuda: ClaseAyuda | null; tachadas: string[]; gastadas: number[]; inicio: number[]; notas: NotaTribus[] };
 type PartidaQuien = {
   juego: "quien";
@@ -231,9 +229,12 @@ type Partida = (PartidaEsgrima | PartidaTribus | PartidaQuien | PartidaCarrera |
   participo: Set<number>;
   /** Más rápido, para las pruebas (solo fuera de producción). */
   rapido: boolean;
+  /** En los juegos de preguntas, con la respuesta a la vista: quiénes ya tocaron «Seguir». */
+  siguen?: Set<number>;
   /** Lo que hará cada compañero de la computadora y cuándo (en los juegos del patio; los de mesa usan `botEn`). */
   planBots: Map<number, PlanBot>;
 };
+type PartidaDePreguntas = Extract<Partida, { juego: "esgrima" | "tribus" | "quien" }>;
 type PlanBot = { clave: string; en: number; /** En «Las doce tribus»: si la sabe (lo decidió antes de usar su ayuda). */ sabe?: boolean };
 
 type FilaFinal = { u: number; t: number; pj: number; nombre: string; puesto: number; puntos: number; detalle: string; gano: boolean; tribu: number | null; participo: boolean; quiere: number; hechos?: Hechos };
@@ -269,6 +270,8 @@ type Sala = {
     nivel?: NivelBot;
     /** De quién era cada asiento del juego de mesa (para marcar «yo» en el tablero final). */
     cuentasMesa?: number[];
+    /** Y lo que solo ve cada asiento en ese tablero: su lugar, su mano, su tabla (`soloSuyo`). */
+    suyoMesa?: Record<string, unknown>[];
   } | null;
   /** Cuentas que el anfitrión sacó: no vuelven a entrar a esta sala. */
   sacados: Set<number>;
@@ -474,9 +477,7 @@ function claveBot(p: Partida, u: number, ahora: number): string | null {
       if (ahora < p.servida) return null;
       const t = p.tribuDe.get(u);
       if (t == null) return null;
-      if (p.fase === "pregunta" && t === p.enTurno && !p.respTurno) return `p${p.turno}${p.extra?.ayuda === "cambiar" ? "c" : ""}`;
-      if (p.fase === "robo" && t !== p.enTurno && !p.respRobo.has(t)) return `r${p.turno}`;
-      return null;
+      return p.fase === "pregunta" && !p.resp.has(t) ? `p${p.turno}${p.extra?.ayuda === "cambiar" ? "c" : ""}` : null;
     }
     case "quien":
       return ahora >= p.servida && p.revelada == null && !p.resp.has(u) ? `q${p.ronda}` : null;
@@ -498,7 +499,6 @@ function cuandoBot(s: Sala, p: Partida, u: number, nivel: NivelBot, ahora: numbe
     case "esgrima":
       return p.servida + alAzarEntre(BOT_PREGUNTA[nivel].ms) * f;
     case "tribus": {
-      if (p.fase === "robo") return (p.roboDesde ?? ahora) + alAzarEntre([2500, 8500]) * f;
       // si en su tribu hay personas, les da tiempo para contestar primero
       const conPersonas = s.miembros.some((m) => !m.bot && p.tribuDe.get(m.u) === p.tribuDe.get(u));
       return p.servida + alAzarEntre(conPersonas ? [15000, 22000] : [6000, 15000]) * f;
@@ -658,13 +658,9 @@ function empezarPartida(s: Sala, ahora: number, rapido: boolean): Partida {
         enTurno: 0,
         fase: "pregunta",
         servida: ahora + PREPARAR_MS,
-        roboDesde: null,
         revelada: null,
-        respTurno: null,
-        respRobo: new Map(),
-        quitada: null,
-        gano: null,
-        falloTurno: null,
+        resp: new Map(),
+        cada: null,
         puntos: Array.from({ length: s.tribus }, () => 0),
         tribuDe,
         ...base,
@@ -739,7 +735,9 @@ function empezarPartida(s: Sala, ahora: number, rapido: boolean): Partida {
 
 // ================================================================ las partidas: los tiempos
 /** Lo que dura cada cosa (más corto en las pruebas). */
-const revelarMs = (p: Partida) => (p.rapido ? 900 : REVELAR_MS);
+const revelarMs = (p: PartidaDePreguntas) => (p.rapido ? 900 : REVELAR_MS[p.juego]);
+/** ¿Ya se puede pasar a la que sigue? Se acabó el tiempo de leer la respuesta, o todas las personas tocaron «Seguir». */
+const yaLeyeron = (s: Sala, p: PartidaDePreguntas, desde: number, ahora: number) => ahora >= desde + revelarMs(p) || (!!p.siguen?.size && humanos(s).every((m) => p.siguen!.has(m.u)));
 const pistaMs = (p: Partida) => (p.rapido ? 1200 : QUIEN.pistaMs);
 const rondaQuienMs = (p: Partida) => (p.rapido ? (QUIEN.pistas - 1) * 1200 + 1500 : QUIEN_RONDA_MS);
 const despuesDelPrimero = (p: Partida) => (p.rapido ? 8000 : CARRERA.despuesDelPrimeroMs);
@@ -770,7 +768,6 @@ function cambioDelJuego(s: Sala, p: Partida, ahora: number): number | null {
     case "tribus": {
       if (ahora < p.servida) return quedan(p.servida);
       if (p.fase === "pregunta") return quedan(p.servida + TRIBUS.segundos * 1000 + GRACIA_MS);
-      if (p.fase === "robo") return quedan((p.roboDesde ?? ahora) + TRIBUS.roboSegundos * 1000 + GRACIA_MS);
       return quedan((p.revelada ?? ahora) + revelarMs(p));
     }
     case "quien": {
@@ -917,7 +914,8 @@ function avanzarUnPaso(s: Sala, p: Partida, ahora: number, dentro: Set<number>):
         p.revelada = ahora;
         return true;
       }
-      if (ahora < p.revelada + revelarMs(p)) return false;
+      if (!yaLeyeron(s, p, p.revelada, ahora)) return false;
+      p.siguen = undefined;
       if (p.ronda >= p.items.length) {
         terminar(s, ahora);
         return true;
@@ -932,50 +930,18 @@ function avanzarUnPaso(s: Sala, p: Partida, ahora: number, dentro: Set<number>):
     case "tribus": {
       if (ahora < p.servida) return false;
       const conGente = (t: number) => [...dentro].some((u) => p.tribuDe.get(u) === t);
-      const q = p.preguntas[p.turno - 1];
       if (p.fase === "pregunta") {
-        if (p.respTurno) {
-          if (p.respTurno.o === q.correcta) {
-            ganaTribu(p, p.enTurno, "turno", p.respTurno.ms);
-            p.fase = "revelar";
-            p.revelada = ahora;
-          } else {
-            p.falloTurno = p.respTurno.o;
-            p.quitada = p.respTurno.o;
-            p.fase = "robo";
-            p.roboDesde = ahora;
-          }
-          return true;
-        }
-        if (ahora >= p.servida + TRIBUS.segundos * 1000 + GRACIA_MS || !conGente(p.enTurno)) {
-          p.fase = "robo";
-          p.roboDesde = ahora;
-          return true;
-        }
-        return false;
-      }
-      if (p.fase === "robo") {
-        const bien = [...p.respRobo.values()].filter((r) => r.o === q.correcta).sort((a, b) => a.ms - b.ms)[0];
-        if (bien) {
-          const t = p.tribuDe.get(bien.u) ?? 0;
-          ganaTribu(p, t, "robo", bien.ms);
-          p.fase = "revelar";
-          p.revelada = ahora;
-          return true;
-        }
-        const otras = Array.from({ length: p.n }, (_, t) => t).filter((t) => t !== p.enTurno && conGente(t));
-        const todas = otras.every((t) => p.respRobo.has(t));
-        if (todas || ahora >= (p.roboDesde ?? ahora) + TRIBUS.roboSegundos * 1000 + GRACIA_MS) {
-          p.gano = null;
-          extraDe(p).notas.push({ turno: p.enTurno, gano: null, robo: false, ms: 0, ayuda: null });
-          p.fase = "revelar";
-          p.revelada = ahora;
-          return true;
-        }
-        return false;
+        // se cierra cuando contestaron todas las que tienen gente, o al acabarse el tiempo
+        const faltan = Array.from({ length: p.n }, (_, t) => t).some((t) => conGente(t) && !p.resp.has(t));
+        if (faltan && ahora < p.servida + TRIBUS.segundos * 1000 + GRACIA_MS) return false;
+        repartePregunta(p);
+        p.fase = "revelar";
+        p.revelada = ahora;
+        return true;
       }
       // revelar: después de unos segundos, el turno de la tribu que sigue (que tenga gente)
-      if (ahora < (p.revelada ?? ahora) + revelarMs(p)) return false;
+      if (!yaLeyeron(s, p, p.revelada ?? ahora, ahora)) return false;
+      p.siguen = undefined;
       if (p.turno >= Math.min(TRIBUS.turnos, p.preguntas.length) || Array.from({ length: p.n }, (_, t) => t).filter(conGente).length < 2) {
         terminar(s, ahora);
         return true;
@@ -991,13 +957,9 @@ function avanzarUnPaso(s: Sala, p: Partida, ahora: number, dentro: Set<number>):
       p.enTurno = sig;
       p.fase = "pregunta";
       p.servida = ahora;
-      p.roboDesde = null;
       p.revelada = null;
-      p.respTurno = null;
-      p.respRobo = new Map();
-      p.quitada = null;
-      p.gano = null;
-      p.falloTurno = null;
+      p.resp = new Map();
+      p.cada = null;
       return true;
     }
     case "quien": {
@@ -1015,7 +977,8 @@ function avanzarUnPaso(s: Sala, p: Partida, ahora: number, dentro: Set<number>):
         p.revelada = ahora;
         return true;
       }
-      if (ahora < p.revelada + revelarMs(p)) return false;
+      if (!yaLeyeron(s, p, p.revelada, ahora)) return false;
+      p.siguen = undefined;
       if (p.ronda >= p.items.length) {
         terminar(s, ahora);
         return true;
@@ -1164,8 +1127,8 @@ function tribusVista(s: Sala, p: PartidaTribus): TribuVista[] {
   return TRIBUS_EQUIPOS.slice(0, p.n).map(({ id, nombre, icono, color, ref, ayuda }, t) => ({
     n: t,
     id, nombre, icono, color, ref, ayuda,
-    gastada: x.gastadas.includes(t),
-    aciertos: x.notas.filter((y) => y.gano === t).length,
+    gastada: gastoAyuda(p, t),
+    aciertos: x.notas.filter((y) => acertoTribu(y, t)).length,
     puntos: p.puntos[t],
     miembros: s.miembros.filter((m) => p.tribuDe.get(m.u) === t).map((m) => m.nombre),
   }));
@@ -1174,15 +1137,20 @@ function tribusVista(s: Sala, p: PartidaTribus): TribuVista[] {
 // ------------------------------------------------------------ las ayudas de las tribus (las reglas, en shared/tribus.ts)
 const sinExtra = (n: number): ExtraTribus => ({ repuesto: [], ayuda: null, tachadas: [], gastadas: [], inicio: Array.from({ length: n }, () => 0), notas: [] });
 const extraDe = (p: PartidaTribus): ExtraTribus => (p.extra ??= { ...sinExtra(p.n), inicio: [...p.puntos] });
-/** Las respuestas que se pueden elegir ahora: sin las dos quitadas o, al robar, sin la que ya se falló. */
-const abiertasDeTribu = (p: PartidaTribus) => p.preguntas[p.turno - 1].opciones.filter((o) => (p.fase === "robo" ? o !== p.quitada : !extraDe(p).tachadas.includes(o)));
-const valeParaTribu = (p: PartidaTribus, t: number | null) => (p.fase === "pregunta" ? valeTurno(extraDe(p).ayuda) : t === null || t === p.enTurno ? TRIBUS.puntosRobo : valeRobo(TRIBUS_EQUIPOS[t].ayuda, extraDe(p).gastadas.includes(t)));
+const gastoAyuda = (p: PartidaTribus, t: number) => estaGastada(TRIBUS_EQUIPOS[t].ayuda, extraDe(p).gastadas.filter((x) => x === t).length);
+/** Las respuestas que puede elegir la tribu `t`: sin las que quitó su ayuda (las demás no saben cuáles son). */
+const abiertasDeTribu = (p: PartidaTribus, t: number | null) => p.preguntas[p.turno - 1].opciones.filter((o) => t !== p.enTurno || !extraDe(p).tachadas.includes(o));
+/** Una sala que guardó la versión anterior, donde las demás solo contestaban si la del turno fallaba: la pregunta que iba empieza otra vez, para todas. */
+function tribusAlDia(p: PartidaTribus, ahora: number) {
+  if (p.resp) return;
+  Object.assign(p, { resp: new Map(), cada: null, ...(p.fase !== "revelar" && { fase: "pregunta", servida: Math.max(p.servida, ahora) }) });
+}
 
 function puedeUsarAyuda(s: Sala, p: PartidaTribus, t: number, ahora: number): boolean {
-  if (ahora < p.servida || p.fase !== "pregunta" || t !== p.enTurno || p.respTurno) return false;
+  if (ahora < p.servida || p.fase !== "pregunta" || t !== p.enTurno || p.resp.has(t)) return false;
   const x = extraDe(p), vivas = TRIBUS_EQUIPOS.slice(0, p.n).map((_, k) => k).filter((k) => s.miembros.some((m) => p.tribuDe.get(m.u) === k));
   const ayuda = TRIBUS_EQUIPOS[t].ayuda;
-  return (ayuda !== "cambiar" || x.repuesto.length > 0) && puedeAyuda(ayuda, x.gastadas.includes(t), vivas.map((k) => x.inicio[k]), vivas.indexOf(t));
+  return !x.ayuda && (ayuda !== "cambiar" || x.repuesto.length > 0) && puedeAyuda(ayuda, gastoAyuda(p, t), vivas.map((k) => x.inicio[k]), vivas.indexOf(t));
 }
 function usarAyuda(p: PartidaTribus, t: number, ahora: number) {
   const x = extraDe(p), q = p.preguntas[p.turno - 1];
@@ -1190,33 +1158,31 @@ function usarAyuda(p: PartidaTribus, t: number, ahora: number) {
   x.gastadas.push(t);
   if (x.ayuda === "quitar") x.tachadas = dosQueNoSon(q.opciones, q.correcta, Math.random);
   if (x.ayuda === "cambiar") {
-    // otra pregunta, con el reloj desde el comienzo
+    // otra pregunta, con el reloj desde el comienzo (y la que ya había contestado, contesta la nueva)
     p.preguntas[p.turno - 1] = x.repuesto.shift()!;
+    p.resp = new Map();
     p.servida = ahora;
   }
 }
-/** Una tribu se lleva la pregunta: sus puntos y la nota para su camino. */
-function ganaTribu(p: PartidaTribus, t: number, como: "turno" | "robo", ms: number) {
-  const x = extraDe(p), puntos = como === "turno" ? valeTurno(x.ayuda) : valeRobo(TRIBUS_EQUIPOS[t].ayuda, x.gastadas.includes(t));
-  const entero = como === "robo" && puntos !== TRIBUS.puntosRobo;
-  if (entero) x.gastadas.push(t);
-  p.gano = { tribu: t, como, puntos };
-  p.puntos[t] += puntos;
-  x.notas.push({ turno: p.enTurno, gano: t, robo: como === "robo", ms, ayuda: entero ? "entero" : como === "turno" ? x.ayuda : null });
+/** Se cierra la pregunta: los puntos de cada tribu y la nota para su camino. */
+function repartePregunta(p: PartidaTribus) {
+  const x = extraDe(p), ayudas = TRIBUS_EQUIPOS.slice(0, p.n).map((y) => y.ayuda);
+  p.cada = loDeCada(new Map([...p.resp].map(([t, r]) => [t, r.o])), { correcta: p.preguntas[p.turno - 1].correcta, turno: p.enTurno, usada: x.ayuda, ayudas, gastadas: ayudas.map((_, t) => gastoAyuda(p, t)) });
+  for (const c of p.cada) (p.puntos[c.tribu] += c.puntos), c.entero && x.gastadas.push(c.tribu);
+  x.notas.push(notaDeTodas(p.cada, p.enTurno, x.ayuda, (t) => p.resp.get(t)!.ms));
 }
 /** La computadora contesta por su tribu. Antes usa la ayuda si le sirve, y solo si en su tribu no hay personas: si las hay, la deciden ellas. */
 function juegaBotDeTribu(s: Sala, p: PartidaTribus & Partida, u: number, nivel: NivelBot, plan: PlanBot, ahora: number) {
-  const t = p.tribuDe.get(u)!, robo = p.fase === "robo", ayuda = TRIBUS_EQUIPOS[t].ayuda, quedan = abiertasDeTribu(p);
+  const t = p.tribuDe.get(u)!, ayuda = TRIBUS_EQUIPOS[t].ayuda, quedan = abiertasDeTribu(p, t);
   // la sabe o prueba suerte entre las que quedan (la pregunta cambiada es más fácil)
-  const k = (BOT_PREGUNTA[nivel].acierta - 0.25) / 0.75, sabe = plan.sabe ?? Math.random() < (!robo && extraDe(p).ayuda === "cambiar" ? (k + 1) / 2 : k);
+  const k = (BOT_PREGUNTA[nivel].acierta - 0.25) / 0.75, sabe = plan.sabe ?? Math.random() < (extraDe(p).ayuda === "cambiar" ? (k + 1) / 2 : k);
   if (puedeUsarAyuda(s, p, t, ahora) && (ayuda === "doble") === sabe && !s.miembros.some((m) => !m.bot && p.tribuDe.get(m.u) === t)) {
     usarAyuda(p, t, ahora);
     if (ayuda !== "cambiar") p.planBots.set(u, { clave: claveBot(p, u, ahora)!, en: ahora + (p.rapido ? 400 : 2500), sabe });
     return;
   }
   const o = sabe ? p.preguntas[p.turno - 1].correcta : quedan[Math.floor(Math.random() * quedan.length)];
-  if (robo) p.respRobo.set(t, { u, o, ms: ahora - (p.roboDesde ?? ahora) });
-  else p.respTurno = { u, o, ms: ahora - p.servida };
+  p.resp.set(t, { u, o, ms: ahora - p.servida });
 }
 
 /** Arma el resultado (los puestos y quién ganó) y lo muestra; los premios se anotan después en la base. */
@@ -1229,7 +1195,7 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
   let cumplido: boolean | undefined;
   let mesaFinal: ResultadoVista["mesaFinal"] = null;
   let vivo: ResultadoVista["vivo"];
-  let cuentasMesa: number[] | undefined;
+  let cuentasMesa: number[] | undefined, suyoMesa: Record<string, unknown>[] | undefined;
   const fila = (m: Miembro, puesto: number, puntos: number, detalle: string, gano: boolean, tribu: number | null, quiere: number): FilaFinal => ({
     u: m.u, t: m.t, pj: m.pj, nombre: m.nombre, puesto, puntos, detalle, gano, tribu, participo: p.participo.has(m.u), quiere,
   });
@@ -1280,6 +1246,8 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
       if (juego) {
         mesaFinal = { vista: juego.vistaPara(p.estado, null), asientos: p.asientos.map((a) => ({ ...a, yo: false })), ultima: p.ultima };
         cuentasMesa = [...p.cuentas];
+        // (si se cortó a la mitad, porque se fueron, queda como para quien mira: ya no le toca a nadie)
+        if (juego.terminado(p.estado)) suyoMesa = p.asientos.map((_, i) => soloSuyo(juego.vistaPara(p.estado, i), mesaFinal!.vista));
       }
       const r: ResultadoMesa = p.fin ??
         juego?.terminado(p.estado) ?? { ganadores: [], puntos: p.asientos.map(() => 0), detalle: p.asientos.map(() => "No terminó"), titulo: "La partida terminó." };
@@ -1348,6 +1316,7 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
     vista: { juego: p.juego, mesa: p.juego === "mesa" || p.juego === "vivo" ? p.id : null, mesaFinal, ...(vivo ? { vivo } : {}), titulo, puestos: filas.map((f) => ({ puesto: f.puesto, pj: f.pj, nombre: f.nombre, puntos: f.puntos, detalle: f.detalle, gano: f.gano, yo: false, tribu: f.tribu })), tribus, cumplido },
     filas,
     cuentasMesa,
+    suyoMesa,
     nivel: p.juego === "vivo" ? p.inicio.nivel : p.juego === "esgrima" || p.juego === "tribus" ? (["facil", "normal", "dificil"] as const).find((n) => s.miembros.some((m) => m.bot === n)) : undefined,
     premios: new Map(),
     anotando: true,
@@ -1503,6 +1472,9 @@ function puedeEmpezar(s: Sala, pres: Set<number>): { ok: boolean; motivo: string
   return { ok: true, motivo: null };
 }
 
+/** Con la respuesta a la vista: cuántas personas ya tocaron «Seguir». */
+const losQueSiguen = (s: Sala, p: PartidaDePreguntas, u: number) => (p.revelada == null ? {} : { siguen: { yo: !!p.siguen?.has(u), van: p.siguen?.size ?? 0, de: humanos(s).length } });
+
 function partidaVista(s: Sala, u: number, ahora: number, pres: Set<number>): PartidaVista | null {
   const p = s.partida;
   if (!p || s.estado !== "jugando") return null;
@@ -1563,6 +1535,7 @@ function partidaVista(s: Sala, u: number, ahora: number, pres: Set<number>): Par
         rondas: p.items.length,
         fase,
         restanteMs: restante,
+        ...losQueSiguen(s, p, u),
         segundos: ESGRIMA.segundos,
         pregunta: fase === "pregunta" ? { modo: it.modo, muestra: it.muestra, opciones: it.opciones, ...(it.enteras && { enteras: it.enteras }) } : null,
         miRespuesta: fase === "pregunta" ? p.resp.get(u)?.o ?? null : null,
@@ -1577,6 +1550,7 @@ function partidaVista(s: Sala, u: number, ahora: number, pres: Set<number>): Par
                 verso: { text: v.texto, ref: v.ref },
                 primero: p.ultima.primero != null ? nombre(p.ultima.primero) : null,
                 aciertos: p.ultima.aciertos.map((a) => ({ nombre: nombre(a.u), ms: a.ms })),
+                eligio: [...p.ultima.resp.values()].filter((r) => r.o).sort((a, b) => a.ms - b.ms).map((r) => ({ nombre: nombre(r.u), o: r.o })),
                 mia,
                 bien: mia === it.correcta,
                 puntos: p.ultima.primero === u ? ESGRIMA.primero : mia === it.correcta ? ESGRIMA.acierto : 0,
@@ -1589,27 +1563,26 @@ function partidaVista(s: Sala, u: number, ahora: number, pres: Set<number>): Par
       const q = p.preguntas[p.turno - 1];
       const fase = ahora < p.servida ? "preparar" : p.fase;
       const mia = p.tribuDe.get(u) ?? null;
-      const respMia = mia == null ? null : fase === "pregunta" ? (mia === p.enTurno ? p.respTurno?.o ?? null : null) : fase === "robo" ? p.respRobo.get(mia)?.o ?? null : null;
-      const puedo =
-        mia != null &&
-        ((fase === "pregunta" && mia === p.enTurno && !p.respTurno) || (fase === "robo" && mia !== p.enTurno && !p.respRobo.has(mia)));
+      const x = extraDe(p), nota = fase === "revelar" ? x.notas.at(-1) : undefined, suya = p.cada?.find((c) => c.tribu === p.enTurno);
       return {
         juego: "tribus",
         turno: p.turno,
         turnos: Math.min(TRIBUS.turnos, p.preguntas.length),
         fase,
         restanteMs: restante,
-        segundos: fase === "robo" ? TRIBUS.roboSegundos : TRIBUS.segundos,
+        ...losQueSiguen(s, p, u),
+        segundos: TRIBUS.segundos,
         enTurno: p.enTurno,
         miTribu: mia,
-        puedoResponder: puedo,
-        respondioMiTribu: respMia,
-        pregunta:
-          fase === "pregunta" || fase === "robo"
-            ? { texto: q.texto, opciones: abiertasDeTribu(p), quitada: fase === "robo" ? p.quitada : null, todas: q.opciones, vale: valeParaTribu(p, mia) }
-            : null,
-        revelado: fase === "revelar" ? { texto: q.texto, correcta: q.correcta, explica: q.explica, ref: q.ref, gano: p.gano && { puntos: p.gano.como === "turno" ? TRIBUS.puntos : TRIBUS.puntosRobo, ...p.gano }, falloTurno: p.falloTurno } : null,
-        ayuda: extraDe(p).ayuda,
+        puedoResponder: fase === "pregunta" && mia !== null && !p.resp.has(mia),
+        respondioMiTribu: mia === null ? null : p.resp.get(mia)?.o ?? null,
+        contestaron: fase === "pregunta" ? [...p.resp.keys()] : [],
+        pregunta: fase === "pregunta" ? { texto: q.texto, opciones: abiertasDeTribu(p, mia), quitada: null, todas: q.opciones, vale: mia === p.enTurno ? valeTurno(x.ayuda) : PUNTOS_TRIBUS.robo } : null,
+        revelado: fase === "revelar" ? {
+          texto: q.texto, correcta: q.correcta, explica: q.explica, ref: q.ref, cada: p.cada ?? [], falloTurno: suya && !suya.bien ? suya.o : null,
+          gano: nota && nota.gano !== null ? { tribu: nota.gano, como: nota.robo ? "robo" : "turno", puntos: p.cada?.find((c) => c.tribu === nota.gano)?.puntos ?? 0 } : null,
+        } : null,
+        ayuda: x.ayuda,
         puedoAyuda: mia != null && puedeUsarAyuda(s, p, mia, ahora),
         tribus: tribusVista(s, p),
       };
@@ -1626,6 +1599,7 @@ function partidaVista(s: Sala, u: number, ahora: number, pres: Set<number>): Par
         rondas: p.items.length,
         fase,
         restanteMs: restante,
+        ...losQueSiguen(s, p, u),
         pistas: pers.pistas.slice(0, vistas),
         totalPistas: QUIEN.pistas,
         opciones: fase === "preparar" ? [] : it.opciones,
@@ -1723,7 +1697,7 @@ function vistaPara(s: Sala, u: number, ahora: number, pres = conectados(s)): Sal
         ? {
             ...r.vista,
             puestos: r.vista.puestos.map((x) => ({ ...x, yo: r.filas.find((f) => f.pj === x.pj)?.u === u })),
-            mesaFinal: r.vista.mesaFinal ? { ...r.vista.mesaFinal, asientos: r.vista.mesaFinal.asientos.map((a, i) => ({ ...a, yo: r.cuentasMesa?.[i] === u })) } : null,
+            mesaFinal: r.vista.mesaFinal ? { ...r.vista.mesaFinal, vista: { ...(r.vista.mesaFinal.vista as object), ...r.suyoMesa?.[r.cuentasMesa?.indexOf(u) ?? -1] }, asientos: r.vista.mesaFinal.asientos.map((a, i) => ({ ...a, yo: r.cuentasMesa?.[i] === u })) } : null,
             mio: r.premios.get(u) ?? (r.anotando ? null : r.filas.some((f) => f.u === u && f.participo) ? null : { gozo: 0, topeHoy: false, prenda: null, copa: 0, gozoTotal: null, sinPremio: "No jugaste en esta partida." }),
             anotando: r.anotando,
           }
@@ -1999,6 +1973,7 @@ function revivir(codigo: string, datos: string) {
     const s = desempaca<Sala>(datos);
     s.temporizador = s.emision = null;
     s.copia = copiaNueva(false);
+    if (s.partida?.juego === "tribus") tribusAlDia(s.partida, ahora);
     // (si todos se habían ido, nadie más viene en camino)
     s.traida = s.dormida ? undefined : ahora;
     delete s.dormida;
@@ -2568,18 +2543,10 @@ export function registerJuegosGrupoRoutes(app: Express) {
         if (ahora < p.servida) return { error: 409, message: "La pregunta todavía no sale." };
         const t = p.tribuDe.get(m.u);
         if (t == null) return { error: 409, message: "No estás en ninguna tribu de esta partida." };
-        const q = p.preguntas[p.turno - 1];
-        if (p.fase === "pregunta") {
-          if (t !== p.enTurno) return { error: 409, message: `Es el turno de la tribu de ${TRIBUS_EQUIPOS[p.enTurno].nombre}. Si falla, podrás robarla.` };
-          if (p.respTurno) return { error: 409, message: "Tu tribu ya respondió." };
-          if (!abiertasDeTribu(p).includes(opcion)) return { error: 400, message: "Esa respuesta no está entre las opciones." };
-          p.respTurno = { u: m.u, o: opcion, ms: ahora - p.servida };
-        } else if (p.fase === "robo") {
-          if (t === p.enTurno) return { error: 409, message: "Ahora pueden robarla las otras tribus." };
-          if (p.respRobo.has(t)) return { error: 409, message: "Tu tribu ya intentó robarla." };
-          if (!q.opciones.includes(opcion) || opcion === p.quitada) return { error: 400, message: "Esa respuesta no está entre las opciones." };
-          p.respRobo.set(t, { u: m.u, o: opcion, ms: ahora - (p.roboDesde ?? ahora) });
-        } else return { error: 409, message: "Esa pregunta ya se cerró." };
+        if (p.fase !== "pregunta") return { error: 409, message: "Esa pregunta ya se cerró." };
+        if (p.resp.has(t)) return { error: 409, message: "Tu tribu ya respondió." };
+        if (!abiertasDeTribu(p, t).includes(opcion)) return { error: 400, message: "Esa respuesta no está entre las opciones." };
+        p.resp.set(t, { u: m.u, o: opcion, ms: ahora - p.servida });
         p.participo.add(m.u);
         break;
       }
@@ -2600,7 +2567,17 @@ export function registerJuegosGrupoRoutes(app: Express) {
     else emitir(s);
   });
 
-  // La ayuda de mi tribu («Las doce tribus»): una vez en la partida, en su turno y antes de contestar. La usa cualquiera de la tribu.
+  // Ya leí la respuesta: cuando la tocan todas las personas, sale la que sigue sin esperar el reloj.
+  accion("seguir", (s, m, _body, ahora) => {
+    if (avanzar(s, ahora)) emitir(s, true);
+    const p = s.partida;
+    if (s.estado !== "jugando" || (p?.juego !== "esgrima" && p?.juego !== "tribus" && p?.juego !== "quien")) return { error: 409, message: "No hay una partida en juego." };
+    if (p.revelada == null) return;
+    (p.siguen ??= new Set()).add(m.u);
+    emitir(s, avanzar(s, ahora));
+  });
+
+  // La ayuda de mi tribu («Las doce tribus»), en su turno y antes de contestar. La usa cualquiera de la tribu.
   accion("ayuda", (s, m, _body, ahora) => {
     if (avanzar(s, ahora)) emitir(s, true);
     const p = s.partida;
