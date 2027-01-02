@@ -1,18 +1,19 @@
 // El ojito de una cuenta (Personas → Miembros y Solicitudes, el inicio y el historial): todo sobre una persona, sin salir de
-// donde se estaba. Arriba, quién es y cómo está su cuenta; después cómo hablarle, su paso por la academia, cuándo viene y
-// cuánto tiempo está, lo que se anotó de ella, los correos listos, sus datos, lo que ha hecho en la web y, al final, su rol y su acceso. Lo que no
-// tiene va en una sola línea, para no llenar la pantalla de vacíos. El botón atrás la cierra.
+// donde se estaba. Arriba, quién es, cómo está su cuenta y los botones para escribirle; después cómo hablarle, su paso por
+// la academia, los correos que se le han enviado, cuándo viene y cuánto tiempo está, lo que se anotó de ella, sus datos, lo
+// que ha hecho en la web y, al final, su rol y su acceso. Lo que no tiene va en una sola línea, para no llenar la pantalla
+// de vacíos. El botón atrás la cierra.
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import {
-  Activity, AtSign, BadgeCheck, Ban, Briefcase, CalendarCheck2, CalendarDays, ChevronRight, Clock, FileBadge2, Globe, GraduationCap, KeyRound, Link2, MailCheck, MailQuestion, MapPin, MessageSquare,
-  Phone, ShieldCheck, UserRound, X, type LucideIcon,
+  Activity, AtSign, BadgeCheck, Ban, Briefcase, CalendarCheck2, CalendarDays, ChevronRight, Clock, FileBadge2, Globe, GraduationCap, KeyRound, Link2, Mail, MailCheck, MailQuestion, MapPin, MessageSquare,
+  MessagesSquare, Phone, ShieldCheck, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp, SiX, SiYoutube } from "react-icons/si";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useActividadDe } from "@/components/admin/actividad/api-actividad";
 import { SuActividad } from "@/components/admin/actividad/su-actividad";
 import { AprobarCuenta } from "@/components/admin/aprobar-cuenta";
-import { CorreosDePersona } from "@/components/admin/correos/correo-listo";
+import { CorreosDeFicha } from "@/components/admin/correos/correos-de-ficha";
 import { useSeguimientoMiembro } from "@/components/admin/miembros/api-miembros";
 import { AdministrarCuenta } from "@/components/admin/miembros/cuenta-persona";
 import type { AccionesCuenta, ParteDeVentana } from "@/components/admin/miembros/panel-miembros";
@@ -94,6 +95,12 @@ export function VentanaMiembro({ id, persona, acciones, soyYo, parte, alCerrar }
               {s?.ultima && <span><CalendarCheck2 aria-hidden="true" />{`Vino ${haceTanto(s.ultima)}`}</span>}
             </div>
           )}
+          {u?.isActive && !soyYo && (
+            <div className="pa-cabeza-botones">
+              <button type="button" data-principal="" onClick={() => acciones.escribirle(u)} data-testid="miembro-mensaje"><MessagesSquare className="h-4 w-4" aria-hidden="true" /> Mensaje</button>
+              <button type="button" onClick={() => acciones.escribir([id])} data-testid="miembro-correo"><Mail className="h-4 w-4" aria-hidden="true" /> Correo</button>
+            </div>
+          )}
         </header>
 
         <div className="ps-fondo flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5">
@@ -120,6 +127,7 @@ export function VentanaMiembro({ id, persona, acciones, soyYo, parte, alCerrar }
                   <ChevronRight aria-hidden="true" />
                 </a>
               )}
+              <CorreosDeFicha id={id} persona={persona} escribir={() => acciones.escribir([id])} />
               {s ? (
                 <>
                   <CuandoViene s={s} tiempos={actividad.data?.porDia} />
@@ -139,7 +147,6 @@ export function VentanaMiembro({ id, persona, acciones, soyYo, parte, alCerrar }
               ) : (
                 <div className="h-56 animate-pulse rounded-[20px] bg-[var(--ac-sup-2)] motion-reduce:animate-none" role="status" aria-label="Cargando cuándo viene" />
               )}
-              {persona && <CorreosDePersona p={persona} escribir={(ids) => acciones.escribir(ids)} />}
               <Datos u={u} />
               <Redes u={u} />
               <EnLaWeb d={d} />

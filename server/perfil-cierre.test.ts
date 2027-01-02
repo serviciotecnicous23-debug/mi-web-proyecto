@@ -55,7 +55,7 @@ test("el enlace para confirmar el correo tiene freno también en la página púb
   assert.match(publica, /catch \(err\) \{\n\s*\/\/ no salió: no gasta su turno\n\s*turno\.devolver\(\);/);
   assert.match(publica, /const token = user\.emailVerifyToken \|\| randomBytes\(32\)\.toString\("hex"\);/);
   // si el correo no sale (la fila llena, el servicio falla o se acabó el cupo), el servicio lo dice después y el turno vuelve
-  assert.match(publica, /sendVerificationEmail\(user\.email, token, user\.displayName, \(error\) => \{\n\s*if \(error\) turno\.devolver\(\);\n\s*\}\);/);
+  assert.match(publica, /sendVerificationEmail\(\{ id: user\.id, email: user\.email \}, token, user\.displayName, \(error\) => \{\n\s*if \(error\) turno\.devolver\(\);\n\s*\}\);/);
 });
 
 test("la fila de la academia del perfil espera sin internet y, si falla, lo dice", () => {

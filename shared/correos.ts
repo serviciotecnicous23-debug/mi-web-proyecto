@@ -842,6 +842,52 @@ export interface CorreoEnviado {
   resultado: string | null;
 }
 
+/**
+ * Los correos que la web manda sola, como salen en la ficha de cada persona (1-ene-2027): su nombre y qué decía. De un
+ * mensaje privado no se guarda de quién era ni lo que decía; los enlaces con un código, tampoco.
+ */
+export const CORREOS_SOLOS = {
+  confirmar: { nombre: "Confirmar su correo", decia: "El enlace para confirmar que ese correo es suyo. Sirve por 24 horas." },
+  clave: { nombre: "Crear su contraseña nueva", decia: "Lo pidió al entrar, en «¿Olvidaste tu contraseña?». El enlace sirve por 1 hora." },
+  mensaje: { nombre: "Aviso de un mensaje", decia: "Le avisa que tiene un mensaje sin leer en «Mensajes». Si es de otra persona, aquí no se dice de quién: es privado." },
+  curso: { nombre: "Curso nuevo", decia: "Le avisa que hay un curso nuevo en la web." },
+  evento: { nombre: "Recordatorio de un evento", decia: "Le recuerda un evento al que dijo que va." },
+  respuesta: { nombre: "Respuesta a lo que escribió", decia: "La respuesta a lo que escribió en «Contacto». Está completa en Comunidad → Mensajes." },
+} as const;
+export type TipoSolo = keyof typeof CORREOS_SOLOS;
+
+/** Un correo en la ficha de una persona: los que le mandó la Administración y los que la web manda sola. */
+export interface CorreoDeFicha {
+  /** «e12», uno de los listos; «s5», uno de los que salen solos. */
+  clave: string;
+  nombre: string;
+  /** El asunto que le llegó; en los que salen solos, el curso o el evento. */
+  asunto: string | null;
+  estado: EstadoCorreo;
+  error: string | null;
+  /** Quién lo mandó (null: salió solo). */
+  por: string | null;
+  cuando: string;
+  /** Lo que la persona hizo después de recibirlo, si ya lo hizo. */
+  resultado: string | null;
+  /** Qué decía, en los que salen solos. El de los listos se pide aparte. */
+  decia: string | null;
+}
+export interface FichaDeCorreos {
+  correos: CorreoDeFicha[];
+  /** false: pidió no recibir recordatorios. */
+  recordatorios: boolean;
+}
+/** Lo que decía un correo listo, para leerlo desde la ficha (sin enlaces). */
+export interface TextoDeCorreo {
+  asunto: string;
+  titulo: string;
+  parrafos: string[];
+  boton: string | null;
+  /** Salió antes de que se guardara el texto: se armó otra vez con los datos de hoy. */
+  rehecho: boolean;
+}
+
 export interface EnvioCorreos {
   lote: string;
   plantilla: PlantillaId;

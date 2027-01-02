@@ -1,7 +1,7 @@
 // Los miembros en el teléfono: un renglón por cuenta con su foto, su rol, por dónde va en la academia y cuándo vino. Al
 // tocarlo se abre lo que se puede hacer con ella; mientras se elige a varias, tocar el renglón la marca.
 import { useState } from "react";
-import { AtSign, BellRing, CalendarCheck2, Check, CheckCircle2, ChevronDown, Clock, Eye, Mail, NotebookPen, Phone, Trash2, XCircle } from "lucide-react";
+import { AtSign, BellRing, CalendarCheck2, Check, CheckCircle2, ChevronDown, Clock, Eye, Mail, MessagesSquare, NotebookPen, Phone, Trash2, XCircle } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { AprobarCuenta } from "@/components/admin/aprobar-cuenta";
 import { ASPECTO_ETAPA } from "@/components/admin/correos/piezas";
@@ -97,8 +97,9 @@ function Cuenta({ u, p, r, soyYo, abierta, alAbrir, eligiendo, elegida, alMarcar
             {u.email && <span><Mail aria-hidden="true" />{u.email}</span>}
             {u.phone && <a href={`tel:${u.phone.replace(/[^\d+]/g, "")}`}><Phone aria-hidden="true" />{u.phone}</a>}
           </p>
-          <div className="ps-acciones" data-seis="">
+          <div className="ps-acciones" data-siete="">
             <button type="button" className="ps-accion" data-tono="principal" onClick={() => a.ver(u.id)} data-testid={`tarjeta-detail-${u.id}`}><Eye aria-hidden="true" /> Ver todo</button>
+            <button type="button" className="ps-accion" data-tono="principal" disabled={soyYo || !u.isActive} onClick={() => a.escribirle(u)} data-testid={`tarjeta-mensaje-${u.id}`}><MessagesSquare aria-hidden="true" /> Mensaje</button>
             <button type="button" className="ps-accion" data-tono="principal" disabled={!u.isActive} onClick={() => a.escribir([u.id])} data-testid={`tarjeta-correo-${u.id}`}><Mail aria-hidden="true" /> Correo</button>
             <button type="button" className="ps-accion" data-tono="principal" onClick={() => a.ver(u.id, "seguimiento")} data-testid={`tarjeta-anotar-${u.id}`}><NotebookPen aria-hidden="true" /> {r?.notas ? `Notas (${r.notas})` : "Anotar"}</button>
             {wa

@@ -165,7 +165,7 @@ type Outgoing = {
 
 const retryFiles = new Map<string, Outgoing>();
 
-function newClientId() {
+export function newClientId() {
   const rnd = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().replace(/-/g, "") : Math.random().toString(36).slice(2);
   return `c${Date.now().toString(36)}${rnd.slice(0, 12)}`;
 }

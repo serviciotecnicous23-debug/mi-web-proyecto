@@ -6,7 +6,8 @@
  * - Solo la Administración ve la lista y envía. Lo que puede llevar un enlace es una lista cerrada de páginas de la web.
  * - Los enlaces personales (confirmar el correo, crear otra contraseña) solo viajan dentro del correo de esa persona:
  *   nunca vuelven al panel ni van por WhatsApp.
- * - Cada envío queda anotado, con cómo terminó y con lo que la persona hizo después.
+ * - Cada envío queda anotado, con cómo terminó y con lo que la persona hizo después. Desde el 1-ene-2027 también los que la
+ *   web manda sola (`correos_solos`), para que la ficha de cada persona los tenga todos (`fichaDeCorreos`).
  * - Los recordatorios respetan a quien pidió no recibirlos (`correos_baja`); los correos de su cuenta le llegan siempre.
  * - Nada corre de fondo: un correo sale cuando la Administración toca el botón, aprueba una cuenta o alguien confirma el
  *   suyo.
@@ -16,16 +17,17 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "crypto";
 import { pool } from "./db";
 import { storage } from "./storage";
 import { estadoDeLaApp, pruebaAbierta } from "./app-movil";
-import { APP_URL, correosDeHoy, enviarCorreo, isEmailConfigured } from "./email";
+import { APP_URL, alMandarSolo, correosDeHoy, enviarCorreo, isEmailConfigured, type CorreoSolo } from "./email";
 import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
 import { inicioCon } from "@shared/academia-inicio";
 import { materiaPorId, todasLasMaterias } from "@shared/academia";
 import { administraWeb } from "@shared/roles";
 import { esc, htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 import {
-  LIMITES_CORREO, MINUTOS_EN_COLA, PLANTILLAS_CORREO,
-  armarCorreo, destinoFinal, destinoValido, etapaDe, llavesDesconocidas, maximoDe, motivoDelFallo, plantillaDe, repartir, resultadoDe, rutaSiguiente, yaLoRecibio,
-  type CambiosCorreo, type CorreoEnviado, type CorreosVista, type DestinoId, type EstadoCorreo, type PersonaCorreo, type Plantilla, type PlantillaId, type QuedaFuera, type RespuestaEnvio,
+  CORREOS_SOLOS, LIMITES_CORREO, MINUTOS_EN_COLA, PLANTILLAS_CORREO,
+  armarCorreo, destinoFinal, destinoValido, etapaDe, llavesDesconocidas, maximoDe, motivoDelFallo, parrafosDe, plantillaDe, repartir, resultadoDe, rutaSiguiente, yaLoRecibio,
+  type CambiosCorreo, type CorreoArmado, type CorreoDeFicha, type CorreoEnviado, type CorreosVista, type DestinoId, type EstadoCorreo, type FichaDeCorreos, type PersonaCorreo, type Plantilla, type PlantillaId,
+  type QuedaFuera, type RespuestaEnvio, type TextoDeCorreo, type TipoSolo,
 } from "@shared/correos";
 
 /** Lo enviado y quién no quiere recordatorios (aditivas; se borran con la cuenta: server/account-deletion.ts). */
@@ -45,8 +47,20 @@ CREATE TABLE IF NOT EXISTS "correos_enviados" (
   "created_at" timestamp NOT NULL DEFAULT now(),
   "enviado_at" timestamp
 );
+-- lo que decía, tal como salió y sin enlaces (1-ene-2027)
+ALTER TABLE "correos_enviados" ADD COLUMN IF NOT EXISTS "contenido" jsonb;
 CREATE INDEX IF NOT EXISTS "correos_enviados_persona" ON "correos_enviados" ("user_id", "created_at");
 CREATE INDEX IF NOT EXISTS "correos_enviados_fecha" ON "correos_enviados" ("created_at");
+-- los que la web manda sola: cuál fue, cuándo y si salió (ni lo que decía un mensaje privado ni de quién era)
+CREATE TABLE IF NOT EXISTS "correos_solos" (
+  "id" serial PRIMARY KEY,
+  "user_id" integer NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
+  "tipo" text NOT NULL,
+  "detalle" text,
+  "error" text,
+  "created_at" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "correos_solos_persona" ON "correos_solos" ("user_id", "created_at");
 CREATE TABLE IF NOT EXISTS "correos_baja" (
   "user_id" integer PRIMARY KEY REFERENCES "users"("id") ON DELETE CASCADE,
   "created_at" timestamp NOT NULL DEFAULT now()
@@ -208,6 +222,9 @@ async function enlacePersonal(destino: DestinoId, personaId: number): Promise<st
   return undefined;
 }
 
+/** Lo que queda guardado de un correo para leerlo después: nunca sus enlaces (algunos llevan un código). */
+const loQueDecia = (c: CorreoArmado): Omit<TextoDeCorreo, "rehecho"> => ({ asunto: c.asunto, titulo: c.titulo, parrafos: c.parrafos, boton: c.boton?.texto ?? null });
+
 async function anotarFin(id: number, error: string | null): Promise<void> {
   try {
     await pool.query(`UPDATE correos_enviados SET estado = $2, error = $3, enviado_at = now() WHERE id = $1`, [id, error ? "fallo" : "enviado", error?.slice(0, 300) ?? null]);
@@ -226,9 +243,9 @@ async function enviarA(personas: readonly PersonaCorreo[], { plantilla, cambios,
   for (const persona of personas) {
     const correo = armarCorreo(plantilla, persona, APP_URL, cambios, { personal: await enlacePersonal(destino, persona.id), baja: enlaceBaja(persona.id) });
     const { rows } = await pool.query(
-      `INSERT INTO correos_enviados (user_id, lote, plantilla, asunto, asunto_propio, texto_propio, destino, autor_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-      [persona.id, lote, plantilla.id, correo.asunto, cambios.asunto?.trim() || null, cambios.texto?.trim() || null, destino, autorId],
+      `INSERT INTO correos_enviados (user_id, lote, plantilla, asunto, asunto_propio, texto_propio, destino, autor_id, contenido)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [persona.id, lote, plantilla.id, correo.asunto, cambios.asunto?.trim() || null, cambios.texto?.trim() || null, destino, autorId, JSON.stringify(loQueDecia(correo))],
     );
     const id = Number(rows[0].id);
     esperas.push(new Promise((listo) => {
@@ -280,6 +297,9 @@ export async function avisarPorCorreo(userId: number, cual: "aprobada" | "bienve
 
 // ---------------------------------------------------------------- lo enviado
 
+/** Cuántos se ven en la ficha de una persona. */
+const EN_LA_FICHA = 200;
+
 /** Los últimos correos (o los de una persona), con cómo terminaron y con lo que la persona hizo después. */
 async function historialDe(personaId?: number): Promise<CorreoEnviado[]> {
   const { rows } = await pool.query(
@@ -299,7 +319,7 @@ async function historialDe(personaId?: number): Promise<CorreoEnviado[]> {
        LEFT JOIN app_probadores pr ON pr.user_id = c.user_id
        LEFT JOIN app_usos us ON us.user_id = c.user_id
       WHERE c.estado <> 'reintentado' AND ${personaId ? "c.user_id = $1" : "c.created_at > now() - interval '60 days'"}
-      ORDER BY c.created_at DESC, c.id DESC LIMIT ${personaId ? 30 : 600}`,
+      ORDER BY c.created_at DESC, c.id DESC LIMIT ${personaId ? EN_LA_FICHA : 600}`,
     personaId ? [personaId] : [],
   );
   return rows.map((r: any): CorreoEnviado => {
@@ -321,6 +341,51 @@ async function historialDe(personaId?: number): Promise<CorreoEnviado[]> {
         : null,
     };
   });
+}
+
+/** Un correo que la web mandó sola queda en la ficha de quien lo recibió. Sin su cuenta, en las que tienen ese buzón. */
+export async function anotarSolo({ tipo, para, detalle }: CorreoSolo, error: string | null): Promise<void> {
+  const [donde, quien] = typeof para === "string" ? ["lower(trim(email)) = $1", para.trim().toLowerCase()] : ["id = $1", para.id];
+  try {
+    await pool.query(`INSERT INTO correos_solos (user_id, tipo, detalle, error) SELECT id, $2, $3, $4 FROM users WHERE ${donde}`, [quien, tipo, detalle?.trim().slice(0, 200) || null, error?.slice(0, 300) ?? null]);
+  } catch (err) {
+    console.error("[correos] anotar uno que salió solo:", err);
+  }
+}
+
+/** Todos los correos de una persona, del más nuevo al más viejo: los de la Administración y los que la web manda sola. */
+export async function fichaDeCorreos(personaId: number): Promise<FichaDeCorreos> {
+  const [listos, solos, recordatorios] = await Promise.all([
+    historialDe(personaId),
+    pool.query(`SELECT id, tipo, detalle, error, ${SEGUNDOS("created_at")} AS cuando FROM correos_solos WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT ${EN_LA_FICHA}`, [personaId]),
+    aceptaRecordatorios(personaId),
+  ]);
+  const correos = [
+    ...listos.map((c): CorreoDeFicha => ({
+      clave: `e${c.id}`, nombre: c.plantilla === "propio" ? c.asunto : plantillaDe(c.plantilla)?.nombre ?? c.asunto, asunto: c.asunto,
+      estado: c.estado, error: c.error, por: c.por, cuando: c.cuando, resultado: c.resultado, decia: null,
+    })),
+    ...solos.rows.map((r: any): CorreoDeFicha => {
+      const cual = CORREOS_SOLOS[r.tipo as TipoSolo];
+      return {
+        clave: `s${r.id}`, nombre: cual?.nombre ?? "Un aviso de la web", asunto: r.detalle ?? null,
+        estado: r.error ? "fallo" : "enviado", error: r.error ? motivoDelFallo(r.error) : null, por: null, cuando: isoDe(r.cuando), resultado: null, decia: cual?.decia ?? null,
+      };
+    }),
+  ].sort((a, b) => b.cuando.localeCompare(a.cuando));
+  return { correos: correos.slice(0, EN_LA_FICHA), recordatorios };
+}
+
+/** Lo que decía un correo listo. Los de antes del 1-ene-2027 no guardaban su texto: se arma otra vez con los datos de hoy. */
+async function textoEnviado(id: number): Promise<TextoDeCorreo | null> {
+  const { rows } = await pool.query(`SELECT user_id, plantilla, asunto, asunto_propio, texto_propio, destino, contenido FROM correos_enviados WHERE id = $1`, [id]);
+  const r = rows[0];
+  if (!r) return null;
+  if (r.contenido) return { ...(r.contenido as Omit<TextoDeCorreo, "rehecho">), rehecho: false };
+  const plantilla = plantillaDe(r.plantilla);
+  const [persona] = plantilla ? await personasCon([Number(r.user_id)]) : [];
+  if (!plantilla || !persona) return { asunto: r.asunto, titulo: "", parrafos: parrafosDe(r.texto_propio ?? ""), boton: null, rehecho: true };
+  return { ...loQueDecia(armarCorreo(plantilla, persona, APP_URL, { asunto: r.asunto_propio, texto: r.texto_propio, destino: r.destino })), asunto: r.asunto, rehecho: true };
 }
 
 // ---------------------------------------------------------------- la página de baja (se abre sin cuenta, desde el correo)
@@ -360,6 +425,8 @@ export function leerPedido(body: any): { ids: number[]; plantilla: Plantilla; ca
 }
 
 export function registerCorreosRoutes(app: Express) {
+  alMandarSolo((c, error) => void anotarSolo(c, error));
+
   app.get("/api/admin/correos/personas", async (req, res) => {
     if (!administra(req)) return res.sendStatus(403);
     try {
@@ -401,8 +468,8 @@ export function registerCorreosRoutes(app: Express) {
       if (!persona) return res.sendStatus(404);
       const correo = armarCorreo(pedido.plantilla, persona, APP_URL, pedido.cambios);
       await pool.query(
-        `INSERT INTO correos_enviados (user_id, lote, plantilla, asunto, destino, autor_id, estado, enviado_at) VALUES ($1, $2, $3, $4, $5, $6, 'whatsapp', now())`,
-        [persona.id, randomUUID(), pedido.plantilla.id, correo.asunto, destinoFinal(pedido.plantilla, pedido.cambios.destino), req.user!.id],
+        `INSERT INTO correos_enviados (user_id, lote, plantilla, asunto, destino, autor_id, estado, enviado_at, contenido) VALUES ($1, $2, $3, $4, $5, $6, 'whatsapp', now(), $7)`,
+        [persona.id, randomUUID(), pedido.plantilla.id, correo.asunto, destinoFinal(pedido.plantilla, pedido.cambios.destino), req.user!.id, JSON.stringify(loQueDecia(correo))],
       );
       res.json({ ok: true });
     } catch (err) {
@@ -420,6 +487,32 @@ export function registerCorreosRoutes(app: Express) {
     } catch (err) {
       console.error("[correos] historial:", err);
       res.status(500).json({ message: "No se pudo cargar lo enviado." });
+    }
+  });
+
+  // En la ficha de una persona (el panel y la academia): todos los suyos, y lo que decía cada uno.
+  app.get("/api/admin/correos/ficha/:id", async (req, res) => {
+    if (!administra(req)) return res.sendStatus(403);
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.sendStatus(404);
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(await fichaDeCorreos(id));
+    } catch (err) {
+      console.error("[correos] ficha:", err);
+      res.status(500).json({ message: "No se pudieron cargar sus correos." });
+    }
+  });
+  app.get("/api/admin/correos/texto/:id", async (req, res) => {
+    if (!administra(req)) return res.sendStatus(403);
+    try {
+      const texto = await textoEnviado(Number(req.params.id) || 0);
+      if (!texto) return res.status(404).json({ message: "Ese correo ya no está." });
+      res.setHeader("Cache-Control", "no-store");
+      res.json(texto);
+    } catch (err) {
+      console.error("[correos] lo que decía:", err);
+      res.status(500).json({ message: "No se pudo cargar lo que decía." });
     }
   });
 

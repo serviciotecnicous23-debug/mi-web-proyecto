@@ -1,7 +1,7 @@
 // Los miembros en la computadora: una fila por cuenta, con su rol a la mano, por dónde va en la academia, cuándo vino y cómo
 // hablarle. Las columnas «Persona» y «Vino» ordenan la lista. Tocar la fila abre su ventana, donde está todo lo demás.
 import type { MouseEvent, ReactNode } from "react";
-import { ArrowDown, ArrowUp, BellRing, CheckCircle2, Eye, Mail, MoreHorizontal, NotebookPen, Trash2, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, CheckCircle2, Eye, Mail, MessagesSquare, MoreHorizontal, NotebookPen, Trash2, XCircle } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EtapaDe } from "@/components/admin/correos/piezas";
@@ -84,6 +84,7 @@ function Fila({ u, p, r, soyYo, elegida, alMarcar, acciones: a }: { u: CuentaPan
       <td data-aparte="">
         <div className="mi-hablar">
           {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label={`Escribirle a ${nombre} por WhatsApp`} title="WhatsApp"><SiWhatsapp aria-hidden="true" /></a>}
+          <button type="button" disabled={soyYo || !u.isActive} onClick={() => a.escribirle(u)} aria-label={`Enviarle un mensaje a ${nombre}`} title="Enviarle un mensaje" data-testid={`button-mensaje-${u.id}`}><MessagesSquare aria-hidden="true" /></button>
           <button type="button" disabled={!u.isActive} onClick={() => a.escribir([u.id])} aria-label={`Enviarle un correo a ${nombre}`} title="Enviarle un correo" data-testid={`button-correo-${u.id}`}><Mail aria-hidden="true" /></button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><button type="button" aria-label={`Más sobre la cuenta de ${nombre}`} title="Más" data-testid={`button-mas-${u.id}`}><MoreHorizontal aria-hidden="true" /></button></DropdownMenuTrigger>

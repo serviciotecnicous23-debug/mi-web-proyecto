@@ -227,7 +227,7 @@ test("las dos rutas piden turno al freno (por cuenta y dirección) antes de toca
     }
     // si falla la base, o si el correo no sale (lo dice el servicio de correo después), no gasta el turno
     assert.match(ruta, /catch \(err\) \{[\s\S]*turno\.devolver\(\);/, `ruta ${nombre}`);
-    assert.match(ruta, /sendVerificationEmail\(user\.email, token, user\.displayName, \(error\) => \{\n\s*if \(error\) turno\.devolver\(\);\n\s*\}\);/, `ruta ${nombre}`);
+    assert.match(ruta, /sendVerificationEmail\(\{ id: user\.id, email: user\.email \}, token, user\.displayName, \(error\) => \{\n\s*if \(error\) turno\.devolver\(\);\n\s*\}\);/, `ruta ${nombre}`);
     assert.match(ruta, /const token = user\.emailVerifyToken \|\| randomBytes\(32\)\.toString\("hex"\);/, "el enlace de los correos de antes sigue sirviendo");
     if (nombre === "de la cuenta") {
       for (const antes of ["if (user.emailVerified)", "if (!user.email)", "if (!isEmailConfigured)"]) {
@@ -245,5 +245,5 @@ test("las dos rutas piden turno al freno (por cuenta y dirección) antes de toca
   assert.equal(rutas.split("crearFrenoDeEnlaces(").length - 1, 1, "uno solo");
   // el correo de confirmar acepta cómo terminó y se lo pasa a la fila
   const correo = readFileSync(new URL("./email.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  assert.match(correo, /export function sendVerificationEmail\(to: string, token: string, displayName\?: string \| null, alTerminar\?: \(error: string \| null\) => void\): void \{[^]*?\}, false, alTerminar\);\n\}/);
+  assert.match(correo, /export function sendVerificationEmail\(to: Para, token: string, displayName\?: string \| null, alTerminar\?: \(error: string \| null\) => void\): void \{[^]*?\}, false, alTerminar\);\n\}/);
 });

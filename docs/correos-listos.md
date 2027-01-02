@@ -27,6 +27,8 @@ Fuentes: [Canvas](https://teaching.usask.ca/articles/2024-09-17-using-canvas-new
 - **Miembros:** el sobre de cada persona, el filtro «por dónde va» y los correos dentro de su «ojito».
 - **Solicitudes:** en cada cuenta en revisión.
 - **Alumnos de la academia:** en la tabla, en el seguimiento del «ojito» y en el perfil completo.
+- **Lo que se le ha enviado a cada persona** se ve en su ficha, en el panel y en la academia
+  (docs/mensajes-de-la-administracion.md).
 - **Inicio de los dos paneles:** la tarjeta con cuántas personas tienen cuenta y no se han inscrito.
 
 ## El panel
@@ -102,8 +104,8 @@ Nada corre de fondo ni a una hora fija. Un correo sale cuando alguien hace algo:
 - `shared/correos.ts` tiene las reglas, los textos, los grupos y los enlaces: el panel y el servidor usan los mismos, y
   por eso la vista previa es exacta. `shared/correo-html.ts` dibuja el correo; todo lo que escribe una persona pasa por
   `esc`.
-- `server/correos.ts` arma la lista, envía y anota (`correos_enviados`) y guarda quién no quiere recordatorios
-  (`correos_baja`). Las dos tablas se borran con la cuenta.
+- `server/correos.ts` arma la lista, envía y anota (`correos_enviados`, con lo que decía), anota los que la web manda sola
+  (`correos_solos`) y guarda quién no quiere recordatorios (`correos_baja`). Las tres tablas se borran con la cuenta.
 - `server/email.ts` es la fila: dos correos por segundo, 10 segundos de espera por cada uno y sin reintentos solos. Los
   de una sola persona pasan antes que los de un grupo, para que nadie espere su contraseña detrás de doscientos
   recordatorios. Si el servicio dice que se acabó el cupo del día, el resto del grupo se marca enseguida como no enviado.

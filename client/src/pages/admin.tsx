@@ -9,6 +9,7 @@ import { AlianzasAdmin, FichasAdmin, useAlianzas, useFichas } from "@/components
 import type { Publicacion } from "@/components/admin/comunidad/publicaciones";
 import { usePersonasCorreo } from "@/components/admin/correos/api-correos";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
+import { useMensajeDirecto } from "@/components/admin/mensajes/mensaje-directo";
 import { useAppDelPanel } from "@/components/admin/sitio/api-aplicacion";
 import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
 import type { CursoPanel } from "@/components/cursos/api-cursos";
@@ -92,6 +93,7 @@ export default function AdminDashboard() {
   const tabDeLaUrl = new URLSearchParams(useSearch()).get("tab");
   // (24-dic) los correos listos: por dónde va cada persona en la academia y la ventana para escribirle
   const { escribir, ventana: ventanaCorreo } = useCorreoListo();
+  const { escribirle, ventana: ventanaMensaje } = useMensajeDirecto();
   // (25-dic) lo que se busca y se filtra en Miembros: aquí, para que siga puesto al ir a otra parte y volver
   const [filtrosMiembros, setFiltrosMiembros] = useState<FiltrosMiembros>(SIN_FILTROS);
   const { data: resumenMiembros } = useResumenMiembros(esAdminWeb);
@@ -181,6 +183,7 @@ export default function AdminDashboard() {
   const accionesCuenta: AccionesCuenta = {
     ver: (id, parte) => setAbierta({ id, parte }),
     escribir: (ids) => escribir(ids),
+    escribirle: (u) => escribirle({ id: u.id, nombre: u.displayName || u.username, foto: u.avatarUrl, detalle: `@${u.username}` }),
     cambiarRol: (id, role) => updateUserRole.mutate({ id, role }),
     guardarInfo: (id, info) => updateUserInfo.mutate({ id, ...info }),
     alternar: (id) => toggleActive.mutate(id),
@@ -246,6 +249,7 @@ export default function AdminDashboard() {
 
         {ventanaConfirmar}
         {ventanaCorreo}
+        {ventanaMensaje}
         <NavPanelGeneral actual={pestanaActual} alElegir={irAPestana} avisos={avisos} academia={rolAcademia(user?.role) === "direccion" ? academiaPendientes?.total ?? 0 : undefined} />
 
         <Tabs value={pestanaActual} onValueChange={(t) => irAPestana(t)}>

@@ -1,6 +1,6 @@
 // El vistazo de un alumno (24-dic-2026): la ventana que abre el «ojito» de la tabla (tabla-alumnos.tsx), sin salir de la
-// lista. Arriba, quién es y cómo va; después lo más importante en pocas palabras, sus cifras, cuánto estudia, cuánto
-// tarda en cada lección, qué le cuesta y lo último que hizo. Las flechas pasan al alumno siguiente de la lista, y abajo
+// lista. Arriba, quién es y cómo va; después lo más importante en pocas palabras, sus cifras, los correos que se le han
+// enviado (los ve la Administración), cuánto estudia, cuánto tarda en cada lección, qué le cuesta y lo último que hizo. Las flechas pasan al alumno siguiente de la lista, y abajo
 // están siempre las dos cosas que se hacen con él: escribirle y abrir su perfil completo. El botón atrás la cierra.
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import { AtSign, ChevronLeft, ChevronRight, ExternalLink, Mail, MessageSquareText, Phone, Trophy, X } from "lucide-react";
@@ -11,6 +11,7 @@ import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { paraWhatsapp } from "@/lib/whatsapp";
 import { plantillaParaAlertas } from "@shared/academia-mensajes";
 import { NOMBRE_SITUACION, enHoras, situacionDe, type AlumnoTabla } from "@shared/academia-tabla";
+import { CorreosDeFicha } from "@/components/admin/correos/correos-de-ficha";
 import { useVistazo } from "@/components/academia/api-perfil";
 import { BarrasSemanas } from "@/components/academia/perfil-graficos";
 import { AvancePorNivel, CifrasAlumno, EnPocasPalabras, FotoConAvance, Huecos, ICONO_SITUACION, LeccionPorLeccion, LoQueLeCuesta, LoUltimoQueHizo } from "./graficos-alumno";
@@ -37,7 +38,7 @@ export type VentanaAlumno = {
   alAnterior: (() => void) | null;
   alSiguiente: (() => void) | null;
   enlace: string;
-  /** Con permiso de escribir: cierra la ventana y abre Mensajes con el alumno y el mensaje que va con su alerta. */
+  /** Con permiso de escribir: la Administración, un mensaje directo; los demás, un aviso de la academia con el mensaje que va con su alerta. */
   alEscribir: ((plantilla?: string) => void) | null;
   /** Con permiso de escribir: abre los correos listos, encima de esta ventana. */
   alCorreo: (() => void) | null;
@@ -100,6 +101,7 @@ export function VistazoDeAlumno({ alumno: a, puesto, lugar, alAnterior, alSiguie
               <EnPocasPalabras frases={v.frases} proximo={v.proximo} />
               <CifrasAlumno a={v.fila} estudio={v.estudio} />
               <Contacto a={v.fila} />
+              {alCorreo && <CorreosDeFicha key={`correos-${a.userId}`} id={a.userId} />}
               <LoQueLeCuesta dificultades={v.dificultades} />
               <LeccionPorLeccion key={a.userId} materias={v.materias} />
               {v.estudio.minutosTotal > 0 && <BarrasSemanas titulo="Cuánto estudia cada semana" semanas={v.estudio.semanas} valor={(s) => s.minutos} unidad={enHoras} meta={v.estudio.metaSemanal} testId="vistazo-semanas" compacto />}

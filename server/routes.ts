@@ -972,7 +972,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         if (isEmailConfigured && conCorreo) {
           // gasta el turno de «Enviar enlace» (server/freno-enlaces.ts): así no pide otro a los diez segundos
           const turno = frenoDeVerificacion.tomar(user.id, input.email);
-          sendVerificationEmail(input.email, verifyToken, input.displayName, (error) => {
+          sendVerificationEmail({ id: user.id, email: input.email }, verifyToken, input.displayName, (error) => {
             if (error && turno.puede) turno.devolver();
           });
         } else if (!isEmailConfigured) {
@@ -1081,7 +1081,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       }
 
       // Send email (non-blocking, won't crash server)
-      sendPasswordResetEmail(user.email, token, user.displayName, user.username);
+      sendPasswordResetEmail({ id: user.id, email: user.email }, token, user.displayName, user.username);
 
       res.json(successMsg);
     } catch (err) {
@@ -1181,7 +1181,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         const expires = new Date(Math.max(Number.isFinite(vence) ? vence : 0, Date.now() + 24 * 60 * 60 * 1000));
         await storage.updateUser(user.id, { emailVerifyToken: token, emailVerifyExpires: expires });
         // si el correo no sale (la fila llena, el servicio falla o se acabó el cupo), tampoco gasta su turno
-        sendVerificationEmail(user.email, token, user.displayName, (error) => {
+        sendVerificationEmail({ id: user.id, email: user.email }, token, user.displayName, (error) => {
           if (error) turno.devolver();
         });
       } catch (err) {
@@ -1240,7 +1240,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         emailVerifyExpires: expires,
       });
       // si el correo no sale (la fila llena, el servicio falla o se acabó el cupo), tampoco gasta su turno
-      sendVerificationEmail(user.email, token, user.displayName, (error) => {
+      sendVerificationEmail({ id: user.id, email: user.email }, token, user.displayName, (error) => {
         if (error) turno.devolver();
       });
       res.json({ message: "¡Te enviamos el correo! Revisa tu bandeja de entrada y la carpeta de spam." });
@@ -1799,7 +1799,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           // Email reminder for event RSVP (non-blocking)
           if (isEmailConfigured && req.user!.email && req.user!.emailNotifyEventReminder !== false) {
             sendEventReminderEmail(
-              req.user!.email,
+              { id: req.user!.id, email: req.user!.email },
               event.title,
               cuandoEs(event.eventDate),
               req.user!.displayName
@@ -1918,7 +1918,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           // todos a la fila del correo, que los manda de a dos por segundo (server/email.ts); quien tiene dos cuentas recibe uno
           const porBuzon = new Map(recipients.map((r) => [r.email!.trim().toLowerCase(), r]));
           for (const recipient of porBuzon.values()) {
-            sendNewCourseEmail(recipient.email!, course.title, course.id, recipient.displayName);
+            sendNewCourseEmail({ id: recipient.id, email: recipient.email! }, course.title, course.id, recipient.displayName);
           }
         } catch (emailErr) {
           console.error("[email] New course notification error (non-blocking):", emailErr);

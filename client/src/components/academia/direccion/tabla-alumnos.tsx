@@ -4,7 +4,7 @@
 // En el teléfono, el tablero, los primeros lugares y un renglón por alumno (lista-telefono.tsx); en la computadora, la tabla.
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Eye, Mail, MessageSquareText, Search, SlidersHorizontal, X } from "lucide-react";
+import { Eye, Mail, MessageSquareText, MessagesSquare, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trasCerrarCapa } from "@/lib/navegacion";
@@ -12,7 +12,9 @@ import { NOMBRE_ESTATUS, type EstatusAlumno } from "@shared/academia-base";
 import type { DireccionResumen } from "@shared/academia-direccion";
 import { ATAJOS, enHoras, enOrden, motivoDe, puestosDe, type AlumnoTabla, type AtajoAlumnos, type Clasificacion } from "@shared/academia-tabla";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
+import { useMensajeDirecto } from "@/components/admin/mensajes/mensaje-directo";
 import { useDireccionAlumnos } from "@/components/academia/api";
+import { useAuth } from "@/hooks/use-auth";
 import type { IrA } from "@/components/academia/panel-inicio";
 import { fecha, hace, numero } from "@/components/academia/seguimiento";
 import { AvanceNivel, ChipSituacion, FotoAlumno, MiniSemanas } from "./graficos-alumno";
@@ -85,6 +87,8 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
   const [abierto, setAbierto] = useState<number | null>(null);
   // el sobre abre los correos listos (solo quien administra la web); los demás tienen ahí el mensaje dentro de la web
   const { escribir: correo, ventana: ventanaCorreo } = useCorreoListo();
+  const { escribirle, ventana: ventanaMensaje } = useMensajeDirecto();
+  const yo = useAuth().user?.id;
   useEffect(() => {
     filtroUsado = inicial ?? null;
   }, [inicial]);
@@ -157,6 +161,9 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
     setAbierto(null);
     trasCerrarCapa(() => irA("mensajes", { mensaje: { para: a.userId, plantilla } }));
   };
+  // (1-ene-2027) quien administra la web le escribe directo, por «Mensajes»; los demás, con un aviso de la academia
+  const mensaje = (a: AlumnoTabla, plantilla?: string) =>
+    escribirle({ id: a.userId, nombre: a.nombre, foto: a.tabla.foto, detalle: [`Nivel ${a.tabla.nivel}`, a.matricula].filter(Boolean).join(" · "), avisoDeLaAcademia: puede?.mensajes ? () => escribir(a, plantilla) : undefined });
 
   if (q.isLoading) return <p className="text-muted-foreground">Cargando a los alumnos…</p>;
   if (!q.data) return <p className="text-sm text-ac-mal-t" role="alert">{q.error?.message ?? "No se pudo cargar."}</p>;
@@ -289,7 +296,10 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
                         <span className="flex justify-end gap-1.5">
                           <Button variant="outline" size="icon" className="h-10 w-10 rounded-full border-ac-pri/40 text-ac-pri-texto" onClick={() => abrir(a.userId)} aria-label={`Ver el seguimiento de ${a.nombre}`} title="Ver su seguimiento" data-testid="alumno-ojito"><Eye className="h-[18px] w-[18px]" aria-hidden="true" /></Button>
                           {puede?.correos ? (
-                            <Button variant="outline" size="icon" className="h-10 w-10 rounded-full" onClick={() => correo([a.userId])} aria-label={`Enviarle un correo a ${a.nombre}`} title="Enviarle un correo" data-testid="alumno-sobre"><Mail className="h-[18px] w-[18px]" aria-hidden="true" /></Button>
+                            <>
+                              <Button variant="outline" size="icon" className="h-10 w-10 rounded-full" onClick={() => correo([a.userId])} aria-label={`Enviarle un correo a ${a.nombre}`} title="Enviarle un correo" data-testid="alumno-sobre"><Mail className="h-[18px] w-[18px]" aria-hidden="true" /></Button>
+                              {a.userId !== yo && <Button variant="outline" size="icon" className="h-10 w-10 rounded-full" onClick={() => mensaje(a)} aria-label={`Enviarle un mensaje a ${a.nombre}`} title="Enviarle un mensaje" data-testid="alumno-directo"><MessagesSquare className="h-[18px] w-[18px]" aria-hidden="true" /></Button>}
+                            </>
                           ) : puede?.mensajes && (
                             <Button variant="outline" size="icon" className="h-10 w-10 rounded-full" onClick={() => escribir(a)} aria-label={`Escribirle un mensaje a ${a.nombre}`} title="Escribirle un mensaje" data-testid="alumno-mensaje"><MessageSquareText className="h-[18px] w-[18px]" aria-hidden="true" /></Button>
                           )}
@@ -327,12 +337,13 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
           alAnterior={indice > 0 ? () => abrir(filtrados[indice - 1].userId) : null}
           alSiguiente={indice >= 0 && indice < filtrados.length - 1 ? () => abrir(filtrados[indice + 1].userId) : null}
           enlace={enlaceAlumno(alumno.userId)}
-          alEscribir={puede?.mensajes ? (plantilla) => escribir(alumno, plantilla) : null}
+          alEscribir={puede?.correos ? (alumno.userId === yo ? null : (plantilla) => mensaje(alumno, plantilla)) : puede?.mensajes ? (plantilla) => escribir(alumno, plantilla) : null}
           alCorreo={puede?.correos ? () => correo([alumno.userId]) : null}
           alCerrar={() => setAbierto(null)}
         />
       )}
       {ventanaCorreo}
+      {ventanaMensaje}
     </div>
   );
 }

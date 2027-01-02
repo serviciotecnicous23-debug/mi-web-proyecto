@@ -7,7 +7,7 @@ import { nombreDe } from "@/components/comunidad/cita";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Ticks } from "./MessageBubble";
-import { initials } from "./ChatThread";
+import { DeLaAdministracion, initials } from "./ChatThread";
 import type { ChatUser, Conversation } from "./types";
 
 function shortTime(iso: string) {
@@ -134,7 +134,7 @@ export function ConversationList({
                     </div>
                   }
                 >
-                  <p className="truncate font-medium" translate="no">{nombreDe(c.user)}</p>
+                  <p className="ms-nombre"><span className="truncate font-medium" translate="no">{nombreDe(c.user)}</span>{c.user.administra && <DeLaAdministracion />}</p>
                   <p className={`flex items-center gap-1 truncate text-sm ${typing ? "font-medium text-green-600 dark:text-green-400" : "text-muted-foreground"}`}>
                     {typing ? (
                       "escribiendo…"
