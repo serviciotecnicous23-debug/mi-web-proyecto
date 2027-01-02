@@ -4,6 +4,8 @@ import { enLaRadio, radioDeOtroSitio, RADIO_OFICIAL_CON_JUEGOS } from "@/lib/inc
 import { useRadioEnVivo } from "@/hooks/use-radio-en-vivo";
 import { loginUrl } from "@/lib/login-redirect";
 import { useAuth } from "@/hooks/use-auth";
+import { numeroDelIcono } from "@/lib/numero-del-icono";
+import { useMensajesSinLeer } from "@/hooks/use-portada";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -222,17 +224,6 @@ type Notification = {
   createdAt: string;
 };
 
-// Globo con el número de avisos sin leer en el ícono de la app instalada (Badging API:
-// Windows, macOS, ChromeOS y iPhone con permiso de avisos). Donde no existe, no hace nada.
-function setAppIconBadge(count: number) {
-  const nav = navigator as Navigator & {
-    setAppBadge?: (n?: number) => Promise<void>;
-    clearAppBadge?: () => Promise<void>;
-  };
-  if (count > 0) nav.setAppBadge?.(count).catch(() => {});
-  else nav.clearAppBadge?.().catch(() => {});
-}
-
 // ========== NOTIFICATION BELL ==========
 function NotificationBell() {
   const [, irA] = useLocation();
@@ -274,8 +265,15 @@ function NotificationBell() {
     }
   };
 
+  const mensajesSinLeer = useMensajesSinLeer(true);
   useEffect(() => {
-    setAppIconBadge(unreadCount);
+    void numeroDelIcono(true);
+    // al volver a la página también: si lo leyó en otro aparato, aquí no cambió ninguna cuenta y el número del aviso seguiría puesto
+    const alVolver = () => void (document.visibilityState === "visible" && numeroDelIcono(true));
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, [unreadCount, mensajesSinLeer]);
+  useEffect(() => {
     // si cambia el número de no leídos, la lista se pone al día
     queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
   }, [unreadCount]);
@@ -351,9 +349,9 @@ export function Navbar() {
     if (/^\/(admin|maestro|reportes)\b/.test(location)) irA("/");
     logout();
   };
-  // Sin sesión no hay avisos: el globo del ícono se borra.
+  // Sin sesión no hay avisos: el globo del ícono se borra. `undefined` es que no se sabe (cargando o sin señal): se queda.
   useEffect(() => {
-    if (!user) setAppIconBadge(0);
+    if (user === null) void numeroDelIcono(false);
   }, [user]);
 
   const navRef = useRef<HTMLElement>(null);

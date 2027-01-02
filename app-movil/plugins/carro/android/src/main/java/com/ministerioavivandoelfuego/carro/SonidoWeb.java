@@ -44,6 +44,14 @@ final class SonidoWeb extends SimpleBasePlayer {
         return unico;
     }
 
+    static boolean suenaYa() {
+        return unico != null && unico.sonando;
+    }
+
+    static void pausarYa() {
+        if (suenaYa()) unico.pause();
+    }
+
     private final Context contexto;
     private final Handler h = new Handler(Looper.getMainLooper());
     private Object marco;
@@ -83,6 +91,7 @@ final class SonidoWeb extends SimpleBasePlayer {
         duracionMs = Math.round(dato.optDouble("duracion", 0) * 1000);
         velocidad = (float) Math.max(0.25, Math.min(4, dato.optDouble("velocidad", 1)));
         invalidateState();
+        avisar();
         h.removeCallbacksAndMessages(null);
         if (seMueve() != semovia) ServicioSonidoWeb.ponerSaltos(seMueve());
         if (sonando && !ServicioSonidoWeb.encendido()) {
@@ -106,8 +115,14 @@ final class SonidoWeb extends SimpleBasePlayer {
         hay = false;
         sonando = false;
         invalidateState();
+        avisar();
         h.removeCallbacksAndMessages(null);
         h.postDelayed(() -> contexto.stopService(new Intent(contexto, ServicioSonidoWeb.class)), APAGAR_MS);
+    }
+
+    /** Para los widgets. */
+    private void avisar() {
+        AvisoDeSonido.contar(contexto, AvisoDeSonido.PAGINA, sonando ? "playing" : hay ? "paused" : "idle", titulo, artista, imagen, !seMueve());
     }
 
     private void mandar(String orden) {
@@ -159,6 +174,7 @@ final class SonidoWeb extends SimpleBasePlayer {
     protected ListenableFuture<?> handleSetPlayWhenReady(boolean tocar) {
         posicionMs = getCurrentPosition();
         sonando = tocar;
+        avisar();
         mandar(tocar ? "tocar" : "pausa");
         return Futures.immediateVoidFuture();
     }

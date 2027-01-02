@@ -1,7 +1,9 @@
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
-import { t } from "@/idioma/contexto";
+import { idiomaActual, pedirCatalogo, t } from "@/idioma/contexto";
 import { prepararAvisos } from "./app-avisos";
+import { prepararWidgets } from "./app-widgets";
+import { queryClient } from "./queryClient";
 
 /**
  * La web dentro de la aplicación de Android. La vista web del teléfono no trae varias cosas que el navegador sí:
@@ -221,5 +223,9 @@ export async function prepararApp(): Promise<void> {
   }
   if (sabe("Telefono", "imprimir")) window.print = () => void imprimir();
   if (sabe("SystemBars", "setStyle")) seguirElTema();
+  if (sabe("Widgets", "poner")) {
+    const lengua = () => pedirCatalogo("academia").then(() => ({ codigo: idiomaActual().codigo, t }));
+    prepararWidgets({ nativo: (metodo, datos) => nativo("Widgets", metodo, datos), lengua, consultas: queryClient });
+  }
   if (sabe("PushNotifications", "register")) await avisosDeLaApp();
 }

@@ -93,6 +93,7 @@ import { registerAdminResumenRoutes } from "./admin-resumen";
 import { registerFinanzasRoutes } from "./finanzas";
 import { registerInformeRoutes } from "./informe";
 import { registerAppMovilRoutes } from "./app-movil";
+import { registerAppWidgetsRoutes } from "./app-widgets";
 import { registerActividadRoutes } from "./actividad";
 import { registerFallosRoutes } from "./fallos";
 import { cerrarCabinaDe, registrarCabinaEnVivo } from "./cabina-en-vivo";
@@ -2849,6 +2850,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerActividadRoutes(app);
   // La aplicación del teléfono: el enlace para descargarla, quién la prueba y en qué va (server/app-movil.ts)
   registerAppMovilRoutes(app, avisarAdministracion);
+  registerAppWidgetsRoutes(app);
   // Los miembros: cuándo vino cada uno, sus notas y la lista en Excel
   registerAdminMiembrosRoutes(app);
   registerComunidadRoutes(app);

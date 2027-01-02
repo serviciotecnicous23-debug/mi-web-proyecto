@@ -59,7 +59,7 @@ const config: CapacitorConfig = {
   backgroundColor: "#0b0507",
   // La web sabe que está dentro de la app (client/src/lib/en-la-app.ts): ahí no salen las ofrendas ni «Instalar la app»,
   // y pide al teléfono compartir, guardar e imprimir (client/src/lib/app-puente.tsx).
-  appendUserAgent: "AvivandoApp/1.1",
+  appendUserAgent: "AvivandoApp/1.2",
   server: {
     url: SITIO,
     cleartext: false,

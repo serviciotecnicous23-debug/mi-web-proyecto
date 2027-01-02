@@ -1058,3 +1058,10 @@ export type InicioAcademia = {
   /** La próxima lección; null cuando ya terminó todas y le falta su examen. */
   leccion?: { id: string; titulo: string; n: number } | null;
 };
+
+/** La página de ese siguiente paso. */
+export function rutaDelPaso({ paso, materia, leccion }: InicioAcademia): string {
+  if (paso === "inscribirse") return "/academia/inscripcion?empezar=1";
+  if (leccion) return `/academia/leccion/${leccion.id}`;
+  return paso === "estudiar" && materia ? `/academia/materia/${materia.id}` : "/academia/salon";
+}

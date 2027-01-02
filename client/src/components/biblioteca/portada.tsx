@@ -14,7 +14,7 @@ import { enlacePlan, lugarGuardado, useAvance, useBuscar, useMarcas, useMisPlane
 import { ListaDeLibros, VentanaCapitulos } from "./libros";
 import { VentanaMarcas } from "./marcas";
 import { ChipDePlan, Semana } from "./planes-piezas";
-import { versoDeHoy } from "./verso-del-dia";
+import { versoDeHoy } from "@shared/verso-del-dia";
 
 const TODOS = cuantosCapitulos(LIBROS);
 

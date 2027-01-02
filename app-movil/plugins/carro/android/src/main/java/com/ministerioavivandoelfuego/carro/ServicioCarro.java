@@ -1,19 +1,26 @@
 package com.ministerioavivandoelfuego.carro;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.ForwardingPlayer;
@@ -27,6 +34,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy;
+import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.LibraryResult;
 import androidx.media3.session.MediaConstants;
 import androidx.media3.session.MediaLibraryService;
@@ -65,11 +73,16 @@ public class ServicioCarro extends MediaLibraryService {
     public static final String CLAVE_ESTADO = "carro.estado";
     public static final String ORDEN_DORMIR = "carro.dormir";
     public static final String ORDEN_DETENER = "carro.detener";
+    static final String ORDEN_RADIO = "com.ministerioavivandoelfuego.carro.RADIO";
     private static final String ULTIMO = "ultimo";
     /** Un directo en pausa más de esto vuelve al momento actual al seguir. */
     private static final long PAUSA_CORTA_MS = 5000;
     /** Un directo en pausa más de esto suelta la conexión (no gasta datos). */
     private static final long SOLTAR_DIRECTO_MS = 5 * 60000;
+
+    /** El que está en marcha, para el botón de pausa de los widgets (mismo proceso, hilo principal). */
+    @Nullable
+    private static ServicioCarro encendido;
 
     private ExoPlayer exo;
     private Player jugador;
@@ -100,6 +113,7 @@ public class ServicioCarro extends MediaLibraryService {
     @Override
     public void onCreate() {
         super.onCreate();
+        encendido = this;
         fuente = FuenteCatalogo.get(this);
         preferencias = getSharedPreferences("carro", MODE_PRIVATE);
         DefaultMediaSourceFactory fuentes = new DefaultMediaSourceFactory(this).setLoadErrorHandlingPolicy(new PoliticaDeReintentos());
@@ -121,6 +135,66 @@ public class ServicioCarro extends MediaLibraryService {
         fuente.refrescar(false, null);
     }
 
+    static boolean suenaYa() {
+        return encendido != null && encendido.quiereSonar();
+    }
+
+    static void pausarYa() {
+        if (encendido != null && encendido.exo != null) encendido.exo.pause();
+    }
+
+    @Override
+    public int onStartCommand(@Nullable Intent intento, int banderas, int numero) {
+        int sigue = super.onStartCommand(intento, banderas, numero);
+        if (intento != null && ORDEN_RADIO.equals(intento.getAction())) {
+            // Y con el aviso de Media3 ya puesto: pedirle que lo rehaga antes de que conecte (dos toques seguidos) lo quitaría.
+            boolean yaEstaba = quiereSonar() && isPlaybackOngoing();
+            // Primero el aviso: Android lo espera enseguida, y desde Android 15 solo deja sonar a quien está en primer plano.
+            ponerseDelante();
+            SonidoWeb.pausarYa();
+            if (fuente.actual().primeroEnVivo() != null) sonarLaRadio();
+            else fuente.refrescar(true, this::sonarLaRadio); // recién instalada: todavía no tiene el catálogo
+            if (yaEstaba) triggerNotificationUpdate(); // nada cambió para Media3: sin esto se quedaría el primer aviso, que no tiene botones
+        }
+        return sigue;
+    }
+
+    private void sonarLaRadio() {
+        if (exo == null) return;
+        Catalogo catalogo = fuente.actual();
+        Catalogo.Nodo radio = catalogo.primeroEnVivo();
+        if (radio == null) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return;
+        }
+        // Con la sesión en la lista, Media3 cambia ese primer aviso por el suyo, con sus botones.
+        if (!isSessionAdded(sesion)) addSession(sesion);
+        if (actual == null || !actual.id.equals(radio.id) || exo.getMediaItemCount() == 0) {
+            MediaSession.MediaItemsWithStartPosition cola = conSuCola(catalogo, radio);
+            exo.setMediaItems(cola.mediaItems, cola.startIndex, cola.startPositionMs);
+        }
+        exo.prepare();
+        exo.play();
+    }
+
+    /** El aviso de «suena», con el mismo número y canal que usa Media3: el suyo lo reemplaza en cuanto empieza. */
+    private void ponerseDelante() {
+        NotificationManager avisos = getSystemService(NotificationManager.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && avisos.getNotificationChannel(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID) == null) {
+            String nombre = getString(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID);
+            avisos.createNotificationChannel(new NotificationChannel(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID, nombre, NotificationManager.IMPORTANCE_LOW));
+        }
+        int icono = getResources().getIdentifier("ic_aviso", "drawable", getPackageName());
+        Notification aviso = new NotificationCompat.Builder(this, DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID)
+            .setSmallIcon(icono != 0 ? icono : androidx.media3.session.R.drawable.media3_notification_small_icon)
+            .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
+            .setContentIntent(abrirLaApp())
+            .setOngoing(true)
+            .build();
+        ServiceCompat.startForeground(this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, aviso, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+    }
+
     @Nullable
     @Override
     public MediaLibrarySession onGetSession(MediaSession.ControllerInfo quien) {
@@ -135,6 +209,7 @@ public class ServicioCarro extends MediaLibraryService {
 
     @Override
     public void onDestroy() {
+        if (encendido == this) encendido = null;
         guardarLugar();
         h.removeCallbacksAndMessages(null);
         if (fuente != null) fuente.quitarOyente(alCambiarCatalogo);
@@ -154,6 +229,7 @@ public class ServicioCarro extends MediaLibraryService {
             exo.release();
             exo = null;
         }
+        AvisoDeSonido.contar(this, AvisoDeSonido.REPRODUCTOR, "idle", "", "", "", false);
         super.onDestroy();
     }
 
@@ -780,8 +856,11 @@ public class ServicioCarro extends MediaLibraryService {
     private void publicar() {
         if (sesion == null) return;
         Bundle extras = new Bundle();
-        extras.putString(CLAVE_ESTADO, foto().toString());
+        JSONObject foto = foto();
+        extras.putString(CLAVE_ESTADO, foto.toString());
         sesion.setSessionExtras(extras);
+        AvisoDeSonido.contar(this, AvisoDeSonido.REPRODUCTOR, foto.optString("estado"), foto.optString("titulo"), foto.optString("artista"),
+            foto.isNull("imagen") ? "" : foto.optString("imagen"), foto.optBoolean("enVivo"));
     }
 
     /** La misma forma que en iPhone (FotoCarro.diccionario). */

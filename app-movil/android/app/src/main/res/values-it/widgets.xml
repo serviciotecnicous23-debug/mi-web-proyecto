@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los widgets. Lo escribe herramientas-pendientes/widgets/textos-widgets.py. -->
+<resources>
+    <string name="w_radio">Radio Avivando el Fuego</string>
+    <string name="w_radio_idea">Ascolta la radio con un tocco e guarda che cosa sta suonando.</string>
+    <string name="w_academia">La mia accademia</string>
+    <string name="w_academia_idea">La tua prossima lezione, a che punto sei della materia e la tua serie.</string>
+    <string name="w_versiculo">Versetto del giorno</string>
+    <string name="w_versiculo_idea">Un versetto della Bibbia per ogni giorno.</string>
+    <string name="w_viene">Prossimamente</string>
+    <string name="w_viene_idea">I prossimi eventi, la preghiera e i programmi in diretta.</string>
+    <string name="w_accesos">Collegamenti</string>
+    <string name="w_accesos_idea">La Bibbia, l\'accademia, la radio, la preghiera e i giochi, con un tocco.</string>
+    <string name="w_en_vivo">Dal vivo</string>
+    <string name="w_radio_siempre">Musica e prediche 24 ore su 24</string>
+    <string name="w_escuchando">Stai ascoltando</string>
+    <string name="w_conectando">Connessione…</string>
+    <string name="w_sin_conexion">Senza connessione</string>
+    <string name="w_escuchar">Ascolta la radio</string>
+    <string name="w_pausar">Pausa</string>
+    <string name="w_con">Con %1$s</string>
+    <string name="w_casa">Accademia Avivando el Fuego</string>
+    <string name="w_inscribete">Iscriviti all\'accademia</string>
+    <string name="w_inscribete_idea">È gratis e richiede un minuto.</string>
+    <string name="w_inscribirme">Iscrivimi</string>
+    <string name="w_elegir">La tua prossima materia</string>
+    <string name="w_elegir_idea">Puoi già iscriverti.</string>
+    <string name="w_ver_materia">Vedi la mia materia</string>
+    <string name="w_leccion">Lezione %1$d: %2$s</string>
+    <string name="w_examen">Ti manca l\'esame</string>
+    <string name="w_ir_materia">Vai alla mia materia</string>
+    <string name="w_avance">%1$d lezioni su %2$d</string>
+    <string name="w_seguir">Continua a studiare</string>
+    <string name="w_empezar">Inizia la mia lezione</string>
+    <plurals name="w_racha">
+        <item quantity="one">%d giorno</item>
+        <item quantity="other">%d giorni</item>
+    </plurals>
+    <string name="w_racha_de">La tua serie: %1$s</string>
+    <string name="w_racha_hoy">Oggi hai già studiato</string>
+    <string name="w_entra">Accedi con il tuo account</string>
+    <string name="w_entra_idea">Qui vedrai la tua prossima lezione e la tua serie.</string>
+    <string name="w_entrar">Accedi</string>
+    <string name="w_verso">Non te l\'ho io comandato? Sii forte e fatti animo; non ti spaventare e non ti sgomentare, perché l\'Eterno, il tuo Dio, sarà teco dovunque andrai.</string>
+    <string name="w_verso_cita">Giosuè 1:9</string>
+    <string name="w_oracion">Preghiera</string>
+    <string name="w_pronto">Presto annunceremo nuove attività</string>
+    <string name="w_pronto_idea">Guarda il programma del ministero</string>
+    <string name="w_ahora">Ora</string>
+    <string name="w_transmision">Siamo in diretta</string>
+    <string name="w_hoy">Oggi</string>
+    <string name="w_manana">Domani</string>
+    <string name="w_biblia">Bibbia</string>
+    <string name="w_academia_corto">Accademia</string>
+    <string name="w_radio_corto">Radio</string>
+    <string name="w_juegos">Giochi</string>
+    <string name="w_dias"></string>
+    <string name="w_meses"></string>
+    <!-- Los ejemplos de la lista de widgets del teléfono. -->
+    <string name="w_m_materia">La salvezza: nuova vita in Cristo</string>
+    <string name="w_m_leccion">Lezione 3: Ravvedimento e fede</string>
+    <string name="w_m_avance">2 lezioni su 4</string>
+    <string name="w_m_racha">5 giorni</string>
+    <string name="w_m_reunion">Serata di preghiera</string>
+    <string name="w_m_mes">GEN</string>
+    <string name="w_m_cuando">Domani, 19:00</string>
+</resources>

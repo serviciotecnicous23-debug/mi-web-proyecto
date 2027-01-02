@@ -1,5 +1,6 @@
 package com.ministerioavivandoelfuego.app;
 
+import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -10,6 +11,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
+import com.ministerioavivandoelfuego.app.widgets.WidgetsPlugin;
 import org.json.JSONObject;
 
 /**
@@ -33,6 +35,7 @@ public class MainActivity extends BridgeActivity {
         long empezo = SystemClock.uptimeMillis();
         SplashScreen.installSplashScreen(this).setKeepOnScreenCondition(() -> !seVe && SystemClock.uptimeMillis() - empezo < INICIO_MS);
         registerPlugin(TelefonoPlugin.class);
+        if (AppWidgetManager.getInstance(this) != null) registerPlugin(WidgetsPlugin.class); // un Chromebook no tiene widgets: la web no los ofrece
         super.onCreate(guardado);
         if (bridge == null) { // un teléfono sin vista web: Capacitor ya muestra su aviso
             seVe();

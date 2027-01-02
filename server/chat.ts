@@ -410,6 +410,20 @@ export function registerChatRoutes(app: Express) {
     res.json({ count: Number(rows[0]?.n) || 0 });
   });
 
+  // El número del ícono de la web instalada (client/public/sw.js): avisos de la campana y mensajes sin leer. El aviso de un
+  // mensaje de la Administración no se suma: ese mensaje ya cuenta.
+  app.get("/api/sin-leer", async (req, res) => {
+    const me = auth(req, res);
+    if (me === null) return;
+    const { rows } = await pool.query(
+      `SELECT (SELECT count(*)::int FROM notifications WHERE user_id = $1 AND is_read = false AND type <> $2)
+            + (SELECT count(*)::int FROM direct_messages WHERE receiver_id = $1 AND is_read = false AND hidden_by_receiver = false) AS n`,
+      [me, TIPO_DE_LA_ADMINISTRACION],
+    );
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ total: Number(rows[0]?.n) || 0 });
+  });
+
   // Antes de que la Administración le escriba a alguien: cómo se va a enterar y lo último que se dijeron los dos.
   app.get("/api/admin/mensajes/:id", async (req, res) => {
     const me = auth(req, res);

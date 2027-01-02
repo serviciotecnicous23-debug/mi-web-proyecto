@@ -1,11 +1,12 @@
 // «Lo tuyo» y «Ajustes» en «Mi perfil» (26-dic-2026): una fila por cosa, con cómo va, que lleva a su página o abre su
 // ventana. Mientras una cuenta está en revisión no se piden amigos, grupos ni clases: todavía no se abren.
-import { Award, Bell, IdCard, KeyRound, LogOut, UserRoundPlus, UsersRound, Video } from "lucide-react";
+import { Award, Bell, IdCard, KeyRound, LayoutGrid, LogOut, UserRoundPlus, UsersRound, Video } from "lucide-react";
 import { useAmigos, useRecibidas } from "@/components/amigos/api-amigos";
 import { FilaAcademia } from "@/components/academia/insignia-perfil";
 import { useMisGrupos } from "@/components/grupos/api-grupos";
 import { useMyEnrollments } from "@/hooks/use-users";
 import { resumenDeAmigos, resumenDeClases, resumenDeGrupos, type CuentaPropia } from "@/lib/perfil";
+import { tieneWidgets } from "@/lib/en-la-app";
 import { isAdminRole } from "@/lib/utils";
 import { Fila, FilaBoton, Partes } from "./fila";
 import "./perfil.css";
@@ -63,6 +64,7 @@ export function Ajustes({ alAbrir, alSalir, saliendo }: { alAbrir: (cual: "aviso
       <h2 id="pf-ajustes" className="pf-h2">Ajustes</h2>
       <ul className="pf-filas">
         <FilaBoton alTocar={() => alAbrir("avisos")} icono={Bell} titulo="Avisos" partes={<span>Qué correos y avisos recibes.</span>} testId="perfil-avisos" />
+        {tieneWidgets() && <Fila href="/aplicacion#pantalla" icono={LayoutGrid} titulo="Tu pantalla de inicio" partes={<span>Widgets de la radio, la academia y más.</span>} testId="perfil-widgets" />}
         <FilaBoton alTocar={() => alAbrir("cuenta")} icono={KeyRound} titulo="Cuenta y seguridad" partes={<span>Tu contraseña, el idioma, la pantalla y las personas que bloqueaste.</span>} testId="perfil-cuenta" />
         <FilaBoton alTocar={alSalir} icono={LogOut} titulo="Cerrar sesión" ocupado={saliendo} flecha={false} testId="button-logout-perfil" />
       </ul>

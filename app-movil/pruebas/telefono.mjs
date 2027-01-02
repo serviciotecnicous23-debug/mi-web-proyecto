@@ -2,7 +2,7 @@
 // maneja desde la notificación, comparte, guarda, imprime, vuelve atrás y se queda sin internet. Deja fotos de cada paso
 // y un video de la radio (el que Google Play pide para el audio en segundo plano).
 //
-//   node pruebas/telefono.mjs <app-debug.apk> <carpeta donde dejar las fotos> [parte: 1 la app, 2 el sonido; sin parte, todo]
+//   node pruebas/telefono.mjs <app-debug.apk> <carpeta donde dejar las fotos> [parte: 1 la app, 2 el sonido, 3 los widgets; sin parte, todo]
 //
 // Abre la web en vivo como visitante: no entra con ninguna cuenta ni escribe nada en ella.
 import { execFileSync, spawn } from "node:child_process";
@@ -122,6 +122,10 @@ async function toca(selector, origen) {
 
 // ---------------------------------------------------------------- los pasos
 
+/** Cuántas veces Android cerró la app porque se reinició Google Play Services mientras le pedía algo. */
+const cerradaPorGoogle = () =>
+  tel("logcat -d -v brief ActivityManager:I *:S").split("\n").filter((l) => l.includes(`:${APP}/`) && l.includes("depends on provider com.google.android.gms")).length;
+
 const pasos = [];
 async function paso(nombre, hacer) {
   const empezo = Date.now();
@@ -131,8 +135,14 @@ async function paso(nombre, hacer) {
     console.log("✖ el teléfono simulado se cerró (no la app): no se puede seguir");
     process.exit(1);
   }
+  const cierres = cerradaPorGoogle();
   try {
-    const nota = await hacer();
+    const nota = await hacer().catch((e) => {
+      if (cerradaPorGoogle() === cierres) throw e;
+      // Un teléfono recién encendido reinicia esos servicios a los dos minutos: si coincide con abrir la app, no es culpa de ella.
+      console.log("  se reinició Google Play Services y Android cerró la app con él: el paso, otra vez");
+      return hacer();
+    });
     pasos.push({ bien: true, nombre });
     console.log(`✔ ${nombre} (${((Date.now() - empezo) / 1000).toFixed(1)} s)${nota ? ` · ${typeof nota === "string" ? nota : JSON.stringify(nota)}` : ""}`);
   } catch (e) {
@@ -153,6 +163,7 @@ console.log(`Android ${tel("getprop ro.build.version.release")} · WebView ${tel
 adb("install", "-r", APK);
 tel("settings put system show_touches 1");
 tel("settings put secure immersive_mode_confirmations confirmed"); // sin el cartel de «pantalla completa» de la primera vez
+tel("settings put global hide_error_dialogs 1"); // si otra app del teléfono simulado se atasca, que no tape la pantalla (vale desde el cambio de tamaño)
 tel("wm size 720x1600; wm density 280");
 try {
   tel(`cmd locale set-app-locales ${APP} --user 0 --locales es-US`); // la app en español, como en el teléfono de la mayoría
@@ -189,6 +200,13 @@ async function grabando(nombre, segundos, hacer) {
 }
 
 const enPantalla = () => haz("return !!document.querySelector('#root h1, #root h2')");
+/** La cabecera no queda debajo de la hora: o la app le quita ese alto a la página, o la página sabe cuánto dejar (vista web 140 o más). */
+const dejaSitio = async () => {
+  const d = await haz(`const p = document.createElement('div'); p.style.paddingTop = 'env(safe-area-inset-top)'; document.body.append(p);
+    const sabe = parseFloat(getComputedStyle(p).paddingTop); p.remove(); return { alto: Math.round(innerHeight * devicePixelRatio), sabe }`);
+  cierto(`la página queda debajo de la hora (${JSON.stringify(d)})`, d.sabe > 10 || d.alto < 1600 - 60);
+  return d;
+};
 
 /** El teléfono simulado está en inglés y la web ofrece pasarse: se queda en español, como dirá la mayoría. */
 const enEspanol = () => haz("const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Keep Spanish'); b?.click(); return !!b");
@@ -364,6 +382,8 @@ await paso("un enlace, con la app cerrada, también abre su página", async () =
   abrir(`${SITIO}/oracion`);
   await conectar();
   await hasta("la oración", async () => (await ruta()) === "/oracion" && (await enPantalla()), 40_000);
+  await espera(2000);
+  await dejaSitio();
   abrir(`${SITIO}/academia`);
   await hasta("la academia", async () => (await ruta()) === "/academia");
 });
@@ -374,6 +394,8 @@ await paso("un aviso, con la app cerrada, también abre su página", async () =>
   tocarAviso("/eventos");
   await conectar();
   await hasta("los eventos", async () => (await ruta()) === "/eventos" && (await enPantalla()), 40_000);
+  await espera(2000);
+  await dejaSitio();
   foto("07-aviso-app-cerrada");
   abrir(`${SITIO}/academia`);
   await hasta("la academia", async () => (await ruta()) === "/academia");
@@ -409,6 +431,8 @@ await paso("si el teléfono cierra la página por falta de memoria, se abre otra
   await espera(4000);
   await conectar();
   await hasta("la misma página", async () => (await ruta()) === "/oracion" && (await enPantalla()), 40_000);
+  await espera(2000);
+  await dejaSitio();
   cierto("la app se cerró", tel(`pidof ${APP}`) === pid);
 });
 
@@ -420,6 +444,7 @@ await paso("oscuro y claro: la hora se lee", async () => {
   await haz("document.documentElement.classList.toggle('dark')");
   await espera(1500);
   foto("15-otro-tema");
+  await dejaSitio();
   const despues = orillas();
   await haz("document.documentElement.classList.toggle('dark')");
   return { antes, despues };
@@ -524,6 +549,149 @@ await paso("la lección cuenta su avance, y al sonar se pausa la radio", async (
   await haz("document.querySelector('[data-testid=\"lectura-pausar\"]')?.click()");
   await hasta("la pausa", () => reproductor() && !reproductor().sonando);
   return suena;
+});
+}
+
+// ---------------------------------------------------------------- los widgets, en la pantalla de inicio de verdad (docs/widgets-de-la-aplicacion.md)
+
+if (parte(3)) {
+/** Lo que se ve en la pantalla, con su sitio. */
+const cosas = () =>
+  [...tel("uiautomator dump /sdcard/pantalla.xml >/dev/null 2>&1; cat /sdcard/pantalla.xml").matchAll(/<node [^>]*>/g)].map(([n]) => {
+    const de = (x) => (n.match(new RegExp(` ${x}="([^"]*)"`))?.[1] ?? "").replaceAll("&amp;", "&").replaceAll("&quot;", '"');
+    const [x0, y0, x1, y1] = de("bounds").match(/\d+/g).map(Number);
+    return { texto: de("text"), dice: de("content-desc"), medio: [(x0 + x1) >> 1, (y0 + y1) >> 1] };
+  });
+const buscar = (que) => cosas().find((c) => que.test(c.texto) || que.test(c.dice));
+const tocaEn = (cosa) => tel(`input tap ${cosa.medio.join(" ")}`);
+const widgets = (metodo, datos = {}) => haz(`return Capacitor.nativePromise('Widgets', ${JSON.stringify(metodo)}, ${JSON.stringify(datos)})`);
+/** Lo que suena en el reproductor de la app (ServicioCarro), no en la página. */
+const suenaSola = () => {
+  const t = tel("dumpsys media_session");
+  return t.split(/\n(?=\s{4,}\S.*\(userId=)/).some((s) => s.includes(APP) && !s.includes("sonido-web") && /state=(PLAYING|3)\b|state=PLAYING\(3\)/.test(s));
+};
+const sinQuejas = () => {
+  const quejas = tel("logcat -d -v brief ActivityManager:W AudioService:I MediaFocusControl:I *:E")
+    .split("\n")
+    .filter((l) => /DidNotStartInTime|ForegroundServiceStartNotAllowed|Focus request DENIED/.test(l) || (/Process: |ANR in /.test(l) && l.includes(APP)));
+  cierto(`Android se quejó: ${quejas[0]}`, !quejas.length);
+};
+/** Busca algo en la pantalla de inicio, también en las páginas de al lado: el teléfono pone cada widget donde le cabe. */
+async function enElInicio(que, ms = 25_000) {
+  return hasta(`«${que.source}» en la pantalla de inicio`, async () => {
+    const esta = buscar(que);
+    if (esta) return esta;
+    tel("input swipe 620 900 100 900 250");
+    await espera(900);
+    const alLado = buscar(que);
+    if (alLado) return alLado;
+    tecla("HOME");
+    await espera(900);
+    return null;
+  }, ms);
+}
+const manana = new Date(Date.now() + 86_400_000);
+manana.setUTCHours(1, 0, 0, 0);
+const dia = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(Date.now() + n * 86_400_000));
+const DATOS = {
+  v: 1, lengua: "es", cuenta: { id: 1 },
+  academia: { paso: "estudiar", materia: { titulo: "Introducción a la Biblia", nivel: 1, hechas: 2, lecciones: 8 }, leccion: { titulo: "Cómo nos llegó la Biblia", n: 3 }, racha: { dias: 5, ultima: dia(0), hasta: dia(1) }, ir: "/academia/leccion/n1-biblia-3" },
+  viene: [{ tipo: "evento", titulo: "Noche de adoración", cuando: manana.toISOString(), hasta: new Date(+manana + 3 * 3_600_000).toISOString(), lugar: "Templo principal", ir: "/eventos" }],
+  vivo: null,
+  versos: [{ cita: "Salmos 23:1", texto: "Jehová es mi pastor; nada me faltará.", ir: "/biblioteca?libro=Salmos&cap=23&v=1" }],
+};
+
+await paso("la app deja agregar los cinco widgets a la pantalla de inicio", async () => {
+  tel(`am start -n ${APP}/.MainActivity`);
+  await conectar();
+  await hasta("la portada", enPantalla, 60_000);
+  await hasta("el aviso del idioma", enEspanol, 8000).catch(() => {});
+  await espera(8000); // lo que manda la propia página al abrirse
+  await widgets("poner", { json: JSON.stringify(DATOS) });
+  cierto("este teléfono no deja agregarlos", (await widgets("puestos")).puede);
+  for (const cual of ["radio", "academia", "accesos", "versiculo", "viene"]) {
+    cierto(`no pidió ${cual}`, (await widgets("anadir", { cual })).pedido);
+    const boton = await hasta(`la pregunta del teléfono por ${cual}`, () => cosas().find((c) => /^(add to home screen|add automatically|agregar a la pantalla|añadir a la pantalla)/i.test(c.texto)), 15_000);
+    await espera(1200);
+    foto(`20-pregunta-${cual}`);
+    tocaEn(boton);
+    await hasta(`${cual} puesto`, async () => (await widgets("puestos")).puestos[cual] === 1, 15_000);
+  }
+  tecla("HOME");
+  await espera(2500);
+  foto("21-inicio");
+  tel("input swipe 620 900 100 900 250");
+  await espera(1500);
+  foto("22-inicio-al-lado");
+  tecla("HOME");
+});
+
+await paso("con la app cerrada, el botón del widget pone la radio y el mismo botón la calla", async () => {
+  web.cerrar();
+  await espera(1500);
+  tel(`am kill ${APP}`);
+  await hasta("la app cerrada", () => tel(`pidof ${APP} || true`) === "", 10_000);
+  const escuchar = await enElInicio(/^Escuchar la radio$/);
+  await grabando("widget-de-la-radio", 60, async () => {
+    tocaEn(escuchar);
+    await hasta("la radio", suenaSola, 45_000);
+    const servicio = tel(`dumpsys activity services ${APP}`);
+    cierto("no está en primer plano", /ServicioCarro[\s\S]*?isForeground=true/.test(servicio));
+    const pausar = await enElInicio(/^Pausar$/);
+    await espera(6000); // la canción y su portada
+    foto("23-widget-sonando");
+    tocaEn(pausar);
+    await hasta("la pausa", () => !suenaSola(), 10_000);
+    await enElInicio(/^Escuchar la radio$/);
+    foto("24-widget-en-pausa");
+  });
+  sinQuejas();
+});
+
+await paso("se abre la app con la radio sonando, la página pone y borra lo suyo, y nada se cierra ni se calla", async () => {
+  tecla("HOME");
+  tocaEn(await enElInicio(/^Escuchar la radio$/));
+  await hasta("la radio", suenaSola, 45_000);
+  const proceso = tel(`pidof ${APP}`);
+  tel(`am start -n ${APP}/.MainActivity`);
+  await conectar();
+  await hasta("la portada", enPantalla, 60_000);
+  await espera(8000); // lo que manda la propia página al abrirse
+  await widgets("borrar");
+  await widgets("poner", { json: JSON.stringify(DATOS) });
+  await espera(1500);
+  cierto("la app se cerró", tel(`pidof ${APP} || true`) === proceso);
+  cierto("la radio se calló", suenaSola());
+  web.cerrar();
+  tecla("HOME");
+  tocaEn(await enElInicio(/^Pausar$/));
+  await hasta("la pausa", () => !suenaSola(), 10_000);
+  sinQuejas();
+});
+
+await paso("el de la academia abre la lección, y al salir de la cuenta ya no dice nada suyo", async () => {
+  tocaEn(await enElInicio(/^Lección 3: Cómo nos llegó la Biblia$/));
+  await hasta("la app", () => alFrente().includes(APP));
+  await conectar();
+  await hasta("la lección", async () => (await ruta()).startsWith("/academia/leccion/n1-biblia-3") && (await enPantalla()), 40_000);
+  await espera(2500);
+  foto("25-leccion-desde-el-widget");
+  await dejaSitio();
+  await widgets("borrar");
+  web.cerrar();
+  tecla("HOME");
+  await espera(1500);
+  await enElInicio(/^Entra con tu cuenta$/);
+  cierto("sigue su materia en la pantalla", !buscar(/Introducción a la Biblia/));
+  foto("26-sin-cuenta");
+});
+
+await paso("en oscuro también se leen", async () => {
+  tel("cmd uimode night yes");
+  tecla("HOME");
+  await espera(3000);
+  foto("27-oscuro");
+  tel("cmd uimode night no");
 });
 }
 
