@@ -93,6 +93,9 @@ export class MesaPool implements Mesa3D {
   private mira_: Mira = "3d";
   /** Está mirando desde el taco (la cámara sigue el rumbo). */
   private atras = false;
+  /** Cuánto se baja la culata para que no tape la vista (1: la cámara está detrás del taco). */
+  private bajo = 0;
+  private viaje = 0;
   /** Con la blanca en la mano, la mesa se ve entera hasta que la deja puesta. */
   private colocada = false;
   private dedo: { id: number; x: number; y: number; ux: number; ang: number; movio: boolean; que: "apunta" | "mueve"; px: number; py: number; /** Moviendo la blanca: la bola a la que apuntaba, para seguir mirándola. */ fija: number | null } | null = null;
@@ -199,8 +202,15 @@ export class MesaPool implements Mesa3D {
     const e = this.e, o = this.orillas, atras = this.mira_ === "taco" && this.turno.mio && !this.corre && (!this.turno.mano || this.colocada), parado = this.parado, giro = parado ? -90 : 0;
     this.mueble.emblema.rotation.z = parado ? -Math.PI / 2 : 0;
     this.atras = false;
-    const fov0 = e.camara.fov, fov1 = atras ? (parado ? 54 : 36) : 27;
-    if (fov0 !== fov1) e.anima(ms, (k) => void (e.camara.fov = mezcla(fov0, fov1, suave(k))));
+    const fov0 = e.camara.fov, fov1 = atras ? (parado ? 54 : 36) : 27, bajo0 = this.bajo, bajo1 = atras ? 1 : 0, viaje = ++this.viaje;
+    if (fov0 !== fov1 || bajo0 !== bajo1)
+      e.anima(ms, (k) => {
+        // (si ya va para otro lado, manda el último viaje)
+        if (this.viaje !== viaje) return;
+        e.camara.fov = mezcla(fov0, fov1, suave(k));
+        this.bajo = mezcla(bajo0, bajo1, suave(k));
+        if (!this.corre) this.miTaco();
+      });
     if (atras) {
       const p = this.detras();
       // por el lado corto
@@ -353,7 +363,7 @@ export class MesaPool implements Mesa3D {
     });
     if (!this.corre) for (const x of this.tacos) x.visible = false;
     if (guia) {
-      this.taco(t.de, b[1] / UNO, b[2] / UNO, this.a, this.f / 1000, this.l, this.h);
+      this.miTaco();
       const p = preve(this.puestas, { a: this.a, f: this.f || 430, l: this.l, h: this.h }, t.larga), mala = p.n !== null && !t.buenas.includes(p.n);
       this.rayas.va.pinta(p.va, 0.0021, 0.95, 0.8, mala ? "#ffb3a3" : "#ffffff");
       if (p.toca) {
@@ -377,10 +387,18 @@ export class MesaPool implements Mesa3D {
     this.e.pide();
   }
 
-  /** Pone un taco detrás de la blanca: la culata sube lo justo para no tocar la banda ni otras bolas. */
-  private taco(de: number, x: number, y: number, a: number, jalado: number, l: number, h: number, mas = 0) {
+  /** El mío, mientras apunto. */
+  private miTaco() {
+    const t = this.turno, b = this.puestas[0];
+    if (t.mio && b) this.taco(t.de, b[1] / UNO, b[2] / UNO, this.a, this.f / 1000, this.l, this.h);
+  }
+  /**
+   * Pone un taco detrás de la blanca: la culata sube lo justo para no tocar la banda ni otras bolas. Con la cámara detrás sube menos (si no,
+   * le tapa a uno a dónde apunta) y la punta pega un poco más arriba, que es como se libra la banda.
+   */
+  private taco(de: number, x: number, y: number, a: number, jalado: number, l: number, h: number, mas = 0, bajo = this.bajo) {
     const t = this.tacos[de], [c, s] = rumbo(a), el = (l / 100) * EFECTO_MAX * R, eh = (h / 100) * EFECTO_MAX * R;
-    const atras = Math.sqrt(Math.max(0, R * R - el * el - eh * eh)) + CERCA + jalado * JALADO + mas, alto = R + eh;
+    const alto = R + eh;
     let sube = 0.052;
     const falta = (d: number, hasta: number) => d > 0.005 && (sube = Math.max(sube, (hasta - alto) / d));
     // la banda de atrás
@@ -391,8 +409,11 @@ export class MesaPool implements Mesa3D {
       const px = bx / UNO - x, py = by / UNO - y, d = -(px * c + py * s), lado = Math.abs(px * s - py * c);
       if (d > R && d < LARGO_TACO && lado < R + 0.014) falta(d - R * 0.7, 2 * R + 0.014);
     }
-    t.position.copy(aqui(x + s * el - c * atras, y - c * el - s * atras, alto + Math.min(sube, 1.1) * (atras - R) * 0.9));
-    t.rotation.set(0, (a / VUELTA) * Math.PI * 2, -Math.atan(Math.min(sube, 1.1)));
+    const pide = Math.min(sube, 1.1), cuesta = Math.min(pide, mezcla(1.1, this.parado ? 0.44 : 0.27, bajo));
+    const punta = Math.max(eh, Math.min(0.75 * R, eh + Math.min(0.5 * R, (pide - cuesta) * 0.03)));
+    const atras = Math.sqrt(Math.max(0, R * R - el * el - punta * punta)) + CERCA + jalado * JALADO + mas;
+    t.position.copy(aqui(x + s * el - c * atras, y - c * el - s * atras, R + punta + cuesta * (atras - R) * 0.9));
+    t.rotation.set(0, (a / VUELTA) * Math.PI * 2, -Math.atan(cuesta));
     t.visible = true;
   }
 
@@ -506,7 +527,8 @@ export class MesaPool implements Mesa3D {
    * despacio (la repetición).
    */
   tira(u: UltimoTiro, final: Puesta[], { aviso = false, lento = 1, gana = null }: { aviso?: boolean; lento?: number; /** La bola que da la victoria. */ gana?: number | null }, fin: () => void) {
-    const visto = this.otro;
+    // (el mío pega como estaba, aunque la cámara ya vaya subiendo)
+    const visto = this.otro, bajo0 = this.bajo, bajo = () => (aviso ? this.bajo : bajo0);
     this.pon(u.antes);
     const e = this.e, g = u.tiro, b = new Billar(g ? u.antes.map(([n, x, y]) => bola(n, x / UNO, y / UNO)) : []);
     const c: Corre = { b, t: -1, visto: 0, u, final, fin, quieta: -1, lento, gana: e.quieto || gana === null || !g ? null : this.cuandoCae(u, gana) };
@@ -520,7 +542,7 @@ export class MesaPool implements Mesa3D {
     if (this.mira_ === "taco") this.encara(900);
     const [, bx, by] = u.antes[0], x = bx / UNO, y = by / UNO, v = velocidad(g.f), jalado = g.f / 1000;
     const pega = () =>
-      e.anima(95, (k) => antes() && this.taco(u.de, x, y, g.a, jalado * (1 - k * k), g.l, g.h, -CERCA * k * k), () => {
+      e.anima(95, (k) => antes() && this.taco(u.de, x, y, g.a, jalado * (1 - k * k), g.l, g.h, -CERCA * k * k, bajo()), () => {
         if (!antes()) return;
         poolSonido.taco(v);
         try {
@@ -534,7 +556,7 @@ export class MesaPool implements Mesa3D {
         // el taco sigue un poco y se quita
         e.anima(420, (q) => {
           if (this.corre !== c) return;
-          this.taco(u.de, x, y, g.a, 0, g.l, g.h, -CERCA - sale(Math.min(1, q * 3)) * 0.05 * jalado + tramo(q, 0.35, 1) * 0.5);
+          this.taco(u.de, x, y, g.a, 0, g.l, g.h, -CERCA - sale(Math.min(1, q * 3)) * 0.05 * jalado + tramo(q, 0.35, 1) * 0.5, bajo());
           if (q >= 1) this.tacos[u.de].visible = false;
         });
       });

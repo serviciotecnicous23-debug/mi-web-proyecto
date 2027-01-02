@@ -52,6 +52,8 @@ en el mismo teléfono y en línea, con su camino de estrellas como las demás (`
 
 ## Los controles
 - Se arrastra sobre la mesa para apuntar, o se toca una bola. La ruedita afina. En la vista «Taco», de lado a lado.
+- Con la blanca pegada a la banda (o con una bola detrás) la culata sube para no atravesarla. En la vista «Taco» sube menos (`bajo`): si no, el
+  taco queda parado delante de la cámara y tapa a dónde se apunta.
 - El taco de abajo se jala y se suelta. Si se suelta sin jalar, no tira. Acostado, va parado al lado de la mesa.
 - La bola blanca de abajo abre la grande: ahí se escoge dónde pegarle.
 - Con la blanca en la mano se arrastra con el dedo. «Ya» la deja; tirar, también. En la vista «Taco», después de «Ya» el dedo solo apunta: para
