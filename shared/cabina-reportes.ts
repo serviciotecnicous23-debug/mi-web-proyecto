@@ -439,6 +439,8 @@ export function fraseDeHecho([, que, d = {}]: Hecho, tipo: "vivo" | "grabado" = 
     case "sonido": return x(`Sonido ${t}`.trim(), "sonido");
     case "fondo": return x(`Puso de fondo ${t || "una música"}`, "fondo");
     case "fondo-fin": return x("Quitó la música de fondo", "fondo");
+    case "otra": return x("Puso el sonido de otra página", "musica");
+    case "otra-fin": return x("Quitó el sonido de otra página", "musica");
     case "voz": return x(t ? `Puso el efecto de voz ${t}` : "Quitó el efecto de voz", "efecto");
     case "titulo": return x(`Cambió lo que ven los oyentes: ${[t, d.h].filter(Boolean).join(" · ")}`, "titulo");
     case "corte": return x("Se fue la conexión", "corte");
