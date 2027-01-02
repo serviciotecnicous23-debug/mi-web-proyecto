@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los widgets. Lo escribe herramientas-pendientes/widgets/textos-widgets.py. -->
+<resources>
+    <string name="w_radio">Avivando el Fuego Radio</string>
+    <string name="w_radio_idea">Listen to the radio with one tap and see what\'s playing.</string>
+    <string name="w_academia">My academy</string>
+    <string name="w_academia_idea">Your next lesson, your progress in the course and your streak.</string>
+    <string name="w_versiculo">Verse of the day</string>
+    <string name="w_versiculo_idea">A Bible verse for each day.</string>
+    <string name="w_viene">What’s next</string>
+    <string name="w_viene_idea">Upcoming events, prayer and live programs.</string>
+    <string name="w_accesos">Shortcuts</string>
+    <string name="w_accesos_idea">The Bible, the academy, the radio, prayer and games, one tap away.</string>
+    <string name="w_en_vivo">Live</string>
+    <string name="w_radio_siempre">Music and sermons, 24 hours a day</string>
+    <string name="w_escuchando">Now listening</string>
+    <string name="w_conectando">Connecting…</string>
+    <string name="w_sin_conexion">Offline</string>
+    <string name="w_escuchar">Listen to the radio</string>
+    <string name="w_pausar">Pause</string>
+    <string name="w_con">With %1$s</string>
+    <string name="w_casa">Avivando el Fuego Academy</string>
+    <string name="w_inscribete">Enroll in the academy</string>
+    <string name="w_inscribete_idea">It\'s free and takes a minute.</string>
+    <string name="w_inscribirme">Enroll</string>
+    <string name="w_elegir">Choose your next course</string>
+    <string name="w_ver_materia">See my course</string>
+    <string name="w_leccion">Lesson %1$d: %2$s</string>
+    <string name="w_examen">Your exam is left</string>
+    <string name="w_ir_materia">Go to my course</string>
+    <string name="w_avance">%1$d of %2$d lessons</string>
+    <string name="w_seguir">Keep studying</string>
+    <string name="w_empezar">Start my lesson</string>
+    <plurals name="w_racha">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="w_racha_hoy">You already studied today</string>
+    <string name="w_entra">Sign in to your account</string>
+    <string name="w_entra_idea">Here you\'ll see your next lesson and your streak.</string>
+    <string name="w_entrar">Sign in</string>
+    <string name="w_verso">Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.</string>
+    <string name="w_verso_cita">Joshua 1:9</string>
+    <string name="w_oracion">Prayer</string>
+    <string name="w_pronto">We will announce new activities soon</string>
+    <string name="w_pronto_idea">See the ministry\'s schedule</string>
+    <string name="w_ahora">Now</string>
+    <string name="w_transmision">We are live</string>
+    <string name="w_hoy">Today</string>
+    <string name="w_manana">Tomorrow</string>
+    <string name="w_biblia">Bible</string>
+    <string name="w_academia_corto">Academy</string>
+    <string name="w_radio_corto">Radio</string>
+    <string name="w_juegos">Games</string>
+</resources>

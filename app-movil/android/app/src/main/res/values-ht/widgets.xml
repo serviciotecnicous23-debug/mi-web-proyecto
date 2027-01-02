@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los widgets. Lo escribe herramientas-pendientes/widgets/textos-widgets.py. -->
+<resources>
+    <string name="w_radio">Radio Avivando el Fuego</string>
+    <string name="w_radio_idea">Koute radyo a ak yon sèl touche epi wè sa k ap jwe.</string>
+    <string name="w_academia">Akademi mwen</string>
+    <string name="w_academia_idea">Pwochen leson w, kote w rive nan matyè a ak seri jou w yo.</string>
+    <string name="w_versiculo">Vèsè jodi a</string>
+    <string name="w_versiculo_idea">Yon vèsè Bib la pou chak jou.</string>
+    <string name="w_viene">Sa k ap vini</string>
+    <string name="w_viene_idea">Pwochen evènman yo, lapriyè ak pwogram an dirèk yo.</string>
+    <string name="w_accesos">Rakousi</string>
+    <string name="w_accesos_idea">Bib la, akademi an, radyo a, lapriyè ak jwèt yo, ak yon sèl touche.</string>
+    <string name="w_en_vivo">An dirèk</string>
+    <string name="w_radio_siempre">Mizik ak predikasyon 24 sou 24</string>
+    <string name="w_escuchando">W ap koute</string>
+    <string name="w_conectando">N ap konekte…</string>
+    <string name="w_sin_conexion">San koneksyon</string>
+    <string name="w_escuchar">Koute radyo a</string>
+    <string name="w_pausar">Poz</string>
+    <string name="w_con">Avèk %1$s</string>
+    <string name="w_casa">Akademi Avivando el Fuego</string>
+    <string name="w_inscribete">Enskri nan akademi an</string>
+    <string name="w_inscribete_idea">Li gratis epi li pran yon minit.</string>
+    <string name="w_inscribirme">Enskri m</string>
+    <string name="w_elegir">Chwazi pwochen matyè w</string>
+    <string name="w_ver_materia">Wè matyè mwen</string>
+    <string name="w_leccion">Leson %1$d: %2$s</string>
+    <string name="w_examen">Rete egzamen ou</string>
+    <string name="w_ir_materia">Ale nan matyè m</string>
+    <string name="w_avance">%1$d leson sou %2$d</string>
+    <string name="w_seguir">Kontinye etidye</string>
+    <string name="w_empezar">Kòmanse leson mwen</string>
+    <plurals name="w_racha">
+        <item quantity="one">%d jou</item>
+        <item quantity="other">%d jou</item>
+    </plurals>
+    <string name="w_racha_hoy">Ou deja etidye jodi a</string>
+    <string name="w_entra">Konekte ak kont ou</string>
+    <string name="w_entra_idea">La a w ap wè pwochen leson w ak seri jou w yo.</string>
+    <string name="w_entrar">Konekte</string>
+    <string name="w_verso">Chonje lòd mwen te ba ou! Mete gason sou ou! Pa janm dekouraje! Ou pa bezwen tranble, ou pa bezwen pè, paske Seyè a, Bondye ou la, ap toujou kanpe la avèk ou kote ou pase.</string>
+    <string name="w_verso_cita">Jozye 1:9</string>
+    <string name="w_oracion">Lapriyè</string>
+    <string name="w_pronto">N ap anonse nouvo aktivite byento</string>
+    <string name="w_pronto_idea">Gade tablo anons ministè a</string>
+    <string name="w_ahora">Kounye a</string>
+    <string name="w_transmision">Nou an dirèk</string>
+    <string name="w_hoy">Jodi a</string>
+    <string name="w_manana">Demen</string>
+    <string name="w_biblia">Bib</string>
+    <string name="w_academia_corto">Akademi</string>
+    <string name="w_radio_corto">Radyo</string>
+    <string name="w_juegos">Jwèt</string>
+</resources>

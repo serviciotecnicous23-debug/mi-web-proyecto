@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los widgets. Lo escribe herramientas-pendientes/widgets/textos-widgets.py. -->
+<resources>
+    <string name="w_radio">Radio Avivando el Fuego</string>
+    <string name="w_radio_idea">Höre das Radio mit einem Tippen und sieh, was gerade läuft.</string>
+    <string name="w_academia">Meine Akademie</string>
+    <string name="w_academia_idea">Deine nächste Lektion, dein Fortschritt im Fach und deine Serie.</string>
+    <string name="w_versiculo">Vers des Tages</string>
+    <string name="w_versiculo_idea">Ein Bibelvers für jeden Tag.</string>
+    <string name="w_viene">Was kommt</string>
+    <string name="w_viene_idea">Die nächsten Veranstaltungen, das Gebet und die Live-Sendungen.</string>
+    <string name="w_accesos">Schnellzugriff</string>
+    <string name="w_accesos_idea">Bibel, Akademie, Radio, Gebet und Spiele mit einem Tippen.</string>
+    <string name="w_en_vivo">Live</string>
+    <string name="w_radio_siempre">Musik und Predigten rund um die Uhr</string>
+    <string name="w_escuchando">Du hörst gerade</string>
+    <string name="w_conectando">Verbinden…</string>
+    <string name="w_sin_conexion">Keine Verbindung</string>
+    <string name="w_escuchar">Radio hören</string>
+    <string name="w_pausar">Pause</string>
+    <string name="w_con">Mit %1$s</string>
+    <string name="w_casa">Akademie Avivando el Fuego</string>
+    <string name="w_inscribete">Schreib dich in der Akademie ein</string>
+    <string name="w_inscribete_idea">Es ist kostenlos und dauert eine Minute.</string>
+    <string name="w_inscribirme">Einschreiben</string>
+    <string name="w_elegir">Wähle dein nächstes Fach</string>
+    <string name="w_ver_materia">Mein Fach ansehen</string>
+    <string name="w_leccion">Lektion %1$d: %2$s</string>
+    <string name="w_examen">Deine Prüfung fehlt noch</string>
+    <string name="w_ir_materia">Zu meinem Fach</string>
+    <string name="w_avance">%1$d von %2$d Lektionen</string>
+    <string name="w_seguir">Weiterlernen</string>
+    <string name="w_empezar">Meine Lektion beginnen</string>
+    <plurals name="w_racha">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <string name="w_racha_hoy">Heute hast du schon gelernt</string>
+    <string name="w_entra">Melde dich mit deinem Konto an</string>
+    <string name="w_entra_idea">Hier siehst du deine nächste Lektion und deine Serie.</string>
+    <string name="w_entrar">Anmelden</string>
+    <string name="w_verso">Ich habe dir geboten, dass du getrost und freudig seist. Lass dir nicht grauen und entsetze dich nicht; denn der HERR, dein Gott, ist mit dir in allem, was du tun wirst.</string>
+    <string name="w_verso_cita">Josua 1,9</string>
+    <string name="w_oracion">Gebet</string>
+    <string name="w_pronto">Bald kündigen wir neue Aktivitäten an</string>
+    <string name="w_pronto_idea">Sieh dir das Programm des Missionswerks an</string>
+    <string name="w_ahora">Jetzt</string>
+    <string name="w_transmision">Wir sind live</string>
+    <string name="w_hoy">Heute</string>
+    <string name="w_manana">Morgen</string>
+    <string name="w_biblia">Bibel</string>
+    <string name="w_academia_corto">Akademie</string>
+    <string name="w_radio_corto">Radio</string>
+    <string name="w_juegos">Spiele</string>
+</resources>
