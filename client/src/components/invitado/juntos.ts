@@ -13,6 +13,8 @@ const ESPERA_DIRECTO = 1500;
 
 export type Programa = {
   fase: "lista" | "aire" | "graba"; privado: boolean; titulo: string; desde: number | null;
+  /** La cuenta atrás antes de salir o de grabar; la grabación en pausa; y si a la Cabina se le cortó la emisora. */
+  pronto: "" | "aire" | "graba"; pausa: boolean; corte: boolean;
   /** Si su voz sale en el programa. */
   tu: boolean; yo: { nombre: string; micro: boolean; camara: boolean }; gente: { id: string; nombre: string; micro: boolean }[];
 };
@@ -74,15 +76,8 @@ export function hazJuntos({ codigo, clave, nombre, aparato, suena }: { codigo: s
       const pc = new RTCPeerConnection(CAMINOS), yo: Union = (u = { pc, n, audio: null, video: null, espera: [], lista: false });
       desde = performance.now();
       pc.onicecandidate = (x) => x.candidate && u === yo && dile({ k: "camino", n, c: x.candidate.toJSON() });
-      pc.ontrack = ({ track, receiver }) => {
-        if (track.kind === "audio") suena(new MediaStream([track]), "directo");
-        else {
-          void receiver;
-          const f = new MediaStream([track]);
-          track.onunmute = () => u === yo && pon({ imagen: f });
-          track.onmute = () => u === yo && pon({ imagen: null });
-        }
-      };
+      // (el camino de la imagen se abre siempre; si hay cámara lo dice la Cabina en «estado»)
+      pc.ontrack = ({ track }) => (track.kind === "audio" ? suena(new MediaStream([track]), "directo") : pon({ imagen: new MediaStream([track]) }));
       pc.onconnectionstatechange = () => {
         if (u !== yo) return;
         if (pc.connectionState === "connected") directo(true);
@@ -187,7 +182,7 @@ export function hazJuntos({ codigo, clave, nombre, aparato, suena }: { codigo: s
     } else if (r.k === "estado") {
       const p = r as unknown as Programa & { r?: Relevo; hace?: number | null };
       laCabinaSabe = p.r ?? 0;
-      pon({ programa: { fase: p.fase, privado: !!p.privado, titulo: p.titulo || "", desde: typeof p.hace === "number" ? Date.now() - p.hace : null, tu: !!p.tu, yo: p.yo, gente: p.gente ?? [] } });
+      pon({ programa: { fase: p.fase, pronto: p.pronto || "", pausa: !!p.pausa, corte: !!p.corte, privado: !!p.privado, titulo: p.titulo || "", desde: typeof p.hace === "number" ? Date.now() - p.hace : null, tu: !!p.tu, yo: p.yo, gente: p.gente ?? [] } });
     } else if (r.k === "hablan" && Array.isArray(r.l)) pon({ hablan: r.l as string[] });
     else if (r.k === "recado" && typeof r.x === "string") pon({ recado: { texto: r.x.slice(0, 200), n: (e.recado?.n ?? 0) + 1 } });
     else if (r.k === "mano" && !r.si) pon({ mano: false });

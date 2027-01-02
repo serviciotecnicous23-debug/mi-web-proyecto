@@ -30,9 +30,9 @@ export function miClave(): string {
 
 /** Con audífonos no hace falta quitar el eco, y así la voz suena más natural. Por la bocina sí: si no, todos se oirían dos veces. */
 export async function abreMicro({ audifonos, id }: { audifonos: boolean; id?: string }): Promise<Micro> {
-  const flujo = await navigator.mediaDevices.getUserMedia({
-    audio: { ...(id ? { deviceId: { ideal: id } } : {}), echoCancellation: !audifonos, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 } },
-  });
+  const pide = (cual: MediaTrackConstraints) => navigator.mediaDevices.getUserMedia({ audio: { ...cual, echoCancellation: !audifonos, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 } } });
+  // (si el que eligió ya no está conectado, con el que haya)
+  const flujo = await (id ? pide({ deviceId: { exact: id } }).catch((e: { name?: string }) => (e?.name === "NotAllowedError" ? Promise.reject(e) : pide({}))) : pide({}));
   const C = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new C({ latencyHint: "interactive" }), entrada = ctx.createGain(), mide = ctx.createAnalyser();
   mide.fftSize = 1024;
@@ -40,6 +40,11 @@ export async function abreMicro({ audifonos, id }: { audifonos: boolean; id?: st
   entrada.connect(mide);
   void ctx.resume().catch(() => undefined);
   return { flujo, ctx, entrada, mide };
+}
+/** Los micrófonos que hay, sin los repetidos que añade Windows («Predeterminado», «Comunicaciones»). */
+export async function losMicros(): Promise<{ id: string; nombre: string }[]> {
+  const l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.deviceId), deVerdad = l.filter((d) => !/^(default|communications)$/.test(d.deviceId));
+  return (deVerdad.length ? deVerdad : l).map((d, i) => ({ id: d.deviceId, nombre: d.label.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i, "") || `#${i + 1}` }));
 }
 export function cierraMicro(m: Micro | null) {
   for (const t of m?.flujo.getTracks() ?? []) t.stop();

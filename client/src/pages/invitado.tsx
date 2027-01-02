@@ -8,7 +8,7 @@ import { codigoDe, nombreDe } from "@shared/invitado";
 import { SelectorIdioma } from "@/components/SelectorIdioma";
 import { useConfirmar } from "@/components/confirmar";
 import { hazJuntos, type Estado, type Juntos, type Micro } from "@/components/invitado/juntos";
-import { abreCamara, abreMicro, cierraMicro, loGuardado, miClave, porQueNo, recuerda } from "@/components/invitado/micro";
+import { abreCamara, abreMicro, cierraMicro, loGuardado, losMicros, miClave, porQueNo, recuerda } from "@/components/invitado/micro";
 import { useAuth } from "@/hooks/use-auth";
 import "@/components/invitado/invitado.css";
 
@@ -45,7 +45,9 @@ export default function Invitado() {
     void micro.current?.ctx.resume().catch(() => undefined);
     for (const a of Object.values(voces.current)) if (a?.srcObject && a.paused) void a.play().then(() => setSinTocar(false), () => undefined);
   }, []);
-  useEffect(() => () => (juntos?.sal(), cierraMicro(micro.current)), [juntos]);
+  // (al irse de la página se cuelga y se apaga el micrófono)
+  const ahora = useRef<Juntos | null>(null);
+  useEffect(() => () => (ahora.current?.sal(), cierraMicro(micro.current)), []);
 
   async function entra(nombre: string, audifonos: boolean) {
     cierraMicro(micro.current);
@@ -56,11 +58,22 @@ export default function Invitado() {
     const j = hazJuntos({ codigo: codigo!, clave: miClave(), nombre, aparato: window.matchMedia("(pointer: coarse)").matches ? "telefono" : "computadora", suena });
     await j.entra();
     await j.ponMicro(m);
+    ahora.current = j;
     setJuntos(j);
+  }
+  /** Otro micrófono, sin salir. Primero se suelta el de ahora: los teléfonos no abren dos a la vez. */
+  async function cambiaMicro(id: string) {
+    const antes = loGuardado();
+    cierraMicro(micro.current);
+    const m = await abreMicro({ audifonos: antes.audifonos ?? true, id }).catch(() => abreMicro({ audifonos: antes.audifonos ?? true, id: antes.micro }));
+    micro.current = m;
+    recuerda({ micro: id });
+    await ahora.current?.ponMicro(m);
   }
   const otraVez = () => {
     cierraMicro(micro.current);
     micro.current = null;
+    ahora.current = null;
     setJuntos(null);
   };
 
@@ -84,7 +97,7 @@ export default function Invitado() {
       ) : estado.etapa === "fuera" ? (
         <Despedida estado={estado} otraVez={otraVez} />
       ) : (
-        <Sala estado={estado} juntos={juntos!} micro={micro} quien={quien} sinTocar={sinTocar} alSalir={() => (juntos!.sal(), cierraMicro(micro.current))} />
+        <Sala estado={estado} juntos={juntos!} micro={micro} quien={quien} sinTocar={sinTocar} alCambiar={cambiaMicro} alSalir={() => (juntos!.sal(), cierraMicro(micro.current))} />
       )}
     </main>
   );
@@ -162,7 +175,7 @@ function Entrada({ quien, alEntrar }: { quien: string; alEntrar: (nombre: string
 }
 
 // ---------------------------------------------------------------- 2 y 3. la espera y el programa
-type Sitio = { tono: "espera" | "libre" | "aire" | "cerrado" | "graba" | "privado"; titulo: string; texto: string };
+type Sitio = { tono: "espera" | "libre" | "pronto" | "aire" | "cerrado" | "graba" | "privado"; titulo: string; texto: string };
 function comoVa(e: Estado, quien: string): Sitio {
   if (e.etapa !== "dentro") {
     if (!e.cabina)
@@ -172,14 +185,16 @@ function comoVa(e: Estado, quien: string): Sitio {
     return { tono: "espera", titulo: "Ya avisamos que llegaste", texto: "En un momento te dejan pasar. No cierres esta página." };
   }
   const p = e.programa;
-  if (!p || (p.fase === "lista" && !p.privado)) return { tono: "libre", titulo: "Fuera del aire", texto: "Pueden conversar con calma: los oyentes todavía no los oyen." };
-  if (p.fase === "lista") return { tono: "libre", titulo: "Fuera del aire", texto: "Pueden conversar con calma: los oyentes todavía no los oyen." };
+  if (p?.pronto) return { tono: "pronto", titulo: "Prepárate", texto: p.pronto === "aire" ? "En unos segundos salen al aire." : "En unos segundos empieza la grabación." };
+  if (p?.corte) return { tono: "cerrado", titulo: "Un momento", texto: "Se cortó la señal con la radio. Ya estamos volviendo." };
+  if (p?.pausa) return { tono: "libre", titulo: "En pausa", texto: "Ahora no se está grabando. Pueden conversar con calma." };
+  if (!p || p.fase === "lista") return { tono: "libre", titulo: "Fuera del aire", texto: "Pueden conversar con calma: los oyentes todavía no los oyen." };
   if (p.privado) return { tono: "privado", titulo: "Solo entre ustedes", texto: "Los oyentes no los oyen en este momento." };
   if (!p.tu) return { tono: "cerrado", titulo: p.fase === "aire" ? "El programa está al aire" : "Se está grabando", texto: "Tú oyes todo. Tu voz sale cuando te abran el micrófono." };
   return p.fase === "aire" ? { tono: "aire", titulo: "Estás al aire", texto: "Los oyentes te están oyendo." } : { tono: "graba", titulo: "Grabando", texto: "Lo que digas queda en la grabación." };
 }
 
-function Sala({ estado: e, juntos, micro, quien, sinTocar, alSalir }: { estado: Estado; juntos: Juntos; micro: React.RefObject<Micro | null>; quien: string; sinTocar: boolean; alSalir: () => void }) {
+function Sala({ estado: e, juntos, micro, quien, sinTocar, alCambiar, alSalir }: { estado: Estado; juntos: Juntos; micro: React.RefObject<Micro | null>; quien: string; sinTocar: boolean; alCambiar: (id: string) => Promise<void>; alSalir: () => void }) {
   const dentro = e.etapa === "dentro", sitio = comoVa(e, quien), { pedir, ventana } = useConfirmar();
   const [aviso, setAviso] = useState(""), [recado, setRecado] = useState("");
   useEffect(() => {
@@ -228,7 +243,7 @@ function Sala({ estado: e, juntos, micro, quien, sinTocar, alSalir }: { estado: 
   return (
     <>
       <div className="inv-sitio" data-tono={sitio.tono} role="status" data-testid="invitado-sitio">
-        <b>{sitio.tono === "aire" && <i aria-hidden="true" />}{sitio.titulo}{dentro && e.programa?.desde && <Reloj desde={e.programa.desde} />}</b>
+        <b>{sitio.tono === "aire" && <i aria-hidden="true" />}{sitio.titulo}{dentro && e.programa?.desde && !e.programa.pausa && !e.programa.corte && <Reloj desde={e.programa.desde} />}</b>
         <span>{sitio.texto}</span>
       </div>
       <section className="inv-medio">
@@ -236,7 +251,7 @@ function Sala({ estado: e, juntos, micro, quien, sinTocar, alSalir }: { estado: 
         {sinTocar && <button type="button" className="inv-boton">Toca aquí para oír</button>}
         {dentro ? (
           <ul className="inv-gente" data-cuantos={(e.programa?.gente.length ?? 0) + 2}>
-            <Ficha nombre={e.programa?.yo.nombre || quien || "La Cabina"} principal micro={e.programa?.yo.micro ?? true} habla={e.hablan.includes("yo")} imagen={e.imagen} />
+            <Ficha nombre={e.programa?.yo.nombre || quien || "La Cabina"} principal micro={e.programa?.yo.micro ?? true} habla={e.hablan.includes("yo")} imagen={e.programa?.yo.camara ? e.imagen : null} />
             {e.programa?.gente.map((g) => <Ficha key={g.id} nombre={g.nombre} micro={g.micro} habla={e.hablan.includes(g.id)} imagen={null} />)}
             <Ficha nombre="Tú" tu micro={e.micro} habla={false} imagen={e.camara} micros={micro} />
           </ul>
@@ -249,6 +264,7 @@ function Sala({ estado: e, juntos, micro, quien, sinTocar, alSalir }: { estado: 
           </p>
         )}
         {!dentro && e.sinSenal && <p className="inv-camino" data-camino="sin">Se fue tu señal. Volviendo…</p>}
+        <ElegirMicro micro={micro} alCambiar={alCambiar} />
         {aviso && <p className="inv-aviso" role="alert">{aviso}</p>}
       </section>
       <nav className="inv-abajo" aria-label="Tus controles">
@@ -319,16 +335,37 @@ function Ficha({ nombre, principal, tu, micro, habla, imagen, micros }: { nombre
 
 function Prueba({ micro, camara, abierto }: { micro: React.RefObject<Micro | null>; camara: MediaStream | null; abierto: boolean }) {
   const nivel = useNivel(micro, abierto);
-  const [lista, setLista] = useState<MediaDeviceInfo[]>([]);
-  useEffect(() => void navigator.mediaDevices.enumerateDevices().then((x) => setLista(x.filter((d) => d.kind === "audioinput" && d.deviceId && d.deviceId !== "communications")), () => undefined), []);
   return (
     <div className="inv-prueba" ref={(el) => void (nivel.current = el)}>
       {camara && <div className="inv-espejo"><Imagen flujo={camara} espejo /></div>}
       <b>Mientras tanto, prueba tu voz</b>
       <div className="inv-barras" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ "--i": i / 24 } as CSSProperties} />)}</div>
       <p>{abierto ? "Di algo: si las barras se mueven, tu micrófono funciona." : "Tu micrófono está cerrado."}</p>
-      {lista.length > 1 && <p className="inv-nota" translate="no">{lista.find((d) => d.deviceId === micro.current?.flujo.getAudioTracks()[0]?.getSettings().deviceId)?.label}</p>}
     </div>
+  );
+}
+
+/** Si el aparato tiene más de un micrófono (unos audífonos con el suyo, por ejemplo), puede cambiar sin salir. */
+function ElegirMicro({ micro, alCambiar }: { micro: React.RefObject<Micro | null>; alCambiar: (id: string) => Promise<void> }) {
+  const [lista, setLista] = useState<{ id: string; nombre: string }[]>([]), [cual, setCual] = useState(""), [ocupado, setOcupado] = useState(false);
+  const mira = useCallback(() => {
+    void losMicros().then(setLista, () => undefined);
+    setCual(micro.current?.flujo.getAudioTracks()[0]?.getSettings().deviceId ?? "");
+  }, [micro]);
+  useEffect(() => {
+    mira();
+    navigator.mediaDevices.addEventListener?.("devicechange", mira);
+    return () => navigator.mediaDevices.removeEventListener?.("devicechange", mira);
+  }, [mira]);
+  if (lista.length < 2) return null;
+  return (
+    <label className="inv-elige">
+      <Mic aria-hidden="true" /><span>Tu micrófono</span>
+      <select value={lista.some((x) => x.id === cual) ? cual : ""} disabled={ocupado} onChange={(x) => (setOcupado(true), void alCambiar(x.target.value).catch(() => undefined).finally(() => (setOcupado(false), mira())))} translate="no" data-testid="invitado-elige">
+        {!lista.some((x) => x.id === cual) && <option value="" />}
+        {lista.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+      </select>
+    </label>
   );
 }
 
