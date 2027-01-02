@@ -1,0 +1,76 @@
+/* La escritura en la pared, Doce piedras, Los sesenta y seis y ¿Quién soy?: lo que se mueve en cada uno. */
+
+/* ---------------- la escritura en la pared */
+.mn-pared .mn-muro button{position:relative}
+.mn-pared .mn-palabra button[data-suya] b{animation:none}
+.pl-mano{position:fixed;left:0;top:0;z-index:9;pointer-events:none;filter:drop-shadow(0 0 7px #ffc65a) drop-shadow(0 6px 5px #3a1f0880)}
+.pl-mano svg{display:block;width:100%;height:100%;overflow:visible}
+/* la letra que no era: se escribe en rojo y la palma la corre y la borra */
+.mn-pared .mn-palabra u{position:absolute;inset:4px 0 auto;height:25px;display:grid;place-items:end center;font:700 21px/1 Georgia,"Noto Serif",serif;color:#b3321a;text-decoration:none;text-shadow:0 0 6px #ffb18a;pointer-events:none;animation:pl-mala 1.25s both}
+@keyframes pl-mala{0%{clip-path:inset(-20% 100% -20% -20%);scale:1.4}18%,48%{clip-path:inset(-20% -20% -20% -20%);scale:1;translate:0 0;filter:blur(0);opacity:1}58%{translate:6px 0;filter:blur(1.5px);opacity:.75}66%{translate:-5px 0;filter:blur(2.5px);opacity:.55}100%{translate:9px 0;scale:1.5 .7;filter:blur(6px);opacity:0}}
+.mn-pared .mn-esta[data-mal]{background:#7c2410f0}
+/* la lámpara: alumbra más mientras más se lee, y respira */
+.mn-pared.pl::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 8% 66%,#ffb347,#ff8a1f55 26%,transparent 58%);mix-blend-mode:screen;opacity:calc(.1 + var(--luz,0)*.42);animation:pl-llama 2.6s ease-in-out infinite;transition:opacity .8s}
+@keyframes pl-llama{30%{scale:1.03;filter:brightness(1.18)}55%{filter:brightness(.9)}75%{scale:1.015;filter:brightness(1.08)}}
+.mn-pared .mn-muro,.mn-pared .mn-estado,.mn-pared .mn-abajo,.mn-pared>.mn-papelito{position:relative;z-index:3}
+/* el final: las señales se apagan, las letras arden en oro de una en una y la luz de la sala baja */
+.mn-pared.pl[data-fin="1"]::before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 95% 46% at 50% 38%,transparent 45%,#0b0503e0 100%);animation:pl-apaga 1.4s 1s both}
+@keyframes pl-apaga{from{opacity:0}}
+.mn-pared .mn-muro[data-fin="1"] button b{color:#a34a08;animation:pl-arde .9s calc(1.15s + var(--k)*var(--paso)) both}
+@keyframes pl-arde{0%{color:#3a1f08;text-shadow:0 0 0 transparent}35%{color:#fffbe8;text-shadow:0 0 5px #fff,0 0 16px #ffb02e,0 0 30px #ff7a00;scale:1.55;translate:0 -4px}62%{translate:0 1px;scale:.96}100%{color:#9a4304;text-shadow:0 0 9px #ffc23f,0 1px 0 #fff3cf;scale:1;translate:0 0}}
+.mn-pared .mn-muro[data-fin="1"] button svg{animation:pl-senal .7s 1s both}
+@keyframes pl-senal{to{opacity:0;translate:0 7px}}
+.mn-pared .mn-muro[data-fin="1"]>div{animation:pl-yeso 1.4s 2.5s both}
+@keyframes pl-yeso{to{background:#fbe6b8f0;box-shadow:0 0 34px 26px #fbe6b8f0,0 0 70px 48px #ffb02e66}}
+.mn-juego>.mn-pared.pl>.mn-papelito{animation:pl-sale .6s 2.7s both}
+.mn-juego>.mn-pared.pl[data-fin="0"]>.mn-papelito,.mn-juego>.mn-pared.pl[data-fin="0.5"]>.mn-papelito{animation-delay:.3s}
+@keyframes pl-sale{from{opacity:0;translate:0 26px;scale:.94}}
+
+/* ---------------- doce piedras */
+.mn-jordan .mn-camino li{position:relative;animation:none}
+/* la última piedra sigue haciendo ondas en el agua */
+.mn-camino li[data-ultima]:not([data-orilla])::before,.mn-camino li[data-ultima]:not([data-orilla])::after{content:"";position:absolute;z-index:-1;inset:38% 4% -10%;border-radius:50%;border:2px solid #e6fbffb0;pointer-events:none;animation:pd-onda 2.2s ease-out infinite}
+.mn-camino li[data-ultima]:not([data-orilla])::after{animation-delay:1.1s}
+@keyframes pd-onda{0%{scale:.8;opacity:1}100%{scale:1.4 1.75;opacity:0}}
+.mn-jordan .mn-camino[data-hecho] li{animation:none}
+.mn-jordan .mn-letras[data-mal] button{animation:mn-sacude .4s}
+.mn-cuenta li[data-si]{box-shadow:0 0 8px #ffcf6b}
+/* el memorial: las doce piedras amontonadas en la orilla (Josué 4) */
+.pd-memorial{position:relative;flex:1;min-height:0;width:100%;max-width:440px;margin-inline:auto;container-type:size}
+.pd-memorial>div{--p:min(22cqw,25cqh,84px);position:absolute;left:50%;bottom:7%;width:0;height:0}
+.pd-memorial>div::before{content:"";position:absolute;left:calc(var(--p)*-3.3);right:calc(var(--p)*-3.3);bottom:calc(var(--p)*-.42);height:calc(var(--p)*.95);border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#e3c58c,#b98f55 55%,#8a673800 72%);animation:pd-asoma .5s both}
+.pd-memorial img{position:absolute;left:calc(var(--x)*var(--p) - var(--p)/2);bottom:calc(var(--y)*var(--p));width:var(--p);max-width:none;height:calc(var(--p)*.82);object-fit:contain;filter:drop-shadow(0 5px 4px #0009);animation:pd-cae .52s calc(.25s + var(--i)*.17s) both}
+/* cae cada vez más deprisa, se aplasta al dar y se asienta */
+@keyframes pd-cae{0%{translate:0 -46cqh;opacity:0;rotate:var(--g);animation-timing-function:cubic-bezier(.5,0,.9,.5)}12%{opacity:1}62%{translate:0 0;rotate:0deg;scale:1.14 .82;animation-timing-function:ease-out}80%{translate:0 -6px;scale:.95 1.05}100%{translate:0 0;scale:1}}
+@keyframes pd-asoma{from{opacity:0;scale:.6}}
+.pd-memorial>i{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 66%,#ffd66b99,transparent 55%);mix-blend-mode:screen;animation:pd-luz 1.1s 2.55s both}
+@keyframes pd-luz{from{opacity:0;scale:.5}60%{opacity:1}to{opacity:.6}}
+.mn-jordan .pd-memorial-caja{display:flex;padding:0;overflow:hidden}
+
+/* ---------------- los sesenta y seis */
+.mn-libros .mn-mueble{position:relative}
+/* el vuelo y la ola los pone el juego, a su tiempo */
+.mn-libros .mn-mueble .mn-lomo[data-nuevo],.mn-libros[data-hecho] .mn-mueble .mn-lomo,.mn-libros[data-fin="1"] .mn-mueble .mn-lomo{animation:none}
+.mn-libros .mn-lomo{transform-origin:50% 100%}
+.mn-libros .mn-libro[aria-pressed=true]{animation:lb-toma .3s}
+@keyframes lb-toma{40%{scale:1.06;rotate:-1.6deg}70%{rotate:1deg}}
+.lb-barre{position:absolute;z-index:6;top:-6px;bottom:-6px;left:-40%;width:28%;border-radius:12px;pointer-events:none;background:linear-gradient(90deg,#fff0,#fff3c8d9 50%,#fff0);mix-blend-mode:overlay;transform:skewX(-12deg);box-shadow:0 0 30px 6px #ffd66b55}
+/* en el teléfono, los tres estantes del final caben a la vista */
+@media (max-aspect-ratio:1/1){.mn-libros[data-fin] .mn-librero[data-todos] .mn-mueble[data-filas="1"] .mn-tabla{height:clamp(112px,calc(33svh - 106px),220px)}}
+
+/* ---------------- ¿quién soy? */
+.mn-velo canvas{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
+.mn-velo[data-hecho] img{animation:sy-luce 1.1s .1s both}
+@keyframes sy-luce{0%{filter:brightness(.3) blur(3px);transform:scale(1.16)}30%{filter:brightness(1.5)}100%{filter:brightness(1);transform:scale(1)}}
+/* la luz que entra cuando se abre el velo */
+.mn-velo>s{position:absolute;inset:-40%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle,#fff3c8 0,#ffd66b88 16%,transparent 46%),repeating-conic-gradient(#ffe9a040 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 66%);mask:radial-gradient(circle,#000 20%,transparent 66%);animation:sy-rayos 2.2s ease-out both}
+@keyframes sy-rayos{0%{opacity:0;scale:.3;rotate:-18deg}22%{opacity:1;scale:1}100%{opacity:.16;scale:1.08;rotate:16deg}}
+.mn-velo[data-hecho] b{animation:sy-placa .55s .5s cubic-bezier(.4,0,.7,1) both}
+@keyframes sy-placa{0%{opacity:0;translate:0 -46px;scale:1.5}60%{opacity:1;translate:0 0;scale:1}72%{translate:0 4px;scale:1.07 .9}86%{translate:0 -2px}100%{translate:0 0;scale:1}}
+.mn-soy .mn-nombres button[data-no]{animation:sy-tacha .4s .25s both}
+@keyframes sy-tacha{from{opacity:.2;scale:.86}}
+.mn-soy .mn-nombres[data-recien] button{animation:sy-nombre .35s calc(var(--i)*40ms) cubic-bezier(.3,1.5,.5,1) both}
+@keyframes sy-nombre{from{opacity:0;translate:0 16px}}
+.mn-galeria li[data-bien]{animation:sy-cara .55s calc(var(--i)*150ms) cubic-bezier(.3,1.5,.5,1) both}
+@keyframes sy-cara{from{opacity:0;scale:.4;translate:0 26px}}
+@media (max-height:480px){.mn-soy.mn-galeria ul{grid-template-columns:repeat(auto-fit,minmax(92px,112px));gap:8px}.mn-soy.mn-galeria img{width:68px;height:68px}.mn-soy.mn-galeria h2{font-size:19px}}

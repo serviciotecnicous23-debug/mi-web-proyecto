@@ -1,0 +1,79 @@
+/* Los viajes de Pablo: los nombres sobre el mar, el marcador del barco y lo que se lee en cada puerto */
+.ac .m3[data-juego=viajes]::after{background:linear-gradient(#04121ab0,transparent 21%,transparent 86%,#04121a80)}
+.vj-rumbo{gap:12px}
+.vj-a{display:flex;align-items:baseline;gap:6px;min-width:0}
+.vj-a small{font-size:13px;font-weight:600;color:#dccdb9}
+.vj-a b{overflow:hidden;font-size:15.5px;font-weight:800;color:#ffe3a8;text-overflow:ellipsis}
+.vj-ruta{background:linear-gradient(90deg,#f0a63a,#ffe29a) 0/var(--va) 100% no-repeat #0b2733cc}
+.ac .vj-ruta svg{right:auto;left:var(--va);top:50%;width:26px;height:26px;margin-left:-13px;transform:translateY(-62%);color:#fff6df;fill:#c2461f;stroke-width:1.8;transition:left .2s linear}
+.vj-ruta em{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#ffffffb8}
+.vj-luces{display:flex;align-items:center;gap:6px;padding:5px 14px 5px 9px}
+.vj-luces svg{width:23px;height:23px;color:#ff9d3c;fill:#ffc95c}
+.vj-luces b{min-width:1.3em;font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;color:#ffe3a8}
+.vj-luces i{margin-right:-5px;padding:1px 9px;border-radius:99px;background:#f0a52e;color:#33190a;font-size:15px;font-style:normal;font-weight:900;animation:vj-salta .4s both}
+@keyframes vj-salta{from{transform:scale(1.9)}}
+.vj-tablas{display:flex;gap:4px;padding:8px 11px;border-radius:999px;background:#1b1613a8}
+.vj-tablas i{width:9px;height:19px;border-radius:3px;background:#ffffff26}
+.vj-tablas i[data-si]{background:linear-gradient(90deg,#d29a5b,#a86f38 60%,#84532a);box-shadow:inset 0 1px #ffe2b680}
+.vj-tablas[data-golpe]{animation:vj-tiembla .4s both;background:#7a1f12e0}
+.vj-tablas[data-poco]{box-shadow:0 0 0 2px #ff6a4a}
+@keyframes vj-tiembla{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+.ac .vj-cara{width:30px;height:30px;border-radius:50%}
+.ac-ayuda svg{width:20px;height:20px;color:#ffe3a8}
+.vj-purpura{background:radial-gradient(#2a1236 60%,transparent 62%),conic-gradient(#c58bff var(--q),#ffffff2e 0)}
+.vj-nombres{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.vj-nombres :is(.vj-meta,.vj-isla,.vj-letrero){position:absolute;top:0;left:0;white-space:nowrap;will-change:transform,opacity}
+.vj-meta{display:grid;justify-items:center;gap:3px}
+.vj-meta b{padding:3px 15px 4px;border-radius:99px;background:#c2461f;box-shadow:0 3px 14px #0007,inset 0 1px #ffffff4d;font-size:17px;font-weight:800;color:#fff6e2}
+.vj-meta i{width:0;height:0;border:7px solid transparent;border-top:9px solid #c2461f;border-bottom:0;margin-top:-4px}
+.vj-isla{font-family:var(--font-serif,Georgia,serif);font-size:21px;font-weight:700;font-style:italic;color:#fff3d6;text-shadow:0 2px 9px #001c,0 0 3px #001}
+.vj-letrero{display:flex;align-items:center;gap:7px;padding:4px 13px;border-radius:99px;background:#1b1613cf;font-size:15px;color:#ffe9c0}
+.vj-letrero b{font-weight:800}
+.vj-letrero[data-t=c]{padding:3px 14px 3px 3px;background:#f0a52e;color:#33190a}
+.vj-letrero[data-t=o]{background:#f0a52e;color:#33190a;font-size:17px}
+.vj-letrero[data-t=y]{background:#dfe9ff;color:#16234a}
+.vj-letrero img{border-radius:50%}
+.ac .vj-pista{inset:auto 24px 9%}
+.vj-arriba .ac-fila{transition:opacity .4s}
+.vj-arriba[data-puerto] .ac-fila:not(:first-child){opacity:0}
+.vj-cartel{text-wrap:balance}
+/* lo que se gana se lee abajo: por el medio vienen las cosas */
+.ac .vj-cartel-bajo{top:auto;bottom:9%;font-size:27px}
+.vj-cartel small{display:block;margin-top:6px;font-family:var(--font-sans,system-ui);font-size:16px;font-style:normal;font-weight:700;color:#f3e3c9;text-shadow:0 1px 6px #000}
+/* el puerto */
+.vj-puerto{position:absolute;z-index:4;inset:auto 12px max(14px,var(--app-safe-bottom));display:grid;gap:12px;max-width:470px;margin-inline:auto;padding:18px 20px 20px;border-radius:28px;background:linear-gradient(#150d09b8,#1b110be6);box-shadow:inset 0 1px #ffffff1f,0 10px 40px #0007;text-align:center;pointer-events:none;animation:ac-sale .5s both}
+.vj-dice{display:grid;justify-items:center;gap:7px;animation:ac-sale .45s both}
+.vj-dice h2{font-family:var(--font-serif,Georgia,serif);font-size:34px;font-weight:700;font-style:italic;line-height:1.08;color:#ffe7b4;text-wrap:balance}
+.vj-dice p{max-width:340px;font-size:17px;font-weight:600;line-height:1.38;color:#fff3df;text-wrap:balance}
+.vj-dice cite{font-size:14px;font-style:normal;font-weight:700;color:#e9b667}
+.vj-casas{position:relative;display:block;width:min(260px,70vw);padding:5px 0 13px;color:#f3e3c9}
+.vj-casas::after{content:"";position:absolute;inset:auto 0 0;height:7px;border-radius:9px;background:linear-gradient(90deg,#e0782b,#ffcf66) 0/var(--va) 100% no-repeat #ffffff26}
+.vj-casas b{font-size:25px;font-weight:900;font-variant-numeric:tabular-nums;color:#ffcf66}
+.vj-casas small{font-size:15px;font-weight:700}
+.vj-casas[data-lleno]::after{box-shadow:0 0 18px #ffb347}
+.vj-puerto ul{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.vj-puerto li{display:flex;align-items:center;gap:10px;min-height:38px;padding:4px 14px;border-radius:14px;background:#ffffff14;font-size:16px;font-weight:700;text-align:left}
+.vj-puerto li svg{flex:none;width:19px;height:19px;color:#a8957b}
+.vj-puerto li[data-si] svg{color:#a9d468}
+.vj-puerto li span{flex:1}
+.vj-puerto li b{font-variant-numeric:tabular-nums;color:#ffcf66}
+.ac .vj-puerto .jg-jugar{justify-content:center;width:100%;min-height:56px;pointer-events:auto}
+.vj-telon{position:absolute;inset:0;z-index:5;background:radial-gradient(#123746,#061a24);opacity:0;pointer-events:none;transition:opacity .38s}
+.vj-telon[data-si]{opacity:1}
+.ac .m3[data-juego=viajes] .m3-espera{z-index:6}
+@media(min-width:900px) and (orientation:landscape),(max-height:560px) and (orientation:landscape){
+.vj-rumbo .vj-ruta{flex:1 0 100%;margin:4px 0 6px}
+.vj-puerto{inset:auto max(18px,var(--app-safe-right)) max(18px,var(--app-safe-bottom)) auto;width:min(390px,44vw);margin:0}
+.ac .vj-cartel.ac-cartel-alto{top:29%}
+.ac .vj-cartel-bajo{bottom:max(16px,var(--app-safe-bottom))}
+.ac .vj-pista{inset:auto 0 max(18px,var(--app-safe-bottom));margin-inline:auto;width:fit-content;max-width:min(520px,60vw)}
+}
+@media(max-height:560px) and (orientation:landscape){
+.vj-puerto{gap:8px;padding:12px 16px 14px;border-radius:22px}
+.vj-dice{gap:4px}
+.vj-dice h2{font-size:26px}
+.vj-dice p{font-size:15.5px}
+.vj-puerto li{min-height:30px;padding:2px 12px;font-size:15px}
+.ac .vj-puerto .jg-jugar{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){.vj-luces i,.vj-tablas[data-golpe],.vj-puerto,.vj-dice{animation:none}}

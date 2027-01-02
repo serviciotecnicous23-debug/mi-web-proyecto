@@ -106,7 +106,7 @@ export type VistaCalzadas = Mesa & { ev: number; eventos: (EvCalzadas & { n: num
 export type EstadoCalzadas = VistaCalzadas & { asientos: AsientoMesa[]; animaMs: number };
 
 /** Lo que dura cada cosa en la pantalla: los trabajos, poco (entre cuatro se ven quince antes de que te toque). */
-export const MS_C = { turno: 300, explora: 500, calzada: 320, pueblo: 1900, casa: 450, aldea: 550, ayuda: 350, etapa: 1800, encargo: 900, cosecha: 2400, sobra: 1100, fiesta: 1800, region: 1100, fin: 300 } as const;
+export const MS_C = { turno: 300, explora: 680, calzada: 460, pueblo: 2000, casa: 680, aldea: 780, ayuda: 480, etapa: 2200, encargo: 1300, cosecha: 2600, sobra: 1300, fiesta: 2100, region: 1600, fin: 300 } as const;
 const EVENTOS = 40;
 type Anota = (x: EvCalzadas, ms: number) => void;
 

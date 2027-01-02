@@ -8,6 +8,8 @@ import { Escol2D } from "./escol2d";
 import { Lienzo2D } from "./Lienzo2D";
 import { Cabeza, cifras, num, useTablero, useVuelan } from "./piezas";
 import { musica, suena } from "./sonido";
+import { son2 } from "./demas2-sonido";
+import "./demas2.css";
 import type { PropsDePantalla } from "./tipos";
 
 const vista = (e: EstadoEscol) => ({
@@ -49,12 +51,14 @@ export default function Escol({ inicio, pausa, pausar, salir, alTerminar }: Prop
     else if (que === "pega") suena.liga();
     else if (que === "corta") {
       suena.fruta(n);
+      son2.revienta(Number(k), n);
       if (n >= 10) vuela(tf("¡{0} de un tiro!", n), x, y, "mucho");
       else if (Number(k) > 1) vuela(tf("Seguidas ×{0}", k!), x, y, "regalo");
       navigator.vibrate?.(Math.min(40, 8 + n * 2));
     } else if (que === "poda") suena.toque();
     else if (que === "racimo") {
       suena.gong();
+      son2.desprende();
       cartel("¡Cayó el racimo!");
       navigator.vibrate?.([30, 30, 90]);
     } else if (que === "jarra") {
@@ -62,8 +66,10 @@ export default function Escol({ inicio, pausa, pausar, salir, alTerminar }: Prop
       vuela(t("¡Jarra llena!"), innerWidth / 2, m.en(0, VID.mano - 1.6)[1], "regalo");
     } else if (que === "crece") {
       suena.cuidado();
+      son2.cruje();
       vuela(t("La parra bajó"), innerWidth / 2, m.en(0, 1.2)[1], "alerta");
     } else if (que === "canasta") {
+      if (s.k === "7") (son2.cae(), navigator.vibrate?.(120));
       suena.luz(s.k === "7" ? 7 : Math.min(6, Math.floor(Math.random() * 5)));
       vuela(`+${n}`, x, y - 18, n > 100 ? "mucho" : "");
     } else if (que === "cambia" || que === "toma") suena.paleta();
@@ -83,11 +89,25 @@ export default function Escol({ inicio, pausa, pausar, salir, alTerminar }: Prop
     if (e.fin === null || fin.current) return;
     fin.current = true;
     const c = e.cuenta;
-    setTimeout(() => alTerminar({
+    // primero se ve el final; un toque lo salta
+    const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let ya = false;
+    const muestra = () => {
+      if (ya) return;
+      ya = true;
+      removeEventListener("click", muestra, true);
+      alTerminar({
       partida: b.partida(), gano: e.fin!, puntos: e.puntos,
       titulo: e.fin === 1 ? (e.parras.length > 1 ? "¡Buena es la tierra!" : "¡Parra cosechada!") : e.fin ? "¡Estuviste cerca!" : "La parra llegó hasta abajo",
       filas: [{ t: "Racimos grandes", v: num(c.racimos ?? 0) }, { t: "Fruta cortada", v: num((c.frutas ?? 0) + (c.caidas ?? 0)) }, { t: "En la canasta", v: num(c.canasta ?? 0) }, { t: "Mejor tiro", v: num(c.cadena ?? 0) }],
-    }), e.fin === 1 ? 700 : 900);
+    });
+    };
+    mano.current?.final();
+    if (!calma) {
+      if (e.fin === 1) son2.marcha();
+      setTimeout(() => ya || addEventListener("click", muestra, true), 700);
+    }
+    setTimeout(muestra, calma ? 900 : e.fin === 1 ? 3900 : 2100);
   };
   const cuadroYa = useRef(cuadro);
   cuadroYa.current = cuadro;
@@ -154,7 +174,7 @@ export default function Escol({ inicio, pausa, pausar, salir, alTerminar }: Prop
     >
       <div ref={capa} className="ac-vuelan" aria-hidden="true" />
       {lista && v.tiros === 0 && !pausa && <p className="ac-pista ac-pista-escol" role="status">Apunta con el dedo y suelta. Toca la fruta pequeña para cambiarla.</p>}
-      {aviso && <p className="ac-cartel" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{t(aviso.t)}</p>}
+      {aviso && <p className="ac-cartel d2-cartel" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{t(aviso.t)}</p>}
     </Lienzo2D>
   );
 }

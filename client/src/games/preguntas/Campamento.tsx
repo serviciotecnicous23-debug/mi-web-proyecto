@@ -11,7 +11,7 @@ import { Escenario, useNoche, type Tapa } from "./Escenario";
 export type TribuEnCampo = { n: number; id: string; nombre: string; color: string; puntos: number };
 export type FaseCampo = "preparar" | "pregunta" | "robo" | "revelar" | "fin";
 export type Lugar = { n: number; x: number; y: number };
-export type DatoCampo = { tribus: TribuEnCampo[]; turno: number | null; fase: FaseCampo; gano: { tribu: number; como: "turno" | "robo" } | null; ganadoras: number[]; avisa: (p: Lugar[]) => void };
+export type DatoCampo = { tribus: TribuEnCampo[]; turno: number | null; fase: FaseCampo; gano: { tribu: number; como: "turno" | "robo" } | null; /** Las que acertaron, si contestan todas. */ suman?: number[]; ganadoras: number[]; avisa: (p: Lugar[]) => void };
 
 const carga = () => import("./campamento3d").then((m) => ({ AIRE: m.AIRE, crea: (e: ConstructorParameters<typeof m.Campamento3D>[0]) => new m.Campamento3D(e) }));
 
@@ -48,13 +48,13 @@ function Quieto({ tribus, turno, ganadoras, noche, ancho: w, alto: h, tapa, avis
   );
 }
 
-export default function Campamento({ tribus, turno, fase, gano, ganadoras, lugares, noche, tapa }: Omit<DatoCampo, "avisa"> & { lugares?: (p: Lugar[]) => void; noche?: boolean; tapa?: Tapa }) {
+export default function Campamento({ tribus, turno, fase, gano, suman, ganadoras, lugares, noche, tapa }: Omit<DatoCampo, "avisa"> & { lugares?: (p: Lugar[]) => void; noche?: boolean; tapa?: Tapa }) {
   const avisa = useRef(lugares), deNoche = useNoche(noche), [mide, setMide] = useState([0, 0]);
   avisa.current = lugares;
   // quien la usa arma estas listas en cada dibujo: solo cuenta que cambie lo que dicen
-  const clave = JSON.stringify([tribus.map((t) => [t.n, t.id, t.nombre, t.color, t.puntos]), turno, fase, gano, ganadoras]);
+  const clave = JSON.stringify([tribus.map((t) => [t.n, t.id, t.nombre, t.color, t.puntos]), turno, fase, gano, suman, ganadoras]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const dato = useMemo<DatoCampo>(() => ({ tribus, turno, fase, gano, ganadoras, avisa: (p) => avisa.current?.(p) }), [clave]);
+  const dato = useMemo<DatoCampo>(() => ({ tribus, turno, fase, gano, suman, ganadoras, avisa: (p) => avisa.current?.(p) }), [clave]);
   return (
     <Escenario nombre="campamento" carga={carga} dato={dato} noche={deNoche} tapa={tapa} alMedir={(a, b) => setMide([a, b])}>
       <Quieto tribus={dato.tribus} turno={turno} ganadoras={dato.ganadoras} noche={deNoche} ancho={mide[0]} alto={mide[1]} tapa={tapa} avisa={dato.avisa} />

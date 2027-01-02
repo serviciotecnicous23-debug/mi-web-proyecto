@@ -141,5 +141,10 @@ export const REVERSI: JuegoDeMesa<EstadoReversi, number, VistaReversi> = {
   vistaPara: ({ asientos: _a, ...e }) => ({ ...e, cuenta: cuentaReversi(e.t) }),
   jugadaDeBot: (e, a, nivel, azar) => mejorReversi(e.t, a as LadoReversi, nivel, azar),
   jugadaPorTiempo: (e, a, azar) => mejorReversi(e.t, a as LadoReversi, "normal", azar),
-  esperaMs: (e) => (e.ultima ? 420 + Math.min(12, e.ultima.volteadas.length) * 70 : 0),
+  // lo que tarda en verse la jugada (la ola llega hasta la más lejana; en una esquina, el brillo de los bordes) y en leerse lo que se dijo
+  esperaMs({ ultima: u }) {
+    if (!u) return 0;
+    const lejos = Math.max(...u.volteadas.map((s) => Math.max(Math.abs((s & 7) - (u.i & 7)), Math.abs((s >> 3) - (u.i >> 3))))), grande = u.volteadas.length > 5, esquina = (u.i & 7) % 7 === 0 && (u.i >> 3) % 7 === 0;
+    return Math.max(esquina ? 1820 : 0, (grande ? 2550 : 1130) + lejos * (grande ? 130 : 100)) + (u.paso ? (grande ? 1840 : 1570) : 0);
+  },
 };

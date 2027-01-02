@@ -39,7 +39,7 @@ const MODOS: { id: Modo; nombre: string; texto: string; Icono: typeof Cpu }[] = 
 ];
 const COMO: Record<Id, Record<Exclude<Modo, "linea">, string[]>> = {
   tribus: {
-    computadora: ["Por turnos, a cada tribu le sale una pregunta con cuatro respuestas. Acertar vale 100.", "Si la tribu falla o se le acaba el tiempo, otra la puede robar por 50.", "Mientras contesta otra tribu, escoge la tuya: si falla, la robas enseguida.", "Cada tribu trae una ayuda que se usa una sola vez.", "Con cada acierto, el campamento crece junto a su bandera. Al final, la que tiene más puntos va delante en la marcha."],
+    computadora: ["Sale una pregunta con cuatro respuestas, y contestan todas las tribus a la vez.", "En tu turno, acertar vale 100; en el turno de otra, 50. Lo que aciertas siempre es tuyo.", "Después se ve qué contestó cada tribu y cuánto sumó.", "Cada tribu trae una ayuda para su turno.", "Con cada acierto, el campamento crece junto a su bandera. Al final, la que tiene más puntos va delante en la marcha."],
     varios: ["Cada tribu es una persona o un grupo. Si falta alguien, la computadora lleva una tribu.", "En su turno, la tribu se pone de acuerdo y toca la respuesta. Acertar vale 100.", "Si falla, las demás tocan «¡La robamos!». La primera contesta, y robarla vale 50.", "En una computadora, cada tribu tiene su tecla, y las respuestas se escogen con 1, 2, 3 y 4."],
     biblia: [],
   },

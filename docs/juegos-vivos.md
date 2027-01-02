@@ -87,6 +87,23 @@ enciende uno nuevo. Desde entonces:
 - Si cambia la forma del estado de un juego, una partida empezada con la versión anterior puede no entenderse: se cierra esa sala, con su
   aviso, y no el servidor (`cuidando`). Si se puede, que el campo nuevo sea opcional.
 
+## Que se vea lo que pasó
+Lo que pide Luis en todos los juegos: que lo importante se vea, con peso y con calma, y que dé tiempo de leer.
+- **Por partes, nunca de golpe**: primero lo que se escogió, un respiro, qué era, lo que suma, y al final la hoja para leer. Un toque lo
+  termina de una vez. En los de preguntas, `useActos` (`games/preguntas/piezas.tsx`).
+- **Un solo letrero a la vez**, y que dure lo que se tarda en leer.
+- **Los efectos de las pantallas planas** están en `games/chispa.ts`: `chispasDe` (acierto), `pedazos` (lo que se rompe), `vibra` y
+  `quieto` (quien pidió menos movimiento no los ve, y el juego no espera por ellos).
+- **Cuánto tarda en verse una jugada** lo dice `esperaMs` en las reglas de cada juego (`shared/mesa/`): hasta entonces no juega la
+  computadora ni corre el reloj del que sigue.
+- **El cuadro de quién ganó espera al final**: la mesa pone `data-contando` mientras lo cuenta, y `useYaConto` lo detiene hasta que termine
+  (con `ESPERA_FINAL` como tope, en `templo/mesa/vida.tsx`).
+- **En la ciudad, la mesa se vuelve a armar ya terminada** (`MesaFinal`): con `contar` en `PropsMesa`, cada juego se pone como estaba antes de la última jugada
+  (`antesDeAcabar` en `escaleras-mesa.ts`, `generala-mesa.ts` y `damas-chinas-mesa.ts`), la repite y enseña su final; sin botones, y sin su propio sonido de victoria
+  (ese lo pone la sala). Un juego nuevo con final tiene que atender `contar`, o en la ciudad pasará directo al resultado.
+- **En línea, al terminar cada quien recibe la mesa vista desde su asiento** (`soloSuyo` en `shared/mesa.ts`, `suyoMesa` en el servidor): su
+  nombre, su mano y su tabla. Si la partida se cortó a la mitad, la ve como quien solo mira: ya no le toca a nadie.
+
 ## Al probar salas
 Para probar con varias personas está `herramientas-vivos/dos.mjs`. `herramientas-vivos/copia.mjs` enciende una copia y sabe publicar de
 mentira (dos servidores a la vez) o apagarse de golpe; `todo-publicar.sh` hace todas esas pruebas.

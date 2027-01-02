@@ -4,7 +4,7 @@
  */
 import type { Camino } from "../mesa/avance";
 
-const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) }), parra = (n: number) => ({ parra: String(n) }), himno = (id: string) => ({ himno: id }), tramo = (n: number) => ({ tramo: String(n) }), calle = (n: number) => ({ calle: String(n) });
+const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) }), parra = (n: number) => ({ parra: String(n) }), himno = (id: string) => ({ himno: id }), tramo = (n: number) => ({ tramo: String(n) }), calle = (n: number) => ({ calle: String(n) }), viaje = (n: number) => ({ viaje: String(n) });
 
 export const CAMINOS_DE_ACCION: Record<string, Camino> = {
   jerico: {
@@ -82,6 +82,45 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       { id: "panes", nombre: "Diez panes y diez quesos", metas: [3, 60, 300] },
       { id: "giros", nombre: "Brazo de pastor", metas: [100, 2000, 10000] },
       { id: "marca", nombre: "Diez miles", metas: [100000, 500000, 1500000] },
+    ],
+  },
+  viajes: {
+    gana: "Llega al último puerto",
+    historia: {
+      titulo: "De Antioquía hasta Roma",
+      texto: "Los viajes del libro de los Hechos, contados por quienes los vivieron: Bernabé, Lidia, Timoteo, Priscila, Pablo y Lucas.",
+      capitulos: [
+        { titulo: "La isla de Chipre", quien: "bernabe", nivel: "facil", opciones: viaje(1), metas: [["casas", 40], ["racha", 25]], ref: "Hechos 13:2", texto: "Estábamos orando y ayunando en Antioquía cuando el Espíritu Santo nos apartó a Saulo y a mí. Los hermanos nos impusieron las manos y nos despidieron. Bajamos a Seleucia, y de allí navegamos a Chipre, que es mi tierra. Junta las luces del mar: con cada una se enciende una casa." },
+        { titulo: "La puerta de la fe", quien: "bernabe", nivel: "facil", opciones: viaje(2), metas: [["ciudades", 5], ["golpes", 2]], ref: "Hechos 14:27", texto: "De Perge subimos por los montes hasta Antioquía de Pisidia. En Iconio nos quisieron apedrear, y en Listra apedrearon a Pablo y lo dejaron por muerto. Se levantó y siguió. Al volver a Antioquía de Siria reunimos a la iglesia y contamos lo que Dios había hecho." },
+        { titulo: "Pasa a Macedonia", quien: "lidia", nivel: "normal", opciones: viaje(3), metas: [["ciudades", 3], ["racha", 40]], ref: "Hechos 16:9", texto: "Yo vendía púrpura, y los sábados oraba junto al río, afuera de Filipos. Un día llegaron ellos, que venían navegando desde Troas, y se sentaron a hablarnos. El Señor abrió mi corazón, y les rogué que se quedaran en mi casa. De aquí la luz siguió a Tesalónica y a Berea." },
+        { titulo: "Al Dios no conocido", quien: "timoteo", nivel: "normal", opciones: viaje(4), metas: [["ciudades", 2], ["golpes", 1]], ref: "Hechos 17:23", texto: "Silas y yo nos quedamos en Berea, y a Pablo lo llevaron hasta Atenas. La ciudad estaba llena de ídolos, y hasta tenía un altar al Dios no conocido. De ese Dios les habló Pablo. Después siguió a Corinto, y allá lo alcanzamos." },
+        { titulo: "No temas, sino habla", quien: "priscila", nivel: "normal", opciones: viaje(5), metas: [["ciudades", 3], ["racha", 50]], ref: "Hechos 18:9", texto: "Aquila y yo hacíamos tiendas en Corinto, y Pablo trabajaba con nosotros. Una noche el Señor le dijo que no callara, porque tenía mucho pueblo en aquella ciudad. Se quedó año y medio, y luego nos embarcamos los tres para Éfeso. Si ves mi bote en el mar, acércate: llevo un toldo para ti." },
+        { titulo: "Que acabe mi carrera con gozo", quien: "pablo", nivel: "normal", opciones: viaje(6), metas: [["casas", 150], ["sinGolpe", 2]], ref: "Hechos 20:24", texto: "Voy a Jerusalén, y no sé lo que me va a pasar allá. En Mileto me despedí de los ancianos de Éfeso, y lloramos todos. En Tiro oramos de rodillas en la playa. Quiero llegar para el día de Pentecostés, y todavía quedan tres tramos de mar." },
+        { titulo: "Camino a Roma", quien: "lucas", nivel: "normal", opciones: viaje(7), metas: [["ciudades", 5], ["golpes", 4]], ref: "Hechos 27:25", texto: "Pablo iba preso, y yo iba con él. Catorce noches nos llevó la tempestad. Pero un ángel le había dicho que llegaría a Roma, y que nadie se perdería. Pasa por el hueco que deja cada ola, y aléjate de donde el agua brilla: ahí cae el rayo." },
+      ],
+    },
+    rangos: ["Compañero de viaje", "Hacedor de tiendas", "Mensajero de las iglesias", "Colaborador en el evangelio", "Embajador de Cristo"],
+    hechos: {
+      luces: { t: "Junta {0} luces" },
+      casas: { t: "Enciende {0} casas" },
+      ciudades: { t: "Enciende {0} ciudades completas", uno: "Enciende una ciudad completa" },
+      puertos: { t: "Llega a {0} puertos", uno: "Llega a un puerto" },
+      vientos: { t: "Toma {0} vientos a favor", uno: "Toma un viento a favor" },
+      amigos: { t: "Recoge a {0} amigos en el mar", uno: "Recoge a un amigo en el mar" },
+      sinGolpe: { t: "Navega {0} tramos sin un solo golpe", uno: "Navega un tramo sin un solo golpe" },
+      tempestades: { t: "Sal de {0} tempestades", uno: "Sal de una tempestad" },
+      racha: { t: "Junta {0} luces seguidas sin chocar", tipo: "mayor" },
+      golpes: { t: "Llega con {0} golpes o menos", uno: "Llega con un golpe o ninguno", tipo: "menor" },
+      marca: { t: "Llega a {0} puntos en una partida", tipo: "mayor" },
+    },
+    misiones: [["partidas", 2], ["casas", 120], ["amigos", 4], ["sinGolpe", 2], ["ciudades", 5], ["vientos", 5], ["luces", 200], ["puertos", 6], ["racha", 45], ["tempestades", 1]],
+    logros: [
+      { id: "casas", nombre: "Luz en cada casa", metas: [100, 1500, 8000] },
+      { id: "ciudades", nombre: "De ciudad en ciudad", metas: [5, 80, 400] },
+      { id: "amigos", nombre: "Colaboradores en la obra", metas: [3, 60, 300] },
+      { id: "tempestades", nombre: "Peligros en el mar", metas: [1, 12, 50] },
+      { id: "racha", nombre: "Con rumbo directo", metas: [40, 100, 200] },
+      { id: "marca", nombre: "He acabado la carrera", metas: [6000, 20000, 34000] },
     ],
   },
   marrojo: {

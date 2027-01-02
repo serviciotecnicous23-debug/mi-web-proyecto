@@ -160,6 +160,10 @@ function IrAPracticar() {
 function IrAlFuego() {
   return <Redirect to="/juegos/accion/fuego" replace />;
 }
+/** (1-ene) «Los viajes de Pablo» era un mapa con semanas y provisiones, muy difícil; se cambió por el del barco, entre los de acción. */
+function IrALosViajes() {
+  return <Redirect to={`/juegos/accion/viajes${location.search}`} replace />;
+}
 
 /** Las partes de la web con su propio catálogo de lenguas. */
 const PARTES: [RegExp, string][] = [
@@ -239,6 +243,7 @@ function Router() {
       <Route path="/juegos/biblia" component={JuegosPage} />
       <Route path="/juegos/biblia/:juego" component={JuegosDeMente} />
       <Route path="/juegos/aventura" component={JuegosPage} />
+      <Route path="/juegos/aventura/viajes" component={IrALosViajes} />
       <Route path="/juegos/aventura/:juego" component={JuegosDeMente} />
       <Route path="/juegos/arcade" component={JuegosPage} />
       <Route path="/juegos/atrapa-el-fuego" component={IrAlFuego} />

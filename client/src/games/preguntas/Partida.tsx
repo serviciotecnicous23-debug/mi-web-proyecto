@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, LogOut, Play, RotateCcw } from "lucide-react";
 import { andar, avanzarLocal, empezarLocal, esperaBots, horaDe, jugarLocal, parar, paraMandar, pistasLocal, quedaLocal, repartoQuien, responderLocal, resultadoLocal, retratoLocal, rutaReparto, sonVarios, tribuEn, vistaLocal, type JugadaLocal, type PartidaLocal, type Reloj, type Reparto } from "@shared/preguntas-local";
+import { acertoTribu } from "@shared/preguntas-hechos";
 import { CAMINOS, NARRADORES } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
 import { JUEGOS } from "@shared/juegos-grupo";
@@ -38,7 +39,7 @@ async function reparte(cfg: Config, lengua: string): Promise<Reparto> {
 function usePartida(cfg: Config, guardada: Guardada | null) {
   const { idioma } = useIdioma();
   const [p, pon] = useState<PartidaLocal | null>(guardada?.e ?? null), [mal, setMal] = useState(false), [pausa, setPausa] = useState(false), [pistas, setPistas] = useState(0);
-  const ref = useRef(p), reloj = useRef<Reloj>({ va: guardada?.va ?? 0, desde: null }), cambio = useRef({ clave: "", en: 0 }), lista = useRef(false);
+  const ref = useRef(p), reloj = useRef<Reloj>({ va: guardada?.va ?? 0, desde: null }), cambio = useRef({ clave: "", en: 0 });
   const hora = () => horaDe(reloj.current, ahora());
   const poner = useCallback((x: PartidaLocal) => {
     const clave = `${x.ronda} ${x.fase}`;
@@ -70,7 +71,7 @@ function usePartida(cfg: Config, guardada: Guardada | null) {
       const x = ref.current;
       if (!x || reloj.current.desde === null || x.fase === "fin") return;
       // sin nada que hacer más que esperar a la computadora, el reloj corre tres veces más rápido (dos en el robo, que se vea venir)
-      if (esperaBots(x) && (x.fase === "robo" || cfg.juego !== "tribus" || lista.current)) reloj.current.va += x.fase === "robo" ? 100 : 200;
+      if (esperaBots(x)) reloj.current.va += x.fase === "robo" ? 100 : 200;
       const y = avanzarLocal(x, hora());
       if (y !== x) poner(y);
       if (cfg.juego === "quien") setPistas(pistasLocal(y, hora()));
@@ -103,7 +104,7 @@ function usePartida(cfg: Config, guardada: Guardada | null) {
     const y = typeof j === "object" ? responderLocal(x, n, j.o, hora()) : jugarLocal(x, n, j, hora());
     if (y) poner(y);
   };
-  return { p, mal, pide, pausa, para, pistas, juega, hora, lista: (si: boolean) => void (lista.current = si), queda: () => (ref.current ? quedaLocal(ref.current, hora()) : 0) };
+  return { p, mal, pide, pausa, para, pistas, juega, hora, queda: () => (ref.current ? quedaLocal(ref.current, hora()) : 0) };
 }
 
 /** Quién cuenta el capítulo y cómo se llama, en la lengua de la página. */
@@ -143,7 +144,7 @@ export default function Partida({ cfg, inicial, otra, capitulo, salir }: { cfg: 
         </div>
       ) : (
         <JuegoDePreguntas p={v} queda={k.queda} fin={r?.ganadores ?? null} retrato={cfg.juego === "quien" ? retratoLocal(p) : undefined}
-          hace={{ responde: (o) => v.local.contesta !== null && k.juega(v.local.contesta, { o }), ayuda: () => k.juega(v.juego === "tribus" ? v.enTurno : 0, "ayuda"), jugada: (j, n) => k.juega(n ?? persona, j), lista: k.lista }} />
+          hace={{ responde: (o) => v.local.contesta !== null && k.juega(v.local.contesta, { o }), ayuda: () => k.juega(v.juego === "tribus" ? v.enTurno : 0, "ayuda"), jugada: (j, n) => k.juega(n ?? persona, j) }} />
       )}
       {k.pausa && !fin && (
         <div className="jq-pausa" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), k.para(false))} role="dialog" aria-modal="true" aria-labelledby="jq-p" data-testid="preguntas-pausado">
@@ -156,7 +157,7 @@ export default function Partida({ cfg, inicial, otra, capitulo, salir }: { cfg: 
       )}
       {cuadro && r && (
         <Final gane={gane} mirar={MIRAR[cfg.juego]} verso={cap ? { text: VERSOS_CAMINO[cap.ref], ref: cap.ref } : def.verso}
-          titulo={!r.ganadores.length ? t("Nadie sumó esta vez") : r.ganadores.length > 1 ? t("¡Empate!") : tribus ? tf("¡Ganó la tribu de {0}!", nombres(r.ganadores[0])) : gane && !varios ? t("¡Ganaste!") : tf("¡Ganó {0}!", nombres(r.ganadores[0]))}
+          titulo={!r.ganadores.length ? t("Nadie sumó esta vez") : r.ganadores.length > 1 ? t("¡Empate!") : tribus ? (gane && !varios ? tf("¡Ganó tu tribu: {0}!", nombres(r.ganadores[0])) : tf("¡Ganó la tribu de {0}!", nombres(r.ganadores[0]))) : gane && !varios ? t("¡Ganaste!") : tf("¡Ganó {0}!", nombres(r.ganadores[0]))}
           filas={r.filas.map((f) => ({ n: f.silla, gano: f.gano, nombre: tribus ? `${nombres(f.silla)}${varios && !cfg.sillas[f.silla].bot && cfg.sillas[f.silla].nombre !== tribuEn(p!, f.silla).nombre ? ` · ${cfg.sillas[f.silla].nombre}` : ""}` : cfg.sillas[f.silla].nombre, cara: tribus ? <Emblema id={tribuEn(p!, f.silla).id} tam={42} /> : undefined, detalle: detalle(p!, f.silla) }))}
           premio={jugada && <LoGanado juego={cfg.juego} partida={jugada} capitulo={cfg.capitulo} alSaber={(g) => setPaso(!!g && !!(g.estrellas & 1))} />}
           sigue={paso && capitulo && caps?.[cfg.capitulo! + 1] ? () => capitulo(cfg.capitulo! + 1) : null} otra={otra} salir={salir} />
@@ -169,6 +170,6 @@ export default function Partida({ cfg, inicial, otra, capitulo, salir }: { cfg: 
 function detalle(p: PartidaLocal, n: number): string {
   const puntos = tf(p.puntos[n] === 1 ? "{0} punto" : "{0} puntos", p.puntos[n]);
   if (p.reparto.juego === "quien") return puntos;
-  const a = p.notas.filter((x) => ("gano" in x ? x.gano === n : x.aciertos.some(([q]) => q === n))).length;
+  const a = p.notas.filter((x) => ("gano" in x ? acertoTribu(x, n) : x.aciertos.some(([q]) => q === n))).length;
   return `${puntos} · ${tf(a === 1 ? "{0} acierto" : "{0} aciertos", a)}`;
 }

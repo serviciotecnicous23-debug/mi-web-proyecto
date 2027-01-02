@@ -17,8 +17,8 @@ import type { Hechos } from "./mesa/avance";
 import { baraja } from "./mente/base";
 import type { Persona } from "./mente/soy";
 import { BOT_PISTAS, BOT_PREGUNTA, ESGRIMA, PREPARAR_MS, QUIEN, QUIEN_RONDA_MS, TRIBUS, pistasVistas, puntosQuien, type EsgrimaVista, type QuienVista, type TribusVista } from "./juegos-grupo";
-import { DOCE_TRIBUS, dosQueNoSon, puedeAyuda, tribuDe, valeRobo, valeTurno, type ClaseAyuda, type Tribu } from "./tribus";
-import { hechosDeEsgrima, hechosDeTribus, ventaja, type NotaEsgrima, type NotaTribus } from "./preguntas-hechos";
+import { DOCE_TRIBUS, PUNTOS_TRIBUS, dosQueNoSon, estaGastada, loDeCada, puedeAyuda, tribuDe, valeRobo, valeTurno, type ClaseAyuda, type LoDeCada, type Tribu } from "./tribus";
+import { acertoTribu, hechosDeEsgrima, hechosDeTribus, notaDeTodas, ventaja, type NotaEsgrima, type NotaTribus } from "./preguntas-hechos";
 
 export type JuegoPreguntas = "quien" | "esgrima" | "tribus";
 export const ORDEN_PREGUNTAS: readonly JuegoPreguntas[] = ["quien", "esgrima", "tribus"];
@@ -127,11 +127,13 @@ export type PartidaLocal = {
   tiempo: number[];
   /** Quién se llevó la pregunta (en «Las doce tribus» y con la Biblia en la mano). */
   gano: { silla: number; como: "turno" | "robo" } | null;
-  /** «Las doce tribus»: la ayuda usada en esta pregunta, las respuestas quitadas, la pregunta cambiada, qué ayudas ya se gastaron y los puntos con que empezó la vuelta. */
+  /** «Las doce tribus», cuando contestan todas: lo que le dejó la pregunta a cada una (al revelar). */
+  cada: LoDeCada[] | null;
+  /** «Las doce tribus»: la ayuda usada en esta pregunta, las respuestas quitadas, la pregunta cambiada, cuántas veces usó cada una la suya y los puntos con que empezó la vuelta. */
   ayuda: ClaseAyuda | null;
   tachadas: string[];
   cambiada: number | null;
-  gastadas: boolean[];
+  usos: number[];
   inicio: number[];
   notas: (NotaTribus | NotaEsgrima)[];
   jugadas: [number, JugadaLocal, number][];
@@ -141,8 +143,10 @@ export type PartidaLocal = {
 export const TOCO_MS = 10_000;
 /** Lo que les queda por lo menos a los demás cuando alguien toca y falla. */
 const QUEDA_MS = 6_000;
-/** Contra la computadora, lo que se queda la respuesta a la vista (con «Seguir» se pasa antes). */
-export const VER_MS = 9_000;
+/** Contra la computadora, lo que se queda la respuesta a la vista (con «Seguir» se pasa antes). En las tribus se cuenta paso a paso, y después se lee. */
+export const VER_MS = 9_000, VER_TRIBUS_MS = 16_000;
+/** La computadora usa su ayuda al comienzo: si cambia la pregunta, que los demás no la hayan contestado ya. */
+const AYUDA_PRONTO_MS = 2_800;
 /** «Esgrima»: lo que tarda la computadora en leer las cuatro opciones, además de pensar (una persona también las lee). */
 const LEER_MS: Record<NivelBot, { cita: number; verso: number }> = { facil: { cita: 3_000, verso: 1_000 }, normal: { cita: 3_000, verso: 1_000 }, dificil: { cita: 5_000, verso: 3_000 } };
 /** Lo que hay para hallarla en la Biblia. */
@@ -150,21 +154,27 @@ export const BIBLIA_MS = 90_000;
 
 /** ¿Hay varias personas en el aparato? Entonces cada una tiene su botón, y la partida no suma. */
 export const sonVarios = (p: Pick<PartidaLocal, "sillas">) => p.sillas.filter((s) => !s.bot).length > 1;
+/**
+ * «Las doce tribus» contra la computadora: contestan todas a la vez, y cada respuesta suma para quien la dio. Con varios en el aparato
+ * no se puede contestar en secreto: ahí contesta la del turno y, si falla, las demás la roban con su botón.
+ */
+export const contestanTodas = (p: PartidaLocal) => esTribus(p) && !sonVarios(p);
 export const enTurnoLocal = (p: PartidaLocal) => p.ronda % p.sillas.length;
 export const tribuEn = (p: PartidaLocal, n: number): Tribu => tribuDe(p.sillas[n].tribu) ?? DOCE_TRIBUS[n];
 const esTribus = (p: PartidaLocal) => p.reparto.juego === "tribus";
+const gastada = (p: PartidaLocal, n: number) => estaGastada(tribuEn(p, n).ayuda, p.usos[n]);
 const rondaDe = (p: PartidaLocal) => (p.reparto.juego === "tribus" && p.cambiada !== null ? p.reparto.repuesto[p.cambiada] : p.reparto.rondas[p.ronda]);
 const ritmo = (p: PartidaLocal) => RITMO[p.opciones.reloj];
 /** Cuándo se acaba algo que dura `ms`. */
 const plazo = (p: PartidaLocal, t: number, ms: number) => (p.opciones.reloj === "sin" ? null : t + ms * ritmo(p));
 /** A quién le toca contestar en esta fase y no lo ha hecho. */
-const falta = (p: PartidaLocal, n: number) => !p.resp[n] && (!esTribus(p) || (p.fase === "robo") !== (n === enTurnoLocal(p)));
+const falta = (p: PartidaLocal, n: number) => !p.resp[n] && (!esTribus(p) || contestanTodas(p) || (p.fase === "robo") !== (n === enTurnoLocal(p)));
 const faltan = (p: PartidaLocal) => p.sillas.flatMap((_, n) => (falta(p, n) ? [n] : []));
 /** ¿Hay que tocar el botón antes de contestar? */
 const conBoton = (p: PartidaLocal) => sonVarios(p) && (!esTribus(p) || p.fase === "robo");
-/** Las que se pueden elegir: sin las que ya fallaron otros ni las quitadas. */
-const abiertas = (p: PartidaLocal) => {
-  const no = p.fase === "robo" ? Object.values(p.resp).map((r) => r.o) : sonVarios(p) && !esTribus(p) ? Object.values(p.resp).map((r) => r.o) : p.tachadas;
+/** Las que puede elegir la silla `n`: sin las que ya fallaron otros ni las que quitó su ayuda. */
+const abiertas = (p: PartidaLocal, n: number | null) => {
+  const no = p.fase === "robo" || (sonVarios(p) && !esTribus(p)) ? Object.values(p.resp).map((r) => r.o) : contestanTodas(p) && n !== enTurnoLocal(p) ? [] : p.tachadas;
   return rondaDe(p).opciones.filter((o) => !no.includes(o));
 };
 /** Cuántas pistas se ven (con el reloj parado, las que había al tocar el botón). */
@@ -173,8 +183,8 @@ export const pistasLocal = (p: PartidaLocal, t: number) => (p.fase === "revelar"
 export function empezarLocal(reparto: Reparto, sillas: Silla[], nivel: NivelBot, opciones: OpcionesPreguntas): PartidaLocal {
   const ceros = sillas.map(() => 0);
   return {
-    reparto, sillas, nivel, opciones, ronda: 0, fase: "preparar", t: 0, desde: 0, hasta: PREPARAR_MS, toco: null, resp: {}, bots: {}, puntos: ceros, tiempo: ceros, gano: null,
-    ayuda: null, tachadas: [], cambiada: null, gastadas: sillas.map(() => false), inicio: ceros, notas: [], jugadas: [],
+    reparto, sillas, nivel, opciones, ronda: 0, fase: "preparar", t: 0, desde: 0, hasta: PREPARAR_MS, toco: null, resp: {}, bots: {}, puntos: ceros, tiempo: ceros, gano: null, cada: null,
+    ayuda: null, tachadas: [], cambiada: null, usos: ceros, inicio: ceros, notas: [], jugadas: [],
   };
 }
 
@@ -193,7 +203,7 @@ function planear(p: PartidaLocal): PartidaLocal {
     }
     // la sabe o prueba suerte entre las que quedan: así acierta lo que dice su nivel (la cambiada es más fácil)
     const k = (BOT_PREGUNTA[nivel].acierta - 1 / de) / (1 - 1 / de), sabe = azar() < (p.cambiada !== null ? (k + 1) / 2 : k);
-    bots[n] = { en: p.desde + en, sabe, dado: azar(), ayuda: p.fase === "pregunta" && puedeAyudar(p, n) && (tribuEn(p, n).ayuda === "doble") === sabe ? p.desde + Math.round(en / 2) : null };
+    bots[n] = { en: p.desde + en, sabe, dado: azar(), ayuda: p.fase === "pregunta" && puedeAyudar(p, n) && (tribuEn(p, n).ayuda === "doble") === sabe ? p.desde + Math.round(contestanTodas(p) ? Math.min(en / 2, AYUDA_PRONTO_MS * ritmo(p)) : en / 2) : null };
   }
   return { ...p, bots };
 }
@@ -201,7 +211,7 @@ function planear(p: PartidaLocal): PartidaLocal {
 function abrir(p: PartidaLocal, fase: "pregunta" | "robo", t: number): PartidaLocal {
   const ms = fase === "robo" ? TRIBUS.roboSegundos * 1000 : esTribus(p) ? TRIBUS.segundos * 1000 : p.reparto.juego === "quien" ? QUIEN_RONDA_MS : p.opciones.biblia ? BIBLIA_MS : ESGRIMA.segundos * 1000;
   const x: PartidaLocal = { ...p, fase, t, desde: t, hasta: plazo(p, t, ms), toco: null };
-  if (fase === "pregunta") Object.assign(x, { resp: {}, gano: null, ayuda: null, tachadas: [], cambiada: null, inicio: enTurnoLocal(p) ? p.inicio : p.puntos });
+  if (fase === "pregunta") Object.assign(x, { resp: {}, gano: null, cada: null, ayuda: null, tachadas: [], cambiada: null, inicio: enTurnoLocal(p) ? p.inicio : p.puntos });
   return planear(x);
 }
 
@@ -212,18 +222,27 @@ function aciertosDe(p: PartidaLocal): [number, Respuesta][] {
 }
 
 /** Lo que vale la pregunta para quien la acierte ahora. */
-const valeAhora = (p: PartidaLocal, n: number) => (p.fase === "robo" ? valeRobo(tribuEn(p, n).ayuda, p.gastadas[n]) : valeTurno(p.ayuda));
+const valeAhora = (p: PartidaLocal, n: number) => (p.fase === "robo" ? valeRobo(tribuEn(p, n).ayuda, gastada(p, n)) : n === enTurnoLocal(p) ? valeTurno(p.ayuda) : PUNTOS_TRIBUS.robo);
+/** Lo que le dejó a cada tribu la pregunta que contestaron todas. */
+const loDeTodas = (p: PartidaLocal) =>
+  loDeCada(new Map(Object.entries(p.resp).map(([n, r]) => [Number(n), r.o])), { correcta: rondaDe(p).correcta, turno: enTurnoLocal(p), usada: p.ayuda, ayudas: p.sillas.map((_, n) => tribuEn(p, n).ayuda), gastadas: p.sillas.map((_, n) => gastada(p, n)) });
 
 /** Reparte los puntos de la ronda y la deja a la vista. */
 function revelar(p: PartidaLocal, t: number): PartidaLocal {
-  const puntos = [...p.puntos], tiempo = [...p.tiempo], gastadas = [...p.gastadas], buenas = aciertosDe(p), r = p.reparto;
-  let nota: NotaTribus | NotaEsgrima;
-  if (r.juego === "tribus") {
+  const puntos = [...p.puntos], tiempo = [...p.tiempo], usos = [...p.usos], buenas = aciertosDe(p), r = p.reparto;
+  let nota: NotaTribus | NotaEsgrima, gano = p.gano, cada: LoDeCada[] | null = null;
+  if (contestanTodas(p)) {
+    cada = loDeTodas(p);
+    const x = notaDeTodas(cada, enTurnoLocal(p), p.ayuda, (n) => p.resp[n].ms);
+    for (const c of cada) (puntos[c.tribu] += c.puntos), c.entero && usos[c.tribu]++;
+    gano = x.gano === null ? null : { silla: x.gano, como: x.robo ? "robo" : "turno" };
+    nota = x;
+  } else if (r.juego === "tribus") {
     let ayuda = p.gano?.como === "turno" ? p.ayuda : null;
     if (p.gano) {
       const n = p.gano.silla, vale = valeAhora(p, n);
       puntos[n] += vale;
-      if (p.gano.como === "robo" && vale !== valeRobo("entero", true)) (gastadas[n] = true), (ayuda = "entero");
+      if (p.gano.como === "robo" && vale !== valeRobo("entero", true)) usos[n]++, (ayuda = "entero");
     }
     nota = { turno: enTurnoLocal(p), gano: p.gano?.silla ?? null, robo: p.gano?.como === "robo", ms: p.gano ? p.resp[p.gano.silla].ms : 0, ayuda };
   } else {
@@ -233,7 +252,7 @@ function revelar(p: PartidaLocal, t: number): PartidaLocal {
     });
     nota = { modo: r.juego === "esgrima" ? r.rondas[p.ronda].modo : "cita", aciertos: buenas.map(([n, x]) => [n, x.ms]) };
   }
-  return { ...p, fase: "revelar", t, desde: t, hasta: sonVarios(p) ? null : plazo(p, t, VER_MS), toco: null, bots: {}, puntos, tiempo, gastadas, notas: [...p.notas, nota] };
+  return { ...p, fase: "revelar", t, desde: t, hasta: sonVarios(p) ? null : plazo(p, t, esTribus(p) ? VER_TRIBUS_MS : VER_MS), toco: null, bots: {}, gano, cada, puntos, tiempo, usos, notas: [...p.notas, nota] };
 }
 
 /** Falló quien tocó su botón: el reloj sigue donde estaba para los demás (con un mínimo), y la computadora también esperó. */
@@ -246,6 +265,7 @@ function soltar(p: PartidaLocal, t: number): PartidaLocal {
 function contestar(p: PartidaLocal, n: number, o: string, t: number): PartidaLocal {
   const bien = o === rondaDe(p).correcta;
   const x: PartidaLocal = { ...p, t, resp: { ...p.resp, [n]: { o, ms: (p.toco?.en ?? t) - p.desde, pistas: p.reparto.juego === "quien" ? pistasLocal(p, t) : 0 } } };
+  if (contestanTodas(p)) return faltan(x).length ? x : revelar(x, t);
   if (esTribus(p) && bien) return revelar({ ...x, gano: { silla: n, como: p.fase === "robo" ? "robo" : "turno" } }, t);
   if (p.fase === "pregunta" && esTribus(p)) return abrir(x, "robo", t);
   if (!faltan(x).length || (bien && sonVarios(p))) return revelar(x, t);
@@ -256,22 +276,22 @@ function contestar(p: PartidaLocal, n: number, o: string, t: number): PartidaLoc
 }
 
 /** ¿Puede usar su ayuda ahora la tribu `n`? */
-export const puedeAyudar = (p: PartidaLocal, n: number) => esTribus(p) && p.fase === "pregunta" && n === enTurnoLocal(p) && !p.resp[n] && puedeAyuda(tribuEn(p, n).ayuda, p.gastadas[n], p.inicio, n);
+export const puedeAyudar = (p: PartidaLocal, n: number) => esTribus(p) && p.fase === "pregunta" && n === enTurnoLocal(p) && !p.resp[n] && !p.ayuda && puedeAyuda(tribuEn(p, n).ayuda, gastada(p, n), p.inicio, n);
 
 function ayudar(p: PartidaLocal, n: number, t: number): PartidaLocal {
-  const ayuda = tribuEn(p, n).ayuda, x: PartidaLocal = { ...p, t, ayuda, gastadas: p.gastadas.map((g, k) => g || k === n) };
+  const ayuda = tribuEn(p, n).ayuda, x: PartidaLocal = { ...p, t, ayuda, usos: p.usos.map((u, k) => (k === n ? u + 1 : u)) };
   if (ayuda === "quitar") return { ...x, tachadas: dosQueNoSon(rondaDe(p).opciones, rondaDe(p).correcta, azarDeJugada(p.reparto.semilla, 1 + p.ronda * 32 + 31)) };
   if (ayuda !== "cambiar") return x;
-  // otra pregunta, con el reloj desde el comienzo
-  const cual = p.sillas.filter((_, k) => p.gastadas[k] && tribuEn(p, k).ayuda === "cambiar").length;
-  return planear({ ...x, cambiada: cual, desde: t, hasta: plazo(p, t, TRIBUS.segundos * 1000) });
+  // otra pregunta, con el reloj desde el comienzo (y quien ya había contestado, contesta la nueva)
+  const cual = p.sillas.filter((_, k) => p.usos[k] && tribuEn(p, k).ayuda === "cambiar").length;
+  return planear({ ...x, resp: {}, cambiada: cual, desde: t, hasta: plazo(p, t, TRIBUS.segundos * 1000) });
 }
 
 const siguiente = (p: PartidaLocal, t: number): PartidaLocal => (p.ronda + 1 >= p.reparto.rondas.length ? { ...p, fase: "fin", t, desde: t, hasta: null } : abrir({ ...p, ronda: p.ronda + 1 }, "pregunta", t));
 /** Se le acabó el tiempo, pasó o falló: queda fuera de esta pregunta. */
 const fuera = (p: PartidaLocal, n: number): PartidaLocal => ({ ...p, resp: { ...p.resp, [n]: { o: "", ms: 0, pistas: 0 } } });
 /** Nadie más contesta: la pregunta pasa a robo o queda a la vista. */
-const cerrar = (p: PartidaLocal, t: number) => (esTribus(p) && p.fase === "pregunta" ? abrir(fuera(p, enTurnoLocal(p)), "robo", t) : revelar(p, t));
+const cerrar = (p: PartidaLocal, t: number) => (esTribus(p) && p.fase === "pregunta" && !contestanTodas(p) ? abrir(fuera(p, enTurnoLocal(p)), "robo", t) : revelar(p, t));
 function fallarToque(p: PartidaLocal, t: number): PartidaLocal {
   const x = fuera({ ...p, t }, p.toco!.silla);
   return faltan(x).length ? soltar(x, t) : revelar(x, t);
@@ -290,7 +310,7 @@ function proximo(p: PartidaLocal): { en: number; haz: (t: number) => PartidaLoca
         const y = ayudar(p, n, t);
         return y.cambiada !== p.cambiada ? y : { ...y, bots: { ...y.bots, [n]: { ...b, ayuda: null } } };
       }
-      const quedan = abiertas(p);
+      const quedan = abiertas(p, n);
       return contestar(p, n, b.sabe ? rondaDe(p).correcta : quedan[Math.floor(b.dado * quedan.length)], t);
     } };
   }
@@ -324,7 +344,7 @@ function hacer(p: PartidaLocal, n: number, j: JugadaLocal, t: number): PartidaLo
   if (j === "toca") return conBoton(p) && !p.toco && falta(p, n) ? { ...p, t, toco: { silla: n, en: t, hasta: biblia ? null : plazo(p, t, TOCO_MS) } } : null;
   if (j === "ayuda") return puedeAyudar(p, n) ? ayudar(p, n, t) : null;
   const o = typeof j === "number" && !biblia && puedeLocal(p, n) ? rondaDe(p).opciones[j] : undefined;
-  return o !== undefined && abiertas(p).includes(o) ? contestar(p, n, o, t) : null;
+  return o !== undefined && abiertas(p, n).includes(o) ? contestar(p, n, o, t) : null;
 }
 
 /** ¿Solo falta que conteste la computadora? Entonces no hay por qué esperarla: el que mira puede hacer correr el reloj. */
@@ -382,16 +402,16 @@ export function vistaLocal(p: PartidaLocal, yo: number | null, t: number): Vista
   const fase = p.fase === "fin" ? "revelar" : p.fase === "lectura" ? "pregunta" : p.fase;
   const restanteMs = quedaLocal(p, t), tabla = ordenDe(p).map((n) => ({ pj: n, nombre: p.sillas[n].nombre, puntos: p.puntos[n], yo: n === yo }));
   const mia = yo === null ? null : p.resp[yo]?.o || null, buenas = aciertosDe(p), respondieron = Object.keys(p.resp).length;
-  const contesta = !jugando || p.opciones.biblia ? null : p.toco ? p.toco.silla : conBoton(p) ? null : esTribus(p) && p.fase === "pregunta" ? (p.sillas[turno].bot ? null : turno) : (faltan(p).find((n) => !p.sillas[n].bot) ?? null);
+  const contesta = !jugando || p.opciones.biblia ? null : p.toco ? p.toco.silla : conBoton(p) ? null : esTribus(p) && !contestanTodas(p) && p.fase === "pregunta" ? (p.sillas[turno].bot ? null : turno) : (faltan(p).find((n) => !p.sillas[n].bot) ?? null);
   const local: DeUnAparato = {
     fase: p.fase, varios, contesta, conReloj: (p.toco ? p.toco.hasta : p.hasta) !== null, toco: p.toco?.silla ?? null,
     pueden: jugando && conBoton(p) && !p.toco ? faltan(p).filter((n) => !p.sillas[n].bot) : [], fuera: jugando || p.fase === "lectura" ? Object.keys(p.resp).map(Number) : [],
     puedePasar: jugando && !p.toco && faltan(p).some((n) => !p.sillas[n].bot),
-    falladas: jugando && conBoton(p) ? rondaDe(p).opciones.filter((o) => !abiertas(p).includes(o)) : [],
+    falladas: jugando && conBoton(p) ? rondaDe(p).opciones.filter((o) => !abiertas(p, null).includes(o)) : [],
   };
   const segundos = (s: number) => ((p.toco ? TOCO_MS / 1000 : s) * ritmo(p));
   if (r.juego === "tribus") {
-    const q = rondaDe(p) as RondaTribus, quien = p.toco?.silla ?? (varios ? null : yo), fallo = p.resp[turno]?.o && p.resp[turno].o !== q.correcta ? p.resp[turno].o : null;
+    const q = rondaDe(p) as RondaTribus, quien = p.toco?.silla ?? (varios ? (p.fase === "pregunta" ? turno : null) : yo), fallo = p.resp[turno]?.o && p.resp[turno].o !== q.correcta ? p.resp[turno].o : null, todas = contestanTodas(p);
     return {
       juego: "tribus",
       turno: p.ronda + 1,
@@ -402,14 +422,15 @@ export function vistaLocal(p: PartidaLocal, yo: number | null, t: number): Vista
       enTurno: turno,
       miTribu: varios ? null : yo,
       puedoResponder: varios ? contesta !== null : yo !== null && puedeLocal(p, yo),
-      respondioMiTribu: varios || (fase === "robo") === (yo === turno) ? null : mia,
-      pregunta: jugando ? { texto: q.texto, opciones: abiertas(p), quitada: p.fase === "robo" ? fallo : null, vale: p.fase === "pregunta" ? valeTurno(p.ayuda) : quien === null ? valeRobo("doble", false) : valeAhora(p, quien), todas: q.opciones } : null,
-      revelado: fase === "revelar" ? { texto: q.texto, correcta: q.correcta, explica: q.explica, ref: q.ref, gano: p.gano && { tribu: p.gano.silla, como: p.gano.como, puntos: valeGanado(p) }, falloTurno: fallo } : null,
+      respondioMiTribu: varios ? null : mia,
+      contestaron: todas && jugando ? Object.keys(p.resp).map(Number) : [],
+      pregunta: jugando ? { texto: q.texto, opciones: abiertas(p, varios ? turno : yo), quitada: p.fase === "robo" ? fallo : null, vale: quien === null ? PUNTOS_TRIBUS.robo : valeAhora(p, quien), todas: q.opciones } : null,
+      revelado: fase === "revelar" ? { texto: q.texto, correcta: q.correcta, explica: q.explica, ref: q.ref, gano: p.gano && { tribu: p.gano.silla, como: p.gano.como, puntos: valeGanado(p) }, falloTurno: fallo, cada: p.cada } : null,
       ayuda: p.ayuda,
       puedoAyuda: !p.sillas[turno].bot && puedeAyudar(p, turno),
       tribus: p.sillas.map((s, n) => {
         const { id, nombre, icono, color, ref, ayuda } = tribuEn(p, n);
-        return { n, id, nombre, icono, color, ref, ayuda, gastada: p.gastadas[n], aciertos: p.notas.filter((x) => "gano" in x && x.gano === n).length, puntos: p.puntos[n], miembros: [s.nombre] };
+        return { n, id, nombre, icono, color, ref, ayuda, gastada: gastada(p, n), aciertos: p.notas.filter((x) => "gano" in x && acertoTribu(x, n)).length, puntos: p.puntos[n], miembros: [s.nombre] };
       }),
       local,
     };
@@ -449,6 +470,7 @@ export function vistaLocal(p: PartidaLocal, yo: number | null, t: number): Vista
         ? {
             modo: q.modo, muestra: q.muestra, correcta: q.correcta, verso: q.verso, primero: primero === null ? null : p.sillas[primero].nombre,
             aciertos: buenas.map(([n, x]) => ({ nombre: p.sillas[n].nombre, ms: x.ms })), mia, bien: mia === q.correcta, puntos: mia !== q.correcta ? 0 : primero === yo ? ESGRIMA.primero : ESGRIMA.acierto,
+            eligio: Object.entries(p.resp).filter(([, x]) => x.o).sort((a, b) => a[1].ms - b[1].ms).map(([n, x]) => ({ nombre: p.sillas[+n].nombre, o: x.o })),
           }
         : null,
     tabla,
@@ -458,6 +480,7 @@ export function vistaLocal(p: PartidaLocal, yo: number | null, t: number): Vista
 /** Lo que se llevó quien ganó la pregunta que está a la vista. */
 function valeGanado(p: PartidaLocal): number {
   const x = p.notas[p.ronda] as NotaTribus;
+  if (p.cada) return p.cada.find((c) => c.tribu === x.gano)!.puntos;
   return x.robo ? valeRobo(x.ayuda === "entero" ? "entero" : "doble", false) : valeTurno(x.ayuda);
 }
 

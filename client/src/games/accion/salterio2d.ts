@@ -26,6 +26,8 @@ export class Salterio2D implements Escena2D {
   private tabla: HTMLCanvasElement | null = null;
   private vidrios: HTMLCanvasElement[] = [];
   private madera: HTMLImageElement | null = null;
+  private saul: HTMLImageElement | null = null;
+  private paz = 0.3;
   private vibra = [0, 0, 0, 0];
   private brilla = [0, 0, 0, 0];
   private late = 0;
@@ -34,6 +36,11 @@ export class Salterio2D implements Escena2D {
   private chispas: Chispa[] = [];
   private rotulos: (Rotulo | null)[] = [null, null, null, null];
   private numero: { n: number; t: number } | null = null;
+  // las ondas que recorren la madera, las motas de luz de la seguidilla y el cierre del himno (-1: aún suena)
+  private ondas: { c: number; t: number; barre: boolean }[] = [];
+  private motas = 0;
+  private cierre = -1;
+  private bien = 0;
   // la mano: qué dedo va en qué cuerda, las teclas, y los toques que todavía no entran en un cuadro
   private dedos = new Map<number, number>();
   private teclas = new Set<number>();
@@ -42,9 +49,11 @@ export class Salterio2D implements Escena2D {
   private quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private raton = matchMedia("(hover:hover) and (pointer:fine)").matches;
   private letra = getComputedStyle(document.body).fontFamily;
-  constructor(private b: Bucle<EstadoSalterio>, private al: { cuadro: (ahora: number) => void }) {}
+  constructor(private b: Bucle<EstadoSalterio>, private al: { cuadro: (ahora: number) => void }) {
+    if (import.meta.env.DEV) Object.assign(window, { __ac: { m: this, b } });
+  }
   async listas() {
-    this.madera = await pinta("mesa3d/t-nogal");
+    [this.madera, this.saul] = await Promise.all([pinta("mesa3d/t-nogal"), pinta("accion/sal-saul")]);
     this.arma();
   }
 
@@ -76,6 +85,8 @@ export class Salterio2D implements Escena2D {
     const c = entre(Math.round((x - this.cx) / this.gap + 1.5), 0, 3);
     this.dedos.set(ev.pointerId, c);
     this.aprieta(c);
+    // la cuerda se mueve en el mismo instante del toque
+    this.vibra[c] = Math.max(this.vibra[c], 0.5);
   }
   /** Al deslizar el dedo, suena cada cuerda que cruza, como en un arpa. */
   mueve(x: number, _y: number, ev: PointerEvent) {
@@ -156,8 +167,10 @@ export class Salterio2D implements Escena2D {
       this.numero = s.n! >= 1 && s.n! <= 3 ? { n: s.n!, t: 0 } : null;
     } else if (s.t === "toca") {
       const v = Number(s.k);
-      this.vibra[c] = 1;
+      this.vibra[c] = v === 3 ? 1.45 : 1.05;
       this.brilla[c] = v / 3;
+      // «¡Perfecta!» manda una onda por la madera: unas veces en aros, otras subiendo por la tabla
+      if (v === 3 && !this.quieto) this.ondas.push({ c, t: 0, barre: s.n! % 2 === 1 });
       this.rotulos[c] = { texto: texto ?? "", t: 0, v };
       const { x, y } = this.lugar(c, 0);
       if (!this.quieto) for (let i = 0; i < 4 + v * 5; i++) {
@@ -166,14 +179,23 @@ export class Salterio2D implements Escena2D {
       }
     } else if (s.t === "aire") this.vibra[c] = Math.max(this.vibra[c], 0.35);
     else if (s.t === "larga") (this.brilla[c] = 1), (this.vibra[c] = 0.7);
+    else if (s.t === "fin" || s.t === "calla") {
+      // la última nota se queda sonando: las cuatro cuerdas se asientan despacio
+      this.cierre = 0;
+      this.bien = s.t === "calla" ? 0 : s.n === 1 ? 1 : 0.5;
+      if (this.bien && !this.quieto) this.vibra = [1.6, 1.8, 2, 1.7];
+    }
   }
 
   pinta(c: CanvasRenderingContext2D, dt: number) {
     const { b, w, h, yp, r, gap } = this, e = b.e, alfa = b.corre(dt), ahora = e.n - 1 + alfa, viaje = e.nivel.viaje;
     this.al.cuadro(ahora);
     if (!this.tabla) return;
+    if (this.cierre >= 0) this.cierre += dt;
     this.reloj += dt;
-    const baja = (x: number, ms: number) => x * Math.exp(-dt / ms), quiere = entre(e.alivio / 100, 0, 1);
+    const baja = (x: number, ms: number) => x * Math.exp(-dt / ms), cierra = this.cierre < 0 ? -1 : Math.min(1, this.cierre / 1400);
+    // con la seguidilla la sala se llena de luz; al acabar bien, del todo, y si el rey se va, se apaga
+    const racha = Math.min(1, e.racha / 40), quiere = cierra < 0 ? entre(e.alivio / 100 + racha * 0.3, 0, 1.15) : this.bien === 1 ? 1.25 : this.bien ? e.alivio / 100 : 0;
     this.luz += (quiere - this.luz) * (1 - Math.exp(-dt / 500));
     this.late = baja(this.late, 160);
     // la luz de las lámparas: crece con el alivio del rey
@@ -188,10 +210,11 @@ export class Salterio2D implements Escena2D {
       c.fillRect(0, 0, w, h);
     }
     c.drawImage(this.tabla, 0, 0, w, h);
+    this.madera_(c, dt);
 
     // las cuerdas
     for (let k = 0; k < 4; k++) {
-      this.vibra[k] = baja(this.vibra[k], 210);
+      this.vibra[k] = baja(this.vibra[k], cierra >= 0 ? 1100 : 340);
       this.brilla[k] = baja(this.brilla[k], 260);
       const lejos = this.lugar(k, 1), aqui = this.lugar(k, 0), fondo = { x: this.cx + (k - 1.5) * gap * ((h - this.yv) / (yp - this.yv)), y: h }, sostiene = e.tiene[k] >= 0;
       if (this.brilla[k] > 0.03 || sostiene) {
@@ -207,16 +230,32 @@ export class Salterio2D implements Escena2D {
       g.addColorStop(0.3, "#dcb878b0");
       g.addColorStop(1, "#ffe9bd");
       c.strokeStyle = g;
-      const a = (this.quieto ? 0 : this.vibra[k] * 9) + (sostiene && !this.quieto ? 2.4 : 0), lleva = Math.sin(this.reloj * 0.07 + k) * a;
-      for (const [d, ancho, al] of a > 0.4 ? ([[a, 1.1, 0.35], [-a, 1.1, 0.35], [lleva, 2.2, 1]] as const) : ([[0, 2.2, 1]] as const)) {
+      // la cuerda vibra de verdad: un huso entre sus dos extremos que se va cerrando
+      const a = (this.quieto ? 0 : this.vibra[k] * 10) + (sostiene && !this.quieto ? 3 : 0), lleva = Math.sin(this.reloj * 0.075 + k * 1.7), cuerpo = (d: number, ancho: number, al: number, rizo = 0) => {
         c.globalAlpha = al;
         c.lineWidth = ancho;
         c.beginPath();
         c.moveTo(lejos.x, lejos.y);
-        c.quadraticCurveTo((lejos.x + aqui.x) / 2 + d, lejos.y + (yp - lejos.y) * 0.62, aqui.x, yp);
+        if (d || rizo) for (let i = 1; i < 18; i++) {
+          const u = i / 18, q = Math.sin(Math.PI * u) * d + Math.sin(Math.PI * 3 * u) * rizo;
+          c.lineTo(lejos.x + (aqui.x - lejos.x) * u + q, lejos.y + (yp - lejos.y) * u);
+        }
+        c.lineTo(aqui.x, yp);
         c.lineTo(fondo.x, fondo.y);
         c.stroke();
-      }
+      };
+      if (a > 0.4) {
+        c.fillStyle = VIDRIOS[k][0] + hex(Math.min(0.28, a / 50));
+        c.beginPath();
+        for (let i = 0; i <= 36; i++) {
+          const u = i <= 18 ? i / 18 : (36 - i) / 18, q = Math.sin(Math.PI * u) * a * (i <= 18 ? 1 : -1);
+          c.lineTo(lejos.x + (aqui.x - lejos.x) * u + q, lejos.y + (yp - lejos.y) * u);
+        }
+        c.fill();
+        cuerpo(a, 1.2, 0.5);
+        cuerpo(-a, 1.2, 0.5);
+        cuerpo(a * lleva, 2.6, 1, a * 0.22 * Math.sin(this.reloj * 0.17 + k));
+      } else cuerpo(0, 2.2, 1);
       c.globalAlpha = 1;
     }
 
@@ -310,8 +349,9 @@ export class Salterio2D implements Escena2D {
         c.stroke();
       }
       const o = this.rotulos[k];
-      if (o && (o.t += dt) < 620) {
-        const { x } = this.lugar(k, 0), s = Math.min(1, o.t / 90), va = entre((620 - o.t) / 260, 0, 1);
+      // el letrero se queda lo bastante para leerlo
+      if (o && (o.t += dt) < 1600) {
+        const { x } = this.lugar(k, 0), s = Math.min(1, o.t / 90), va = entre((1600 - o.t) / 260, 0, 1);
         c.globalAlpha = va;
         c.font = `900 ${Math.round((o.v === 3 ? 17 : 15) * (0.7 + 0.3 * s))}px ${this.letra}`;
         c.textAlign = "center";
@@ -319,7 +359,7 @@ export class Salterio2D implements Escena2D {
         c.lineWidth = 4;
         c.strokeStyle = "#120804d9";
         c.lineJoin = "round";
-        const y = yp - r * 1.5 - (this.quieto ? 0 : o.t * 0.022), mitad = c.measureText(o.texto).width / 2 + 6, X = entre(x, mitad, w - mitad);
+        const y = yp - r * 1.5 - (this.quieto ? 0 : 20 * (1 - Math.exp(-o.t / 300))), mitad = c.measureText(o.texto).width / 2 + 6, X = entre(x, mitad, w - mitad);
         c.strokeText(o.texto, X, y);
         c.fillStyle = o.v === 3 ? "#ffe08a" : o.v === 2 ? "#c9f5df" : "#f1dfca";
         c.fillText(o.texto, X, y);
@@ -337,6 +377,7 @@ export class Salterio2D implements Escena2D {
       c.fill();
     }
     c.globalAlpha = 1;
+    this.sala(c, dt, cierra);
     if (this.numero && (this.numero.t += dt) < 700) {
       const q = this.numero, a = Math.min(1, q.t / 120, (700 - q.t) / 260);
       c.globalAlpha = Math.max(0, a);
@@ -349,6 +390,99 @@ export class Salterio2D implements Escena2D {
       c.fillText(String(q.n), this.cx, this.techo + (yp - this.techo) * 0.68);
       c.shadowBlur = 0;
       c.globalAlpha = 1;
+    }
+  }
+  /** Las ondas de luz sobre la tabla: aros aplastados que salen del puente, o un resplandor que la recorre hacia el fondo. */
+  private madera_(c: CanvasRenderingContext2D, dt: number) {
+    this.ondas = this.ondas.filter((o) => (o.t += dt) < 800);
+    if (!this.ondas.length) return;
+    const { yp, h, gap, cx, yv } = this, medio = (y: number) => 2.12 * gap * ((y - yv) / (yp - yv)), lejos = this.lugar(0, 1).y;
+    c.save();
+    c.beginPath();
+    c.moveTo(cx - medio(lejos), lejos);
+    c.lineTo(cx + medio(lejos), lejos);
+    c.lineTo(cx + medio(h), h);
+    c.lineTo(cx - medio(h), h);
+    c.clip();
+    c.globalCompositeOperation = "lighter";
+    for (const o of this.ondas) {
+      const t = o.t / 800, x = this.lugar(o.c, 0).x;
+      if (o.barre) {
+        const y = yp - (yp - lejos) * t, g = c.createLinearGradient(0, y - 34, 0, y + 34);
+        g.addColorStop(0, "#0000");
+        g.addColorStop(0.5, VIDRIOS[o.c][1] + hex(0.55 * (1 - t)));
+        g.addColorStop(1, "#0000");
+        c.fillStyle = g;
+        c.fillRect(0, y - 34, this.w, 68);
+      } else for (let i = 0; i < 3; i++) {
+        const u = t * 1.25 - i * 0.12;
+        if (u <= 0 || u >= 1) continue;
+        c.strokeStyle = VIDRIOS[o.c][i ? 1 : 0] + hex(0.6 * (1 - u));
+        c.lineWidth = 9 * (1 - u) + 1;
+        c.beginPath();
+        c.ellipse(x, yp, gap * 4.2 * u, gap * 3 * u, 0, 0, 7);
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+  /** La luz que flota con la seguidilla, y el rey Saúl en su rincón, más sereno cuanto más alivio halla. */
+  private sala(c: CanvasRenderingContext2D, dt: number, fin: number) {
+    const { w, h, yp } = this, e = this.b.e;
+    const quiere = fin >= 0 ? (this.bien === 1 ? 44 : 0) : Math.min(36, e.racha);
+    this.motas += (quiere - this.motas) * (1 - Math.exp(-dt / 600));
+    if (!this.quieto) for (let i = 0; i < Math.round(this.motas); i++) {
+      const v = (this.reloj * (0.000025 + (i % 7) * 0.000006) + i * 0.618) % 1, x = ((i * 0.381) % 1) * w + Math.sin(this.reloj / 900 + i) * 14, y = h * (1 - v);
+      c.globalAlpha = Math.sin(Math.PI * v) * (0.55 + 0.35 * Math.sin(this.reloj / 210 + i * 2));
+      c.fillStyle = "#ffdf9a";
+      circulo(c, x, y, 1.3 + (i % 3) * 0.8);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+    // el rey se asoma cuando se quita el letrero del himno, para no taparlo
+    if (e.n < e.p.entrada - e.nivel.viaje * 0.5) return;
+    // acostado, los botones van a la izquierda: el rey se sienta a la derecha
+    const lados = this.techo < 12, R = lados ? entre(h * 0.12, 30, 76) : entre(Math.min(w * 0.092, h * 0.07), 24, 46), x = lados ? this.cx + this.gap * 2.3 : Math.max(R + 8, this.cx - this.gap * 2.35), y = lados ? R + 14 : this.techo + R + 6;
+    this.paz += ((fin >= 0 ? (this.bien === 1 ? 1 : this.bien ? 0.55 : 0) : entre(e.alivio / 100, 0, 1)) - this.paz) * (this.quieto ? 1 : 1 - Math.exp(-dt / 420));
+    const paz = this.paz, mal = 1 - paz;
+    const g = c.createRadialGradient(x, y, 2, x, y, R * 1.5);
+    g.addColorStop(0, `rgb(${Math.round(60 + paz * 180)},${Math.round(44 + paz * 116)},${Math.round(70 - paz * 10)})`);
+    g.addColorStop(0.68, `rgb(${Math.round(30 + paz * 90)},${Math.round(20 + paz * 54)},${Math.round(40 - paz * 14)})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    circulo(c, x, y, R * 1.5);
+    c.fill();
+    c.save();
+    c.translate(x, y);
+    circulo(c, 0, 0, R);
+    c.clip();
+    // el mismo rostro dos veces, turbado y en paz: uno se va volviendo el otro. La cabeza le cae cuando sufre
+    const cara = this.saul, q = entre((paz - 0.3) / 0.5, 0, 1), t = q * q * (3 - 2 * q), D = R * 2.16;
+    c.translate(0, mal * R * 0.09 + (this.quieto ? 0 : Math.sin(this.reloj / (paz > 0.6 ? 900 : 260)) * R * (paz > 0.6 ? 0.016 : mal * 0.022)));
+    c.rotate(mal * 0.07);
+    if (cara) for (const [i, a] of [[0, 1], [1, t]]) {
+      if (!a) continue;
+      c.globalAlpha = a;
+      c.drawImage(cara, i * cara.height, 0, cara.height, cara.height, -D / 2, -D / 2, D, D);
+    }
+    c.globalAlpha = 1;
+    // la sombra que lo oprime se va levantando, y le llega la luz de la lámpara
+    c.fillStyle = `rgba(18,12,38,${mal * 0.5})`;
+    c.fillRect(-D, -D, D * 2, D * 2);
+    c.fillStyle = `rgba(255,186,84,${t * 0.12})`;
+    c.fillRect(-D, -D, D * 2, D * 2);
+    c.restore();
+    c.strokeStyle = paz > 0.6 ? "#ffd97a" : "#8a6a3a";
+    c.lineWidth = 2.5;
+    circulo(c, x, y, R);
+    c.stroke();
+    // al acabar, un resplandor que sube desde el puente
+    if (fin >= 0 && this.bien === 1 && !this.quieto) {
+      const t = Math.min(1, this.cierre / 2600), q = c.createRadialGradient(this.cx, yp, 4, this.cx, yp, h * (0.2 + t * 0.9));
+      q.addColorStop(0, `rgba(255,226,150,${0.35 * Math.sin(Math.PI * Math.min(1, t * 0.8))})`);
+      q.addColorStop(1, "rgba(255,200,100,0)");
+      c.fillStyle = q;
+      c.fillRect(0, 0, w, h);
     }
   }
   /** Dónde está una cuerda, para los avisos que vuelan. */

@@ -177,12 +177,28 @@ function Mesa({ d, ronda, viva, otra, capitulo, salir, cosa }: Props & { cosa: C
       if (dia && (e.fin === 1 || j === "me-rindo")) elDiaHecho(d.id, dia, { dia, puntos: e.puntos, t: e.t, ...(e.fin === 1 ? {} : { visto: true }) });
       // quien pidió la solución la ve antes que el resultado
       if (j === "me-rindo") setFin("mira");
-      else acaba.current = window.setTimeout(() => (setFin("sale"), e.fin ? suena.gana() : suena.pierde()), quieto() ? 700 : e.fin === 1 ? d.celebra : 1300);
+      else {
+        // con menos movimiento no hay nada que esperar, pero sí algo que leer: la palabra que era, el versículo
+        const ms = e.fin === 1 ? d.celebra : (d.lamenta ?? 1300);
+        acaba.current = window.setTimeout(() => (setFin("sale"), e.fin ? suena.gana() : suena.pierde()), quieto() ? Math.min(2400, ms) : ms);
+      }
     } else guardar();
     pinta();
     return true;
   }, [cosa, d, e, guardar, inicio, r, ronda]);
   useEffect(() => () => clearTimeout(acaba.current), []);
+  // «un toque salta la escena final»: el tablero que la cuenta avisa con este suceso y el resultado sale ya
+  useEffect(() => {
+    const ya = () => {
+      if (viva || e.fin === null || fin !== "no") return;
+      clearTimeout(acaba.current);
+      setFin("sale");
+      if (e.fin) suena.gana();
+      else suena.pierde();
+    };
+    addEventListener("mn-salta-final", ya);
+    return () => removeEventListener("mn-salta-final", ya);
+  }, [e, fin, viva]);
   // se anota en cuanto termina: quien sale durante la celebración no pierde lo que ganó
   const acabo = e.fin !== null, anotada = useRef(false), [ganado, setGanado] = useState<Ganancia | null | undefined>();
   useEffect(() => {

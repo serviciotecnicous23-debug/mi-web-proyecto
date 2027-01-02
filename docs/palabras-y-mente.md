@@ -35,7 +35,9 @@ vieja `/juegos/mente/<id>` lleva a la suya.
 | `familias` | De generación en generación | Diecisiete árboles de familia de la Biblia, con sus esposas y sus hijos |
 | `oveja` | La oveja perdida | Aventura: ir de noche con la lámpara por el monte, siguiendo huellas y balidos, y volver con ella (Lucas 15) |
 | `graneros` | Los graneros de José | Aventura: siete años de cosecha y siete de hambre en las ciudades de Egipto (Génesis 41) |
-| `viajes` | Los viajes de Pablo | Aventura: de ciudad en ciudad por tierra y por mar, con las semanas contadas (Hechos 13 a 28) |
+
+`viajes` («Los viajes de Pablo») sale en la carpeta Aventura, pero es un juego de acción (`docs/juegos-de-accion.md`): el del mapa, con sus semanas y
+sus provisiones, resultó casi imposible de ganar y se cambió por el del barco (1-ene-2027).
 
 Todos traen lo mismo que los de mesa (`docs/camino-de-los-juegos.md`): historia de 6 capítulos con tres estrellas, tres misiones al día,
 medallas, rangos y tabla. Y además:
@@ -75,6 +77,14 @@ una partida jugada más rápido de lo que una persona puede tocar.
 
 Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de la lengua de quien juega.
 
+### Cómo termina cada uno
+Cada juego cuenta su final en la mesa antes del cuadro de resultados (1-ene-2027, pedido de Luis: que dé tiempo de ver y de leer).
+- Cuánto dura lo dice su ficha en `juegos.ts`: `celebra` si se gana y `lamenta` si se pierde (1,3 segundos si no lo dice). Al alargar o acortar
+  una animación del final hay que cambiar ese número: aquí **no** se mira `data-contando`. Con «reducir movimiento», hasta 2,4 segundos.
+- Lo de cada grupo va en su propia hoja de estilo (`mente-letras1.css`, `mente-letras2.css`, `mente-demas1.css`…), con las clases de su juego.
+  `vivos.css` retrasa a los hijos de `.mn-juego > div`, así que una animación propia necesita un selector con más peso (`.mn` delante).
+- Recargar a media partida no repite las animaciones: se anima lo que cambia, no lo que ya estaba.
+
 ## Agregar un juego
 1. Su motor en `shared/mente/<id>.ts` y su línea en `shared/mente/todos.ts`.
 2. Su historia, misiones, medallas y rangos en `caminos-mente.ts`. Los narradores son solo personas con retrato.
@@ -86,12 +96,11 @@ Las palabras y los versículos se bajan solo al entrar a un juego, y solo los de
    tres lenguas, y comprueba que el servidor da lo mismo.
 6. Los textos nuevos, a los catálogos de inglés y portugués (`docs/idiomas.md`).
 
-Los juegos de pensar con botones (graneros, viajes):
+Los juegos de pensar con botones (graneros):
 - Los botones llevan `useUnToque`: el segundo toque de un toque doble no cuenta, aunque la pantalla ya haya puesto otro botón en ese lugar.
-- Todo lo que cuesta algo se dice antes de hacerlo, y lo que llevaría a perder sin remedio no se deja hacer (`freno` en `viajes.ts`).
+- Todo lo que cuesta algo se dice antes de hacerlo, y lo que llevaría a perder sin remedio no se deja hacer.
 - El que aconseja busca un buen plan entero sobre una copia de la partida, y con esa misma búsqueda `empezar` comprueba que el tablero tenga
   salida. Si se tocan las reglas, hay que volver a mirar que se gane siempre siguiendo el consejo y que las metas de los capítulos se puedan.
-- Los caminos de `viajes-mapa.ts` son los del atlas de la academia (`server/academia/atlas/viajes-de-pablo.ts`).
 
 Dos trampas que ya nos pasaron:
 - `useEffect(() => caja.scrollTo(…))`, sin llaves, tumba la pantalla en los navegadores nuevos: correr la página ahora devuelve una

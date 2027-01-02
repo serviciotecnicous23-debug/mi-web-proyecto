@@ -58,6 +58,7 @@ export class Escena {
   private pose: Pose = { alto: 60, giro: 0, dist: 20, dx: 0, dy: 0, mira: new Vector3() };
   private vivas = new Set<Viva>();
   private camaraViva: Viva | null = null;
+  private rumbo: Pose | null = null;
   private raf = 0;
   private antes = 0;
   private sucio = false;
@@ -236,9 +237,14 @@ export class Escena {
     this.ponCamara(this.resuelve(puntos, m, o), c);
     return sitios.map((p) => this.proyecta(p, c));
   }
-  /** Desde dónde se mira ahora, para volver ahí después de acercarse a algo (`lleva`). */
+  /** Desde dónde se mira ahora. */
   get vista(): Pose {
     return { ...this.pose, mira: this.pose.mira.clone() };
+  }
+  /** Adónde volver (`lleva`) después de acercarse a algo: desde donde se mira o, si la cámara iba de camino (al girar el teléfono, por ejemplo), adonde iba. */
+  get casa(): Pose {
+    const p = this.rumbo ?? this.pose;
+    return { ...p, mira: p.mira.clone() };
   }
   encuadra(puntos: Vector3[], m: Mirada, o: Orillas, ms = 850) {
     this.lleva(this.resuelve(puntos, m, o), ms);
@@ -246,17 +252,18 @@ export class Escena {
   lleva(b: Pose, ms = 850, fin?: () => void) {
     const a = this.vista;
     if (this.camaraViva) this.vivas.delete(this.camaraViva);
+    this.rumbo = b;
     this.camaraViva = this.anima(ms, (k0) => {
       const k = suave(k0);
       this.pose = { alto: mezcla(a.alto, b.alto, k), giro: mezcla(a.giro, b.giro, k), dist: mezcla(a.dist, b.dist, k), dx: mezcla(a.dx, b.dx, k), dy: mezcla(a.dy, b.dy, k), mira: new Vector3().lerpVectors(a.mira, b.mira, k) };
       this.ponCamara();
-    }, () => ((this.camaraViva = null), fin?.()));
+    }, () => ((this.camaraViva = this.rumbo = null), fin?.()));
     if (ms <= 0) this.avanza(0);
   }
   /** Se acerca de a poco a ese encuadre, cuadro por cuadro, para seguir a alguien que camina (`k`: cuánto se acerca ahora, de 0 a 1). */
   sigue(puntos: Vector3[], m: Mirada, o: Orillas, k: number) {
     if (this.camaraViva) this.vivas.delete(this.camaraViva);
-    this.camaraViva = null;
+    this.camaraViva = this.rumbo = null;
     const a = this.pose, b = this.resuelve(puntos, m, o);
     this.pose = { alto: mezcla(a.alto, b.alto, k), giro: mezcla(a.giro, b.giro, k), dist: mezcla(a.dist, b.dist, k), dx: mezcla(a.dx, b.dx, k), dy: mezcla(a.dy, b.dy, k), mira: new Vector3().lerpVectors(a.mira, b.mira, k) };
     this.ponCamara();
@@ -264,7 +271,7 @@ export class Escena {
   /** Se pone de una vez en ese encuadre (quien lo pide ya lo mueve de a poco). */
   fija(puntos: Vector3[], m: Mirada, o: Orillas) {
     if (this.camaraViva) this.vivas.delete(this.camaraViva);
-    this.camaraViva = null;
+    this.camaraViva = this.rumbo = null;
     this.pose = this.resuelve(puntos, m, o);
     this.ponCamara();
   }

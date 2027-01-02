@@ -25,7 +25,7 @@ import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
 import { VIVOS, esVivo, portadaDeVivo } from "@shared/vivo";
 import { NIVELES_BOT, opcionesDeSala, opcionesElegidas, type NivelBot } from "@shared/mesa";
 import { MesaFinal, MesaJuego, useMusicaDeJuego } from "./mesa";
-import { Confeti, useYaConto } from "./mesa/vida";
+import { Confeti, ESPERA_FINAL, useYaConto } from "./mesa/vida";
 import { VozDeLaSala, conQuien } from "@/games/voz/Charla";
 import {
   CARITAS, FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, SALA_MAX, VERSO_PATIO,
@@ -791,7 +791,7 @@ function ResultadoView({ sala }: { sala: SalaVista }) {
   const yaSono = useRef(false);
   const gane = !!r?.puestos.find((x) => x.yo)?.gano;
   // la mesa cuenta primero cómo terminó (el jaque mate), y el resultado sale después
-  const listo = useYaConto();
+  const listo = useYaConto(r?.juego === "mesa" ? (ESPERA_FINAL[r.mesa ?? ""] ?? 1400) : 0);
   // al ganar, confeti (una vez, al llegar el resultado)
   const [confeti, setConfeti] = useState(0);
   useEffect(() => {

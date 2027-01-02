@@ -11,7 +11,7 @@ import { ConIcono } from "../templo/iconos";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
 import { AvisoMesa, Confeti, RelojAnillo, Sello, colorDe, figurasDe, quedaMs, sinRobot, useAhora, useAvisoCorto, useGolpeFinal, useMusicaDeJuego, type PropsMesa } from "../templo/mesa/vida";
 import { Gente, Nombre, Vista3D } from "./comun3d";
-import { MesaEscaleras } from "./escaleras-mesa";
+import { MesaEscaleras, antesDeAcabar } from "./escaleras-mesa";
 import { AIRES } from "./escena";
 import { Lienzo } from "./Lienzo";
 import "./escaleras.css";
@@ -21,14 +21,14 @@ const AIRE = { ...AIRES.noche, sol: "#ffe6c2", fuerza: 1.05, hojas: false as con
 const ATAJOS = [...ESCALERAS_JACOB, ...SERPIENTES];
 type Leccion = { n: number; id: string; a: number | null };
 
-export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMesa<EscalerasVista, JugadaEscaleras>) {
+export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn, contar }: PropsMesa<EscalerasVista, JugadaEscaleras>) {
   useMusicaDeJuego("escaleras");
   const ahora = useAhora(250);
   const [mesa, setMesa] = useState<MesaEscaleras | null>(null);
   const [lista, setLista] = useState(false);
   const [cenital, setCenital] = useState(false);
   /** Lo que ya se vio: dónde está cada quien, a quién le toca y lo último que salió en el dado. */
-  const [pos, setPos] = useState(v.pos);
+  const [pos, setPos] = useState(() => (contar && antesDeAcabar(v)?.v.pos) || v.pos);
   const [turno, setTurno] = useState(v.turno);
   const [salio, setSalio] = useState<{ a: number; dado: number } | null>(null);
   /** El último dado de cada quien, en la esquina de su placa. */
@@ -42,6 +42,8 @@ export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
   const [mandando, setMandando] = useState(false);
   const [figuras] = useState(() => figurasDe(nombres));
   const yo = v.yo, miTurno = yo !== null && v.turno === yo && v.fase === "jugando";
+  // el resultado espera a que se vea cómo llegó (si se abre una partida ya terminada, no)
+  const [visto, setVisto] = useState(v.fase === "fin" && !contar), contando = v.fase === "fin" && !visto;
 
   useEffect(() => {
     if (mesa) void Promise.all([mesa.m.listas(), MesaEscaleras.gente(figuras)]).then(() => setLista(true));
@@ -53,7 +55,9 @@ export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
     mesa.alCuadrar = (x) => {
       setPos(x.pos);
       setTurno(x.turno);
+      if (x.fase === "fin" && !mesa.cuentaFinal) setTimeout(() => setVisto(true), 900);
     };
+    mesa.alAcabar = () => setVisto(true);
     mesa.alPasar = (ev) => {
       if (ev.t === "dado") {
         setTurno(ev.a);
@@ -76,13 +80,23 @@ export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
     };
     mesa.alLlegar = (ev) => {
       setPos((l) => l.map((p, a) => (a === ev.a ? ev.fin : p)));
-      if (ev.fin !== ESCALERAS.meta) return;
+      if (ev.fin === ESCALERAS.meta) setLeccion(null);
+    };
+    mesa.alAbrir = (a) => {
       setConfeti((x) => x + 1);
       mesaSonido.fiesta();
-      setSello({ n: ev.n, sub: nombres[ev.a] ?? "" });
+      setSello({ n: Date.now(), sub: nombres[a] ?? "" });
     };
-    mesa.pon(v);
+    mesa.pon(v, contar);
   }, [mesa, lista, v]); // eslint-disable-line react-hooks/exhaustive-deps
+  // un toque apura el final (y no abre la tarjeta que quede debajo del dedo); y si la página se quedó dormida, el resultado sale igual
+  const apurado = useRef(0);
+  useEffect(() => {
+    if (!contando) return;
+    const apura = () => ((apurado.current = performance.now() + 700), mesa?.apuraFinal()), x = setTimeout(() => setVisto(true), 16000);
+    window.addEventListener("pointerdown", apura);
+    return () => (clearTimeout(x), window.removeEventListener("pointerdown", apura));
+  }, [contando, mesa]);
   // en los teléfonos bajitos, después de leerla la tarjeta se queda con lo esencial (se toca y vuelve a abrirse)
   useEffect(() => {
     setBreve(false);
@@ -108,7 +122,7 @@ export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
     if (!r.ok && r.message) setAviso(r.message);
   }
   if (mesa) {
-    mesa.sirve = (id) => (id === MesaEscaleras.DADO ? miTurno : true);
+    mesa.sirve = (id) => (id === MesaEscaleras.DADO ? miTurno : !contando && performance.now() > apurado.current);
     mesa.alTocar = (id) => {
       if (id === MesaEscaleras.DADO) void tirar();
       else lee(MesaEscaleras.atajo(id).id);
@@ -120,14 +134,15 @@ export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
     setGuia(false);
     setLeccion({ n: Date.now(), id, a: null });
   }
-  useGolpeFinal(v.fase === "fin", v.ganador !== null && v.ganador === yo, yo !== null);
+  useGolpeFinal(v.fase === "fin" && !contando, v.ganador !== null && v.ganador === yo, yo !== null && !contar);
 
   const asientos = nombres.map((nombre, n) => ({ n, nombre, bot: bots[n] }) as never);
   const at = leccion && ATAJOS.find((x) => x.id === leccion.id)!, sube = !!at && at.a > at.de, quien = leccion?.a ?? null;
   const frase: ReactNode =
     v.fase === "preparar" ? <>¡Ya empieza!</>
     : salio ? (salio.a === yo ? `Sacaste ${salio.dado}` : `${sinRobot(nombres[salio.a] ?? "")} sacó ${salio.dado}`)
-    : v.fase === "fin" ? <>Terminó</>
+    : v.fase === "fin" && v.ganador !== null && pos[v.ganador] === ESCALERAS.meta ? (v.ganador === yo ? <>¡Llegaste a la puerta del cielo!</> : `¡${sinRobot(nombres[v.ganador] ?? "")} llegó a la puerta del cielo!`)
+    : v.fase === "fin" && !contando ? <>Terminó</>
     : turno === yo ? <>¡Te toca!</>
     : <>Tira <Nombre de={nombres[turno] ?? ""} /></>;
   const puedo = miTurno && !mandando && ((turno === yo && (!salio || !!mesa?.e.quieto)) || suelto === ultimo);
@@ -177,12 +192,13 @@ export function Escaleras3D({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
             ) : (
               <p className="m3-pista esc-frase" role="status" style={{ "--suyo": colorDe(salio?.a ?? turno) } as React.CSSProperties}>{frase}</p>
             )}
-            <Vista3D cenital={cenital} pon={setCenital} />
+            {!contar && <Vista3D cenital={cenital} pon={setCenital} />}
           </div>
         </div>
       }
     >
       <Confeti disparo={confeti} />
+      {contando && <span hidden data-contando />}
       {sello && <Sello llave={sello.n} texto="¡A la 100!" sub={sello.sub} color="#b8862a" />}
       <div className="esc-aviso"><AvisoMesa texto={aviso} /></div>
       <div className="m3-teclas m3-lista" role="group" aria-label="Lo que enseña cada escalera y cada serpiente">

@@ -1,15 +1,20 @@
 /** Mosaicos: con las cuentas de cada fila y cada columna se descubre un dibujo. Las reglas están en shared/mente/mosaico.ts. */
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Square, X } from "lucide-react";
 import { COLORES, CUADROS } from "@shared/mente/cuadros";
 import { MOSAICO, lineasDe, sigueEn, type EstadoMosaico, type Linea } from "@shared/mente/mosaico";
+import { citaDe } from "@shared/mente/citas";
 import { t, tf } from "@/idioma/contexto";
+import { anillo, brasas, centro, chispas, pedazos, quieto } from "@/games/chispa";
+import { anima, son, useLuego } from "./demas1";
 import { agarra, useLado, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
 import "./mente-2.css";
+import "./mente-demas1.css";
 
 export const motor = MOSAICO;
+const POLVO = ["#d9c3a0", "#b99c74", "#efe2c8"];
 
 export default function Mosaico({ e, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoMosaico>) {
   const lineas = useMemo(() => lineasDe(e), [e]), filas = lineas.filter((l) => !l.v), columnas = lineas.filter((l) => l.v);
@@ -26,6 +31,79 @@ export default function Mosaico({ e, juega, quieta, extra, guarda, ponPista, vue
     const x = setTimeout(() => (setLuz(null), setMal(null)), luz ? 2600 : 700);
     return () => clearTimeout(x);
   }, [luz, mal]);
+
+  const luego = useLuego(), antes = useRef({ p: e.puestas.slice(), l: lineas.filter(lista).map((l) => `${l.v}.${l.n}`), fin: e.fin });
+  const celdaDe = (i: number) => tablero.current?.children[i] as HTMLElement | undefined;
+  /** La tesela cae en su sitio, rebota y levanta una pizca de polvo. */
+  const cae = (i: number, n: number) => {
+    const el = celdaDe(i);
+    son.clinc(e.hilo + n, n * 0.055 + 0.11);
+    anima(el, [
+      { transform: "translateY(-110%) scale(1.35) rotate(-14deg)", zIndex: 3, boxShadow: "0 14px 10px #0006", easing: "cubic-bezier(.6,0,1,.8)" },
+      { transform: "translateY(0) scale(1.16,.8)", zIndex: 3, offset: 0.45, easing: "ease-out" },
+      { transform: "translateY(-22%) scale(.94,1.08) rotate(3deg)", zIndex: 3, offset: 0.68, easing: "ease-in" },
+      { transform: "translateY(0) scale(1.06,.94)", zIndex: 3, offset: 0.86 },
+      { transform: "none", zIndex: 3 },
+    ], { duration: 360, delay: n * 55, fill: "backwards" });
+    if (el && !quieto()) luego(n * 55 + 160, () => {
+      const r = el.getBoundingClientRect();
+      chispas(r.left + r.width / 2, r.bottom - 3, { n: 5, colores: POLVO, fuerza: 0.28, arriba: 0.25 });
+    });
+  };
+  /** La que no iba cae igual, se raja y se hace pedazos; queda la equis. */
+  const rompe = (i: number) => {
+    const el = celdaDe(i);
+    if (!el || quieto()) return;
+    const r = el.getBoundingClientRect(), falsa = document.createElement("b");
+    falsa.className = "mo-falsa";
+    el.append(falsa);
+    son.clinc(0, 0.12);
+    falsa.animate([{ transform: "translateY(-120%) scale(1.4) rotate(16deg)", easing: "cubic-bezier(.6,0,1,.8)" }, { transform: "scale(1.15,.82)", offset: 0.4 }, { transform: "rotate(-9deg)", offset: 0.6 }, { transform: "rotate(9deg)", offset: 0.75 }, { transform: "rotate(-6deg)", offset: 0.9 }, { transform: "none" }], { duration: 430 });
+    luego(430, () => {
+      son.cruje();
+      pedazos(falsa, { n: 6, colores: ["#5d4a3c", "#43312a", "#7a6252"], fuerza: 0.75 });
+      chispas(r.left + r.width / 2, r.top + r.height / 2, { n: 6, colores: POLVO, fuerza: 0.4 });
+      falsa.remove();
+    });
+  };
+  /** Un reflejo recorre la fila o la columna que quedó completa. */
+  const reflejo = (l: Linea, tarda: number) => {
+    const c = l.n % 2 ? [...l.c].reverse() : l.c;
+    c.forEach((i, k) => {
+      const el = celdaDe(i), d = tarda + k * 38;
+      anima(el, [{ filter: "brightness(1)", transform: "none" }, { filter: "brightness(1.9) saturate(1.3)", transform: "translateY(-18%) scale(1.14)", offset: 0.4 }, { filter: "brightness(1)", transform: "none" }], { duration: 380, delay: d });
+      anima(el, [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 460, delay: d, pseudoElement: "::after" });
+    });
+    anima(tablero.current?.closest(".mn-marco")?.querySelector(l.v ? `.mn-columnas li:nth-child(${l.n + 1})` : `.mn-filas li:nth-child(${l.n + 1})`), [{ transform: "none" }, { transform: "scale(1.35)", background: "#ffd66b" }, { transform: "none" }], { duration: 520, delay: tarda + c.length * 19 });
+    for (let k = 0; k < Math.min(5, c.length); k++) son.ola(k + (l.n % 3), tarda / 1000 + k * 0.06);
+  };
+  /** Al final: la ola de color desde el centro, el paño que pule y la piedra que queda brillando. */
+  const pulida = () => {
+    const lejos = Math.hypot(e.w, e.h) / 2;
+    for (let k = 0; k < lejos; k++) son.ola(k, 0.55 + k * 0.11);
+    son.pule(0.9 + lejos * 0.09);
+    luego(1150 + lejos * 90, () => {
+      const m = tablero.current?.closest(".mn-marco");
+      if (!m) return;
+      anima(m, [{ scale: "1" }, { scale: "1.045", offset: 0.5 }, { scale: "1.02" }], { duration: 900, fill: "forwards", easing: "cubic-bezier(.3,1.3,.5,1)" });
+      const r = m.getBoundingClientRect();
+      anillo(...centro(m), r.width * 0.6);
+      brasas(r.left + r.width / 2, r.bottom - 8, { n: 22, ancho: r.width, fuerza: 1.2 });
+    });
+  };
+  useLayoutEffect(() => {
+    const a = antes.current, listas = lineas.filter(lista), fin = e.fin;
+    let n = 0;
+    e.puestas.forEach((p, i) => {
+      if (p === a.p[i]) return;
+      if (p === 1) cae(i, n++);
+      else if (p < 0) rompe(i);
+    });
+    const nuevas = listas.filter((l) => !a.l.includes(`${l.v}.${l.n}`));
+    if (fin === null) nuevas.slice(0, 4).forEach((l, k) => reflejo(l, 300 + n * 55 + k * 140));
+    if (fin === 1 && a.fin === null) pulida();
+    antes.current = { p: e.puestas.slice(), l: listas.map((x) => `${x.v}.${x.n}`), fin };
+  });
 
   /** Llena los cuadritos en orden, y se detiene en el primero que no era. */
   const llena = (van: number[]) => {
@@ -46,8 +124,7 @@ export default function Mosaico({ e, juega, quieta, extra, guarda, ponPista, vue
     }
     if (!puso) return;
     const van2 = lineas.filter(lista).length;
-    if (van2 > antes) (suena.bien(Math.min(7, van2 - antes + 1)), di(tf("Completaste {0} líneas", van2 - antes)));
-    else suena.letra();
+    if (van2 > antes) di(tf("Completaste {0} líneas", van2 - antes));
   };
   const marca = (van: number[]) => {
     const quita = equis.includes(van[0]), libres = van.filter((c) => !e.puestas[c]);
@@ -115,6 +192,7 @@ export default function Mosaico({ e, juega, quieta, extra, guarda, ponPista, vue
       if (q === "x" || q === "X") return marca([cursor]), true;
     },
   });
+  const verso = e.fin === 1 ? citaDe(cuadro.ref) : undefined;
   const cuentas = (l: Linea) => <li key={l.n} data-hecha={lista(l) || undefined} data-va={(mira !== null && l.c.includes(mira)) || undefined} data-luz={(luz?.v === l.v && luz.n === l.n) || undefined}>{(l.p.length ? l.p : [0]).map((n, i) => <b key={i}>{n}</b>)}</li>;
   return (
     <div className="mn-mosaico" data-fin={e.fin ?? undefined}>
@@ -127,13 +205,13 @@ export default function Mosaico({ e, juega, quieta, extra, guarda, ponPista, vue
             {e.color.map((x, i) => (
               <i key={i} data-si={e.puestas[i] === 1 || undefined} data-dada={e.dadas.includes(i) || undefined} data-x={e.puestas[i] < 0 ? "mal" : equis.includes(i) ? "suya" : hechas.has(i) && !e.puestas[i] ? "sola" : undefined} data-mal={mal === i || undefined}
                 data-previa={previa.includes(i) || undefined} data-cursor={cursor === i || undefined} data-cruz={(mira !== null && (i % e.w === mira % e.w || Math.floor(i / e.w) === Math.floor(mira / e.w))) || undefined} data-luz={luz?.c.includes(i) || undefined}
-                data-derecha={((i % e.w) % 5 === 4 && i % e.w < e.w - 1) || undefined} data-abajo={(Math.floor(i / e.w) % 5 === 4 && i < e.w * (e.h - 1)) || undefined} style={{ "--c": x ? COLORES[x] : undefined, "--i": (i % e.w) + Math.floor(i / e.w) } as React.CSSProperties} />
+                data-derecha={((i % e.w) % 5 === 4 && i % e.w < e.w - 1) || undefined} data-abajo={(Math.floor(i / e.w) % 5 === 4 && i < e.w * (e.h - 1)) || undefined} style={{ "--c": x ? COLORES[x] : undefined, "--i": (i % e.w) + Math.floor(i / e.w), "--d": Math.hypot((i % e.w) - (e.w - 1) / 2, Math.floor(i / e.w) - (e.h - 1) / 2).toFixed(2) } as React.CSSProperties} />
             ))}
           </div>
         </div>
       </div>
       <div className="mn-abajo">
-        {acabo ? <p className="mn-carta mn-titulo"><b>{t(cuadro.nombre)}</b><small>{t(cuadro.ref)}</small></p> : (
+        {acabo ? <p className="mn-carta mn-titulo"><b>{t(cuadro.nombre)}</b>{verso && <span data-no-traducir>{t(verso.t)}</span>}<small>{t(cuadro.ref)}</small></p> : (
           <div className="mn-mandos mn-dos" role="radiogroup" aria-label={t("Qué pones")}>
             <button type="button" role="radio" aria-checked={pone === "llena"} aria-pressed={pone === "llena"} onClick={() => (setPone("llena"), suena.toca())} disabled={quieta} data-testid="mosaico-llena"><Square fill="currentColor" aria-hidden="true" /> Llenar</button>
             <button type="button" role="radio" aria-checked={pone === "equis"} aria-pressed={pone === "equis"} onClick={() => (setPone("equis"), suena.toca())} disabled={quieta} data-testid="mosaico-equis"><X aria-hidden="true" /> Equis</button>

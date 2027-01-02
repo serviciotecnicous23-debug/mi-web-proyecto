@@ -22,8 +22,8 @@ const CALOR = [ORO, ["#ffb02e", "#ff8a1f", "#ffe6a8"], ["#ff8a1f", "#ff5a1f", "#
 export const calorDe = (racha: number) => CALOR[racha > 11 ? 4 : racha > 7 ? 3 : racha > 4 ? 2 : racha > 2 ? 1 : 0];
 
 type Caja = { x: number; y: number; w: number; h: number; r: number };
-/** `t`: 0 chispa (una rayita que cae), 1 brasa (una luz que sube), 2 anillo, 3 onda (dentro de su caja), 4 hoja (gira al caer). */
-type Punto = { t: 0 | 1 | 2 | 3 | 4; x: number; y: number; vx: number; vy: number; g: number; r: number; va: number; dura: number; c: string; caja?: Caja; giro?: number };
+/** `t`: 0 chispa (una rayita que cae), 1 brasa (una luz que sube), 2 anillo, 3 onda (dentro de su caja), 4 hoja (gira al caer), 5 pedazo (lo que se rompe). */
+type Punto = { t: 0 | 1 | 2 | 3 | 4 | 5; x: number; y: number; vx: number; vy: number; g: number; r: number; va: number; dura: number; c: string; caja?: Caja; giro?: number; /** La forma del pedazo, desde su centro. */ puntas?: number[] };
 const MUCHOS = 460;
 const vivos: Punto[] = [];
 let lienzo: HTMLCanvasElement | null = null, g: CanvasRenderingContext2D | null = null, corre = 0, antes = 0, escala = 1;
@@ -102,6 +102,22 @@ function paso(ya: number) {
       c.arc(p.x, p.y, p.r * (1 - k ** 2.4), 0, 7);
       c.fill();
       c.restore();
+    } else if (p.t === 5) {
+      const q = p.puntas!;
+      p.giro! += s * p.vx * 0.045;
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(p.giro!);
+      c.fillStyle = p.c;
+      c.beginPath();
+      for (let j = 0; j < q.length; j += 2) c.lineTo(q[j], q[j + 1]);
+      c.closePath();
+      c.fill();
+      // el canto, con luz
+      c.strokeStyle = "#ffffff3d";
+      c.lineWidth = 1;
+      c.stroke();
+      c.restore();
     } else {
       p.giro! += s * 5;
       c.save();
@@ -156,6 +172,23 @@ export function chispasDe(b: Element | null | undefined, { n = 22, colores = ORO
   for (let i = 0; i < n; i++) {
     const a = ((i + Math.random()) / n) * Math.PI * 2, px = Math.max(-1, Math.min(1, Math.cos(a) * 1.4)) * (r.width / 2), py = Math.max(-1, Math.min(1, Math.sin(a) * 1.4)) * (r.height / 2), v = (60 + Math.random() * 170) * fuerza;
     pon({ t: 0, x: x + px, y: y + py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * fuerza, g: 480, r: 1.9 + Math.random() * 2.2, va: -espera / 1000, dura: 0.34 + Math.random() * 0.36, c: uno(colores) });
+  }
+}
+
+/** Algo se rompe donde está: sus pedazos saltan y caen. Lo de debajo lo esconde quien la llama. */
+export function pedazos(b: Element | null | undefined, { n = 18, colores, fuerza = 1, espera = 0 }: Como = {}) {
+  if (!b || quieto()) return;
+  const r = b.getBoundingClientRect(), e = getComputedStyle(b).backgroundColor, tinta = colores ?? [e === "rgba(0, 0, 0, 0)" ? "#8a6a4a" : e];
+  // una cuadrícula torcida: cada cuadro es un pedazo, y entre todos llenan la caja
+  const filas = Math.max(1, Math.round(Math.sqrt((n * r.height) / r.width))), cols = Math.max(1, Math.round(n / filas)), w = r.width / cols, h = r.height / filas;
+  const punta = new Map<string, [number, number]>(), en = (i: number, j: number) => {
+    const k = `${i} ${j}`;
+    if (!punta.has(k)) punta.set(k, [r.left + w * (i + (i && i < cols ? (Math.random() - 0.5) * 0.8 : 0)), r.top + h * (j + (j && j < filas ? (Math.random() - 0.5) * 0.8 : 0))]);
+    return punta.get(k)!;
+  };
+  for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) {
+    const q = [en(i, j), en(i + 1, j), en(i + 1, j + 1), en(i, j + 1)], x = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, y = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4, lado = (x - r.left) / r.width - 0.5;
+    pon({ t: 5, x, y, vx: (lado * 260 + (Math.random() - 0.5) * 120) * fuerza, vy: -(40 + Math.random() * 190) * fuerza, g: 980, r: w, va: -espera / 1000, dura: 0.7 + Math.random() * 0.4, c: uno(tinta), giro: 0, puntas: q.flatMap(([a, o]) => [a - x, o - y]) });
   }
 }
 

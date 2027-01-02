@@ -31,6 +31,10 @@
 @keyframes jq-late{to{opacity:.55}}
 .jq-grito{position:absolute;left:50%;top:50%;z-index:4;display:flex;align-items:center;gap:8px;translate:-50% -50%;padding:10px 22px 10px 16px;border-radius:999px;background:linear-gradient(#ffdf97,#f0a52e);color:#3a1a04;font-size:clamp(17px,2.4vmax,38px);font-weight:900;white-space:nowrap;box-shadow:0 16px 34px -12px #2a0c0099;animation:jq-grita 1.9s both}
 .jq-grito svg{width:1.2em;height:1.2em;fill:currentColor}
+.jq-grito[data-suyo]{padding:6px 24px 6px 8px;animation-duration:2.3s}
+@container(max-height:200px){.jq-grito[data-toca]{display:none}}
+.jq-grito .jq-emblema{--w:1.9em;border-radius:50%;background:#fff6e2}
+.jq-grito .jq-emblema img{width:88%;height:88%;filter:none}
 @keyframes jq-grita{0%{opacity:0;scale:.3;rotate:-7deg}14%{opacity:1;scale:1.12;rotate:2deg}22%,82%{opacity:1;scale:1;rotate:0deg}100%{opacity:0;scale:.94}}
 
 /* ---- las tribus junto a su bandera */
@@ -47,7 +51,17 @@
 .jq-banderas u{position:absolute;right:-6px;top:-11px;display:flex;align-items:center;gap:1px;padding:2px 7px 2px 4px;border-radius:99px;background:#fff4da;color:var(--calor);font-size:12.5px;font-weight:900;text-decoration:none;box-shadow:0 3px 8px -2px #0008;animation:jq-salta .4s}
 .jq-banderas u svg{width:14px;height:14px;fill:currentColor}
 .jq-banderas li[data-turno]{z-index:2;box-shadow:0 0 0 3px #ffe9b4,0 0 26px 4px #ffc44e99}
-.jq-banderas:has([data-turno]) li:not([data-turno]){opacity:.82}
+.jq-banderas:not([data-todas]):has([data-turno]) li:not([data-turno]){opacity:.82}
+/* quién ya contestó, y a quién le salió bien */
+.jq-banderas s{position:absolute;left:-5px;top:-8px;display:grid;grid-auto-flow:column;place-items:center;gap:2px;min-width:21px;height:21px;border-radius:99px;background:#fff6e2;color:#7a4a12;text-decoration:none;box-shadow:0 3px 8px -2px #000a;animation:jq-salta .4s}
+.jq-banderas s svg{width:14px;height:14px;stroke-width:3.6}
+.jq-banderas s i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:jq-piensa .8s infinite alternate}
+.jq-banderas s i:nth-child(2){animation-delay:.2s}
+.jq-banderas s i:nth-child(3){animation-delay:.4s}
+.jq-banderas li[data-marca=piensa] s{padding:0 5px;opacity:.92}
+.jq-banderas li[data-marca=bien] s{background:#23803f;color:#fff}
+.jq-banderas li[data-marca=mal] s{background:#b13c2c;color:#fff}
+.jq-banderas li[data-marca=mal]{opacity:.66}
 .jq-banderas li[data-mia] b:not(:has(+small))::after{content:"";display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:#ffe08a;vertical-align:middle}
 .jq-banderas[data-sueltas]{display:block;inset:0}
 .jq-banderas[data-sueltas] li{position:absolute;left:0;top:0;width:max-content;max-width:48%;/* (dónde va cada uno lo dice useLetreros) */transform:translate(var(--x,0),var(--y,0))}
@@ -88,7 +102,12 @@
 .jq-quien>svg{flex:none;width:21px;height:21px;color:#c5862a}
 .jq-quien .jq-emblema{--w:30px}
 @keyframes jq-dice{from{opacity:0;transform:translateX(-10px)}}
+/* el turno propio se nota: vale el doble que los demás */
+.jq-juego[data-mio] .jq-hoja{box-shadow:0 0 0 2.5px #f2b33d,0 0 30px -2px #f2b33d8c,0 12px 22px -16px var(--jq-sombra)}
+.jq-hoja[data-salio=bien]{box-shadow:0 0 0 2.5px #4fbe78,0 12px 22px -16px var(--jq-sombra)}
+.jq-hoja[data-salio=mal]{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--jq-mal) 70%,transparent),0 12px 22px -16px var(--jq-sombra)}
 .jq-vale{flex:none;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--jq-oro) 30%,transparent);color:var(--jq-tinta);font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.jq-quien>b small{display:block;font-size:.8em;font-weight:700;color:var(--jq-suave)}
 .jq-vale[data-mas]{background:linear-gradient(#ffdf97,#f0a52e);color:#33190a;animation:jq-salta .45s}
 .jq-pregunta{font-size:calc(var(--t,1)*22px);line-height:1.24;font-weight:800;letter-spacing:-.01em;text-wrap:pretty;animation:jq-dice .35s .08s both}
 .jq-cita{padding:2px 0 4px;font-family:var(--font-serif);font-size:calc(var(--t,1)*38px);line-height:1.05;font-weight:700;text-align:center;text-wrap:balance;animation:jq-cae .5s cubic-bezier(.2,1.2,.4,1) both}
@@ -108,10 +127,10 @@
 
 /* ---- las respuestas */
 .jq-ops{display:grid;gap:calc(var(--t,1)*9px)}
-.jq-ops button{display:flex;align-items:center;gap:12px;min-height:calc(var(--t,1)*56px);padding:7px 14px 7px 9px;border-radius:20px;background:var(--jq-tabla);color:inherit;box-shadow:0 3px 0 var(--jq-sombra),0 10px 18px -14px var(--jq-sombra);font-size:calc(var(--t,1)*17.5px);line-height:1.22;font-weight:700;text-align:left;transition:scale .12s,background .3s,color .3s,opacity .4s;animation:jq-llega .4s calc(var(--i)*.06s + .1s) cubic-bezier(.2,.9,.3,1.1) backwards}
-.jq-ops button>span:not(.sr-only){flex:1;text-wrap:pretty}
+.jq-ops button{position:relative;display:flex;align-items:center;gap:12px;min-height:calc(var(--t,1)*56px);padding:7px 14px 7px 9px;border-radius:20px;background:var(--jq-tabla);color:inherit;box-shadow:0 3px 0 var(--jq-sombra),0 10px 18px -14px var(--jq-sombra);font-size:calc(var(--t,1)*17.5px);line-height:1.22;font-weight:700;text-align:left;transition:scale .12s,background .3s,color .3s,opacity .4s;animation:jq-llega .4s calc(var(--i)*.06s + .1s) cubic-bezier(.2,.9,.3,1.1) backwards}
+.jq-ops button>span:not(.sr-only,.jq-sellos){flex:1;text-wrap:pretty}
 .jq-ops[data-largas] button{font-size:calc(var(--t,1)*15.5px);font-weight:600}
-.jq-ops[data-largas] button>span:not(.sr-only){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.jq-ops[data-largas] button>span:not(.sr-only,.jq-sellos){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .jq-ops i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:linear-gradient(#ffe0a0,#eba73a);color:#4a2404;font-size:17px;font-style:normal;font-weight:900;box-shadow:inset 0 -2px 0 #a8620f55}
 .jq-ops i svg{width:21px;height:21px;stroke-width:3.2}
 .jq-ops button:active:not([aria-disabled]){scale:.97}
@@ -123,6 +142,23 @@
 .jq-ops [data-va=mal]>span:not(.sr-only){text-decoration:line-through;text-decoration-thickness:2px}
 .jq-ops [data-va=mal] i{background:var(--jq-mal);color:#fff}
 .jq-ops [data-va=no]{opacity:.42}
+.jq-juego[data-juego=tribus] .jq-ops button{position:relative}
+/* los sellos de cada tribu caen en lo que escogió */
+.jq-sellos{position:absolute;right:13px;top:-10px;z-index:2;display:flex;pointer-events:none}
+.jq-ops .jq-sello{display:block;width:auto;height:auto;margin-left:-8px;border-radius:50%;background:none;box-shadow:none;animation:jq-sella .44s var(--e,0ms) cubic-bezier(.3,1.1,.5,1) both}
+.jq-sello .jq-emblema{--w:34px;border-radius:50%;background:radial-gradient(circle at 42% 30%,#fffaf0,#efdcb6);box-shadow:0 0 0 3px var(--c),0 8px 14px -5px #000c}
+.jq-sello .jq-emblema img{width:82%;height:82%;filter:none}
+.jq-sello .mesa-cara{display:block;border-radius:50%;background:#fff6e2;box-shadow:0 0 0 3px var(--c),0 8px 14px -5px #000c}
+.jq-sellos[data-muchos] .jq-sello{margin-left:-17px}
+.jq-sello[data-mia] .jq-emblema{--w:38px;box-shadow:0 0 0 3px var(--c),0 0 0 5.5px #ffe08a,0 8px 16px -4px #000c}
+[data-va=bien] .jq-sello{animation:jq-brinca .8s cubic-bezier(.3,.7,.4,1) both}
+[data-va=mal] .jq-sello{animation:jq-decae .7s .12s ease-in both}
+@keyframes jq-sella{0%{opacity:0;scale:3.4;rotate:-26deg}52%{opacity:1;scale:.84;rotate:5deg}74%{scale:1.08}100%{opacity:1;scale:1;rotate:0deg}}
+@keyframes jq-brinca{0%{translate:0 0}28%{translate:0 -17px;scale:1.16}52%{translate:0 0;scale:1.05 .9}70%{translate:0 -6px;scale:1}100%{translate:0 0}}
+@keyframes jq-decae{0%{rotate:0deg;translate:0 0}45%{rotate:26deg;translate:2px 9px}70%{rotate:17deg}100%{rotate:21deg;translate:2px 9px;filter:grayscale(.9) brightness(.72)}}
+/* un momento de duda antes de saber cuál era */
+.jq-ops[data-duda] button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2px var(--jq-oro);opacity:0;pointer-events:none;animation:jq-duda .62s calc(var(--i)*.13s) ease-in-out infinite alternate}
+@keyframes jq-duda{to{opacity:.7}}
 @keyframes jq-brilla{0%{scale:1}30%{scale:1.05;box-shadow:0 0 0 6px #7fe09d8c,0 0 44px 10px #58d280b3}100%{scale:1;box-shadow:0 0 0 3px #7fe09d66,0 0 24px 2px #58d28066}}
 @keyframes jq-no{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 
@@ -135,6 +171,20 @@
 .dark .jq-buena b{color:#7fdc9c}
 .jq-lee cite{display:flex;align-items:center;gap:7px;font-style:normal;font-weight:800;font-size:.9em;color:var(--jq-suave)}
 .jq-lee cite svg{width:18px;height:18px;color:#c5862a}
+/* lo que sumó cada una */
+.jq-reparto{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:4px 0 0;padding:12px 0 0;border-top:1.5px solid color-mix(in srgb,var(--jq-tinta) 13%,transparent);list-style:none;line-height:1.15;text-align:center}
+.jq-reparto li{display:grid;justify-items:center;align-content:start;gap:1px;animation:jq-llega .4s calc(.18s + var(--i)*.09s) both}
+.jq-reparto li>span{position:relative;display:block}
+.jq-reparto .jq-emblema{--w:38px;border-radius:50%;background:#fff6e2;box-shadow:0 0 0 2.5px var(--c)}
+.jq-reparto .jq-emblema img{width:84%;height:84%;filter:none}
+.jq-reparto span>svg{position:absolute;right:-9px;bottom:-3px;width:20px;height:20px;padding:3px;border-radius:50%;background:#23803f;color:#fff;stroke-width:4}
+.jq-reparto li[data-va=mal] span>svg{background:#b13c2c}
+.jq-reparto li[data-va=mal] .jq-emblema{filter:grayscale(.75);opacity:.7}
+.jq-reparto b{margin-top:5px;font-size:calc(var(--t,1)*19px);font-weight:900;font-variant-numeric:tabular-nums}
+.jq-reparto li[data-va=mal] b{opacity:.5}
+.jq-reparto small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--t,1)*13.5px);font-weight:800}
+.jq-reparto li[data-mia] small{padding:1px 9px;border-radius:99px;background:linear-gradient(#ffdf97,#f0a52e);color:#33190a}
+.jq-reparto em{min-height:1.2em;font-size:calc(var(--t,1)*12px);font-style:normal;font-weight:700;color:var(--jq-suave)}
 .jq-texto{font-family:var(--font-serif);font-size:calc(var(--t,1)*20px);line-height:1.38;font-weight:600}
 .jq-hallaron{display:flex;flex-wrap:wrap;gap:6px 10px;margin:4px 0 0;padding:0;list-style:none;font-size:14px;font-weight:700}
 .jq-hallaron li{display:flex;align-items:center;gap:6px;padding:3px 11px 3px 4px;border-radius:99px;background:color-mix(in srgb,var(--jq-tinta) 9%,transparent)}
@@ -148,6 +198,7 @@
 .jq-juego[data-fase=robo] .jq-espera{color:#3f1607}
 .dark .jq-juego[data-fase=robo] .jq-espera{color:#ffd9c8}
 .jq-espera:empty{display:none}
+.jq-espera[data-sigue]{display:grid;place-items:center;min-height:54px}
 .jq-piensa{display:inline-flex;align-items:center;gap:9px}
 .jq-piensa i{display:inline-flex;gap:4px}
 .jq-piensa u{width:7px;height:7px;border-radius:50%;background:currentColor;animation:jq-piensa .9s infinite alternate}
@@ -174,6 +225,7 @@
 
 /* un botón para cada quien */
 .jq-sabe{display:grid;gap:9px;grid-template-columns:repeat(2,1fr)}
+.jq-sabe>:only-child{grid-column:1/-1}
 .jq-sabe:is([data-n="3"],[data-n="5"],[data-n="6"]){grid-template-columns:repeat(3,1fr)}
 .jq-sabe[data-n="5"]{grid-template-columns:repeat(6,1fr)}
 .jq-sabe[data-n="5"] button{grid-column:span 2}
@@ -282,7 +334,7 @@
 .cj-hoja.jq-hojita h2{padding-right:52px;font-size:25px;font-weight:700}
 
 /* ---- dentro de la ventana de la ciudad: con su alto natural */
-.jq-dentro{margin:-4px -4px 0;border-radius:26px;overflow:hidden;background:#e7cfa4}
+.jq-dentro{margin:-4px -4px 0;border-radius:26px;overflow:hidden;overflow:clip;background:#e7cfa4}
 .dark .jq-dentro{background:#141a36}
 .jq-dentro .jq-escena{flex:none;height:min(190px,26dvh);min-height:0}
 .jq-dentro .jq-juego[data-juego=quien]>.jq-escena{padding-top:12px;height:min(240px,34dvh)}
@@ -290,11 +342,22 @@
 /* que se vean las cuatro respuestas sin bajar: la escena queda en una franja, y no cambia de alto para que nada salte */
 .jq-dentro .jq-juego:not([data-juego=quien],[data-fase=preparar])>.jq-escena{height:min(112px,15dvh)}
 .jq-dentro .jq-baja{gap:7px;padding-top:10px}
-.jq-dentro .jq-ops[data-largas] button>span:not(.sr-only){-webkit-line-clamp:2}
+.jq-dentro .jq-ops[data-largas] button>span:not(.sr-only,.jq-sellos){-webkit-line-clamp:2}
 .jq-dentro .jq-ops{gap:7px}
 .jq-dentro .jq-ops button{min-height:46px;padding-block:6px}
 .jq-dentro .jq-pregunta{font-size:19px}
 .jq-dentro .jq-van,.jq-dentro .jq-banderas{bottom:28px}
+/* al leer la respuesta: lo que sumó cada una va en un renglón, y «Seguir» no se esconde abajo */
+.jq-dentro .jq-pie:has(>.jg-jugar),.jq-dentro .jq-pie:has([data-testid=preguntas-seguir]){position:sticky;bottom:6px;z-index:3}
+.jq-dentro .jq-lee{gap:6px;padding:11px 15px 12px;font-size:calc(var(--t,1)*16px);line-height:1.34}
+.jq-dentro .jq-lee>*{order:2}
+.jq-dentro .jq-lee>.jq-buena{order:0}
+.jq-dentro .jq-buena b{font-size:calc(var(--t,1)*22px)}
+.jq-dentro .jq-reparto{order:1;margin:0;padding:7px 0;border-bottom:1.5px solid color-mix(in srgb,var(--jq-tinta) 13%,transparent)}
+.jq-dentro .jq-reparto li{grid-template-columns:auto auto;place-content:center;align-items:center;gap:0 12px}
+.jq-dentro .jq-reparto .jq-emblema{--w:30px}
+.jq-dentro .jq-reparto b{margin:0;font-size:18px}
+.jq-dentro .jq-reparto :is(small,em){display:none}
 
 .jq.jm-mesa>.jm-ver{position:absolute;width:auto;margin:0;bottom:max(18px,var(--app-safe-bottom));left:50%;z-index:6;translate:-50%;white-space:nowrap}
 /* ---- el teléfono bajito */
@@ -309,7 +372,7 @@
   .jq-sabe[data-n] button>:first-child{--w:28px;width:28px!important;height:28px!important}
   .jq-sabe[data-n] em{font-size:12.5px;min-width:24px;padding:2px 6px}
   .jq-juego[data-varios] .jq-pasa{min-height:36px;font-size:14px}
-  .jq-juego[data-varios] .jq-ops[data-largas]:not([data-puede]) button>span:not(.sr-only){-webkit-line-clamp:2}
+  .jq-juego[data-varios] .jq-ops[data-largas]:not([data-puede]) button>span:not(.sr-only,.jq-sellos){-webkit-line-clamp:2}
   .jq-juego[data-varios] .jq-ops button{min-height:calc(var(--t,1)*46px);padding-block:5px}
 }
 @media(max-width:350px){
@@ -348,10 +411,18 @@
   .jq>.jq-juego .jq-hoja:has(>.jq-mecha)>.jq-quien{font-size:calc(var(--t,1)*14.5px)}
   .jq>.jq-juego .jq-pasa{min-height:38px}
   .jq .jq-ops{grid-template-columns:1fr 1fr}
+  /* la respuesta a un lado y lo que sumó cada una al otro */
+  .jq .jq-lee:has(.jq-reparto){grid-template-columns:minmax(0,1fr) auto;column-gap:16px}
+  .jq .jq-lee:has(.jq-reparto)>:not(.jq-reparto){grid-column:1}
+  .jq .jq-reparto{grid-area:1/2/span 4;grid-auto-flow:row;align-content:center;gap:9px;margin:0;padding:0 0 0 14px;border-top:0;border-left:1.5px solid color-mix(in srgb,var(--jq-tinta) 13%,transparent)}
+  .jq .jq-reparto li{grid-template-columns:auto 1fr 3.1em;align-items:center;justify-items:start;gap:0 14px;text-align:left}
+  .jq .jq-reparto .jq-emblema{--w:30px}
+  .jq .jq-reparto b{order:3;justify-self:end;margin:0}
+  .jq .jq-reparto em{display:none}
   /* (un versículo se reconoce mejor en dos renglones largos que en tres cortos) */
   .jq .jq-ops[data-largas]{grid-template-columns:1fr;gap:calc(var(--t,1)*6px)}
   .jq .jq-ops[data-largas] button{min-height:calc(var(--t,1)*46px);padding-block:4px;font-size:calc(var(--t,1)*15.5px)}
-  .jq .jq-ops[data-largas] button>span:not(.sr-only){-webkit-line-clamp:2}
+  .jq .jq-ops[data-largas] button>span:not(.sr-only,.jq-sellos){-webkit-line-clamp:2}
   .jq .jq-ops[data-largas] i{width:30px;height:30px;font-size:15px}
   .jq .jq-ops button{min-height:calc(var(--t,1)*50px);font-size:calc(var(--t,1)*16px)}
   .jq .jq-pregunta{font-size:calc(var(--t,1)*19px)}
@@ -434,6 +505,14 @@
   .jq .jq-empieza .jq-emblema{--w:calc(var(--g)*9)}
   .jq .jq-dice{font-size:calc(var(--g)*1.9)}
   .jq .jq-vuelo{font-size:44px}
+  .jq .jq-banderas s{left:calc(var(--g)*-.6);top:calc(var(--g)*-.9);min-width:calc(var(--g)*2.2);height:calc(var(--g)*2.2)}
+  .jq .jq-banderas s svg{width:calc(var(--g)*1.5);height:calc(var(--g)*1.5)}
+  .jq .jq-sello .jq-emblema{--w:calc(var(--g)*4)}
+  .jq .jq-sello[data-mia] .jq-emblema{--w:calc(var(--g)*4.5)}
+  .jq .jq-reparto .jq-emblema{--w:calc(var(--g)*4)}
+  .jq .jq-reparto b{font-size:calc(var(--g)*2.2)}
+  .jq .jq-reparto small{font-size:calc(var(--g)*1.5)}
+  .jq .jq-reparto em{font-size:calc(var(--g)*1.25)}
   .jq.jm-mesa>.jq-cabeza{padding-top:18px;padding-inline:24px}
   .jq.jm-mesa>.jq-cabeza h1{font-size:20px}
   .jq .jm-final>div{width:min(560px,90vw)}

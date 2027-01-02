@@ -84,7 +84,7 @@ export class MesaAjedrez {
 
   constructor(readonly e: Escena) {
     const piedra = this.m.de("caliza", { tinte: "#a89c8e", pulido: 0.42, relieve: 0.5 });
-    this.mesa = new Mesh(reparte(torno([[0, -0.02], [7.1, -0.02], [7.32, -0.07], [7.4, -0.2], [7.36, -0.75], [7.1, -0.95], [0, -0.95]], 96), 5.2), piedra);
+    this.mesa = new Mesh(reparte(torno([[0, -0.95], [7.1, -0.95], [7.36, -0.75], [7.4, -0.2], [7.32, -0.07], [7.1, -0.02], [0, -0.02]], 96), 5.2), piedra);
     this.mesa.position.y = -0.5;
     this.mesa.receiveShadow = true;
     e.mundo.add(this.mesa, this.tablero, this.marcas, this.porque);
@@ -395,7 +395,7 @@ export class MesaAjedrez {
     this.ve(puntos, this.angulo([a.clone().setY(0.35), a.clone().setY(0.9)], [36, 46, 56], [p]), ms + 150);
   }
   private ve(puntos: Vector3[], m: Mirada, ms: number, letrero = 0) {
-    this.casa ??= this.e.vista;
+    this.casa ??= this.e.casa;
     this.deCerca = true;
     this.e.encuadra(puntos, m, { ...this.orillas, abajo: this.orillas.abajo + letrero }, ms);
   }

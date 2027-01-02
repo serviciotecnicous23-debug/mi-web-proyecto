@@ -24,7 +24,8 @@ const pon = (clave: string, x: unknown) => {
 };
 export function leerGuardada(juego: JuegoPreguntas): Guardada | null {
   const g = lee<Guardada>(PARTIDA + juego);
-  return g?.cfg?.juego === juego && g.e?.reparto && g.e.fase !== "fin" ? g : null;
+  // (una de «Las doce tribus» de antes, cuando solo contestaba la del turno, ya no se puede seguir)
+  return g?.cfg?.juego === juego && g.e?.reparto && g.e.fase !== "fin" && (juego !== "tribus" || g.e.usos) ? g : null;
 }
 /** Con null se borra: la partida terminó. */
 export const guarda = (juego: JuegoPreguntas, g: Omit<Guardada, "at"> | null) => pon(PARTIDA + juego, g && { ...g, at: Date.now() });

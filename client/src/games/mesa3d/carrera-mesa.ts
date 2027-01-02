@@ -1,16 +1,18 @@
 /**
- * El ludo y el parchís en 3D: el tablero de mármol en su marco de nogal, las fichas que saltan casilla por casilla, el dado de
- * marfil y las casas con sus nidos. Las dos mesas cuentan lo que pasa con los mismos eventos (`EvParchis`), y cada una trae
- * su trazado: dónde está cada casilla y cómo se construye.
+ * El ludo y el parchís en 3D: el tablero de mármol en su marco de nogal, las fichas, el dado de marfil y las casas con sus nidos. Las
+ * dos mesas cuentan lo que pasa con los mismos eventos (`EvParchis`), y cada una trae su trazado: dónde está cada casilla y cómo se
+ * construye. Aquí está puesta la mesa; cómo se ve cada momento (el dado, los pasos, la comida, la llegada) está en `carrera-actos.ts`.
  */
 import { CylinderGeometry, ExtrudeGeometry, Group, Mesh, Shape, SphereGeometry, TorusGeometry, Vector3, type BufferGeometry, type Material } from "three";
-import { ANIMA, CASA, META, PARCHIS, ULTIMA_PISTA, casillaDe, msDeMover, pasoMs, type EvParchis } from "@shared/mesa/parchis";
+import { CASA, META, PARCHIS, ULTIMA_PISTA, casillaDe, topaCon, type EvParchis } from "@shared/mesa/parchis";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
 import { D, GEO, anguloCamino, anguloCasilla, centroCasa, lugarDe } from "../templo/mesa/parchis-geo";
+import * as actos from "./carrera-actos";
+import type { Ev, Peon } from "./carrera-actos";
 import { Dado } from "./dados";
-import { mezcla, suave, type Escena, type Orillas } from "./escena";
+import { suave, type Escena, type Orillas } from "./escena";
 import { junta, losa, marco, reparte, torno } from "./geometria";
-import { MesaTablero } from "./tablero3d";
+import { MesaRelato, type Acto } from "./relato";
 
 export type VistaCarrera = { colores: number[]; nFichas: number; fichas: number[][]; turno: number; fase: "tirar" | "mover" | "fin"; dado: number | null; ganador: number | null; ev: number; eventos: (EvParchis & { n: number })[] };
 
@@ -19,6 +21,8 @@ export type Trazado = {
   /** El color del mármol y el de las fichas (más vivo), por color. */
   marmol: string[];
   ficha: string[];
+  /** El mismo color hecho luz, para los destellos. */
+  vivos: string[];
   /** El tamaño de una ficha sola en su casilla. */
   escala: number;
   /** Grados que hay que girar la vista para que ese color quede abajo a la izquierda. */
@@ -33,24 +37,26 @@ export type Trazado = {
   luzTam: number;
   /** ¿El dado va en una bandeja al lado del tablero, o en el centro? */
   bandeja: boolean;
+  /** En el parchís, comer da 20 para contar y llegar da 10, y dos juntas son una barrera. */
+  premios: boolean;
   medio: number;
 };
 
 const TIRAR = 999;
 const NEGRO = "#1d1713";
 
-export class MesaCarrera extends MesaTablero {
-  private fichas: Group[][] = [];
+export class MesaCarrera extends MesaRelato {
+  private peones: Peon[][] = [];
   private v: VistaCarrera | null = null;
   private ev = -1;
-  private dado: Dado;
-  private bandeja = new Group();
+  /** Dónde está cada ficha en lo que ya se vio: mientras se cuenta algo, va detrás de la partida. */
+  pos: number[][] = [];
+  readonly dado: Dado;
+  readonly bandeja = new Group();
   private piedra: Mesh;
   private turnoLuz: Mesh | null = null;
-  /** Lo que falta para que termine lo que se está viendo (ms). */
-  private falta = 0;
-  /** Avisa cada cosa cuando se ve (para decirla con palabras). */
-  alPasar: (ev: EvParchis) => void = () => {};
+  /** Avisa cada cosa cuando se ve (para decirla con palabras y contarla en el marcador). */
+  alPasar: (ev: EvParchis & { n: number }) => void = () => {};
   /** Avisa cuando ya se vio todo lo que pasó hasta ese evento. */
   alTerminar: (ev: number) => void = () => {};
 
@@ -62,32 +68,41 @@ export class MesaCarrera extends MesaTablero {
     this.sombraBajo(t.medio * 2, t.medio * 2, -0.62);
     t.construye(this);
     this.dado = new Dado(this.m, t.bandeja ? 1.75 : 1.5);
-    this.dado.deja(6, new Vector3(0, 0, 0), 0.4);
+    this.dado.deja(6, new Vector3(0, this.piso, 0), 0.4);
     this.bandeja.add(this.dado.obj);
     this.fijo.add(this.bandeja);
     if (t.bandeja) {
       const piedra = this.m.de("travertino", { tinte: "#d9cdb9", pulido: 0.35 }), nogal = this.m.de("nogal", { tinte: "#b98e6a", pulido: 0.5, barniz: 0.3 });
       this.mete(reparte(marco(7.4, 3.9, [6.5, 3], 0.82, { esquina: 0.7, canto: 0.09, y: 0.2 }), 5), piedra, { sombra: true, en: this.bandeja });
-      this.mete(reparte(losa(6.6, 3.1, 0.3, { esquina: 0.1, canto: 0.02, y: -0.18 }), 4), nogal, { en: this.bandeja });
+      this.mete(reparte(losa(6.6, 3.1, 0.3, { esquina: 0.1, canto: 0.02, y: this.piso }), 4), nogal, { en: this.bandeja });
     }
     e.sol.target.position.set(0, 0, 1);
     this.acomodaBandeja();
   }
-  listas = () => this.m.listas();
+  listas = () => this.m.listas().then(() => this.prepara());
+  /** Lo alto del piso donde rueda el dado. */
+  get piso() {
+    return this.t.bandeja ? -0.18 : 0.02;
+  }
+  get cara() {
+    return this.giro;
+  }
+  get desdeArriba() {
+    return this.cenital;
+  }
 
   // ---------------------------------------------------------------- el tablero
   /** Una ficha torneada y brillante, como las del ludo de siempre. */
-  private nueva(color: number): Group {
-    const g = new Group();
+  private nueva(color: number): Peon {
     const cuerpo = junta(
       torno([[0, 0], [0.37, 0], [0.395, 0.035], [0.395, 0.085], [0.36, 0.125], [0.27, 0.2], [0.2, 0.34], [0.158, 0.52], [0.15, 0.62], [0.2, 0.665], [0.205, 0.7], [0.14, 0.73], [0, 0.73]], 40),
       new SphereGeometry(0.232, 28, 20).translate(0, 0.9, 0),
     );
-    const o = new Mesh(cuerpo, this.m.liso(this.t.ficha[color], { pulido: 0.8, barniz: 1 }));
-    o.castShadow = o.receiveShadow = true;
-    g.add(this.pie(1.05, 0.012), o);
+    const g = new Group(), pie = this.pie(1.05, 0.012), fig = new Mesh(cuerpo, this.m.liso(this.t.ficha[color], { pulido: 0.8, barniz: 1 }));
+    fig.castShadow = fig.receiveShadow = true;
+    g.add(pie, fig);
     this.vivas.add(g);
-    return g;
+    return { g, fig, pie };
   }
   private acomodaBandeja() {
     const g = (this.giro * Math.PI) / 180;
@@ -118,126 +133,162 @@ export class MesaCarrera extends MesaTablero {
   }
 
   // ---------------------------------------------------------------- las fichas
+  get nFichas() {
+    return this.v!.nFichas;
+  }
+  color = (a: number) => this.v!.colores[a];
+  /** El color de sus fichas, más claro: para las luces y las chispas. */
+  vivo = (c: number) => this.t.vivos[c];
+  peon = (a: number, f: number) => this.peones[a][f];
+  suyas = (a: number) => this.peones[a];
+  todas(fn: (p: Peon, a: number, f: number) => void) {
+    this.peones.forEach((l, a) => l.forEach((p, f) => fn(p, a, f)));
+  }
+  get gana() {
+    return this.t.premios;
+  }
+  /** ¿Hay alguna ficha parada en ese punto? */
+  hayEn(p: Vector3, pos: number[][]) {
+    return pos.some((l, a) => l.some((x) => x !== CASA && this.t.donde(this.color(a), x).distanceToSquared(p) < 0.01));
+  }
+  /** El número que da gusto: el seis, y en el parchís también el cinco, si queda alguna ficha por sacar. */
+  buena = (x: { a: number; v: number }) => x.v === 6 || (this.t.premios && x.v === PARCHIS.sacar && this.pos[x.a].includes(CASA));
+  /** La barrera que no deja contar `n` a ese asiento. */
+  topa = (a: number, n: number) => (this.t.premios ? topaCon({ fichas: this.pos, colores: this.v!.colores }, a, n) : null);
+
   /** Dónde va cada ficha, repartiendo la casilla entre las que la comparten. */
-  private lugares(v: VistaCarrera, fichas: number[][]) {
+  lugares(fichas: number[][]) {
     const t = this.t, casillas = new Map<string, [number, number][]>();
     const clave = (p: Vector3) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
     fichas.forEach((l, a) => l.forEach((pos, f) => {
       if (pos === CASA) return;
-      const k = clave(t.donde(v.colores[a], pos));
+      const k = clave(t.donde(this.color(a), pos));
       casillas.set(k, [...(casillas.get(k) ?? []), [a, f]]);
     }));
     return (a: number, f: number): { p: Vector3; s: number } => {
-      const c = v.colores[a], pos = fichas[a][f];
-      if (pos === CASA) return { p: t.casa(c, f, v.nFichas), s: t.escala };
+      const c = this.color(a), pos = fichas[a][f];
+      if (pos === CASA) return { p: t.casa(c, f, this.nFichas), s: t.escala };
       const p = t.donde(c, pos), en = casillas.get(clave(p))!, r = t.juntas(c, pos, en.findIndex(([b, g]) => b === a && g === f), en.length);
       return { p: p.clone().add(new Vector3(r.x, 0, r.z)), s: r.s };
     };
   }
-  private asienta(v: VistaCarrera, fichas: number[][], ms = 0) {
-    const lugar = this.lugares(v, fichas);
-    fichas.forEach((l, a) => l.forEach((_, f) => {
-      const o = this.fichas[a][f], { p, s } = lugar(a, f);
-      if (ms <= 0) {
-        o.position.copy(p);
-        o.scale.setScalar(s);
-        return;
-      }
-      const de = o.position.clone(), s0 = o.scale.x;
-      if (de.distanceTo(p) < 0.001 && Math.abs(s0 - s) < 0.001) return;
-      this.e.anima(ms, (k) => {
-        o.position.lerpVectors(de, p, suave(k));
-        o.scale.setScalar(mezcla(s0, s, suave(k)));
-      });
-    }));
+  /** Cada ficha en su sitio y de pie. */
+  asienta() {
+    const lugar = this.lugares(this.pos);
+    this.todas(({ g }, a, f) => {
+      const { p, s } = lugar(a, f);
+      g.position.copy(p);
+      g.scale.setScalar(s);
+    });
     this.e.pide();
   }
-  private luzDe(v: VistaCarrera) {
+  /** La luz del turno se muda a la casa de quien sigue. */
+  alumbra(a: number | null, ms = 420) {
     if (!this.turnoLuz) {
       this.turnoLuz = this.marcaEn("luz", new Vector3(), this.t.luzTam);
       this.fijo.add(this.turnoLuz);
+      ms = 0;
     }
-    const p = this.t.luz(v.colores[v.turno]);
-    this.turnoLuz.position.set(p.x, p.y + 0.004, p.z);
-    this.turnoLuz.visible = v.fase !== "fin";
-    this.e.pide();
-  }
-
-  /** Muestra la mesa. Lo que pasó desde la última vez se ve en orden: el dado, el camino, la comida, la llegada. */
-  pon(v: VistaCarrera) {
-    this.e.apura();
-    if (!this.fichas.length || this.fichas.length !== v.fichas.length || this.fichas[0].length !== v.nFichas) {
-      this.vivas.clear();
-      this.fichas = v.fichas.map((l, a) => l.map(() => this.nueva(v.colores[a])));
-      this.ev = -1;
-    }
-    const nuevos = this.ev < 0 ? [] : v.eventos.filter((x) => x.n > this.ev);
-    const seguidos = !nuevos.length || nuevos[0].n === this.ev + 1;
-    const antes = this.v?.fichas;
-    this.v = v;
-    this.ev = v.ev;
-    this.falta = 0;
-    if (!nuevos.length || !seguidos || !antes || nuevos.length > 14) {
-      this.asienta(v, v.fichas);
-      if (v.dado) this.dado.deja(v.dado, new Vector3(0, this.t.bandeja ? -0.18 : 0.02, 0));
-      this.luzDe(v);
-      this.alTerminar(v.ev);
-      return;
-    }
-    const pos = antes.map((l) => [...l]);
-    let t = 0;
-    for (const x of nuevos) {
-      const dicho = x;
-      if (x.t !== "turno" && x.t !== "fin" && x.t !== "mueve") this.luego(t + (x.t === "dado" ? ANIMA.dado : 60), () => this.alPasar(dicho));
-      if (x.t === "dado") {
-        const y = this.t.bandeja ? -0.18 : 0.02, ancho = this.t.bandeja ? 1.5 : 0.7;
-        this.luego(t, () => mesaSonido.dado());
-        this.dado.tira(this.e, x.v, new Vector3(this.t.bandeja ? 4.6 : 3.4, y + 1.6, this.t.bandeja ? 2.4 : 4), new Vector3((((x.n * 0.618) % 1) - 0.5) * ancho, y, (((x.n * 0.382) % 1) - 0.5) * 0.5), { ms: ANIMA.dado, espera: t });
-        t += ANIMA.dado;
-      } else if (x.t === "mueve") {
-        const o = this.fichas[x.a][x.f], c = v.colores[x.a];
-        const camino = x.desde === CASA ? [this.t.donde(c, 0)] : Array.from({ length: x.hasta - x.desde }, (_, k) => this.t.donde(c, x.desde + 1 + k));
-        this.luego(t, () => o.scale.setScalar(this.t.escala));
-        this.salta(o, camino, x.desde === CASA ? ANIMA.sale : pasoMs(camino.length), { espera: t, sube: x.desde === CASA ? 1.6 : 0.42, alPisar: (k) => mesaSonido.salto(k) });
-        pos[x.a][x.f] = x.hasta;
-        t += msDeMover(x.desde, x.hasta);
-        const foto = pos.map((l) => [...l]);
-        this.luego(t - ANIMA.asentar, () => this.asienta(v, foto, ANIMA.asentar * 0.9));
-      } else if (x.t === "come" || (x.t === "tres" && x.f !== null)) {
-        const a = x.t === "come" ? x.victima : x.a, f = x.t === "come" ? x.vf : x.f!;
-        const o = this.fichas[a][f];
-        pos[a][f] = CASA;
-        this.luego(t + 40, () => mesaSonido.comer());
-        this.lleva(o, this.t.casa(v.colores[a], f, v.nFichas), { ms: 700, sube: 4.2, espera: t + 40 });
-        t += x.t === "come" ? ANIMA.come : ANIMA.tres;
-      } else if (x.t === "meta") {
-        this.luego(t, () => (x.quedan ? mesaSonido.bien() : mesaSonido.fiesta()));
-        t += ANIMA.meta;
-      } else if (x.t === "sin" || x.t === "pierde" || x.t === "tres") t += x.t === "tres" ? ANIMA.tres : x.t === "sin" ? ANIMA.sin : ANIMA.pierde;
-    }
-    this.falta = t;
-    this.luego(t, () => {
-      this.asienta(v, v.fichas, 160);
-      this.luzDe(v);
-      this.alTerminar(v.ev);
+    const o = this.turnoLuz;
+    if (a === null) return void ((o.visible = false), this.e.pide());
+    const de = o.position.clone(), p = this.t.luz(this.color(a)), b = new Vector3(p.x, p.y + 0.004, p.z), tam = this.t.luzTam;
+    o.visible = true;
+    this.e.anima(ms, (k) => {
+      o.position.lerpVectors(de, b, suave(k));
+      const s = tam * (1 - 0.3 * Math.sin(k * Math.PI));
+      o.scale.set(s, 1, s);
     });
   }
+  /** Un brinco corto de una ficha que no está haciendo otra cosa. */
+  private brinquito(p: Peon, espera: number, alto: number, ms = 300) {
+    this.e.anima(ms, (k) => actos.posa(p, { y: alto * 4 * k * (1 - k), sy: k >= 1 ? 1 : 1 + 0.1 * Math.sin(k * Math.PI * 2), aire: true }), undefined, espera);
+  }
+  /** El golpe se siente alrededor: las fichas de cerca brincan, primero las más próximas. */
+  salpica(c: Vector3, fuerza: number, menos: Peon[]) {
+    this.todas((p) => {
+      const d = p.g.position.distanceTo(c);
+      if (!menos.includes(p) && d < 4.2) this.brinquito(p, 20 + d * 42, 0.5 * fuerza * (1 - d / 5), 280);
+    });
+  }
+  /** Las compañeras celebran con dos brinquitos. */
+  festeja(a: number, menos: Peon, espera = 0) {
+    this.peones[a].filter((p) => p !== menos).forEach((p, i) => [0, 1].forEach((k) => this.brinquito(p, espera + i * 90 + k * 300, 0.55 - k * 0.15, 270)));
+  }
+  fiesta = () => mesaSonido.fiesta();
 
-  /** Marca las fichas que se pueden mover (y el dado, si toca tirarlo) cuando termina de verse lo anterior. */
+  // ---------------------------------------------------------------- contar lo que pasó
+  /** Los actos que cuentan esos eventos. La comida y la llegada van con el camino que las trajo. */
+  private relata(l: VistaCarrera["eventos"]): (() => Acto | null)[] {
+    const fila: (() => Acto | null)[] = [];
+    l.forEach((x, i) => {
+      const y = l[i + 1];
+      if (x.t === "dado") fila.push(() => actos.dado(this, x, y?.t === "tres"));
+      else if (x.t === "mueve") fila.push(y?.t === "come" ? () => actos.come(this, x, y as Ev<"come">) : y?.t === "meta" ? () => actos.meta(this, x, y as Ev<"meta">) : () => actos.mueve(this, x));
+      else if (x.t === "sin" || x.t === "pierde") fila.push(() => actos.noPuede(this, x));
+      else if (x.t === "tres") fila.push(() => actos.tres(this, x));
+      else if (x.t === "turno") fila.push(() => actos.turno(this, x));
+      else if (x.t === "fin") fila.push(() => actos.gano(this, x));
+    });
+    return fila;
+  }
+  /** Muestra la mesa. Lo que pasó desde la última vez se ve en orden; `contar`: también lo último, aunque la partida ya esté terminada. */
+  pon(v: VistaCarrera, contar = false) {
+    this.acaba();
+    if (!this.peones.length || this.peones.length !== v.fichas.length || this.peones[0].length !== v.nFichas) {
+      this.vivas.clear();
+      this.v = v;
+      this.peones = v.fichas.map((l, a) => l.map(() => this.nueva(v.colores[a])));
+      this.ev = -1;
+    }
+    const nuevos = contar ? this.loUltimo(v) : this.ev < 0 ? [] : v.eventos.filter((x) => x.n > this.ev);
+    const seguidos = contar || (nuevos.length > 0 && nuevos[0].n === this.ev + 1 && nuevos.length <= 14);
+    this.v = v;
+    this.ev = v.ev;
+    if (seguidos && nuevos.length) return this.cuenta(this.relata(nuevos));
+    this.pos = v.fichas.map((l) => [...l]);
+    this.todas((p) => actos.posa(p));
+    this.asienta();
+    if (v.dado) this.dado.deja(v.dado, new Vector3(0, this.piso, 0));
+    this.alumbra(v.fase === "fin" ? null : v.turno, 0);
+    this.alTerminar(v.ev);
+  }
+  protected yaConto() {
+    const v = this.v!;
+    // por si acaso: lo que se ve queda igual que la partida
+    this.pos = v.fichas.map((l) => [...l]);
+    this.todas((p) => actos.posa(p));
+    this.asienta();
+    this.alumbra(v.fase === "fin" ? null : v.turno, 0);
+    this.alTerminar(v.ev);
+  }
+  /** Deshace lo que pasó desde la última tirada, para verlo otra vez. */
+  private loUltimo(v: VistaCarrera) {
+    const i = v.eventos.map((x) => x.t).lastIndexOf("dado"), l = v.eventos.slice(Math.max(0, i));
+    this.pos = v.fichas.map((x) => [...x]);
+    for (const x of [...l].reverse())
+      if (x.t === "mueve") this.pos[x.a][x.f] = x.desde;
+      else if (x.t === "come") this.pos[x.victima][x.vf] = x.desde;
+      else if (x.t === "tres" && x.f !== null) this.pos[x.a][x.f] = x.desde!;
+    this.asienta();
+    if (l[0]) this.alumbra(l[0].a, 0);
+    return l;
+  }
+
+  // ---------------------------------------------------------------- lo que se puede tocar
+  /** Marca las fichas que se pueden mover (y el dado, si toca tirarlo). */
   marca(a: number | null, fichas: number[], tirar: boolean) {
     this.borraMarcas();
-    if (a === null || !this.v) return;
-    const de = this.v;
-    this.luego(this.falta, () => {
-      if (this.v !== de) return;
-      this.borraMarcas();
-      if (tirar) this.marcaEn("luz", new Vector3(0, this.t.bandeja ? -0.18 : 0.02, 0).applyMatrix4(this.bandeja.matrixWorld), 4.2);
-      for (const f of fichas) {
-        const o = this.fichas[a][f];
-        this.marcaEn("aro", o.position, o.scale.x * 1.34, 0.02);
-        const y = o.position.y;
-        this.e.anima(420, (k) => (o.position.y = y + Math.sin(k * Math.PI) * 0.32));
-      }
+    if (a === null || !this.v || this.viendo) return;
+    if (tirar) {
+      this.marcaEn("luz", new Vector3(0, this.piso, 0).applyMatrix4(this.bandeja.matrixWorld), 4.2);
+      // el dado avisa con un brinquito que le toca
+      const d = this.dado.obj, y = d.position.y;
+      this.e.anima(460, (k) => (d.position.y = y + 0.42 * Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k * 0.6)));
+    }
+    fichas.forEach((f, i) => {
+      const p = this.peones[a][f];
+      this.marcaEn("aro", p.g.position, p.g.scale.x * 1.34, 0.02);
+      this.brinquito(p, i * 70, 0.36, 400);
     });
   }
   private quien: { a: number; fichas: number[]; tirar: boolean } = { a: 0, fichas: [], tirar: false };
@@ -251,7 +302,7 @@ export class MesaCarrera extends MesaTablero {
   }
   sitio(id: number) {
     if (id === TIRAR) return this.dado.obj.getWorldPosition(new Vector3());
-    const o = this.fichas[this.quien.a]?.[id];
+    const o = this.peones[this.quien.a]?.[id]?.g;
     return o ? o.position.clone().setY(o.position.y + 0.45 * o.scale.x) : new Vector3(99, 0, 99);
   }
   static readonly TIRAR = TIRAR;
@@ -286,6 +337,7 @@ export const TRAZO_LUDO: Trazado = {
   meta: 56,
   marmol: MARMOL_LUDO,
   ficha: ["#eda50a", "#c4201a", "#1f5fbd", "#128241"],
+  vivos: ["#ffc53d", "#ff5a48", "#4f9dff", "#45d07a"],
   escala: 1.16,
   giro: (c) => -90 * c,
   donde(c, pos) {
@@ -316,6 +368,7 @@ export const TRAZO_LUDO: Trazado = {
   },
   luzTam: 7.2,
   bandeja: true,
+  premios: false,
   medio: 8.25,
   construye(mesa) {
     const clara = mesa.m.de("travertino", { tinte: "#f0e6d6", pulido: 0.5, relieve: 0.25 });
@@ -364,6 +417,7 @@ export const TRAZO_PARCHIS: Trazado = {
   meta: META,
   marmol: MARMOL_PARCHIS,
   ficha: ["#eda50a", "#1f5fbd", "#c4201a", "#128241"],
+  vivos: ["#ffc53d", "#4f9dff", "#ff5a48", "#45d07a"],
   escala: 0.86,
   giro: (c) => 90 * c,
   donde: (c, pos) => aqui(lugarDe(c, pos, 0, 0, 0), pos === META ? 0.12 : 0.03),
@@ -380,6 +434,7 @@ export const TRAZO_PARCHIS: Trazado = {
   luz: (c) => aqui(centroCasa(c, 0)),
   luzTam: 4.6,
   bandeja: false,
+  premios: true,
   medio: 8.55,
   construye(mesa) {
     const clara = mesa.m.de("travertino", { tinte: "#f0e6d6", pulido: 0.5, relieve: 0.25 }), oro = mesa.m.metal("#cfa566", { pulido: 0.72 });

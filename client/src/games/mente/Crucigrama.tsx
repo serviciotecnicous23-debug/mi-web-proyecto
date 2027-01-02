@@ -4,13 +4,21 @@ import { BookOpen, List, SpellCheck, X } from "lucide-react";
 import { lenguaDeOpciones } from "@shared/mente/base";
 import { CRUCIGRAMA, type EstadoCrucigrama } from "@shared/mente/crucigrama";
 import { t, tf } from "@/idioma/contexto";
+import { ORO, anillo, brasas, chispas, chispasDe } from "@/games/chispa";
+import { pum, son, useLuego, vuelaFicha } from "./letras1-comun";
 import { Pistero, Teclado, quieto, useLado, useTeclas } from "./piezas";
 import { suena } from "./sonido";
 import type { PropsDeMente } from "./tipos";
+import "./mente-letras1.css";
 
 export const motor = CRUCIGRAMA;
 /** Donde caben todas las pistas al lado del tablero (la misma medida que en mente.css). */
 const COLUMNA = "(min-width:900px) and (min-height:561px) and (orientation:landscape)";
+
+/** Los colores de una casilla al voltearse: como estaba, y de oro. */
+const ANTES = { azul: "linear-gradient(150deg,#dff0ff,#b5d9f3)", oro: "linear-gradient(150deg,#ffe9ae,#eebb55)" }, BRILLO = "linear-gradient(150deg,#fffef2,#ffdc6e)";
+/** Tres vueltas distintas para la palabra buena: de canto, de lado y con un salto girando. */
+const VUELTAS: [string, string][] = [["rotateX(90deg)", "rotateX(-14deg)"], ["rotateY(90deg)", "rotateY(-16deg)"], ["rotate(180deg) scale(.7)", "rotate(368deg)"]];
 
 export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, ponPista, vuela, di }: PropsDeMente<EstadoCrucigrama>) {
   const [caja, lado] = useLado(e.w, e.h, 54), tablero = useRef<HTMLDivElement>(null), pistas = useRef<HTMLElement>(null), cierra = useRef<HTMLButtonElement>(null);
@@ -26,8 +34,10 @@ export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, po
   }
   const { k, c } = ahora.current, p = e.palabras[k], acabo = e.fin !== null;
   /** Lo que tiembla, y las letras que se borran después. `n`: cuántas veces se había movido el cursor. */
-  const [mal, setMal] = useState<{ c: number[]; quita: Record<number, string>; n: number } | null>(null);
-  const [oro, setOro] = useState<number[]>([]), [todas, setTodas] = useState(false);
+  const [mal, setMal] = useState<{ c: number[]; quita: Record<number, string>; n: number; dura: number } | null>(null);
+  const [todas, setTodas] = useState(false);
+  /** La última casilla escrita: de ahí sale la ola de luz del final. */
+  const luego = useLuego(), ultima = useRef(0);
   const movido = useRef(0), tocada = useRef(0);
   /** Al terminar una palabra se salta a otra un momento después, para que se vea. Quien sigue escribiendo salta ya. */
   const salto = useRef<{ id: number; a: number; l: string; en: number } | null>(null);
@@ -73,25 +83,66 @@ export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, po
     const { k } = ahora.current, q = e.palabras[k].c, i = q.indexOf(desde), vacia = (n: number) => !letra(n);
     ve(k, q.slice(i + 1).find(vacia) ?? q.slice(0, i).find(vacia) ?? q[Math.min(q.length - 1, i + 1)]);
   };
-  const tiembla = (c: number[], quita: number[]) => setMal((m) => ({ c: [...new Set([...(m?.c ?? []), ...c])], quita: { ...m?.quita, ...Object.fromEntries(quita.map((i) => [i, letra(i)])) }, n: movido.current }));
+  const casilla = (i: number) => tablero.current?.querySelector<HTMLElement>(`[data-c="${i}"]`);
+  /** La letra cae en su casilla: la ficha se aplasta un poco y suena a madera. */
+  const cae = (i: number, otra = false) => {
+    ultima.current = i;
+    if (!otra) son.toc(i);
+    if (!quieto()) requestAnimationFrame(() => {
+      casilla(i)?.querySelector("b")?.animate([{ translate: "0 -70%", scale: "1.7", opacity: 0.3 }, { translate: "0 8%", scale: "1.15 .72", opacity: 1, offset: 0.55 }, { translate: "0 -6%", scale: ".95 1.08", offset: 0.78 }, { translate: "0 0", scale: "1" }], { duration: 300 });
+      casilla(i)?.animate([{ scale: "1" }, { scale: "1", offset: 0.4 }, { scale: "1.1 .86", offset: 0.6 }, { scale: ".97 1.04", offset: 0.8 }, { scale: "1" }], { duration: 300 });
+    });
+  };
+  /** Las palabras que quedaron bien: sus casillas se agachan y se dan la vuelta a oro, en ola; donde se cruzan con otra, salta una chispa. */
+  const voltea = (hechas: number[], yaOro: boolean[]) => {
+    const vistas = new Set<number>();
+    for (const n of hechas) {
+      const q = e.palabras[n], como = VUELTAS[(e.palabras.filter((x) => x.hecha).length + n) % VUELTAS.length];
+      q.c.forEach((i, k) => {
+        if (vistas.has(i)) return;
+        vistas.add(i);
+        const el = casilla(i), tarda = k * 75, de = yaOro[i] ? ANTES.oro : ANTES.azul;
+        if (!quieto()) el?.animate([
+          { transform: "none", background: de },
+          { transform: "translateY(3px) scale(1.04,.86)", background: de, offset: 0.16 },
+          { transform: `translateY(-10px) ${como[0]}`, background: de, offset: 0.42 },
+          { transform: `translateY(-10px) ${como[0]}`, background: BRILLO, offset: 0.43 },
+          { transform: `translateY(-7px) ${como[1]} scale(1.16)`, background: BRILLO, offset: 0.66 },
+          { transform: "translateY(2px) scale(1.06,.92)", background: ANTES.oro, offset: 0.86 },
+          { transform: "none", background: ANTES.oro },
+        ], { duration: 560, delay: tarda, fill: "backwards", easing: "ease-in-out" });
+        luego(tarda + 240, () => son.voltea(k + e.hilo - 1));
+        if (e.palabras.some((z, m) => m !== n && z.c.includes(i))) luego(tarda + 420, () => {
+          const r = casilla(i)?.getBoundingClientRect();
+          if (r) (chispas(r.left + r.width / 2, r.top + r.height / 2, { n: 11, fuerza: 0.6 }), anillo(r.left + r.width / 2, r.top + r.height / 2, r.width * 0.95));
+        });
+      });
+    }
+    const largo = vistas.size * 75 + 380;
+    luego(largo, () => {
+      suena.bien(e.hilo - 1);
+      pum(tablero.current, 1.022, 320);
+      for (const i of vistas) chispasDe(casilla(i), { n: 3, fuerza: 0.35 });
+    });
+  };
+  const tiembla = (c: number[], quita: number[], dura = 900) => setMal((m) => ({ c: [...new Set([...(m?.c ?? []), ...c])], quita: { ...m?.quita, ...Object.fromEntries(quita.map((i) => [i, letra(i)])) }, n: movido.current, dura }));
   /** Con la letra que se acaba de poner en `i`, ¿quedó alguna palabra? La termina, o avisa si no era. */
   const revisa = (i: number) => {
-    const { k } = ahora.current, oros: number[] = [], malas: number[] = [];
+    const { k } = ahora.current, hechas: number[] = [], malas: number[] = [], yaOro = [...e.fijas];
     for (const [n, q] of e.palabras.entries()) {
       if (q.hecha || !q.c.includes(i) || q.c.some((y) => !letra(y))) continue;
       if (q.c.every((y) => letra(y) === e.letras[y])) {
         const antes = e.puntos;
         if (!juega({ i: n })) continue;
-        oros.push(...q.c);
-        suena.bien(e.hilo - 1);
+        hechas.push(n);
         vuela(`+${e.puntos - antes}`, tablero.current?.querySelector(`[data-c="${q.c[Math.floor(q.c.length / 2)]}"]`), q.l.length > 7 ? "mn-mucho" : "");
         di(tf("Bien: {0}", q.w));
       } else if (inicio.nivel === "facil") malas.push(...q.c.filter((y) => letra(y) !== e.letras[y]));
       else if (inicio.nivel === "normal" && n === k) malas.push(...q.c);
     }
-    if (oros.length) setOro([...new Set(oros)]);
+    if (hechas.length) voltea(hechas, yaOro);
     // en Fácil se ve cuáles no van, y se borran; en Normal, solo que la palabra no es
-    else if (malas.length) suena.no(), tiembla(malas, inicio.nivel === "facil" ? malas : []);
+    else if (malas.length) suena.no(), son.grieta(), tiembla(malas, inicio.nivel === "facil" ? malas : []);
   };
   const escribe = (l: string) => {
     if (quieta) return;
@@ -103,8 +154,8 @@ export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, po
     // sobre una letra ya puesta: si es la misma se salta, y si no, va a la casilla que sigue vacía
     const { k, c, escrito } = ahora.current, q = e.palabras[k], aqui = !e.fijas[c] ? c : l === e.letras[c] ? undefined : [...q.c.slice(q.c.indexOf(c)), ...q.c].find((n) => !letra(n));
     if (aqui === undefined) return avanza(c);
-    suena.letra();
     pon({ ...escrito, [aqui]: l });
+    cae(aqui);
     avanza(aqui);
     revisa(aqui);
     if (e.fin === null && q.hecha) sigue(l);
@@ -127,6 +178,7 @@ export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, po
       const { k, c } = ahora.current, q = e.palabras[k], falta = (i: number) => !e.fijas[i] && letra(i) !== e.letras[i], cual = falta(c) ? c : q.c.find(falta), antes = e.puntos;
       if (cual === undefined || !juega({ l: cual })) return;
       suena.ayuda();
+      cae(cual, true);
       if (e.puntos > antes) vuela(`+${e.puntos - antes}`, tablero.current?.querySelector(`[data-c="${cual}"]`));
       avanza(cual);
       revisa(cual);
@@ -164,9 +216,12 @@ export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, po
     if (!mias.length) return vuela(t("Todavía no hay letras que revisar"));
     if (!juega({ r: 1 })) return;
     const malas = mias.filter((i) => letra(i) !== e.letras[i]);
+    // las buenas asienten, una tras otra
+    if (!quieto()) mias.filter((i) => !malas.includes(i)).forEach((i, k) => casilla(i)?.animate([{ translate: "0 0" }, { translate: "0 5px", scale: "1.05 .9" }, { translate: "0 -3px" }, { translate: "0 2px" }, { translate: "0 0" }], { duration: 460, delay: k * 35 }));
     if (!malas.length) return suena.bien(), vuela(t("Vas bien: todas van"));
     suena.no();
-    tiembla(malas, malas);
+    son.grieta();
+    tiembla(malas, malas, 1500);
     di(malas.length === 1 ? t("Una letra no va") : tf("{0} letras no van", malas.length));
   };
   // las letras que no iban se borran cuando acaba de verse cuáles eran, si nadie las ha cambiado ya
@@ -174,10 +229,15 @@ export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, po
     if (!mal) return;
     const x = setTimeout(() => {
       const { k, escrito } = ahora.current, fuera = Object.keys(mal.quita).map(Number).filter((i) => !e.fijas[i] && escrito[i] === mal.quita[i]), aqui = fuera.find((i) => e.palabras[k].c.includes(i));
+      // las que no iban se sueltan y caen
+      for (const i of fuera) {
+        const r = casilla(i)?.getBoundingClientRect();
+        if (r) vuelaFicha(mal.quita[i], "mn-l1-caida", r, new DOMRect(r.left + ((i % 3) - 1) * 14, r.top + r.height * 2.4, r.width, r.height), { ms: 520, arco: 22, giro: i % 2 ? 70 : -70, seVa: true });
+      }
       if (fuera.length) pon(Object.fromEntries(Object.entries(escrito).filter(([i]) => !fuera.includes(+i))));
       if (aqui !== undefined && movido.current === mal.n) ve(k, aqui);
       setMal(null);
-    }, 900);
+    }, mal.dura);
     return () => clearTimeout(x);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mal]);
@@ -196,6 +256,30 @@ export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, po
     };
   }, [todas]);
 
+  // al completarlo, una ola de luz sale de la última casilla y después las palabras se encienden una por una
+  useEffect(() => {
+    if (e.fin !== 1 || quieto()) return;
+    const u = ultima.current, lejos = (i: number) => Math.hypot((i % e.w) - (u % e.w), Math.floor(i / e.w) - Math.floor(u / e.w));
+    const todasC = e.letras.flatMap((l, i) => (l ? [i] : [])), hondo = Math.max(...todasC.map(lejos));
+    const luz = (i: number, tarda: number, alto: number) => casilla(i)?.animate([{ translate: "0 0", scale: "1", background: ANTES.oro }, { translate: `0 ${-alto}px`, scale: "1.16", background: BRILLO, boxShadow: "0 0 16px 4px #ffd66b", offset: 0.4 }, { translate: "0 1px", scale: ".97", background: ANTES.oro, offset: 0.75 }, { translate: "0 0", scale: "1", background: ANTES.oro }], { duration: 520, delay: tarda });
+    const EMPIEZA = 1050;
+    for (const i of todasC) luz(i, EMPIEZA + lejos(i) * 85, 9);
+    for (let d = 0; d <= hondo; d += 1) luego(EMPIEZA + d * 85, () => son.voltea(Math.round((d / hondo) * 11)));
+    const tras = EMPIEZA + hondo * 85 + 420, cada = Math.min(190, 1500 / e.palabras.length);
+    e.palabras.forEach((q, n) => {
+      q.c.forEach((i, k) => luz(i, tras + n * cada + k * 22, 5));
+      luego(tras + n * cada, () => son.campana(n % 10));
+    });
+    luego(tras + e.palabras.length * cada + 200, () => {
+      suena.bien(6);
+      pum(tablero.current, 1.04, 500);
+      const r = tablero.current?.getBoundingClientRect();
+      if (r) for (let i = 0; i < 4; i++) brasas(r.left + r.width * (0.14 + i * 0.24), r.top + r.height, { n: 14, ancho: 60, fuerza: 1.8, colores: ORO, espera: i * 110 });
+      chispasDe(tablero.current, { n: 46, fuerza: 1.2 });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [e.fin]);
+
   const cual = (q: typeof p) => `${q.n} ${q.v ? "↓" : "→"}`, num = new Map(e.palabras.map((q) => [q.c[0], q.n]));
   const lista = (v: 0 | 1) => (
     <section><h3>{v ? "Hacia abajo" : "De lado"}</h3><ol data-no-traducir>{e.palabras.map((q, i) => q.v === v && <li key={i}><button type="button" data-si={q.hecha || undefined} aria-current={i === k || undefined} onClick={() => (elige(i), setTodas(false))}><b>{q.n}</b><span>{q.pista}{q.hecha ? <em> {q.w}</em> : <small> ({q.l.length})</small>}</span></button></li>)}</ol></section>
@@ -205,8 +289,8 @@ export default function Crucigrama({ e, inicio, juega, quieta, extra, guarda, po
       <div className="mn-hueco" ref={caja}>
         <div ref={tablero} className="mn-casillas" data-fin={e.fin ?? undefined} style={{ "--lado": `${lado}px`, "--w": e.w } as React.CSSProperties} role="grid" aria-label={t("El crucigrama")} translate="no" data-testid="cruci-tablero">
           {e.letras.map((l, i) => l ? (
-            <button key={i} type="button" role="gridcell" data-c={i} tabIndex={i === c ? 0 : -1} disabled={quieta && !acabo} onClick={() => toca(i)} data-va={(!acabo && p.c.includes(i)) || undefined} data-aqui={(!acabo && i === c) || undefined} data-fija={e.fijas[i] || undefined} data-mal={mal?.c.includes(i) || undefined} data-oro={oro.includes(i) || undefined} data-falto={(e.fin === 0 && !e.fijas[i]) || undefined} style={oro.includes(i) ? ({ "--n": oro.indexOf(i) } as React.CSSProperties) : undefined} aria-label={(e.fin === 0 ? l : letra(i)) || t("vacía")}>
-              {num.has(i) && <i>{num.get(i)}</i>}{e.fin === 0 ? l : letra(i)}
+            <button key={i} type="button" role="gridcell" data-c={i} tabIndex={i === c ? 0 : -1} disabled={quieta && !acabo} onClick={() => toca(i)} data-va={(!acabo && p.c.includes(i)) || undefined} data-aqui={(!acabo && i === c) || undefined} data-fija={e.fijas[i] || undefined} data-mal={mal?.c.includes(i) || undefined} data-falto={(e.fin === 0 && !e.fijas[i]) || undefined} aria-label={(e.fin === 0 ? l : letra(i)) || t("vacía")}>
+              {num.has(i) && <i>{num.get(i)}</i>}<b>{e.fin === 0 ? l : letra(i)}</b>
             </button>
           ) : <span key={i} aria-hidden="true" />)}
         </div>

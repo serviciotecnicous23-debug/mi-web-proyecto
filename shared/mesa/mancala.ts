@@ -145,5 +145,10 @@ export const MANCALA: JuegoDeMesa<EstadoMancala, number, VistaMancala> = {
   vistaPara: ({ asientos: _a, ...e }) => e,
   jugadaDeBot: (e, a, nivel, azar) => mejorMancala(e.h, a as LadoMancala, nivel, azar),
   jugadaPorTiempo: (e, a, azar) => mejorMancala(e.h, a as LadoMancala, "normal", azar),
-  esperaMs: (e) => (e.ultima ? 380 + e.ultima.camino.length * 190 + (e.ultima.captura ? 620 : 0) + (e.ultima.barrida ? 700 : 0) : 0),
+  // lo que tarda en verse la siembra (que se va apurando), la lluvia de una captura y el letrero de «otra vez»
+  esperaMs({ ultima: u }) {
+    if (!u) return 0;
+    const k = u.camino.length, siembra = k > 11 ? 1980 + (k - 11) * 120 : k * 235 - 5.5 * k * (k - 1);
+    return 680 + siembra + (u.captura ? 2500 : u.repite ? 900 : 0);
+  },
 };

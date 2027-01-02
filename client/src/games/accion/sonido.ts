@@ -73,6 +73,8 @@ export const suena = {
   sale: () => (nota(294, 0, 0.12, "triangle", 0.16, 588), golpe(0, 0.05, 1500, 0.1)),
   cae: () => (nota(330, 0, 0.6, "triangle", 0.2, 82), golpe(0.42, 0.16, 190, 0.35)),
   bocina: (dur = 1.5) => bocina(0, dur, 233, 0.16),
+  /** Una de las siete del final: cada una entra un poco más arriba. */
+  bocinita: (n: number) => bocina(0, 0.9, [175, 196, 208, 233, 262, 294, 311][Math.min(6, Math.max(0, n - 1))], 0.1),
   /** El grito de Josué 6:20: las siete bocinas, la multitud y el muro que se viene abajo. */
   grito() {
     [0, 0.06, 0.13].forEach((x, i) => bocina(x, 1.7, [233, 175, 262][i], 0.12));
@@ -98,6 +100,14 @@ export const suena = {
     golpe(0, 0.05, 1700, 0.16);
     for (let i = 0; i < Math.min(12, n); i++) nota(392 * grado(i), i * 0.042, 0.3, "triangle", 0.14);
   },
+  /** La piedra en la frente: seco y hondo a la vez. */
+  frente: () => (golpe(0, 0.05, 1500, 0.42), golpe(0.01, 0.13, 430, 0.4), nota(659, 0, 0.3, "triangle", 0.2, 311), nota(1976, 0, 0.24, "sine", 0.06)),
+  /** Algo grande que se viene abajo de lo alto. */
+  silba: () => nota(988, 0, 0.42, "sine", 0.13, 247),
+  /** Una pieza de bronce que rebota en el mármol. */
+  pieza: (f = 4) => (nota(1480, 0, 0.16, "sine", Math.min(0.1, f * 0.016)), nota(2217, 0, 0.1, "sine", 0.03), golpe(0, 0.03, 2600, Math.min(0.14, f * 0.022))),
+  /** La piedra que casi se pierde y vuelve: un suspiro que sube. */
+  alivio: () => (barre(0, 0.5, 600, 1900, 0.1, 1.6), [440, 554, 659, 880].forEach((f, i) => nota(f, 0.04 + i * 0.075, i === 3 ? 0.5 : 0.18, "sine", 0.15))),
   luz: (n: number) => nota(784 * grado(n), 0, 0.12, "sine", 0.09),
   resorte: (c: number) => (golpe(0, 0.07, 340, 0.22 + c * 0.2), nota(110, 0, 0.16, "triangle", 0.16, 220 + c * 200), barre(0.03, 0.4, 700, 2600, 0.05 + c * 0.08)),
   zumba: () => barre(0, 0.42, 500, 1700, 0.13, 2.4),

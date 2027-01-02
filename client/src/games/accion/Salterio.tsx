@@ -11,6 +11,8 @@ import { Lienzo2D } from "./Lienzo2D";
 import { Cabeza, cifras, num, useTablero, useVuelan } from "./piezas";
 import { Salterio2D } from "./salterio2d";
 import { suena } from "./sonido";
+import { son2 } from "./demas2-sonido";
+import "./demas2.css";
 import type { PropsDePantalla } from "./tipos";
 
 const vista = (e: EstadoSalterio) => ({ alivio: Math.round(e.alivio / 2) * 2, por: veces(e.racha), entrada: e.n < e.p.entrada - e.nivel.viaje * 0.5 });
@@ -82,11 +84,24 @@ export default function Salterio({ inicio, pausa, pausar, salir, alTerminar }: P
     if (e.fin === null || fin.current) return;
     fin.current = true;
     const c = e.cuenta, h = SALTERIO.hechos(e) as Record<string, number | undefined>;
-    setTimeout(() => alTerminar({
+    // primero se ve el final (las cuerdas se asientan); un toque lo salta
+    const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let ya = false;
+    const muestra = () => {
+      if (ya) return;
+      ya = true;
+      removeEventListener("click", muestra, true);
+      alTerminar({
       partida: b.partida(), gano: e.fin!, puntos: e.puntos,
       titulo: e.fin === 1 ? "¡Saúl halló alivio!" : e.fin ? "Terminaste el himno" : "El rey se retiró",
       filas: [{ t: "Precisión", v: h.precision === undefined ? "—" : `${h.precision} %` }, { t: "Notas perfectas", v: num(c.perfectas ?? 0) }, { t: "Mejor seguidilla", v: num(c.racha ?? 0) }, { t: "Frases completas", v: `${c.frases ?? 0} / ${e.p.frases}` }],
-    }), e.fin === 1 ? 1700 : 900);
+    });
+    };
+    if (!calma) {
+      if (e.fin) setTimeout(() => ya || son2.reposa(), 1100);
+      setTimeout(() => ya || addEventListener("click", muestra, true), 700);
+    }
+    setTimeout(muestra, calma ? 1700 : e.fin === 1 ? 4200 : e.fin ? 3200 : 2500);
   };
   const cuadroYa = useRef(cuadro);
   cuadroYa.current = cuadro;
@@ -140,7 +155,7 @@ export default function Salterio({ inicio, pausa, pausar, salir, alTerminar }: P
     >
       <div ref={capa} className="ac-vuelan" aria-hidden="true" />
       {lista && v.entrada && !pausa && <p className="ac-himno" role="status"><b className="font-serif italic">{t(e.himno.nombre)}</b><small>{t(e.himno.de)}</small><span>Toca cada cuerda cuando su luz llegue al aro</span></p>}
-      {aviso && <p className="ac-cartel" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{t(aviso.t)}</p>}
+      {aviso && <p className="ac-cartel d2-cartel" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{t(aviso.t)}</p>}
     </Lienzo2D>
   );
 }

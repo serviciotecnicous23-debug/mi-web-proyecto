@@ -1,14 +1,16 @@
 /**
  * La pantalla de las damas (shared/mesa/damas.ts): el tablero de nogal, las fichas de marfil y de ébano que se deslizan,
  * los saltos de una comida larga uno por uno, las comidas que se apagan, la dama con su corona y el aviso de «¡Hay que
- * comer!». Se elige la ficha y luego cada casilla del camino (si hay una sola manera, se completa sola).
+ * comer!». Se elige la ficha y luego cada casilla del camino (si hay una sola manera, se completa sola). Al ganar, las que
+ * ganaron brincan en ola desde la que dio el golpe, y las que quedaron sin salida se caen de lado.
  */
 import { useEffect, useRef, useState } from "react";
-import type { VistaDamas } from "@shared/mesa/damas";
+import { jugadasDamas, type VistaDamas } from "@shared/mesa/damas";
 import type { PantallaMesaProps } from "./index";
 import { Estallido, TECLAS_ANIMACION, usePiezasAnimadas } from "./tablero";
 import { mesaSonido } from "./mesa-sonido";
 import { Placa, useJugadaNueva, useMiTurno } from "./vida";
+import { TECLAS_FINAL, useCuentaFinal } from "./contando";
 import { Ico } from "../iconos";
 import { MARCO, losa, pintada } from "./pintado";
 
@@ -31,7 +33,7 @@ function come(t: number[], a: number, b: number): boolean {
   return false;
 }
 
-export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento }: PantallaMesaProps<VistaDamas, number[]>) {
+export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos, juegan, miAsiento, contar }: PantallaMesaProps<VistaDamas, number[]>) {
   const alReves = miAsiento === 1;
   const [camino, setCamino] = useState<number[]>([]);
   useEffect(() => setCamino([]), [ultima?.n, ocupado]);
@@ -55,6 +57,9 @@ export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos
     totalAntes.current = total;
   });
   const llegada = vista.ultima ? vista.ultima.camino[vista.ultima.camino.length - 1] : null;
+  // ganó quien movió, si al otro no le quedó nada que mover; si no, son tablas
+  const gano = vista.fin && !jugadasDamas(vista.t, vista.turno).length ? (vista.turno === 1 ? 1 : -1) : 0, empieza = 420 + Math.max(0, (vista.ultima?.camino.length ?? 2) - 2) * 230;
+  const { seVe, contando } = useCuentaFinal(vista.fin, empieza + (gano ? 1500 : 700), contar);
 
   function tocar(sq: number) {
     if (camino.length && siguientes.has(sq)) {
@@ -77,6 +82,7 @@ export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos
 
   return (
     <div className="flex flex-col items-center gap-2" data-testid="mesa-damas">
+      {contando && <span hidden data-contando />}
       {fila(alReves ? 0 : 1)}
       <div className="relative aspect-square max-w-[32rem] select-none rounded-2xl p-[3.4%]" style={{ width: "min(100%, max(17rem, calc(100dvh - 19rem)))", ...MARCO }}>
         <div className="relative h-full w-full overflow-hidden rounded-[4px] shadow-[0_0_0_2px_#e2b45f]">
@@ -134,7 +140,9 @@ export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos
                   className="h-full w-full"
                   style={p.sq === llegada && !p.sale && !alzada ? { animation: `mesa-asienta 340ms ${200 + Math.max(0, (vista.ultima?.camino.length ?? 2) - 2) * 230}ms both` } : undefined}
                 >
-                  <Ficha v={p.v} />
+                  <div className="h-full w-full" style={seVe && gano && !p.sale ? { animation: Math.sign(p.v) === gano ? `mesa-brinca 460ms ${empieza + 240 + Math.max(Math.abs((sq >> 3) - ((llegada ?? 0) >> 3)), Math.abs((sq & 7) - ((llegada ?? 0) & 7))) * 85}ms ease-in-out both` : `mesa-ladea 620ms ${empieza + 200}ms ease-in both` } : undefined}>
+                    <Ficha v={p.v} />
+                  </div>
                 </div>
               </div>
             );
@@ -169,7 +177,7 @@ export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos
         </p>
       )}
       {vista.ultima?.corona && <p className="text-[12px] font-bold text-amber-700 dark:text-amber-300"><Ico e="👑" /> ¡Una ficha se coronó!</p>}
-      <style>{TECLAS_ANIMACION}</style>
+      <style>{TECLAS_ANIMACION + TECLAS_FINAL}</style>
     </div>
   );
 }

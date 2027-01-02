@@ -9,6 +9,7 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 | `honda` · La honda de David (pinball) | `shared/arcade/honda.ts` | `client/src/games/accion/Honda.tsx` y `honda3d.ts` |
 | `canaan` · Rumbo a la tierra prometida (minigolf de nueve hoyos, hasta cuatro personas) | `shared/arcade/canaan.ts` | `client/src/games/accion/Canaan.tsx`, `canaan3d.ts` y `campo3d.ts` |
 | `marrojo` · En seco (guiar al pueblo por el mar) | `shared/arcade/marrojo.ts` | `client/src/games/accion/Marrojo.tsx` y `marrojo3d.ts` |
+| `viajes` · Los viajes de Pablo (llevar el barco y encender cada ciudad; su tarjeta sale en Aventura) | `shared/arcade/viajes.ts` y `viajes-puertos.ts` | `client/src/games/accion/Viajes.tsx`, `viajes3d.ts`, `viajes-mar.ts`, `viajes-barco.ts` y `viajes-costas.ts` |
 | `escol` · El racimo de Escol (juntar frutas iguales) | `shared/arcade/escol.ts` | `client/src/games/accion/Escol.tsx` y `escol2d.ts` |
 | `salterio` · El salterio (himnos con cuatro cuerdas) | `shared/arcade/salterio.ts` e `himnos.ts` | `client/src/games/accion/Salterio.tsx`, `salterio2d.ts` y `arpa.ts` |
 | `fuego` · Atrapa el fuego (recoger lo que cae y encender la noche) | `shared/arcade/fuego.ts` | `client/src/games/accion/Fuego.tsx`, `fuego3d.ts` y `fuego-luces.ts` |
@@ -34,6 +35,17 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 - **En seco**: la gente, los animales y las rocas salen de una sola hoja (`accion/mar.webp`) y se dibujan todos en tres mallas (`Figuras`):
   acostados, parados y con luz. `mar-hoja.ts` dice dónde está cada uno y lo escribe `hoja-mar.py`: no se edita a mano. El agua, la arena y
   el cielo son dibujos hechos con código sobre una foto. Quien guía se queda en el centro del mundo; lo demás viene hacia la cámara.
+- **Los viajes de Pablo** (1 de enero de 2027; cambia el mapa de antes, que era casi imposible): un dedo lleva el barco, cada luz del mar
+  enciende una casa al llegar, y nadie tiene que saberse el mapa: el puerto a donde se va sale con su nombre arriba y sobre el mar.
+  - `viajes-puertos.ts` trae los lugares con su cita (`SITIOS`), los trece tramos de mar (`TRAMOS`: cuánto duran, qué hay en cada uno y a qué
+    ciudades se sube después, por tierra) y los ocho viajes (`VIAJES`; el último es el entero).
+  - El mar de cada tramo sale de trozos puestos uno tras otro (`TROZOS`), y siempre hay por dónde pasar. En Fácil el barco no se rompe; en
+    normal la tripulación lo refuerza una vez por tramo, y en cada puerto lo dejan como nuevo.
+  - El agua, la estela y las luces son dibujos hechos con código (`viajes-mar.ts`); las costas y las casas (`viajes-costas.ts`) son pocas mallas
+    repetidas. El barco, los amigos y la gente, `viajes-barco.ts` y `persona.ts`.
+  - Con la pantalla acostada la ciudad se corre al lado que deja libre la tarjeta (`libre`, en `viajes3d.ts`).
+  - Si se mueve algo de las reglas, `scripts/juegos/mide-viajes.ts` dice cuántas veces llega cada clase de timonel: el más torpe llega
+    siempre a Roma, y lo vigila una prueba.
 - **El minigolf**: todo sale de `HOYOS` (`canaan.ts`): el contorno, el agua, la arena, los obstáculos, las cuestas y las provisiones. Con esos
   mismos datos se juega y se pinta, así que mover una esquina la mueve en los dos lados. `LUGARES` (`canaan3d.ts`) pone la luz, el suelo y las
   plantas de cada parada; `campo3d.ts` trae las piezas (césped, orilla, agua, fuego, plantas, bandera). El hoyo se ve de pie y, con el teléfono
@@ -67,6 +79,21 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
   `arpa.ts` hace sonar cada cuerda en el momento (sin grabaciones), afinada a menos de un centésimo de semitono.
 - **Escoger algo antes de jugar** (el himno, o quiénes juegan): la ficha lleva `elige`, y la página pone el botón y la ventana sola (`Escoge.tsx`).
 - **Cada capítulo con su propia meta**: `gana` en el capítulo dice la primera estrella («Tumba a Goliat»); si no, vale la del camino.
+
+## Cómo termina cada uno
+
+El final de una partida se ve entero antes del cuadro de resultados, y con la cámara puesta donde pasa (1-ene-2027, pedido de Luis). Nada de
+esto toca las reglas: la cinta acaba en el mismo cuadro, y un final más lento no cambia los puntos.
+- **Cámara lenta**: se le pasan menos milisegundos a `b.corre` (`carros3d.ts` en la meta, `canaan3d.ts` cuando la bola va a entrar).
+- **Esperar al final**: la pantalla no abre el resultado mientras la escena diga `contando`. Un toque lo apura.
+- **Las murallas de Jericó**: `jerico-murallas.ts` lleva la línea de tiempo (`FINAL`): siete cuernos, el grito, las murallas que caen por
+  trozos (`trozos.ts`), el polvo y la casa de Rahab en pie.
+- **La honda de David**: la piedra se sigue de cerca y el gigante cae con peso. **En seco**: el mar se cierra detrás del último.
+  **Rumbo a la tierra prometida**: la bola entra despacio y, al acabar, la llegada.
+- **Los aros de luz** sobre el lienzo transparente se pintan con `aroDeLuz()` y la mezcla `SUMA` (`efectos.ts`): con la mezcla de siempre
+  dejan un borde oscuro.
+- Con la pantalla acostada manda el alto: en el encuadre hay que poner también lo más alto (la cabeza de Goliat), o se corta.
+- Los letreros que flotan duran según su largo (`piezas.tsx`), nunca menos de 1,4 segundos.
 
 ## Para agregar uno
 

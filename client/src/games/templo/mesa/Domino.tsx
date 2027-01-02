@@ -17,6 +17,9 @@ import { cadenaDomino, caja, dondeIria, mitadLibre, type FichaPuesta } from "@sh
 import type { PantallaMesaProps } from "./index";
 import { TECLAS_ANIMACION } from "./tablero";
 import { mesaSonido } from "./mesa-sonido";
+import { dominoSonido } from "../../mesa3d/domino-sonido";
+import { TECLAS_FINAL, useCuentaFinal } from "./contando";
+import { Sube } from "../../Sube";
 import { Cara, Sello, useJugadaNueva, useMiTurno } from "./vida";
 import { MARCO, PANO } from "./pintado";
 
@@ -278,7 +281,9 @@ function useAltoMesa(paño: React.RefObject<HTMLDivElement | null>, atril: React
 
 const iguales = (x: Ficha, y: Ficha) => x[0] === y[0] && x[1] === y[1];
 
-export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juegan, miAsiento, ultima }: PantallaMesaProps<VistaDomino, JugadaDomino>) {
+export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juegan, miAsiento, ultima, contar }: PantallaMesaProps<VistaDomino, JugadaDomino>) {
+  // el final de la partida se cuenta aquí antes de decir quién ganó
+  const { seVe, contando } = useCuentaFinal(vista.fase === "fin", 3200, contar);
   const [elegida, setElegida] = useState<Ficha | null>(null);
   useEffect(() => setElegida(null), [vista.mesa.length, vista.mano, ocupado]);
   const validas = ocupado ? [] : jugadas;
@@ -333,8 +338,18 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
     const j = ultima?.jugada;
     if (j === "robar") mesaSonido.pieza();
     else if (j === "pasar") mesaSonido.tic();
-    else if (j && typeof j === "object") setTimeout(() => mesaSonido.ficha(), 160);
+    else if (j && typeof j === "object") setTimeout(() => dominoSonido.golpea(vista.finMano ? 1.1 : 0.55, (j as JugadaColocar).f[0] === (j as JugadaColocar).f[1]), 300);
   });
+  // el golpe: la mesa cimbra cuando la ficha cae (más si es doble o cierra la mano)
+  const golpeada = useRef(vista.mesa.length);
+  useEffect(() => {
+    const nueva = vista.mesa.length > golpeada.current;
+    golpeada.current = vista.mesa.length;
+    if (!nueva || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const f = vista.mesa.find((x) => x.n === ultimaN), d = vista.finMano ? 7 : f && f.izq === f.der ? 5 : 2;
+    const t = setTimeout(() => paño.current?.animate([{ transform: "none" }, { transform: `translateY(${d}px) rotate(${d / 14}deg)` }, { transform: `translateY(${-d / 2}px)` }, { transform: "none" }], { duration: 260, easing: "ease-out" }), 300);
+    return () => clearTimeout(t);
+  }, [vista.mesa.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // el final de cada mano: el sello grande («¡Dominó!» o «¡Tranque!») y la campana, una vez
   const manoVista = useRef<number | null>(vista.finMano ? vista.mano : null);
   const [sello, setSello] = useState<{ n: number; texto: string; sub: string } | null>(null);
@@ -357,6 +372,7 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
 
   return (
     <div className="relative mx-auto flex w-full max-w-[44rem] flex-col items-center gap-2" data-testid="mesa-domino">
+      {contando && <span hidden data-contando />}
       {sello && <Sello llave={sello.n} texto={sello.texto} sub={sello.sub} color="#9a3412" />}
       {/* los puntos */}
       <div className="flex w-full flex-wrap justify-center gap-1.5 text-[12px] font-bold">
@@ -485,21 +501,27 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
       {fm && (
         <div className="w-full rounded-2xl bg-gradient-to-b from-amber-200 to-amber-400 p-3 text-amber-950 shadow-lg" style={{ animation: "mesa-aparece 260ms ease-out" }} data-testid="mesa-domino-fin-mano">
           <p className="text-center font-serif text-[15px] font-black">
-            {fm.como === "domino"
-              ? `¡Dominó! ${nombre(fm.ganador!)} se quedó sin fichas: +${fm.puntos}`
-              : fm.como === "tranque"
-                ? `¡Tranque! Gana ${nombre(fm.ganador!)} con menos puntos: +${fm.puntos}`
-                : "Tranque empatado: esta mano nadie anota."}
+            {fm.como === "empate"
+              ? "Tranque empatado: esta mano nadie anota."
+              : nombre(fm.ganador!) === "Tú"
+                ? fm.como === "domino"
+                  ? `¡Dominó! Te quedaste sin fichas: +${fm.puntos}`
+                  : `¡Tranque! Ganas tú, con menos puntos: +${fm.puntos}`
+                : fm.como === "domino"
+                  ? `¡Dominó! ${nombre(fm.ganador!)} se quedó sin fichas: +${fm.puntos}`
+                  : `¡Tranque! Gana ${nombre(fm.ganador!)} con menos puntos: +${fm.puntos}`}
           </p>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             {fm.manos.map((m, i) => (
-              <div key={i} className={`rounded-lg px-2 py-1 text-[11px] font-bold ${i === fm.ganador ? "bg-white/80" : "bg-white/45"}`}>
+              <div key={i} className={`rounded-lg px-2 py-1 text-[11px] font-bold ${i === fm.ganador ? "bg-white/80" : "bg-white/45"}`} style={seVe && i === fm.ganador ? { animation: "mesa-brinca .8s 1.5s 2" } : undefined}>
                 <span>
-                  {nombre(i)} · {m.reduce((s, f) => s + f[0] + f[1], 0)} pts
+                  {nombre(i)} · <Sube n={m.reduce((s, f) => s + f[0] + f[1], 0)} ms={900} de={0} /> pts
                 </span>
                 <span className="mt-0.5 flex flex-wrap gap-1">
                   {m.map((f, k) => (
-                    <FichaDomino key={k} a={f[0]} b={f[1]} className="h-4 w-8" />
+                    <span key={k} className="inline-flex" style={{ animation: `mesa-aparece 260ms ${(i * 2 + k) * 110}ms both` }}>
+                      <FichaDomino a={f[0]} b={f[1]} className="h-4 w-8" />
+                    </span>
                   ))}
                 </span>
               </div>
@@ -567,7 +589,7 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
           )}
         </div>
       )}
-      <style>{TECLAS_ANIMACION + DOMINO_ANIMACION}</style>
+      <style>{TECLAS_ANIMACION + DOMINO_ANIMACION + TECLAS_FINAL}</style>
     </div>
   );
 }
