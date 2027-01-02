@@ -35,11 +35,12 @@ let rueda: { g: GainNode; f: BiquadFilterNode; s: AudioBufferSourceNode } | null
 function rodar(v: number) {
   const c = audio(), s = salida();
   if (!c || !s || v <= 0) {
-    if (rueda && c) {
-      const r = rueda;
+    // (con los sonidos apagados `audio()` no da nada: se para con la hora del suyo)
+    if (rueda) {
+      const { g, s: ruido } = rueda, ya = g.context.currentTime;
       rueda = null;
-      r.g.gain.setTargetAtTime(0, c.currentTime, 0.05);
-      r.s.stop(c.currentTime + 0.4);
+      g.gain.setTargetAtTime(0, ya, 0.05);
+      ruido.stop(ya + 0.4);
     }
     return;
   }

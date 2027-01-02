@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { azarConSemilla, type NivelBot } from "./mesa";
 import { POOL } from "./mesa/pool";
-import { LINEA, PUNTO, UNO, arma, porQueNoVale, type EstadoPool, type Falta, type JugadaPool, type Puesta, type TiroPool } from "./mesa/pool-reglas";
-import { ANCHO, Billar, D, LARGO, R, VUELTA, bola, rumbo, type Golpe } from "./mesa/pool-fisica";
+import { cierra } from "./mesa/hechos";
+import { LINEA, PUNTO, UNO, arma, lee, porQueNoVale, type EstadoPool, type Falta, type JugadaPool, type Puesta, type TiroPool } from "./mesa/pool-reglas";
+import { ANCHO, Billar, D, LARGO, R, TRONERAS, VUELTA, bola, haciaDonde, rumbo, type Golpe, type Hecho } from "./mesa/pool-fisica";
 
 const sillas = (bot: NivelBot | null = null) => [0, 1].map((n) => ({ n, nombre: `J${n}`, bot }));
 const inicio = (opciones: Record<string, string> = {}, semilla = 1) => POOL.estadoInicial(sillas(), azarConSemilla(semilla), opciones) as EstadoPool;
@@ -36,7 +37,7 @@ test("pool: la huella de la física no cambia", () => {
     for (const q of b.bolas) huella += (q.n + 1) * (Math.round(q.x * UNO) + 3 * Math.round(q.y * UNO) + 7 * q.en);
   }
   // Si este número cambia, cambió la física: las partidas guardadas ya no se verán igual (docs/pool.md).
-  assert.equal(huella, 134679211);
+  assert.equal(huella, 142212837);
 });
 
 test("pool: 200 tiros al azar dejan las bolas quietas, dentro de la mesa y sin encimarse", () => {
@@ -247,6 +248,44 @@ test("pool: bola 9, la 9 con falta vuelve a la mesa y no gana", () => {
   const f = esFalta(puesta([blanca, enLinea(9), lejos(1), lejos(2, 1)], { mod: "nueve" }), derecho, "otra");
   assert.equal(f.ultimo!.vuelve, 9);
   assert.deepEqual(f.mesa.find(([n]) => n === 9), [9, PUNTO, 0]);
+});
+
+test("pool: la que vuelve a la mesa no cae encima de la blanca", () => {
+  // la blanca le pega a la 8 de cerca y se queda en el punto, justo donde la 8 vuelve
+  const dx = U(TRONERAS[2].x) - PUNTO, dy = U(TRONERAS[2].y), k = U(D + 0.002) / Math.hypot(dx, dy);
+  const ocho: Puesta = [8, PUNTO + Math.round(dx * k), Math.round(dy * k)], tiro = { a: haciaDonde(dx, dy), f: 300, l: 0, h: 0 };
+  for (const e of [puesta([[0, PUNTO, 0], lejos(1), ocho, lejos(9, 1)], { saque: true }), puesta([[0, PUNTO, 0], lejos(1), [9, ocho[1], ocho[2]]], { mod: "nueve" })]) {
+    const f = hace(e, tiro), v = f.ultimo!.vuelve!, [, x, y] = f.mesa[0], [, bx, by] = f.mesa.find(([n]) => n === v)!;
+    assert.equal(v, e.mod === "nueve" ? 9 : 8);
+    assert.ok(Math.hypot(x - PUNTO, y) < U(D), `la blanca se fue a ${x}, ${y}`);
+    assert.ok(Math.hypot(bx - x, by - y) >= U(D), `la ${v} quedó a ${Math.hypot(bx - x, by - y) / UNO} de la blanca`);
+  }
+});
+
+test("pool: con la blanca en la mano, la puede dejar donde quedó aunque sea en la boca de una tronera", () => {
+  const boca: Puesta = [0, -95151, -47745], e = puesta([boca, lejos(1), lejos(8, 1)], { mano: "libre" });
+  assert.equal(POOL.porQueNo!(e, 0, { ...derecho, x: boca[1], y: boca[2] }), null);
+  assert.equal(POOL.porQueNo!(e, 0, { ...derecho, x: boca[1], y: boca[2] - 1 }), "Ahí no cabe la blanca.");
+});
+
+test("pool: rozar la orilla de su tronera no es meterla por banda", () => {
+  const por = (x: number, y: number, en: number) => {
+    const van: Hecho[] = [{ t: 0.1, k: "choque", a: 0, b: 1, v: 1, x: 0, y: 0 }, { t: 0.2, k: "banda", a: 1, v: 1, boca: false, x, y }, { t: 0.3, k: "cae", a: 1, en, v: 1 }];
+    return lee(van).conBanda.has(1);
+  };
+  // la de arriba a la derecha: sus bandas son la de arriba y la de la derecha
+  assert.deepEqual([por(0.6, ANCHO, 2), por(LARGO, 0.2, 2), por(0.6, -ANCHO, 2), por(-LARGO, 0.2, 2)], [false, false, true, true]);
+  // la de arriba en el medio: solo la de arriba
+  assert.deepEqual([por(-0.2, ANCHO, 5), por(LARGO, 0.2, 5), por(-0.2, -ANCHO, 5)], [false, true, true]);
+});
+
+test("pool: ganar sin faltas cuenta aunque haya sido porque al otro se le fue la 8", () => {
+  const f = hace(puesta([blanca, [1, 0, U(0.12)], enLinea(8), lejos(2), lejos(3, 2), lejos(9, 1)], { grupos: LISAS, canta: true }), { ...derecho, f: 350 });
+  assert.deepEqual([f.gano, f.porque], [1, "antes"]);
+  const quedan = f.mesa.filter(([n]) => n > 0 && n < 8).length, h = cierra("pool", f, 1, {}, POOL.terminado(f)!);
+  assert.deepEqual([h.gano, h.limpias, h.ventaja, h.cantadas], [1, 1, quedan, undefined]);
+  assert.equal(cierra("pool", { ...f, faltas: [0, 1] }, 1, {}, POOL.terminado(f)!).limpias, undefined);
+  assert.equal(cierra("pool", f, 0, {}, POOL.terminado(f)!).limpias, undefined);
 });
 
 // ---------------------------------------------------------------- la basura

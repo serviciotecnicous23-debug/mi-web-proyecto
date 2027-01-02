@@ -26,6 +26,8 @@ const ROCE_BANDA = 0.2;
 const DUREZA = 3.1e9;
 const PASITO = 2e-6;
 const PEGADAS = 5e-4;
+/** Un choque entre varias sigue mientras haya dos que se vayan a tocar antes de este tiempo (segundos). */
+const ENSEGUIDA = 1e-4;
 /** La velocidad de la blanca con el golpe más suave y el más fuerte. */
 export const V_MIN = 0.12;
 export const V_MAX = 10;
@@ -274,8 +276,8 @@ export class Billar {
       for (const p of pares) {
         const { i, j, d0 } = p, dx = x[j] - x[i], dy = y[j] - y[i], d2 = dx * dx + dy * dy;
         if (d2 >= d0 * d0) {
-          // (sigue mientras haya dos a punto de tocarse)
-          if (!falta && d2 < (D + PEGADAS) * (D + PEGADAS) && (vx[j] - vx[i]) * dx + (vy[j] - vy[i]) * dy < -1e-3 * D) falta = true;
+          // (sigue mientras haya dos a punto de tocarse; las que se acercan despacio ya chocarán por su cuenta)
+          if (!falta && d2 - d0 * d0 < -2 * ENSEGUIDA * ((vx[j] - vx[i]) * dx + (vy[j] - vy[i]) * dy)) falta = true;
           continue;
         }
         falta = true;

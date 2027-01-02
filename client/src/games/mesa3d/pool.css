@@ -4,6 +4,7 @@
 .jm-mesa[data-tres] .m3[data-juego=pool]{--cima:calc(max(10px,var(--app-safe-top)) + 54px);--pie:max(12px,var(--app-safe-bottom));--izq:max(10px,var(--app-safe-left));--der:max(10px,var(--app-safe-right))}
 /* (el lugar de la mesa: lo que dejan libre los mandos) */
 .po-hueco{position:absolute;inset:calc(var(--cima) + 55px + var(--tira)) 4px calc(var(--pie) + 116px);pointer-events:none}
+.m3[data-juego=pool] .po-hueco[data-solo]{right:8px;bottom:10px;left:8px}
 .po-arriba{position:relative;width:100%;container-type:inline-size}
 .po-marcador{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;max-width:520px;margin-inline:auto}
 .po-lado{display:flex;align-items:center;gap:8px;min-width:0;min-height:48px;padding:4px 11px 4px 4px;border-radius:999px;background:var(--vidrio);transition:box-shadow .3s}
@@ -38,6 +39,8 @@
 .po-fila:has(.po-jalar){container-type:inline-size}
 .po-jalar span{position:absolute;inset:auto 0 3px;color:var(--suave);font-size:11.5px;font-weight:700;text-align:center;pointer-events:none;transition:opacity .2s}
 .po-jalar[data-jala] span{opacity:0}
+.po-jalar[data-pide] .po-taco{opacity:.22}
+.po-jalar[data-pide] span{inset:0;display:grid;place-items:center;padding:0 8px;color:#ffe2a0;font-size:14.5px;line-height:1.15}
 .po-espera{display:grid;flex:1;place-items:center;min-width:0;height:56px;padding-inline:14px;border-radius:18px;background:var(--vidrio);color:var(--suave);font-weight:700}
 .po-espera:empty{background:none}
 .po-espera b{color:var(--tinta)}
@@ -64,6 +67,8 @@
 @media (max-width:360px){.po-fila{gap:6px}.po-fila .m3-vista button{padding-inline:8px}}
 @container (max-width:420px){.po-bolas{gap:2px}.po-bolas .po-bola:not([data-sigue]){--t:13px!important}.po-nueve{gap:4px}}
 @container (max-width:335px){.po-lado{gap:6px;padding-right:9px}.po-lado>img{width:36px!important;height:36px!important}.po-bolas{gap:1.5px}.po-bolas .po-bola:not([data-sigue]){--t:11.5px!important}.po-nueve{gap:3px;padding-inline:9px}}
+/* (en un teléfono bajito la tronera la pide solo la barra: el letrero taparía las del fondo) */
+@media (max-aspect-ratio:1/1) and (max-height:700px){.jm-mesa[data-tres] .po-pista[data-canta]{display:none}}
 /* la pantalla ancha: los dos arriba, en una fila, y los mandos abajo en otra (igual en la ventana de la ciudad) */
 @media (min-width:1000px) and (min-height:601px){
 .po-marcador{grid-template-columns:repeat(2,250px);justify-content:center;max-width:none;gap:10px}

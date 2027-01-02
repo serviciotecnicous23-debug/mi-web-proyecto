@@ -96,7 +96,8 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
   /** Quién va a la izquierda: yo; con dos en un teléfono, quien sacó (no se cambian de lado en cada turno). */
   const izq = useRef<Lado>(yo ?? 0);
   if (!vista.ultimo) izq.current = yo ?? 0;
-  const meToca = yo !== null && juegan.includes(yo) && !viendo && puesta.gano === null && !contar && vio === n;
+  // (con un tiro mío que el servidor todavía no confirma no se puede tirar otro: la mesa que se ve aún no es la de la partida)
+  const meToca = yo !== null && juegan.includes(yo) && !viendo && puesta.gano === null && !contar && vio === n && nPuesta.current === n;
   const puedo = meToca && !ocupado && !!mesa && lista;
   const canta = hayQueCantar(puesta, puesta.turno);
   const quien = (a: number) => <Nombre de={asientos[a]?.nombre ?? ""} />;
@@ -126,11 +127,13 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
     mesa.toca({ mio: false, de: u.de, mano: null, larga: v.guia === "larga", buenas: [], canta: false });
     mesa.tira(u, queda(v), { aviso: conAviso, lento: tarde ? 0.75 : 1, gana: gano(v) ? (v.mod === "nueve" ? 9 : 8) : null }, () => acaba(v));
   }
+  /** Lo que vale es lo que dice el servidor: si no es lo que se calculó aquí, se pone lo suyo. */
+  const corrige = (v: VistaPool, aqui: VistaPool) => void (JSON.stringify(v.mesa) !== JSON.stringify(aqui.mesa) && mesa!.pon(queda(v)));
   /** Los de los demás se ven apuntar; el mío ya lo apunté yo. */
   const conSuAviso = (v: VistaPool) => v.ultimo?.de !== yo || asientos[v.ultimo.de]?.bot !== null;
   function acaba(v0: VistaPool) {
-    const v = mio.current?.llego ?? v0, u = v.ultimo!, { yo: soy, apura: sigue } = ahora.current;
-    if (mio.current?.llego) mio.current = null;
+    const llego = mio.current?.llego, v = llego ?? v0, u = v.ultimo!, { yo: soy, apura: sigue } = ahora.current;
+    if (llego) (mio.current = null), corrige(llego, v0);
     enCurso.current = null;
     setPuesta(v);
     setCaidas([]);
@@ -169,7 +172,8 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
     const primera = vi.current === null || !vista.ultimo;
     if (vi.current === n) return;
     vi.current = n;
-    const esMia = mio.current?.n === n;
+    // (si se acabó el tiempo justo antes de que llegara mi tiro, esa jugada no es la mía: se ve como las demás)
+    const esMia = mio.current?.n === n && !!vista.ultimo?.tiro;
     // (otro tiro llegó antes de terminar de ver el anterior: espera su turno)
     if (viendo && !esMia && !primera) return void cola.current.push({ n, v: vista });
     setVio(n);
@@ -185,9 +189,11 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
       return;
     }
     if (esMia) {
-      // ya se está viendo (o ya se vio)
-      if (viendo) mio.current!.llego = vista;
-      else (mio.current = null), setPuesta(vista);
+      // ya se está viendo (o ya se vio, aunque lo esté viendo otra vez)
+      if (enCurso.current) return void (mio.current!.llego = vista);
+      mio.current = null;
+      if (!viendo) corrige(vista, puesta);
+      setPuesta(vista);
       return;
     }
     mio.current = null;
@@ -211,6 +217,7 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
       mesa?.pon(ahora.current.vista.mesa);
       setVisto(false);
       setPuesta(ahora.current.vista);
+      avisa(<><b>Ese tiro no llegó</b><span>Vuelve a tirar.</span></>, true);
     }, 2500);
     return () => clearTimeout(t);
   }, [viendo, ocupado, n, mesa]);
@@ -239,7 +246,8 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
     if (!viendo || !mesa) return;
     let desde = document.hidden ? Date.now() : 0;
     const f = () => {
-      if (document.hidden) desde = Date.now();
+      // (escondida, la mesa se detiene: que no se quede sonando)
+      if (document.hidden) (desde = Date.now()), poolSonido.rodar(0);
       else if (desde && Date.now() - desde > 1500) {
         // (de los que se acumularon, solo se ve el último)
         cola.current.splice(0, cola.current.length - 1);
@@ -275,8 +283,10 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
   const apunta = useApunta();
   useEffect(() => {
     if (!mesa || viendo) return;
-    mesa.apuntaOtro(apunta && apunta.de !== yo && juegan.includes(apunta.de) && vio === n ? apunta.d : null);
-  }, [mesa, apunta, viendo, juegan, yo, n, vio]);
+    // (una puntería que llega tarde, de antes del último tiro, ya no vale; y la blanca solo se la lleva quien la tiene en la mano)
+    const d = apunta && apunta.de !== yo && juegan.includes(apunta.de) && vio === n && apunta.d[6] === n ? apunta.d : null, [a, f, , , l, h] = d ?? [];
+    mesa.apuntaOtro(d && !puesta.mano ? [a, f, mesa.blanca.x, mesa.blanca.y, l, h] : d);
+  }, [mesa, apunta, viendo, juegan, yo, n, vio, puesta]);
 
   function tira() {
     if (!mesa || !puedo || yo === null) return;
@@ -296,7 +306,7 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
   if (mesa) {
     mesa.alApuntar = () => {
       const b = mesa.blanca;
-      mandaApunta([mesa.a, mesa.f, b.x, b.y, mesa.l, mesa.h]);
+      mandaApunta([mesa.a, mesa.f, b.x, b.y, mesa.l, mesa.h, n]);
       if (!sabe && !apunto && (colocada || !puesta.mano) && mesa.a !== rumbo0.current) setApunto(true);
     };
     mesa.alCaer = (x) => setCaidas((l) => [...l, x]);
@@ -354,10 +364,11 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
   /** Ver otra vez el último tiro, más despacio. */
   function otraVez() {
     const u = puesta.ultimo;
-    if (!mesa || !u?.tiro || viendo) return;
+    if (!mesa || !u?.tiro || viendo || contando) return;
+    const mia = puedo && puesta.mano ? mesa.blanca : null;
     setViendo(true);
     setAbierta(false);
-    mesa.tira(u, queda(puesta), { aviso: true, lento: 1.8 }, () => (setViendo(false), setCaidas([])));
+    mesa.tira(u, queda(puesta), { aviso: true, lento: 1.8 }, () => (mia && mesa.ponBlanca(mia), setViendo(false), setCaidas([])));
   }
 
   // ---------------------------------------------------------------- lo que se ve alrededor
@@ -379,7 +390,9 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
   };
   const espera = puesta.gano !== null ? "Fin de la partida" : viendo ? "" : null;
   const pone = !!puesta.mano && !colocada;
-  const pista = !puedo || aviso ? null : pone ? "Arrastra la blanca a donde quieras" : canta && cantada === null ? "Toca la tronera de la 8" : sabe ? null : apunto ? "Jala el taco y suéltalo" : "Arrastra sobre la mesa para apuntar";
+  /** Falta cantar la tronera: hasta entonces no se puede tirar. */
+  const falta = canta && cantada === null && !pone;
+  const pista = !puedo || aviso ? null : pone ? "Arrastra la blanca a donde quieras" : falta ? "Toca la tronera de la 8" : sabe ? null : apunto ? "Jala el taco y suéltalo" : "Arrastra sobre la mesa para apuntar";
 
   return (
     <Lienzo<MesaPool>
@@ -391,31 +404,32 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
       arriba={
         <div className="po-arriba" data-orilla="arriba">
           <div className="po-marcador">{lado(izq.current)}{puesta.mod === "nueve" && <Nueve hay={enMesa} />}{lado((1 - izq.current) as Lado)}</div>
-          {pista && <p className="po-pista" role="status" data-canta={(canta && cantada === null && !pone) || undefined} data-testid="pool-pista">{pista}{pone && <button type="button" onClick={coloca} data-testid="pool-coloca">Ya</button>}</p>}
+          {pista && <p className="po-pista" role="status" data-canta={falta || undefined} data-testid="pool-pista">{pista}{pone && <button type="button" onClick={coloca} data-testid="pool-coloca">Ya</button>}</p>}
         </div>
       }
-      abajo={
+      abajo={!contar && (
         <div className="po-mandos" data-orilla="abajo" data-quieto={!puedo || undefined}>
-          {contando && <span hidden data-contando />}
           <div className="po-fila">
             <span className="m3-vista" role="group" aria-label="Cómo ver la mesa">
               {(Object.keys(MIRAS) as Mira[]).map((v) => <button key={v} type="button" aria-pressed={mira === v} onClick={() => elige(v)} data-testid={`mesa-${v}`}>{MIRAS[v]}</button>)}
             </span>
             <Fina gira={(d) => mesa?.gira(d)} puede={puedo} />
-            <button type="button" className="m3-boton" disabled={viendo || !puesta.ultimo?.tiro} onClick={otraVez} aria-label="Ver otra vez el último tiro" data-testid="pool-repite"><RotateCcw aria-hidden="true" /></button>
+            <button type="button" className="m3-boton" disabled={viendo || contando || !puesta.ultimo?.tiro} onClick={otraVez} aria-label="Ver otra vez el último tiro" data-testid="pool-repite"><RotateCcw aria-hidden="true" /></button>
           </div>
           <div className="po-fila">
             <button type="button" className="po-blanca" disabled={!puedo} aria-expanded={abierta} aria-label="Dónde pegarle a la blanca" onClick={() => setAbierta((v) => !v)} data-testid="pool-efecto">
               <i style={{ "--l": efecto[0] / 100, "--h": efecto[1] / 100 } as CSSProperties} />
             </button>
-            {puedo ? <Jalar valor={jalado} jala={jala} suelta={suelta} /> : (
+            {puedo ? <Jalar valor={jalado} jala={jala} suelta={suelta} pide={falta ? "Toca la tronera de la 8" : null} /> : (
               <p className="po-espera" role="status">{espera ?? (juegan.length ? <span>Juega <b>{quien(puesta.turno)}</b></span> : "")}</p>
             )}
           </div>
         </div>
-      }
+      )}
     >
-      <span className="po-hueco" data-hueco aria-hidden="true" />
+      {contando && <span hidden data-contando />}
+      {/* (al contar el final en la ciudad no hay mandos: la mesa usa todo el lugar) */}
+      <span className="po-hueco" data-hueco data-solo={contar || undefined} aria-hidden="true" />
       <div className="po-aviso" aria-live="polite">
         {cuento ? <p className="m3-cuento" data-testid="mesa-cuento">{cuento}</p>
           : aviso && <p key={aviso.n} data-malo={aviso.malo || undefined} data-testid="pool-aviso">{aviso.texto}</p>}
@@ -437,8 +451,8 @@ export function Pool3D({ vista, jugar, ultima, ocupado, asientos, juegan, miAsie
 }
 
 // ---------------------------------------------------------------- los mandos
-/** La barra del taco: se jala alejándolo de la bola y se suelta. */
-function Jalar({ valor, jala, suelta }: { valor: number; jala: (f: number) => void; suelta: (f: number) => void }) {
+/** La barra del taco: se jala alejándolo de la bola y se suelta. `pide`: lo que falta antes de tirar. */
+function Jalar({ valor, jala, suelta, pide }: { valor: number; jala: (f: number) => void; suelta: (f: number) => void; pide: string | null }) {
   const caja = useRef<HTMLDivElement>(null), dedo = useRef<{ id: number; x: number; y: number; f: number } | null>(null);
   const baja = (ev: Toque) => {
     if (dedo.current) return;
@@ -461,11 +475,11 @@ function Jalar({ valor, jala, suelta }: { valor: number; jala: (f: number) => vo
     else suelta(d.f);
   };
   return (
-    <div ref={caja} className="po-jalar" role="slider" aria-label="Fuerza: jala el taco y suelta" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(valor / 10)} tabIndex={0} style={{ "--f": valor / 1000 } as CSSProperties} data-jala={valor > 0 || undefined}
+    <div ref={caja} className="po-jalar" role="slider" aria-label="Fuerza: jala el taco y suelta" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(valor / 10)} tabIndex={0} style={{ "--f": valor / 1000 } as CSSProperties} data-jala={valor > 0 || undefined} data-pide={pide !== null || undefined}
       onPointerDown={baja} onPointerMove={mueve} onPointerUp={sube} onPointerCancel={sube} data-testid="pool-jalar">
       <i className="po-carga" aria-hidden="true" />
       <i className="po-taco" aria-hidden="true" />
-      <span>Jala y suelta</span>
+      <span>{pide ?? "Jala y suelta"}</span>
     </div>
   );
 }

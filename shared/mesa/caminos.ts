@@ -149,7 +149,7 @@ export const CAMINOS: Record<string, Camino> = {
     logros: [
       { id: "metidas", nombre: "Bolas a casa", metas: [15, 150, 600] },
       { id: "serie", nombre: "Sin soltar el turno", metas: [2, 3, 5] },
-      { id: "bandas", nombre: "Ida y vuelta", metas: [3, 30, 120] },
+      { id: "bandas", nombre: "Ida y vuelta", metas: [2, 12, 40] },
       { id: "limpias", nombre: "Paño limpio", metas: [1, 8, 30] },
       { id: "nueves", nombre: "La nueve en su sitio", metas: [1, 10, 40] },
       { id: "dificiles", nombre: "Hasta la meta", metas: [1, 5, 15] },

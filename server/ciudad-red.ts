@@ -467,7 +467,7 @@ let alIr: (cuenta: number, puntos: number) => void = () => {};
 export const observarPuntos = (fn: typeof alIr) => void (alIr = fn);
 let alApuntar: (cuenta: number, d: number[]) => void = () => {};
 export const observarApunta = (fn: typeof alApuntar) => void (alApuntar = fn);
-const esApunta = (d: unknown): d is number[] => Array.isArray(d) && d.length >= 1 && d.length <= 6 && d.every((n) => Number.isInteger(n) && Math.abs(n) <= 1_100_000);
+const esApunta = (d: unknown): d is number[] => Array.isArray(d) && d.length >= 1 && d.length <= 7 && d.every((n) => Number.isInteger(n) && Math.abs(n) <= 1_100_000);
 function oirDeAfuera(ws: WebSocket, cuenta: number) {
   let antes = 0, apunto = 0;
   ws.on("message", (b, binario) => {

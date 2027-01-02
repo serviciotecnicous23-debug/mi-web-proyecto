@@ -3,7 +3,7 @@
  * piensa en `pool-bot.ts` y el juego para las salas se arma en `pool.ts`.
  */
 import type { AsientoMesa, Azar } from "../mesa";
-import { ANCHO, Billar, D, LARGO, R, VUELTA, bola, type Golpe, type Hecho } from "./pool-fisica";
+import { ANCHO, Billar, D, LARGO, R, TRONERAS, VUELTA, bola, type Golpe, type Hecho, type Tronera } from "./pool-fisica";
 
 export type Modalidad = "ocho" | "nueve";
 export type Grupo = "lisas" | "rayadas";
@@ -90,20 +90,22 @@ export const porLaOcho = (e: Pick<EstadoPool, "mod" | "mesa" | "grupos">, a: num
 /** ¿Hay que decir en qué tronera? */
 export const hayQueCantar = (e: Pick<EstadoPool, "mod" | "mesa" | "grupos" | "canta">, a: number) => e.canta && porLaOcho(e, a);
 
+/** ¿No hay ninguna bola en ese punto? `menos`: la que no cuenta, porque es la que se está poniendo. */
+const suelto = (mesa: Puesta[], x: number, y: number, menos = -1) => mesa.every(([n, bx, by]) => n === menos || (bx - x) * (bx - x) + (by - y) * (by - y) >= (DU + 2) * (DU + 2));
 /** ¿Cabe la blanca ahí? */
 export function cabe(e: Pick<EstadoPool, "mesa" | "mano">, x: number, y: number): boolean {
   if (!Number.isInteger(x) || !Number.isInteger(y)) return false;
   if (Math.abs(x) > (LARGO - R) * UNO || Math.abs(y) > (ANCHO - R) * UNO || (e.mano === "linea" && x > LINEA)) return false;
-  return e.mesa.every(([n, bx, by]) => n === 0 || (bx - x) * (bx - x) + (by - y) * (by - y) >= (DU + 2) * (DU + 2));
+  return suelto(e.mesa, x, y, 0);
 }
-/** El sitio libre más cercano a ese punto, a lo largo de la mesa. */
-function libre(mesa: Puesta[], x: number, hacia: 1 | -1): Puesta {
+/** El sitio libre más cercano a ese punto, a lo largo de la mesa, para la bola que vuelve. */
+function libre(mesa: Puesta[], x: number, hacia: 1 | -1): number {
   for (let k = 0; k < 400; k++)
     for (const s of k ? [hacia, -hacia] : [hacia]) {
       const px = x + s * k * 500;
-      if (cabe({ mesa, mano: null }, px, 0)) return [0, px, 0];
+      if (Math.abs(px) <= (LARGO - R) * UNO && suelto(mesa, px, 0)) return px;
     }
-  return [0, x, 0];
+  return x;
 }
 
 /** El triángulo de la 8 (ella en el medio y una de cada grupo en las esquinas) o el rombo de la 9 (la 1 adelante y la 9 en el medio). */
@@ -156,16 +158,21 @@ export function porQueNoVale(e: EstadoPool, a: number, j: unknown): string | nul
   if (!entero(t.a, 0, VUELTA - 1) || !entero(t.f, 1, 1000) || !entero(t.l, -100, 100) || !entero(t.h, -100, 100)) return "Ese tiro no vale.";
   if (t.x !== undefined || t.y !== undefined) {
     if (!e.mano) return "La blanca no se puede mover.";
-    if (!cabe(e, t.x!, t.y!)) return "Ahí no cabe la blanca.";
+    // (donde quedó la puede dejar siempre, aunque sea en la boca de una tronera)
+    const [, bx, by] = e.mesa[0];
+    if (!(t.x === bx && t.y === by) && !cabe(e, t.x!, t.y!)) return "Ahí no cabe la blanca.";
   }
   if (t.t !== undefined && !entero(t.t, 0, 5)) return "Ese tiro no vale.";
   return hayQueCantar(e, a) && t.t === undefined ? "Toca la tronera donde va a entrar la 8." : null;
 }
 
+/** ¿Esa banda no es de las que llegan a la tronera? Rozar la orilla al entrar no es meterla por banda. */
+const deLejos = (x: number, y: number, t: Tronera) => (Math.abs(y) > ANCHO - 1e-3 && y * t.y < 0) || (Math.abs(x) > LARGO - 1e-3 && x * t.x <= 0);
+
 /** Lo que dice un tiro: qué tocó primero, qué cayó y si algo llegó a una banda. */
 export function lee(hechos: Hecho[]) {
   let primera: number | null = null, cuando = 0, banda = false, porBanda = false;
-  const caen: [number, number][] = [], orillas = new Set<number>(), conBanda = new Set<number>(), empujadas = new Set<number>();
+  const caen: [number, number][] = [], toques: [n: number, x: number, y: number][] = [], orillas = new Set<number>(), conBanda = new Set<number>(), empujadas = new Set<number>();
   for (const h of hechos) {
     if (h.k === "choque") {
       if (primera === null && (h.a === 0 || h.b === 0)) (primera = h.a || h.b), (cuando = h.t);
@@ -173,13 +180,16 @@ export function lee(hechos: Hecho[]) {
     } else if (h.k === "banda") {
       if (h.a !== 0) orillas.add(h.a);
       if (!h.boca) {
-        if (h.a !== 0) conBanda.add(h.a);
+        if (h.a !== 0) toques.push([h.a, h.x, h.y]);
         else if (primera === null) porBanda = true;
       }
       if (primera !== null && h.t >= cuando) banda = true;
-    } else caen.push([h.a, h.en]);
+    } else {
+      caen.push([h.a, h.en]);
+      if (toques.some(([n, x, y]) => n === h.a && deLejos(x, y, TRONERAS[h.en]))) conBanda.add(h.a);
+    }
   }
-  // (`porBanda`: la blanca llegó por una banda a la primera que tocó)
+  // (`conBanda`: las que entraron después de rebotar; `porBanda`: la blanca llegó por una banda a la primera que tocó)
   return { primera, caen, banda, orillas: orillas.size, conBanda, porBanda, empujadas };
 }
 
@@ -218,8 +228,8 @@ export function juega(e: EstadoPool, a: Lado, j: JugadaPool): EstadoPool {
       grupos = a === 0 ? [reparte, otroGrupo(reparte)] : [otroGrupo(reparte), reparte];
     }
   }
-  if (vuelve) mesa.push([vuelve, libre(mesa, PUNTO, 1)[1], 0]);
-  if (sinBlanca) mesa.push([0, libre(mesa, LINEA, -1)[1], 0]);
+  if (vuelve) mesa.push([vuelve, libre(mesa, PUNTO, 1), 0]);
+  if (sinBlanca) mesa.push([0, libre(mesa, LINEA, -1), 0]);
   mesa = mesa.sort((p, q) => p[0] - q[0]);
   const mias = falta ? [] : l.caen.filter(([n]) => n > 0 && n !== vuelve && (e.mod === "nueve" || e.saque || n === 8 || esDe(n, grupos[a]))).map(([n]) => n);
   // la 8 que cae en el saque vuelve a la mesa, y quien sacó sigue tirando

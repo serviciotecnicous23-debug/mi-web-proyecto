@@ -138,12 +138,12 @@ const DE: Record<string, Observador> = {
       c[a].n("combinadas", Math.min(bien, u.combinadas));
     },
     fin: ({ f, a, gano, c }) => {
-      // si ganó porque al otro se le fue la 8, no cuenta como bien jugada
-      if (!gano || (f.porque !== "ocho" && f.porque !== "nueve")) return;
+      if (!gano) return;
       if (!f.faltas[a]) c.n("limpias");
-      if (f.porque === "nueve") return c.n("nueves");
-      if (f.canta) c.n("cantadas");
-      c.max("ventaja", f.mesa.filter(([n]: [number]) => esDe(n, f.grupos[1 - a])).length);
+      if (f.porque === "nueve") c.n("nueves");
+      if (f.porque === "ocho" && f.canta) c.n("cantadas");
+      // (con la mesa abierta el otro todavía no tenía las suyas)
+      if (f.grupos[1 - a]) c.max("ventaja", f.mesa.filter(([n]: [number]) => esDe(n, f.grupos[1 - a])).length);
     },
   },
   reversi: {
@@ -259,7 +259,7 @@ export function rejuega(juego: string, p: PartidaJugada): { h: Hechos; mias: num
   if (Object.hasOwn(MENTE, juego)) return rejuegaDeMente(juego, p);
   if (esPreguntas(juego)) return rejuegaDePreguntas(juego, p);
   const g = MESAS[juego];
-  if (!g) return null;
+  if (!g || p.jugadas.length > (g.masJugadas ?? 4000)) return null;
   const n = Math.max(g.min, Math.min(g.max, p.sillas));
   const asientos: AsientoMesa[] = Array.from({ length: n }, (_, k) => ({ n: k, nombre: k ? nombreDeBot(k) : "Tú", bot: k ? p.nivel : null }));
   let e = g.estadoInicial(asientos, azarDeJugada(p.semilla, 0), opcionesElegidas(g, p.opciones), 0), t = 0;

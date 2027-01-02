@@ -186,7 +186,13 @@ export class MesaPool implements Mesa3D {
   }
   mira(v: Mira, ms = 850) {
     this.mira_ = v;
+    this.repinta();
+    this.late();
     this.encara(ms);
+  }
+  /** La blanca se puede arrastrar. Detrás del taco, ya puesta, el dedo solo apunta: para moverla otra vez, se cambia de vista. */
+  private get enMano() {
+    return !!this.turno.mano && !(this.mira_ === "taco" && this.colocada);
   }
   /** Lleva la cámara a donde toca: la mesa entera, o detrás del taco si apunto yo. */
   private encara(ms: number) {
@@ -255,7 +261,16 @@ export class MesaPool implements Mesa3D {
   /** Ya dejó la blanca donde quería: la cámara puede bajar al taco. */
   coloca() {
     this.colocada = true;
+    this.repinta();
+    this.late();
     if (this.mira_ === "taco") this.encara(800);
+  }
+  /** Pone la blanca en ese sitio (ver otra vez el tiro la había devuelto a donde quedó). */
+  ponBlanca({ x, y }: { x: number; y: number }) {
+    const b = this.puestas[0];
+    b[1] = x;
+    b[2] = y;
+    this.situa(0, x / UNO, y / UNO);
   }
   /** De quién es el turno y qué puede hacer. */
   toca(t: Turno) {
@@ -270,7 +285,7 @@ export class MesaPool implements Mesa3D {
   }
   /** Mientras algo lata o ruede, se avanza en cada cuadro. */
   private late() {
-    const vivo = !!this.corre || (this.turno.mio && (!!this.turno.mano || (this.turno.canta && this.cantada === null))) || this.otro !== null;
+    const vivo = !!this.corre || (this.turno.mio && (this.enMano || (this.turno.canta && this.cantada === null))) || this.otro !== null;
     this.e.alPaso = vivo ? this.paso : null;
     this.e.pide();
   }
@@ -309,14 +324,15 @@ export class MesaPool implements Mesa3D {
     return { a: this.a, f: Math.max(1, this.f), l: this.l, h: this.h };
   }
 
-  /** El rival apunta en vivo: [rumbo, jalado, x, y, lado, alto]. */
+  /** El rival apunta en vivo: [rumbo, jalado, x, y, lado, alto]. Sin `x`, `y`, la blanca está donde quedó. */
   private otro: { a: number; f: number; x: number; y: number; l: number; h: number; va: number[] } | null = null;
   apuntaOtro(d: number[] | null) {
     if (!d || this.corre || this.turno.mio) {
       if (this.otro) (this.otro = null), this.late();
       return;
     }
-    const [a, f = 0, x = this.puestas[0]?.[1] ?? 0, y = this.puestas[0]?.[2] ?? 0, l = 0, h = 0] = d;
+    const { x: bx, y: by } = this.puestas.length ? this.blanca : { x: 0, y: 0 }, dentro = (v: number, m: number) => Math.max(-m * UNO, Math.min(m * UNO, v));
+    const a = d[0], f = d[1] ?? 0, x = dentro(d[2] ?? bx, LARGO), y = dentro(d[3] ?? by, ANCHO), l = d[4] ?? 0, h = d[5] ?? 0;
     if (!this.otro) this.otro = { a, f, x, y, l, h, va: [] };
     this.otro.va = [a, f, x, y, l, h];
     this.late();
@@ -352,7 +368,7 @@ export class MesaPool implements Mesa3D {
       let i = 0;
       // (con la mesa abierta valen casi todas: no hace falta señalarlas)
       if (t.buenas.length < 8) for (const [n, x, y] of this.puestas) if (n && t.buenas.includes(n)) (this.luces[i].visible = true), this.luces[i++].position.copy(aqui(x / UNO, y / UNO, 0.0008));
-      if (t.mano) {
+      if (this.enMano) {
         this.asa.visible = true;
         this.asa.position.copy(aqui(b[1] / UNO, b[2] / UNO, 0.0012));
         this.zona.visible = t.mano === "linea";
@@ -408,7 +424,7 @@ export class MesaPool implements Mesa3D {
       });
       if (cual >= 0) return void this.alCantar?.(cual);
     }
-    const mueve = !!this.turno.mano && Math.hypot(q.x - ev.clientX, q.y - ev.clientY) < 42, [px, py] = this.en(ev.clientX, ev.clientY);
+    const mueve = this.enMano && Math.hypot(q.x - ev.clientX, q.y - ev.clientY) < 42, [px, py] = this.en(ev.clientX, ev.clientY);
     this.dedo = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, ux: ev.clientX, ang: this.angulo(ev.clientX, ev.clientY).ang, movio: false, que: mueve ? "mueve" : "apunta", px: b[1] / UNO - px, py: b[2] / UNO - py, fija: mueve ? preve(this.puestas, { ...this.golpe, f: 430, l: 0, h: 0 }, false).n : null };
   }
   arrastra(ev: PointerEvent) {
@@ -537,6 +553,8 @@ export class MesaPool implements Mesa3D {
     this.corre = null;
     poolSonido.rodar(0);
     this.late();
+    // (terminó de ver otra vez el último tiro y sigue en su turno: la cámara vuelve detrás del taco)
+    if (this.mira_ === "taco" && this.turno.mio) this.encara(700);
     c.fin();
   }
 

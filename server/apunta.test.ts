@@ -80,8 +80,8 @@ test("la puntería solo la manda quien tiene el turno, y lo raro no tumba nada",
   const [toca, espera] = sala.partida.mesa.juegan.includes(yo) ? [1, 2] : [2, 1];
   const de = sala.partida.mesa.juegan[0];
 
-  await manda(toca, { t: "apunta", d: [-1_100_000, 2, 3, 4, 5, 1_100_000] });
-  const llego = [1, 2, 3].map((u) => (u === espera ? [{ t: "sala-apunta", de, d: [-1_100_000, 2, 3, 4, 5, 1_100_000] }] : []));
+  await manda(toca, { t: "apunta", d: [-1_100_000, 2, 3, 4, 5, 1_100_000, 7] });
+  const llego = [1, 2, 3].map((u) => (u === espera ? [{ t: "sala-apunta", de, d: [-1_100_000, 2, 3, 4, 5, 1_100_000, 7] }] : []));
   assert.deepEqual(todo(), llego);
 
   // quien no tiene el turno, y quien no está en la sala
@@ -89,7 +89,7 @@ test("la puntería solo la manda quien tiene el turno, y lo raro no tumba nada",
   await manda(3, { t: "apunta", d: [7] });
   assert.deepEqual(todo(), [[], [], []]);
 
-  for (const d of [undefined, null, "12", {}, [], ["1"], [null], [1.5], [1_100_001], [-1_100_001], [1, 2, 3, 4, 5, 6, 7], [[1]]]) await manda(toca, { t: "apunta", d });
+  for (const d of [undefined, null, "12", {}, [], ["1"], [null], [1.5], [1_100_001], [-1_100_001], [1, 2, 3, 4, 5, 6, 7, 8], [[1]]]) await manda(toca, { t: "apunta", d });
   await manda(toca, '{"t":"apunta","d":[1e999]}');
   for (const m of ["null", "7", "{", '{"t":"apunta"}']) await manda(toca, m);
   assert.deepEqual(todo(), [[], [], []]);

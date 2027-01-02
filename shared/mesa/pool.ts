@@ -24,6 +24,8 @@ export const POOL: JuegoDeMesa<EstadoPool, JugadaPool, VistaPool> = {
   relojMs: 60_000,
   pensarMs: { facil: [700, 1500], normal: [800, 1700], dificil: [900, 1900] },
   ancha: true,
+  // (cada tiro mueve todas las bolas: repetir uno cuesta más que una jugada de otro juego; una partida normal tiene unos 30)
+  masJugadas: 600,
   opciones: [
     { id: "modalidad", nombre: "Cómo se juega", valores: [{ id: "ocho", nombre: "Bola 8" }, { id: "nueve", nombre: "Bola 9" }], inicial: "ocho" },
     { id: "canto", nombre: "La bola 8", valores: [{ id: "libre", nombre: "Entra en cualquier tronera" }, { id: "cantada", nombre: "Hay que cantar la tronera" }], inicial: "libre" },

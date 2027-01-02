@@ -13,7 +13,7 @@ export function preve(mesa: Puesta[], g: Golpe, larga: boolean): Previa {
   b.golpea(g);
   const p: Previa = { va: [[blanca.x, blanca.y]], sigue: [], toca: null, n: null, otra: [] };
   const tope = larga ? 1.15 : 0.1, topeSuya = larga ? 0.34 : 0;
-  let otra: (typeof b.bolas)[number] | null = null, corre = 0, suya = 0, visto = 0, rebotes = 0;
+  let otra: (typeof b.bolas)[number] | null = null, corre = 0, suya = 0, visto = 0, rebotes = 0, cuesta = 0;
   for (let k = 0; k < 9 / PASO; k++) {
     const antes: Punto = [blanca.x, blanca.y], ao: Punto | null = otra && [otra.x, otra.y];
     const anda = b.paso();
@@ -48,6 +48,9 @@ export function preve(mesa: Puesta[], g: Golpe, larga: boolean): Previa {
       if (k % 4 === 0) p.sigue.push([blanca.x, blanca.y]);
     }
     if (!anda || ((corre >= tope || otra!.en >= 0) && (suya >= topeSuya || blanca.en >= 0))) break;
+    // en el saque ruedan todas y la primera casi no avanza: no hace falta seguirlas hasta el final (trabaría un teléfono lento)
+    for (const q of b.bolas) if (!q.quieta) cuesta++;
+    if (cuesta > 4000) break;
   }
   return p;
 }
