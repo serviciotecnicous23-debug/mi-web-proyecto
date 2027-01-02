@@ -12,7 +12,7 @@
     <string name="w_accesos">Atalhos</string>
     <string name="w_accesos_idea">A Bíblia, a academia, a rádio, a oração e os jogos, a um toque.</string>
     <string name="w_en_vivo">Ao vivo</string>
-    <string name="w_radio_siempre">Música e pregações 24 horas por dia</string>
+    <string name="w_radio_siempre">Música e pregações 24 horas</string>
     <string name="w_escuchando">Você está ouvindo</string>
     <string name="w_conectando">Conectando…</string>
     <string name="w_sin_conexion">Sem conexão</string>
@@ -24,7 +24,7 @@
     <string name="w_inscribete_idea">É grátis e leva um minuto.</string>
     <string name="w_inscribirme">Inscrever-me</string>
     <string name="w_elegir">Sua próxima matéria</string>
-    <string name="w_elegir_idea">Você já pode se inscrever na próxima.</string>
+    <string name="w_elegir_idea">Já pode se inscrever.</string>
     <string name="w_ver_materia">Ver minha matéria</string>
     <string name="w_leccion">Lição %1$d: %2$s</string>
     <string name="w_examen">Falta a sua prova</string>

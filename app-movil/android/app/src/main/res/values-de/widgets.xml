@@ -12,7 +12,7 @@
     <string name="w_accesos">Schnellzugriff</string>
     <string name="w_accesos_idea">Bibel, Akademie, Radio, Gebet und Spiele mit einem Tippen.</string>
     <string name="w_en_vivo">Live</string>
-    <string name="w_radio_siempre">Musik und Predigten rund um die Uhr</string>
+    <string name="w_radio_siempre">Musik und Predigten 24/7</string>
     <string name="w_escuchando">Du hörst gerade</string>
     <string name="w_conectando">Verbinden…</string>
     <string name="w_sin_conexion">Keine Verbindung</string>
@@ -24,7 +24,7 @@
     <string name="w_inscribete_idea">Es ist kostenlos und dauert eine Minute.</string>
     <string name="w_inscribirme">Einschreiben</string>
     <string name="w_elegir">Dein nächstes Fach</string>
-    <string name="w_elegir_idea">Du kannst dich jetzt einschreiben.</string>
+    <string name="w_elegir_idea">Du kannst dich einschreiben.</string>
     <string name="w_ver_materia">Mein Fach ansehen</string>
     <string name="w_leccion">Lektion %1$d: %2$s</string>
     <string name="w_examen">Deine Prüfung fehlt noch</string>

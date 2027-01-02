@@ -12,7 +12,7 @@
     <string name="w_accesos">Raccourcis</string>
     <string name="w_accesos_idea">La Bible, l\'académie, la radio, la prière et les jeux, à portée de main.</string>
     <string name="w_en_vivo">En direct</string>
-    <string name="w_radio_siempre">Musique et prédications 24 heures sur 24</string>
+    <string name="w_radio_siempre">Musique et prédications 24h/24</string>
     <string name="w_escuchando">Vous écoutez</string>
     <string name="w_conectando">Connexion…</string>
     <string name="w_sin_conexion">Hors connexion</string>
@@ -24,7 +24,7 @@
     <string name="w_inscribete_idea">C\'est gratuit et cela prend une minute.</string>
     <string name="w_inscribirme">M\'inscrire</string>
     <string name="w_elegir">Votre matière suivante</string>
-    <string name="w_elegir_idea">Vous pouvez vous inscrire à la suivante.</string>
+    <string name="w_elegir_idea">Vous pouvez vous inscrire.</string>
     <string name="w_ver_materia">Voir ma matière</string>
     <string name="w_leccion">Leçon %1$d : %2$s</string>
     <string name="w_examen">Il vous manque votre examen</string>
@@ -39,7 +39,7 @@
     <string name="w_racha_de">Votre série : %1$s</string>
     <string name="w_racha_hoy">Vous avez déjà étudié aujourd\'hui</string>
     <string name="w_entra">Connectez-vous à votre compte</string>
-    <string name="w_entra_idea">Ici, vous verrez votre prochaine leçon et votre série.</string>
+    <string name="w_entra_idea">Votre prochaine leçon et votre série.</string>
     <string name="w_entrar">Se connecter</string>
     <string name="w_verso">Ne t\'ai-je pas donné cet ordre : Fortifie-toi et prends courage ? Ne t\'effraie point et ne t\'épouvante point, car l\'Éternel, ton Dieu, est avec toi dans tout ce que tu entreprendras.</string>
     <string name="w_verso_cita">Josué 1:9</string>

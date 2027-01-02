@@ -12,7 +12,7 @@
     <string name="w_accesos">Shortcuts</string>
     <string name="w_accesos_idea">The Bible, the academy, the radio, prayer and games, one tap away.</string>
     <string name="w_en_vivo">Live</string>
-    <string name="w_radio_siempre">Music and sermons, 24 hours a day</string>
+    <string name="w_radio_siempre">Music and sermons 24/7</string>
     <string name="w_escuchando">Now listening</string>
     <string name="w_conectando">Connecting…</string>
     <string name="w_sin_conexion">Offline</string>
@@ -24,7 +24,7 @@
     <string name="w_inscribete_idea">It\'s free and takes a minute.</string>
     <string name="w_inscribirme">Enroll</string>
     <string name="w_elegir">Your next course</string>
-    <string name="w_elegir_idea">You can now enroll in the next one.</string>
+    <string name="w_elegir_idea">You can enroll now.</string>
     <string name="w_ver_materia">See my course</string>
     <string name="w_leccion">Lesson %1$d: %2$s</string>
     <string name="w_examen">Your exam is left</string>

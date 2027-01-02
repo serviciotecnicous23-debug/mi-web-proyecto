@@ -213,7 +213,7 @@ final class Pintor {
         vista.removeAllViews(R.id.filas);
         for (RemoteViews fila : filas.subList(0, Math.min(caben, filas.size()))) {
             // si sobra sitio, los títulos largos salen enteros
-            if (filas.size() < caben) fila.setInt(R.id.titulo, "setMaxLines", 2);
+            if (filas.size() < caben) fila.setInt(R.id.titulo, "setMaxLines", filas.size() == 1 ? 3 : 2);
             if (filas.size() == 1 && caben > 1) fila.setInt(R.id.detalle, "setMaxLines", 2);
             vista.addView(R.id.filas, fila);
         }
