@@ -9,7 +9,10 @@ en el mismo teléfono y en línea, con su camino de estrellas como las demás (`
 - `shared/mesa/pool-reglas.ts`: la bola 8 y la bola 9, las faltas y qué puede hacer cada quien. `juega` da la mesa siguiente y `ultimo`, con lo
   que hace falta para volver a ver el tiro.
 - `shared/mesa/pool-bot.ts`: la computadora. `shared/mesa/pool.ts`: el juego para las salas.
-- `client/src/games/mesa3d/pool-…` y `Pool3D.tsx`: la mesa y los controles.
+- `client/src/games/mesa3d/Pool3D.tsx`: los controles, el marcador y los avisos. `pool-mesa.ts` lleva la mesa (las bolas que corren, el taco,
+  la raya, las cámaras); `pool-piezas.ts` hace las bolas, el taco, la mesa y el salón con las mismas medidas de la física; `pool-mira.ts`
+  escoge a dónde mira el taco al empezar el turno; `pool-sonido.ts`, los golpes.
+- `client/src/games/mesa/apunta.ts` y `server/juegos-grupo.ts` (`alApuntar`): en línea, el taco del otro se mueve mientras apunta.
 
 ## Lo que no se puede romper
 - **El mismo tiro da lo mismo en todas partes.** Cada pantalla vuelve a calcular el tiro desde `ultimo.antes` y `ultimo.tiro`, y el servidor lo
@@ -17,6 +20,7 @@ en el mismo teléfono y en línea, con su camino de estrellas como las demás (`
   navegador a otro. El tiro viaja en números enteros y la mesa en centésimas de milímetro. Si se cambia un número de la física, cambian las
   partidas guardadas: la prueba de la huella lo avisa.
 - En la mesa los sitios van en centésimas de milímetro (`UNO`); dentro de `Billar`, en metros.
+- Las bolas pegadas se empujan todas a la vez (`aprieta`): con choques de dos en dos, el saque no abría la mesa.
 - No se apuesta nada, ni hay doblar ni fichas.
 
 ## Las reglas que usa
@@ -25,13 +29,27 @@ en el mismo teléfono y en línea, con su camino de estrellas como las demás (`
   tiempo, con falta o (si se canta) en otra tronera, pierde.
 - Bola 9: se toca primero la más baja. La 9 bien metida gana en cualquier momento; con falta, vuelve.
 - Toda falta da la blanca en la mano, en cualquier sitio. Se acabó el tiempo: falta.
-- Las opciones de la sala: `modalidad` (ocho, nueve) y `canto` (libre, cantada).
+- Las opciones de la sala: `modalidad` (ocho, nueve), `canto` (libre, cantada), `guia` (larga, corta) y `pano` (verde, azul, vino).
 
 ## Cómo se ve un tiro
 `tardaEnVerse` dice cuánto espera la sala: el otro apunta y jala (`AVISO_MS`), las bolas corren a su paso seis segundos y lo que falte va al doble
 (`seVe` y su contraria `vaPor`). Quien tira lo ve salir de una vez.
+- Un toque en la mesa apura el tiro. Al volver de otra aplicación, el tiro termina de una vez (`salta`).
+- En línea, si el otro tira otra vez antes de que se termine de ver lo anterior, su tiro espera en la `cola`. El marcador (`puesta`) solo
+  cambia cuando el tiro ya se vio; `antesDe` lo devuelve a como estaba.
+- La bola que da la victoria se ve más despacio y de cerca (`remata`); con «reducir movimiento», no.
+- El botón redondo repite el último tiro, más despacio. La tronera que cantó quien tira se ve marcada todo el tiro.
+
+## Los controles
+- Se arrastra sobre la mesa para apuntar, o se toca una bola. La ruedita afina. En la vista «Taco», de lado a lado.
+- El taco de abajo se jala y se suelta. Si se suelta sin jalar, no tira. Acostado, va parado al lado de la mesa.
+- La bola blanca de abajo abre la grande: ahí se escoge dónde pegarle.
+- Con la blanca en la mano se arrastra con el dedo. «Ya» la deja; tirar, también.
+- Con teclado: izquierda y derecha giran (con mayúscula, fino), abajo y arriba jalan, la barra tira. Con la rueda del ratón también se gira.
+- La primera vez salen tres pistas, una detrás de otra; después del primer tiro no vuelven (`pool-sabe`).
 
 ## Cómo piensa la computadora
 Busca las bolas con camino libre, corrige el rumbo por el roce, prueba cada idea con varias fuerzas y efectos en la misma física (menos de un
 milisegundo cada una) y se queda con la que mejor la deja parada. Si no hay nada claro, busca dejar difícil al otro. Al final le tiembla el pulso
-según el nivel (`NIVEL`). Medido con 40 partidas de cada una: normal le gana a fácil 9 de 10, y difícil a normal 8 o 9 de 10.
+según el nivel (`NIVEL`). Mete uno de cada tres tiros en fácil, seis de cada diez en normal y ocho de cada diez en difícil (bola 8). Medido
+partida contra partida, en bola 8 normal le gana a fácil 78 de 100 y difícil a normal 80; en bola 9, donde la suerte pesa más, 70 y 65.

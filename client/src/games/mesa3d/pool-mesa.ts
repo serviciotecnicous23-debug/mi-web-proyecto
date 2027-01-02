@@ -325,13 +325,15 @@ export class MesaPool implements Mesa3D {
   /** Vuelve a dibujar el taco, la guía y las marcas. */
   private repinta() {
     const t = this.turno, b = this.puestas[0], guia = t.mio && !this.corre && !!b;
+    // (mientras rueda un tiro se ve qué tronera cantó quien lo hizo)
+    const dicha = this.corre ? this.corre.u.canto : this.cantada;
     for (const r of Object.values(this.rayas)) r.quita();
     this.fantasma.visible = this.relleno.visible = this.asa.visible = this.zona.visible = false;
     for (const x of this.luces) x.visible = false;
     this.mueble.aros.forEach((x, i) => {
-      x.visible = guia && t.canta;
-      x.material.opacity = this.cantada === i ? 1 : 0.34;
-      x.material.color.set(this.cantada === i ? "#ffc94d" : "#fff1cf");
+      x.visible = this.corre ? dicha === i : guia && t.canta;
+      x.material.opacity = dicha === i ? 1 : 0.34;
+      x.material.color.set(dicha === i ? "#ffc94d" : "#fff1cf");
     });
     if (!this.corre) for (const x of this.tacos) x.visible = false;
     if (guia) {

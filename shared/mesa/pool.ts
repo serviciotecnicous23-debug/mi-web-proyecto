@@ -28,7 +28,7 @@ export const POOL: JuegoDeMesa<EstadoPool, JugadaPool, VistaPool> = {
     { id: "modalidad", nombre: "Cómo se juega", valores: [{ id: "ocho", nombre: "Bola 8" }, { id: "nueve", nombre: "Bola 9" }], inicial: "ocho" },
     { id: "canto", nombre: "La bola 8", valores: [{ id: "libre", nombre: "Entra en cualquier tronera" }, { id: "cantada", nombre: "Hay que cantar la tronera" }], inicial: "libre" },
     { id: "guia", nombre: "La raya para apuntar", valores: [{ id: "larga", nombre: "Larga" }, { id: "corta", nombre: "Corta (más difícil)" }], inicial: "larga" },
-    { id: "pano", nombre: "El paño", valores: [{ id: "verde", nombre: "Verde" }, { id: "azul", nombre: "Azul" }, { id: "vino", nombre: "Vino" }], inicial: "verde" },
+    { id: "pano", nombre: "El paño", valores: [{ id: "verde", nombre: "Verde" }, { id: "azul", nombre: "Azul" }, { id: "vino", nombre: "Vinotinto" }], inicial: "verde" },
   ],
   estadoInicial: (asientos, azar, opciones) => empieza(asientos, azar, opciones),
   turnoDe: (e) => (e.gano === null ? e.turno : null),

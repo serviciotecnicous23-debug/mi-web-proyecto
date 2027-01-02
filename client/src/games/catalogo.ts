@@ -35,7 +35,7 @@ const preguntas = (id: string, nombre: string, texto: string): Tarjeta => ({ id,
 export const CATALOGO: Tarjeta[] = [
   preguntas("tribus", "Las doce tribus", "Responde, roba y haz crecer tu campamento"),
   preguntas("esgrima", "Esgrima bíblica", "Sale una cita: halla el versículo primero"),
-  mesa("pool", "Pool", "Bola 8 y bola 9, con efecto y de verdad", true),
+  mesa("pool", "Pool", "Bola 8 y bola 9, con efecto y puntería", true),
   mesa("calzadas", "Restaurador de calzadas", "Levanta pueblos y caminos en ruinas", true),
   mesa("jubileo", "Jubileo", "Compra tierras, levanta casas y cobra renta", true),
   aventura("oveja", "La oveja perdida", "Sal de noche con tu lámpara a buscarla", "La oveja"),
