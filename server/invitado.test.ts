@@ -82,6 +82,28 @@ test("si a alguien se le va la señal, vuelve a su lugar; si lo sacan, no vuelve
   assert.ok(luis.c.oye.some((x) => x.t === "salio"));
 });
 
+test("quien cerró la página sin despedirse no ocupa lugar: pasan otros, y él vuelve mientras quepa y no haya pasado mucho", () => {
+  const m = montar(), luis = m.cabina(), deja = (n: string) => luis.puesto!.llega({ t: "deja", id: gente(luis.c).find((g) => g.nombre === n)!.id });
+  const entra = (n: string) => {
+    const x = m.llega(n);
+    deja(n);
+    assert.deepEqual(ultimo(x.c), { t: "dentro", si: true }, n);
+    return x;
+  };
+  // (un programa largo: cinco personas, una después de otra)
+  for (const n of ["Ana", "Beto", "Caro", "Dani", "Eva"]) entra(n).puesto!.sale();
+  const dentro = ["Ana", "Beto", "Caro"].map((n) => m.llega(n));
+  assert.ok(dentro.every((x) => x.c.oye.some((y) => y.t === "hola" && y.dentro)));
+  entra("Fabi");
+  // (ya son cuatro: Dani espera su turno)
+  const dani = m.llega("Dani");
+  assert.ok(dani.c.oye.some((y) => y.t === "hola" && !y.dentro));
+  // al rato largo, quien vuelve tiene que esperar a que lo dejen pasar otra vez
+  dentro[0].puesto!.sale();
+  m.pasa(601_000);
+  assert.ok(m.llega("Ana").c.oye.some((y) => y.t === "hola" && !y.dentro));
+});
+
 test("con dos Cabinas abiertas manda la que está ocupada, hasta que la otra lo pida", () => {
   const m = montar(), pc = m.cabina("computadora"), tel = m.cabina("telefonouno");
   assert.deepEqual([ultimo(pc.c), pc.c.cierre], [{ t: "no", porque: "otra" }, 4000], "estaba libre: atiende la que se acaba de abrir");

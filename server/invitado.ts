@@ -54,7 +54,9 @@ const idDe = (codigo: string, clave: string) => createHash("sha256").update(`${c
 /** Por dónde se le habla a alguien. `cierra(1012)`: «vuelve a entrar, que ahora atiende otro servidor». */
 export type Canal = { manda: (m: AlInvitado | ALaCabina) => void; suena: (b: Uint8Array) => void; cierra: (codigo: number) => void };
 type Invitado = Llegado & { canal: Canal };
-type Sala = { codigo: string; quien: string; cabina: { canal: Canal; equipo: string; ocupada: boolean } | null; gente: Map<string, Invitado>; dentro: Set<string>; fuera: Set<string>; desde: number };
+type Sala = { codigo: string; quien: string; cabina: { canal: Canal; equipo: string; ocupada: boolean } | null; gente: Map<string, Invitado>; dentro: Map<string, number>; fuera: Set<string>; desde: number };
+/** Al que ya pasó y se le fue la señal se le guarda el lugar este rato: en «dentro», 0 si está conectado, o desde cuándo no. */
+const VUELVE_EN = 600_000;
 type Puesto = { llega: (m: DelInvitado | DeLaCabina) => void; suena: (b: Uint8Array) => void; sale: () => void };
 
 /** Cuánto puede mandar alguien: `golpe` de una vez y después `porSegundo`. */
@@ -71,17 +73,23 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
   const salas = new Map<string, Sala>();
   const salaDe = (codigo: string, quien: string): Sala => {
     let s = salas.get(codigo);
-    if (!s) salas.set(codigo, (s = { codigo, quien, cabina: null, gente: new Map(), dentro: new Set(), fuera: new Set(), desde: 0 }));
+    if (!s) salas.set(codigo, (s = { codigo, quien, cabina: null, gente: new Map(), dentro: new Map(), fuera: new Set(), desde: 0 }));
     return s;
   };
   const avisa = (s: Sala) => s.cabina?.canal.manda({ t: "gente", gente: [...s.gente.values()].map(({ canal: _, ...g }) => g) });
   const pasa = (s: Sala, id: string, si: boolean) => {
     const g = s.gente.get(id);
-    if (si) s.dentro.add(id);
+    if (si) s.dentro.set(id, g ? 0 : ahora());
     else s.dentro.delete(id);
     if (!g || g.dentro === si) return;
     g.dentro = si;
     g.canal.manda({ t: "dentro", si });
+  };
+  // (cuentan los que están, no los que cerraron la página sin despedirse)
+  const cabe = (s: Sala, id: string) => [...s.gente.values()].filter((g) => g.dentro && g.id !== id).length < DENTRO_MAX;
+  const vuelve = (s: Sala, id: string) => {
+    const sin = s.dentro.get(id);
+    return sin !== undefined && (!sin || ahora() - sin < VUELVE_EN) && cabe(s, id);
   };
   /** Se acabaron los datos del mes: lo saben los dos lados, y les queda el camino directo. */
   const sinDatos = (s: Sala) => {
@@ -110,14 +118,14 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
       for (const id of m.dentro) pasa(s, id, true);
       for (const g of s.gente.values()) g.canal.manda({ t: "cabina", si: true });
       avisa(s);
-      const puede = cubeta(80, 30, ahora), cabe = cubeta(DENTRO_MAX * 90, DENTRO_MAX * 32, ahora);
+      const puede = cubeta(80, 30, ahora), sigue = cubeta(DENTRO_MAX * 90, DENTRO_MAX * 32, ahora);
       return {
         llega(x) {
           if (s.cabina !== yo || !puede()) return;
           if (x.t === "r" && "a" in x) s.gente.get(x.a)?.canal.manda({ t: "r", r: x.r });
           else if (x.t === "ocupada") yo.ocupada = x.si;
           else if (x.t === "deja") {
-            if (s.dentro.size >= DENTRO_MAX && !s.dentro.has(x.id)) return;
+            if (!cabe(s, x.id)) return;
             s.fuera.delete(x.id);
             pasa(s, x.id, true);
             avisa(s);
@@ -132,7 +140,7 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
           }
         },
         suena(b) {
-          const t = s.cabina === yo && cabe() ? leeTrozo(b) : null, g = t && [...s.gente.values()].find((x) => x.n === t.n);
+          const t = s.cabina === yo && sigue() ? leeTrozo(b) : null, g = t && [...s.gente.values()].find((x) => x.n === t.n);
           if (g && g.dentro && g.r) lleva(s, g.canal, b);
         },
         sale() {
@@ -145,9 +153,9 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
     },
     /** Llega alguien con el enlace. Queda esperando hasta que la Cabina lo deje pasar; si ya estaba dentro y se le fue la señal, vuelve dentro. */
     invitado(codigo: string, quien: string, m: Extract<DelInvitado, { t: "hola" }>, canal: Canal): Puesto | null {
-      const s = salaDe(codigo, quien), id = idDe(codigo, m.clave), antes = s.gente.get(id);
+      const s = salaDe(codigo, quien), id = idDe(codigo, m.clave), antes = s.gente.get(id), pasado = vuelve(s, id);
       if (s.fuera.has(id)) return canal.manda({ t: "no", porque: "fuera" }), null;
-      if (!antes && !s.dentro.has(id) && [...s.gente.values()].filter((g) => !g.dentro).length >= ESPERAN_MAX) return canal.manda({ t: "no", porque: "llena" }), null;
+      if (!antes && !pasado && [...s.gente.values()].filter((g) => !g.dentro).length >= ESPERAN_MAX) return canal.manda({ t: "no", porque: "llena" }), null;
       if (antes) {
         antes.canal.manda({ t: "no", porque: "otra" });
         antes.canal.cierra(4000);
@@ -155,11 +163,13 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
       const ocupados = new Set([...s.gente.values()].map((g) => g.n));
       let n = antes?.n ?? 1;
       while (!antes && ocupados.has(n)) n++;
-      const yo: Invitado = { id, n, nombre: m.nombre, aparato: m.aparato, r: m.r, dentro: s.dentro.has(id), desde: antes?.desde ?? ahora(), canal };
+      const yo: Invitado = { id, n, nombre: m.nombre, aparato: m.aparato, r: m.r, dentro: pasado, desde: antes?.desde ?? ahora(), canal };
       s.gente.set(id, yo);
+      if (pasado) s.dentro.set(id, 0);
+      else s.dentro.delete(id);
       canal.manda({ t: "hola", id, cabina: !!s.cabina, dentro: yo.dentro, pagina: datos.queda(), quien: s.quien });
       avisa(s);
-      const puede = cubeta(80, 20, ahora), cabe = cubeta(90, 32, ahora);
+      const puede = cubeta(80, 20, ahora), sigue = cubeta(90, 32, ahora);
       const sale = (deVerdad: boolean) => {
         if (s.gente.get(id) !== yo) return;
         s.gente.delete(id);
@@ -167,7 +177,7 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
         if (deVerdad) {
           s.dentro.delete(id);
           s.cabina?.canal.manda({ t: "salio", id });
-        }
+        } else if (yo.dentro) s.dentro.set(id, ahora());
         avisa(s);
       };
       return {
@@ -177,7 +187,7 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
           else if (x.t === "adios") sale(true);
         },
         suena(b) {
-          const t = s.gente.get(id) === yo && yo.dentro && cabe() ? leeTrozo(b) : null;
+          const t = s.gente.get(id) === yo && yo.dentro && sigue() ? leeTrozo(b) : null;
           if (t) lleva(s, s.cabina?.canal, empacaTrozo({ ...t, n: yo.n }));
         },
         sale: () => sale(false),
@@ -200,7 +210,7 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
     },
     /** Las salas donde ya no queda nadie se olvidan a los diez minutos (a quién se dejó pasar, mientras tanto, se recuerda). */
     limpia() {
-      for (const [c, s] of salas) if (!s.cabina && !s.gente.size && ahora() - s.desde > 600_000) salas.delete(c);
+      for (const [c, s] of salas) if (!s.cabina && !s.gente.size && ahora() - s.desde > VUELVE_EN) salas.delete(c);
     },
   };
 }
