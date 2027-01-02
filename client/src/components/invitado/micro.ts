@@ -60,8 +60,8 @@ export function porQueNo(err: unknown, que: "micro" | "camara"): string {
     if (n === "NotAllowedError" || n === "SecurityError") return "No diste permiso para la cámara. Puedes seguir solo con tu voz.";
     return "La cámara no se pudo abrir. Puedes seguir solo con tu voz.";
   }
-  if (n === "NotAllowedError" || n === "SecurityError") return "Falta tu permiso para usar el micrófono. Tócalo junto a la dirección de la página, arriba, permite el micrófono y vuelve a tocar «Entrar».";
+  if (n === "NotAllowedError" || n === "SecurityError") return "Falta tu permiso para usar el micrófono. Tócalo junto a la dirección de la página, arriba, permite el micrófono y vuelve a tocar «Entrar al programa».";
   if (n === "NotFoundError" || n === "OverconstrainedError") return "No encontramos un micrófono en este aparato. Conecta uno o entra desde tu teléfono.";
-  if (n === "NotReadableError") return "Otra aplicación está usando el micrófono. Ciérrala y vuelve a tocar «Entrar».";
-  return "El micrófono no se pudo abrir. Vuelve a tocar «Entrar».";
+  if (n === "NotReadableError") return "Otra aplicación está usando el micrófono. Ciérrala y vuelve a tocar «Entrar al programa».";
+  return "El micrófono no se pudo abrir. Vuelve a tocar «Entrar al programa».";
 }

@@ -13,7 +13,7 @@ import type { Express, Request } from "express";
 import { rateLimit } from "express-rate-limit";
 import { WebSocketServer, type WebSocket } from "ws";
 import {
-  DENTRO_MAX, DIAS_DE_INVITACION, ESPERAN_MAX, RECADO_MAX, RUTA_JUNTOS, codigoDe, empacaTrozo, hazCodigo, leeRecado, leeTrozo,
+  DENTRO_MAX, DIAS_DE_INVITACION, ESPERAN_MAX, RECADO_MAX, RUTA_JUNTOS, codigoDe, empacaTrozo, hazCodigo, leeRecado, leeTrozo, nombreDe,
   type ALaCabina, type AlInvitado, type DeLaCabina, type DelInvitado, type Llegado,
 } from "@shared/invitado";
 import { SITE_ORIGIN } from "@shared/site";
@@ -74,6 +74,7 @@ export function hazJuntos(datos: { queda: () => boolean; gasta: (bytes: number) 
   const salaDe = (codigo: string, quien: string): Sala => {
     let s = salas.get(codigo);
     if (!s) salas.set(codigo, (s = { codigo, quien, cabina: null, gente: new Map(), dentro: new Map(), fuera: new Set(), desde: 0 }));
+    s.quien = quien;
     return s;
   };
   const avisa = (s: Sala) => s.cabina?.canal.manda({ t: "gente", gente: [...s.gente.values()].map(({ canal: _, ...g }) => g) });
@@ -241,11 +242,11 @@ export function registrarInvitado(app: Express) {
   });
 }
 
-/** El enlace de quien transmite: siempre el mismo hasta que venza o lo cambie. Con `ver`, solo dice si ya tiene uno. */
+/** El enlace de quien transmite: siempre el mismo hasta que venza o lo cambie. Con `ver`, solo dice si ya tiene uno; `quien`, el nombre que lee quien lo abre. */
 export function registrarInvitacion(app: Express) {
   app.post("/api/radio/cabina/invitacion", async (req: Request, res) => {
     if (!esDeLaCabina(req)) return void res.status(req.isAuthenticated() ? 403 : 401).json({ message: "Entra con la cuenta de la Administración." });
-    const yo = req.user!, cuerpo = (req.body ?? {}) as { ver?: unknown; cambiar?: unknown };
+    const yo = req.user!, cuerpo = (req.body ?? {}) as { ver?: unknown; cambiar?: unknown; quien?: unknown }, suyo = nombreDe(cuerpo.quien);
     try {
       const { rows } = await pool.query(`SELECT codigo, quien, ${enMs("vence_at")} AS vence FROM radio_invitaciones WHERE user_id = $1 AND ${VIVA} ORDER BY creada_at DESC LIMIT 1`, [yo.id]);
       let x: Fila | null = rows[0] ?? null;
@@ -254,13 +255,13 @@ export function registrarInvitacion(app: Express) {
           await pool.query(`UPDATE radio_invitaciones SET cerrada_at = now() WHERE user_id = $1 AND cerrada_at IS NULL`, [yo.id]);
           juntos.cierra(x.codigo);
         }
-        const quien = (yo.displayName || "").trim().slice(0, 60);
+        const quien = suyo ?? (yo.displayName || "").trim().slice(0, 60);
         x = (await pool.query(
           `INSERT INTO radio_invitaciones (codigo, user_id, quien, vence_at) VALUES ($1, $2, $3, now() + interval '${DIAS_DE_INVITACION} days') RETURNING codigo, quien, ${enMs("vence_at")} AS vence`,
           [hazCodigo(randomBytes(16)), yo.id, quien],
         )).rows[0] as Fila;
         void pool.query(`DELETE FROM radio_invitaciones WHERE vence_at < now() - interval '30 days'`).catch(() => undefined);
-      }
+      } else if (x && suyo && suyo !== x.quien) await pool.query(`UPDATE radio_invitaciones SET quien = $2 WHERE codigo = $1`, [x.codigo, suyo]);
       res.json(x ? { codigo: x.codigo, llave: llaveDe(x.codigo), enlace: `${SITE_ORIGIN}/invitado/${x.codigo}`, vence: x.vence } : null);
     } catch (err) {
       console.error("[juntos] la invitación:", err);

@@ -168,7 +168,7 @@ function Entrada({ quien, alEntrar }: { quien: string; alEntrar: (nombre: string
         <small>{audifonos ? "Es lo mejor: te oyen claro y sin eco." : "También sirve. Habla cerca del micrófono y no subas mucho el volumen."}</small>
       </fieldset>
       {aviso && <p className="inv-aviso" role="alert">{aviso}</p>}
-      <button type="submit" className="inv-boton" disabled={abriendo} data-testid="invitado-entrar">{abriendo ? "Entrando…" : "Entrar"}</button>
+      <button type="submit" className="inv-boton" disabled={abriendo} data-testid="invitado-entrar">{abriendo ? "Entrando…" : "Entrar al programa"}</button>
       <small className="inv-nota">Te va a pedir permiso para usar el micrófono. Nadie te oye hasta que te dejen pasar.</small>
     </form>
   );
@@ -268,7 +268,7 @@ function Sala({ estado: e, juntos, micro, quien, sinTocar, alCambiar, alSalir }:
         {aviso && <p className="inv-aviso" role="alert">{aviso}</p>}
       </section>
       <nav className="inv-abajo" aria-label="Tus controles">
-        <button type="button" className="inv-mando" aria-pressed={!!e.camara} onClick={() => void camara()} data-testid="invitado-camara">{e.camara ? <Camera aria-hidden="true" /> : <CameraOff aria-hidden="true" />}<span>Cámara</span></button>
+        <button type="button" className="inv-mando" aria-pressed={!!e.camara} onClick={() => void camara()} data-testid="invitado-camara">{e.camara ? <Camera aria-hidden="true" /> : <CameraOff aria-hidden="true" />}<span>Mi cámara</span></button>
         <button type="button" className="inv-micro" aria-pressed={e.micro} onClick={() => juntos.ponAbierto(!e.micro)} data-testid="invitado-micro">
           {e.micro ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}<span>{e.micro ? "Silenciarme" : "Abrir mi micrófono"}</span>
         </button>

@@ -135,5 +135,5 @@ invitado, `respuesta`, `camino`, `otra`, `soy`, `mic`, `camara`, `mano` y `panta
 
 - **Al publicar la web** el canal se cierra con 1012 y los dos vuelven solos al servidor nuevo. La llamada directa no se corta: nunca se cuelga
   porque el canal se caiga.
-- **El enlace** se cambia cuando se quiera (`POST /api/radio/cabina/invitacion` con `cambiar`) y el de antes deja de servir.
+- **El enlace** se cambia cuando se quiera (`POST /api/radio/cabina/invitacion` con `cambiar`) y el de antes deja de servir. Con `quien` lleva el nombre de «Quién habla» («Pastor Luis te invita…»); sin él, el de la cuenta.
 - La página del invitado sí se traduce: se puede invitar a alguien que hable otra lengua.
