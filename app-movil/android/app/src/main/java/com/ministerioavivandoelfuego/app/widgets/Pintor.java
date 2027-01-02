@@ -40,6 +40,7 @@ final class Pintor {
     static final int CON_SOBRE = 2;
     static final int ENTERO = 3;
 
+    private static final float LETRA_GRANDE = 1.05f;
     /** Cuánto agrandó la letra en su teléfono (1 si no la tocó): los renglones piden ese alto. */
     final float letra;
 
@@ -184,7 +185,7 @@ final class Pintor {
         boolean viva = racha != null && racha.optInt("dias") > 0 && hoy.compareTo(Datos.texto(racha, "hasta")) <= 0;
         if (viva) {
             String dias = textos.getResources().getQuantityString(R.plurals.w_racha, racha.optInt("dias"), racha.optInt("dias"));
-            vista.setTextViewText(R.id.racha, dias);
+            vista.setTextViewText(R.id.racha, !grande && letra > LETRA_GRANDE ? String.valueOf(racha.optInt("dias")) : dias);
             vista.setContentDescription(R.id.racha, textos.getString(R.string.w_racha_de, dias));
         }
         if (viva && grande && hoy.equals(Datos.texto(racha, "ultima"))) detalle = unir(textos.getString(R.string.w_racha_hoy), detalle);
@@ -234,12 +235,15 @@ final class Pintor {
             JSONObject cosa = cosas.optJSONObject(i);
             if (cosa != null && Datos.instante(Datos.texto(cosa, "hasta")) > ahora) filas.add(cosa(cosa));
         }
-        if (filas.isEmpty()) filas.add(fila(textos.getString(R.string.w_pronto), textos.getString(R.string.w_pronto_idea), "/eventos"));
+        boolean nada = filas.isEmpty();
+        if (nada) filas.add(fila(textos.getString(R.string.w_pronto), textos.getString(R.string.w_pronto_idea), "/eventos"));
         vista.removeAllViews(R.id.filas);
+        boolean apretado = caben == 2 && letra > LETRA_GRANDE; // en ese alto caben cuatro renglones, y no cinco
         for (RemoteViews fila : filas.subList(0, Math.min(caben, filas.size()))) {
             // si sobra sitio, los títulos largos salen enteros
-            if (filas.size() < caben) fila.setInt(R.id.titulo, "setMaxLines", filas.size() == 1 ? 3 : 2);
+            if (filas.size() < caben) fila.setInt(R.id.titulo, "setMaxLines", filas.size() > 1 ? 2 : !apretado ? 3 : nada ? 4 : 2);
             if (filas.size() == 1 && caben > 1) fila.setInt(R.id.detalle, "setMaxLines", 2);
+            if (nada && apretado) fila.setViewVisibility(R.id.detalle, View.GONE);
             vista.addView(R.id.filas, fila);
         }
         return vista;
