@@ -33,6 +33,44 @@
 
         </activity>
 
+        <!-- Los widgets de la pantalla de inicio (docs/widgets-de-la-aplicacion.md). -->
+        <receiver android:name=".widgets.WidgetRadio" android:exported="false" android:label="@string/w_radio">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_radio_info" />
+        </receiver>
+        <receiver android:name=".widgets.WidgetAcademia" android:exported="false" android:label="@string/w_academia">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_academia_info" />
+        </receiver>
+        <receiver android:name=".widgets.WidgetVersiculo" android:exported="false" android:label="@string/w_versiculo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_versiculo_info" />
+        </receiver>
+        <receiver android:name=".widgets.WidgetViene" android:exported="false" android:label="@string/w_viene">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_viene_info" />
+        </receiver>
+        <receiver android:name=".widgets.WidgetAccesos" android:exported="false" android:label="@string/w_accesos">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_accesos_info" />
+        </receiver>
+        <receiver android:name=".widgets.ReceptorSonido" android:exported="false">
+            <intent-filter>
+                <action android:name="com.ministerioavivandoelfuego.carro.CAMBIO" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".widgets.Traer" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

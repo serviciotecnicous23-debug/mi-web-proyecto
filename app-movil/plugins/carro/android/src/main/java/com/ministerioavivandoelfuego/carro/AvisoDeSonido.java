@@ -22,7 +22,7 @@ public final class AvisoDeSonido {
     public final String imagen;
     public final boolean enVivo;
 
-    private AvisoDeSonido(String estado, String titulo, String artista, String imagen, boolean enVivo) {
+    public AvisoDeSonido(String estado, String titulo, String artista, String imagen, boolean enVivo) {
         this.estado = estado;
         this.titulo = titulo;
         this.artista = artista;

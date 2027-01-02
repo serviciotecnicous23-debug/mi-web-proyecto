@@ -1,0 +1,200 @@
+package com.ministerioavivandoelfuego.app.widgets;
+
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.text.Layout;
+import android.view.ContextThemeWrapper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.ministerioavivandoelfuego.carro.AvisoDeSonido;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/**
+ * Retrata los widgets con cada cosa que pueden enseñar, en los tamaños de un teléfono, en claro y en oscuro y en varias lenguas, y
+ * comprueba que ningún texto quede cortado. Las fotos quedan en «Artifacts» (.github/workflows/app-movil.yml).
+ */
+@RunWith(AndroidJUnit4.class)
+public class GaleriaTest {
+
+    private static final int ANCHO = 360;
+    private static final AvisoDeSonido CALLADA = new AvisoDeSonido("idle", "", "", "", true);
+    private static final AvisoDeSonido CANCION = new AvisoDeSonido("playing", "Renuévame, Señor Jesús", "Coros de siempre", "", true);
+    private static final AvisoDeSonido CONECTANDO = new AvisoDeSonido("connecting", "Radio Avivando el Fuego", "En vivo", "", true);
+    private static final AvisoDeSonido LECCION = new AvisoDeSonido("playing", "Lección 3: La oración que Jesús enseñó a sus discípulos", "Academia Avivando el Fuego", "", false);
+
+    private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    private final List<String> cortados = new ArrayList<>();
+    /** Mediodía en Texas del 7 de enero. */
+    private final long ahora = Datos.instante("2027-01-07T18:00:00.000Z");
+
+    @After
+    public void limpiar() {
+        Datos.guardar(app, new JSONObject());
+    }
+
+    @Test
+    public void todosSeVenBien() throws Exception {
+        String frances = "La charité est patiente, elle est pleine de bonté ; la charité n'est point envieuse ; la charité ne se vante point, elle ne s'enfle point d'orgueil, elle ne fait rien de malhonnête, elle ne cherche point son intérêt, elle ne s'irrite point, elle ne soupçonne point le mal ;";
+        String criollo = "Moun ki gen renmen nan kè li gen pasyans, li gen bon kè, li p'ap anvye sò lòt moun. Li p'ap fè grandizè, li p'ap gonfle ak lògèy. Moun ki gen renmen nan kè li p'ap fè anyen ki pou fè moun wont, li p'ap chache avantaj pa l', li p'ap fè kòlè, li p'ap kenbe moun nan kè.";
+        String aleman = "Die Liebe ist langmütig und freundlich, die Liebe eifert nicht, die Liebe treibt nicht Mutwillen, sie blähet sich nicht, sie stellt sich nicht ungebärdig, sie suchet nicht das Ihre, sie lässt sich nicht erbittern, sie rechnet das Böse nicht zu;";
+        String espanol = "No os conforméis a este siglo, sino transformaos por medio de la renovación de vuestro entendimiento, para que comprobéis cuál sea la buena voluntad de Dios, agradable y perfecta.";
+        lamina("es", false, espanol, "Romanos 12:2");
+        lamina("es", true, espanol, "Romanos 12:2");
+        lamina("fr", false, frances, "1 Corinthiens 13:4-5");
+        lamina("ht", true, criollo, "1 Korentyen 13:4-5");
+        lamina("de", false, aleman, "1. Korinther 13,4-5");
+        assertTrue("Textos cortados: " + cortados, cortados.isEmpty());
+    }
+
+    private JSONObject datos(String lengua, String verso, String cita, String academia, String viene, String vivo) throws Exception {
+        JSONArray versos = new JSONArray();
+        for (int i = 0; i < 31; i++) versos.put(new JSONObject().put("cita", cita).put("texto", verso).put("ir", "/biblioteca"));
+        return new JSONObject("{v:1,cuenta:{id:1},academia:" + academia + ",viene:" + viene + ",vivo:" + vivo + "}").put("lengua", lengua).put("versos", versos);
+    }
+
+    private void lamina(String lengua, boolean oscuro, String verso, String cita) throws Exception {
+        Configuration como = new Configuration(app.getResources().getConfiguration());
+        como.uiMode = (como.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | (oscuro ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+        Context pantalla = new ContextThemeWrapper(app.createConfigurationContext(como), android.R.style.Theme_DeviceDefault);
+        float dp = pantalla.getResources().getDisplayMetrics().density;
+        List<Bitmap> fotos = new ArrayList<>();
+
+        String estudiar = "{paso:'estudiar',materia:{titulo:'Fundamentos de la vida cristiana',nivel:%d,hechas:%d,lecciones:10},leccion:{titulo:'%s',n:%d},racha:{dias:%d,ultima:'%s',hasta:'2027-01-08'},ir:'/academia/leccion/x'}";
+        String oracion = "La oración que Jesús enseñó a sus discípulos";
+        String cosas = "[{tipo:'evento',titulo:'Noche de adoración y alabanza en familia',cuando:'2027-01-08T01:00:00.000Z',hasta:'2027-01-08T04:00:00.000Z',lugar:'Templo principal',ir:'/eventos'},"
+            + "{tipo:'oracion',titulo:'Cadena de oración',cuando:'2027-01-09T02:30:00.000Z',hasta:'2027-01-09T05:00:00.000Z',lugar:'',ir:'/oracion'},"
+            + "{tipo:'evento',titulo:'Retiro de jóvenes',cuando:'2027-01-16T15:00:00.000Z',hasta:'2027-01-17T01:00:00.000Z',lugar:'Campamento Monte Sión',ir:'/eventos'}]";
+        String enRadio = "{que:'radio',titulo:'Despertar con Dios',con:'Ana Gómez',desde:null,ir:'/radio'}";
+        String enLaWeb = "{que:'transmision',titulo:'Culto de domingo',con:'',desde:null,ir:'/en-vivo'}";
+
+        // la radio
+        Datos.guardar(app, datos(lengua, verso, cita, "null", "[]", "null"));
+        fotos.add(foto(pantalla, new WidgetRadio(), CALLADA, 276, 57));
+        fotos.add(foto(pantalla, new WidgetRadio(), CANCION, 328, 80));
+        fotos.add(foto(pantalla, new WidgetRadio(), CONECTANDO, 328, 102));
+        fotos.add(foto(pantalla, new WidgetRadio(), LECCION, 328, 150));
+        Datos.guardar(app, datos(lengua, verso, cita, "null", "[]", enRadio));
+        fotos.add(foto(pantalla, new WidgetRadio(), CALLADA, 328, 80));
+        fotos.add(juntas(foto(pantalla, new WidgetRadio(), CALLADA, 160, 160), foto(pantalla, new WidgetRadio(), CANCION, 160, 160), dp));
+        // la academia
+        for (String academia : new String[] {
+            "null",
+            "{paso:'inscribirse',materia:null,leccion:null,racha:null,ir:'/academia/inscripcion?empezar=1'}",
+            "{paso:'elegir',materia:{titulo:'Introducción al Nuevo Testamento',nivel:2,hechas:0,lecciones:12},leccion:null,racha:null,ir:'/academia/salon'}",
+            String.format(estudiar, 1, 3, oracion, 4, 5, "2027-01-07"),
+            String.format(estudiar, 4, 0, "Qué es la Biblia", 1, 1, "2027-01-06"),
+            "{paso:'estudiar',materia:{titulo:'Homilética',nivel:0,hechas:10,lecciones:10},leccion:null,racha:{dias:128,ultima:'2027-01-07',hasta:'2027-01-08'},ir:'/academia/materia/x'}",
+        }) {
+            Datos.guardar(app, datos(lengua, verso, cita, academia, "[]", "null"));
+            fotos.add(foto(pantalla, new WidgetAcademia(), CALLADA, fotos.size() % 2 == 0 ? 276 : 328, fotos.size() % 2 == 0 ? 117 : 156));
+            if (academia.contains("leccion:{")) fotos.add(juntas(foto(pantalla, new WidgetAcademia(), CALLADA, 160, 160), foto(pantalla, new WidgetAcademia(), CALLADA, 130, 117), dp));
+        }
+        // el versículo y lo que viene
+        fotos.add(foto(pantalla, new WidgetVersiculo(), CALLADA, 276, 117));
+        fotos.add(foto(pantalla, new WidgetVersiculo(), CALLADA, 328, 180));
+        Bitmap vacio = foto(pantalla, new WidgetViene(), CALLADA, 160, 160);
+        fotos.add(juntas(foto(pantalla, new WidgetVersiculo(), CALLADA, 160, 160), vacio, dp));
+        Datos.guardar(app, datos(lengua, verso, cita, "null", cosas, "null"));
+        fotos.add(foto(pantalla, new WidgetViene(), CALLADA, 328, 200));
+        Datos.guardar(app, datos(lengua, verso, cita, "null", cosas, enLaWeb));
+        fotos.add(foto(pantalla, new WidgetViene(), CALLADA, 328, 150));
+        Datos.guardar(app, datos(lengua, verso, cita, "null", cosas, enRadio));
+        fotos.add(foto(pantalla, new WidgetViene(), CALLADA, 276, 57));
+        // los accesos
+        fotos.add(foto(pantalla, new WidgetAccesos(), CALLADA, 328, 90));
+        fotos.add(foto(pantalla, new WidgetAccesos(), CALLADA, 276, 57));
+
+        guardar(lengua + (oscuro ? "-oscuro" : "-claro"), fotos, dp, oscuro);
+    }
+
+    private Bitmap foto(Context pantalla, BaseWidget widget, AvisoDeSonido sonido, int ancho, int alto) {
+        float dp = pantalla.getResources().getDisplayMetrics().density;
+        int w = Math.round(ancho * dp);
+        int h = Math.round(alto * dp);
+        Bitmap foto = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            BaseWidget.Forma forma = BaseWidget.laQueCabe(widget.formas(new Pintor(app, sonido, ahora)), ancho, alto);
+            FrameLayout marco = new FrameLayout(pantalla);
+            View vista = forma.dibujo.apply(pantalla, marco);
+            marco.addView(vista, new FrameLayout.LayoutParams(w, h));
+            // dos veces: el tamaño de la letra se ajusta después de la primera
+            for (int i = 0; i < 2; i++) {
+                marco.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+                marco.layout(0, 0, w, h);
+            }
+            marco.draw(new Canvas(foto));
+            mirarTextos(vista, widget.getClass().getSimpleName() + " " + ancho + "×" + alto + " " + Datos.texto(Datos.leer(app), "lengua"), h);
+        });
+        return foto;
+    }
+
+    /** Un texto que no cabe a lo alto, o que queda fuera del widget, es un error. A lo ancho, los de una línea terminan en «…». */
+    private void mirarTextos(View vista, String donde, int alto) {
+        if (vista.getVisibility() != View.VISIBLE) return;
+        if (vista instanceof ViewGroup) {
+            ViewGroup grupo = (ViewGroup) vista;
+            for (int i = 0; i < grupo.getChildCount(); i++) mirarTextos(grupo.getChildAt(i), donde, alto);
+            return;
+        }
+        if (!(vista instanceof TextView) || ((TextView) vista).length() == 0) return;
+        TextView texto = (TextView) vista;
+        Layout letras = texto.getLayout();
+        int sitio = texto.getHeight() - texto.getCompoundPaddingTop() - texto.getCompoundPaddingBottom();
+        int[] lugar = new int[2];
+        int abajo = texto.getHeight();
+        for (View v = texto; v.getParent() instanceof View; v = (View) v.getParent()) abajo += v.getTop();
+        if (letras == null || letras.getHeight() > sitio + 1 || abajo > alto + 1) {
+            cortados.add(donde + ": «" + texto.getText() + "» necesita " + (letras == null ? "?" : letras.getHeight()) + " y tiene " + sitio + " (termina en " + abajo + " de " + alto + ")");
+        }
+    }
+
+    private static Bitmap juntas(Bitmap una, Bitmap otra, float dp) {
+        Bitmap las = Bitmap.createBitmap(Math.round(ANCHO * dp) - Math.round(32 * dp), Math.max(una.getHeight(), otra.getHeight()), Bitmap.Config.ARGB_8888);
+        Canvas lienzo = new Canvas(las);
+        lienzo.drawBitmap(una, 0, 0, null);
+        lienzo.drawBitmap(otra, las.getWidth() - otra.getWidth(), 0, null);
+        return las;
+    }
+
+    /** En dos columnas, para verlas de un vistazo. */
+    private void guardar(String nombre, List<Bitmap> fotos, float dp, boolean oscuro) throws Exception {
+        int hueco = Math.round(14 * dp);
+        int ancho = Math.round(ANCHO * dp);
+        int total = hueco;
+        for (Bitmap foto : fotos) total += foto.getHeight() + hueco;
+        int tope = total / 2 + hueco;
+        int[] alto = { hueco, hueco };
+        Bitmap lamina = Bitmap.createBitmap(ancho * 2, tope + Math.round(200 * dp), Bitmap.Config.ARGB_8888);
+        Canvas lienzo = new Canvas(lamina);
+        lienzo.drawColor(oscuro ? Color.rgb(28, 34, 46) : Color.rgb(150, 176, 190));
+        for (Bitmap foto : fotos) {
+            int columna = alto[0] + foto.getHeight() <= tope ? 0 : 1;
+            lienzo.drawBitmap(foto, columna * ancho + Math.round(16 * dp), alto[columna], new Paint(Paint.FILTER_BITMAP_FLAG));
+            alto[columna] += foto.getHeight() + hueco;
+        }
+        String carpeta = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir");
+        File donde = carpeta == null ? app.getExternalFilesDir(null) : new File(carpeta);
+        donde.mkdirs();
+        try (FileOutputStream salida = new FileOutputStream(new File(donde, "widgets-" + nombre + ".png"))) {
+            lamina.compress(Bitmap.CompressFormat.PNG, 100, salida);
+        }
+    }
+}

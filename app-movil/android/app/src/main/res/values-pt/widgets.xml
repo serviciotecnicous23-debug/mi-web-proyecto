@@ -23,7 +23,8 @@
     <string name="w_inscribete">Inscreva-se na academia</string>
     <string name="w_inscribete_idea">É grátis e leva um minuto.</string>
     <string name="w_inscribirme">Inscrever-me</string>
-    <string name="w_elegir">Escolha sua próxima matéria</string>
+    <string name="w_elegir">Sua próxima matéria</string>
+    <string name="w_elegir_idea">Você já pode se inscrever na próxima.</string>
     <string name="w_ver_materia">Ver minha matéria</string>
     <string name="w_leccion">Lição %1$d: %2$s</string>
     <string name="w_examen">Falta a sua prova</string>

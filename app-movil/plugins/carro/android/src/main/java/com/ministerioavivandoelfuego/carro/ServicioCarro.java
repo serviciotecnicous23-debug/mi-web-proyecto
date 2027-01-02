@@ -190,7 +190,7 @@ public class ServicioCarro extends MediaLibraryService {
         }
         int icono = getResources().getIdentifier("ic_aviso", "drawable", getPackageName());
         Notification aviso = new NotificationCompat.Builder(this, DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID)
-            .setSmallIcon(icono != 0 ? icono : getApplicationInfo().icon)
+            .setSmallIcon(icono != 0 ? icono : androidx.media3.session.R.drawable.media3_notification_small_icon)
             .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
             .setContentIntent(abrirLaApp())
             .setOngoing(true)
