@@ -65,3 +65,36 @@ Con `postMessage`, comprobando siempre el origen. Lo que no se conoce se ignora.
 
 Los marcos se crean una vez y después solo se esconden: así no se pierde por dónde iba la lectura. Dentro del marco el fondo es
 transparente y la web no pone nada encima (ni barra, ni avisos, ni la animación de entrada).
+
+## Los reportes (`/cabina/reportes`)
+
+Todo lo que pasa en la radio, para quien la administra: **Programas** (cada uno con su reporte y su libro de Excel),
+**Oyentes**, **La radio** (todo el día; solo dentro de la Cabina) y **Lo que se ha hecho**.
+
+| Parte | Archivos |
+|---|---|
+| Lo que manda la Cabina, las cuentas, la línea del programa y las frases | `shared/cabina-reportes.ts` |
+| Lo que sale del historial de la emisora y las transmisiones de antes | `shared/cabina-reportes-radio.ts` |
+| Tablas `radio_programas` y `radio_hechos`, y sus rutas | `server/cabina-reportes.ts` |
+| Quién oye: el aviso de la página de la radio y el pase de la cuenta (tabla `radio_escuchas`) | `shared/radio-escucha.ts`, `server/radio-escucha.ts` |
+| El país y los ratos de cada persona | `shared/cabina-escuchas.ts` |
+| El correo de la Cabina (lo lleva el marco de mensajes) | `client/src/components/cabina/correo.ts` |
+| La página | `client/src/pages/cabina-reportes.tsx`, `client/src/components/cabina/reportes/` |
+
+- **Un programa** lo guarda la Cabina al empezar, cada minuto y al terminar (`PUT /api/radio/cabina/programas/:clave`). Si se
+  queda sin noticias 10 minutos, se da por acabado en su último dato.
+- **Los mensajes** se borran a los 30 días: del programa queda quién escribió y de qué, nunca el texto.
+- **Quién oye.** La página de la radio avisa al darle a oír, cada minuto y al parar (`POST /api/radio/escucha`, sin cuenta ni
+  cookies). Nunca se guarda la IP; de la clave del aparato, solo su huella. Se borra a los 120 días.
+
+```js
+// el correo: la Cabina → marco de mensajes, y su respuesta
+{ af: 'cabina', tipo: 'guarda', id, que: 'programa' | 'hechos' | 'invitacion', datos }
+{ af: 'mensajes', tipo: 'guardado', id, ok: true, datos }          // o ok: false, motivo: 'sesion' | 'red' | 'no'
+// el marco de los reportes → la Cabina, y su respuesta
+{ af: 'reportes', tipo: 'hola' }
+{ af: 'reportes', tipo: 'pide', id, que: 'historial' | 'transmisiones' | 'oir', datos }
+{ af: 'cabina', tipo: 'trae', id, ok: true, datos }                // o ok: false, motivo: 'cerrada' | 'red' | 'no'
+// la web → el marco de la radio, a quien entró con su cuenta
+{ af: 'web', tipo: 'pase', pase }
+```

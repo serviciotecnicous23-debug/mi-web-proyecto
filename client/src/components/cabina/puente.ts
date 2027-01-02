@@ -1,5 +1,5 @@
 /**
- * Cómo se hablan la Cabina (la página de la radio) y estas dos partes suyas, el guion y los mensajes, que son páginas de la web
+ * Cómo se hablan la Cabina (la página de la radio) y estas partes suyas —el guion, los mensajes y los reportes—, que son páginas de la web
  * dentro de un marco. La Cabina dice si está al aire, si el micrófono está abierto y si Luis está hablando; de aquí salen los
  * mensajes sin leer y el aviso de que el teleprónter quiere toda la pantalla. Y el canal en vivo con el servidor.
  */
@@ -11,7 +11,7 @@ export type EstadoDeCabina = { alAire: boolean; desde: number | null; microfono:
 /** Este aparato (para no recibir de vuelta los cambios que mandó él mismo). */
 export const ESTE_EQUIPO = Math.random().toString(36).slice(2, 12).padEnd(8, "0");
 
-export function usePuente(quien: "guion" | "mensajes") {
+export function usePuente(quien: "guion" | "mensajes" | "reportes") {
   const origen = enLaCabina() ? origenDeLaRadio() : null;
   const [estado, setEstado] = useState<EstadoDeCabina | null>(null);
   const [visible, setVisible] = useState(true);

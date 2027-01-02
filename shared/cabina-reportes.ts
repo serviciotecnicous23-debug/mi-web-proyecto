@@ -557,14 +557,14 @@ export function hechasRecibidas(cuerpo: unknown, ahora = Date.now()): Hecha[] {
 
 // ---------------------------------------------------------------- las cifras de un período
 
-export const MEDIDAS_RADIO = [
+export type MedidaRadio = "programas" | "tiempo" | "oyentes" | "mensajes" | "invitados";
+export const MEDIDAS_RADIO: readonly (DefMedida & { id: MedidaRadio })[] = [
   { id: "programas", texto: "Programas", uno: "programa", varios: "programas", que: "En vivo y grabados." },
   { id: "tiempo", texto: "Al aire", uno: "", varios: "", que: "El tiempo que duraron los programas en vivo.", tiempo: true },
   { id: "oyentes", texto: "Oyentes a la vez", uno: "oyente a la vez", varios: "oyentes a la vez", que: "El momento en que más gente oía." },
   { id: "mensajes", texto: "Mensajes", uno: "mensaje", varios: "mensajes", que: "Lo que escribieron los oyentes durante los programas." },
   { id: "invitados", texto: "Invitados", uno: "invitado", varios: "invitados", que: "Cuántas personas distintas entraron a un programa." },
-] as const satisfies readonly DefMedida[];
-export type MedidaRadio = (typeof MEDIDAS_RADIO)[number]["id"];
+];
 
 export function totalesDe(l: readonly Pick<ProgramaDeLista, "tipo" | "resumen">[]): Totales {
   return {

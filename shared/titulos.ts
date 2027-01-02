@@ -40,6 +40,8 @@ export const TITULOS = {
   "/radio-live-scene": conMarca("Pantalla de la radio en vivo"),
   "/cabina/guion": conMarca("Guion del programa"),
   "/cabina/mensajes": conMarca("Mensajes de los oyentes"),
+  "/cabina/reportes": conMarca("Reportes de la radio"),
+  "/cabina/reportes/:clave": conMarca("Reporte del programa"),
   "/capacitaciones/:id": conMarca("Curso"),
   "/aula/:id": conMarca("Aula virtual"),
   "/forgot-password": conMarca("Recuperar la contraseña"),
