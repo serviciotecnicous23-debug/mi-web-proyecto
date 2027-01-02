@@ -32,8 +32,15 @@ export const VERSOS_DEL_DIA = [
   { ref: "Habacuc 3:19", text: "Jehová el Señor es mi fortaleza, El cual hace mis pies como de ciervas, Y en mis alturas me hace andar." },
   { ref: "Salmos 121:1-2", text: "Alzaré mis ojos a los montes; ¿De dónde vendrá mi socorro? Mi socorro viene de Jehová, Que hizo los cielos y la tierra." },
 ];
-/** El de hoy: el mismo para todos, y cambia cada día. */
+
+/** El de hoy: el mismo para todos, y cambia cada día. Por fechas, no por horas: con el cambio de hora no se repite ninguno. (Los widgets hacen la misma cuenta: VersiculoDelDia.java.) */
 export function versoDeHoy(hoy = new Date()) {
-  const dia = Math.floor((hoy.getTime() - new Date(hoy.getFullYear(), 0, 0).getTime()) / 86400000);
+  const dia = Math.round((Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - Date.UTC(hoy.getFullYear(), 0, 0)) / 86400000);
   return VERSOS_DEL_DIA[dia % VERSOS_DEL_DIA.length];
+}
+
+/** La página de la Biblia que lo muestra, con el versículo marcado. */
+export function rutaDelVerso(ref: string): string {
+  const [, libro, cap, desde, hasta] = /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(ref)!;
+  return `/biblioteca?libro=${encodeURIComponent(libro)}&cap=${cap}&v=${desde}${hasta ? `-${hasta}` : ""}`;
 }

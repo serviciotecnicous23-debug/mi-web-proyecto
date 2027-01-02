@@ -41,6 +41,7 @@ async function consulta(texto: string, v: any[] = []): Promise<{ rows: any[]; ro
   }
   if (t.startsWith("SELECT 1 FROM direct_messages WHERE id = $1 AND NOT is_read")) return { rows: mensajes.filter((m) => m.id === v[0] && !m.is_read) };
   if (t.startsWith("UPDATE direct_messages SET delivered_at") || t.startsWith("SELECT DISTINCT")) return { rows: [] };
+  if (t.startsWith("SELECT (SELECT count(*)::int FROM notifications")) return { rows: [{ n: campanas.filter((c) => c.userId === v[0] && !c.leida && c.type !== v[1]).length + mensajes.filter((m) => m.receiver_id === v[0] && !m.is_read).length }] };
   // lo que se ve antes de escribirle
   if (t.startsWith("SELECT count(*)::int AS n, count(*) FILTER")) return { rows: [{ n: v[0] === 5 ? 2 : 0, app: v[0] === 5 ? 1 : 0 }] };
   if (t.startsWith("SELECT sender_id, kind, content")) return { rows: mensajes.filter((m) => [m.sender_id, m.receiver_id].sort().join() === [v[0], v[1]].sort().join()).slice(-1).map((m) => ({ ...m, kind: "text", created_at: "2027-01-02T00:00:00Z" })) };
@@ -159,6 +160,15 @@ test("con Mensajes abierto no se le avisa enseguida; si pasa un momento sin leer
     SIN_LEER.espera = antes;
     corte.abort();
   }
+});
+
+test("el número del ícono no cuenta dos veces un mensaje de la Administración", async () => {
+  await escribe(1, 5);
+  assert.deepEqual(await pedir(5, "GET", "/api/sin-leer"), [200, { total: 1 }]);
+  await escribe(6, 5);
+  campanas.push({ userId: 5, type: "amistad", title: "", content: "", link: "/amigos" });
+  assert.deepEqual((await pedir(5, "GET", "/api/sin-leer"))[1], { total: 2 });
+  assert.equal((await pedir(0, "GET", "/api/sin-leer"))[0], 401);
 });
 
 test("antes de escribirle, la Administración ve lo último que se dijeron; nadie más puede pedirlo", async () => {
