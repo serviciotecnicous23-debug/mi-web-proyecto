@@ -33,8 +33,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * Retrata los widgets con cada cosa que pueden enseñar, en los tamaños de un teléfono, en claro y en oscuro y en varias lenguas, y
- * comprueba que ningún texto quede cortado. Las fotos quedan en «Artifacts» (.github/workflows/app-movil.yml).
+ * Retrata los widgets con cada cosa que pueden enseñar, en los tamaños de un teléfono, en claro y en oscuro, en las siete lenguas y
+ * con la letra grande, y comprueba que nada quede cortado, tampoco en el tamaño más justo de cada forma. Las fotos quedan en «Artifacts» (.github/workflows/app-movil.yml).
  */
 @RunWith(AndroidJUnit4.class)
 public class GaleriaTest {
@@ -66,14 +66,17 @@ public class GaleriaTest {
         String italiano = "E non vi conformate a questo secolo, ma siate trasformati mediante il rinnovamento della vostra mente, affinché conosciate per esperienza qual sia la volontà di Dio, la buona, accettevole e perfetta volontà.";
         String aleman = "Die Liebe ist langmütig und freundlich, die Liebe eifert nicht, die Liebe treibt nicht Mutwillen, sie blähet sich nicht, sie stellt sich nicht ungebärdig, sie suchet nicht das Ihre, sie lässt sich nicht erbittern, sie rechnet das Böse nicht zu;";
         String espanol = "No os conforméis a este siglo, sino transformaos por medio de la renovación de vuestro entendimiento, para que comprobéis cuál sea la buena voluntad de Dios, agradable y perfecta.";
-        lamina("es", false, espanol, "Romanos 12:2");
-        lamina("es", true, espanol, "Romanos 12:2");
-        lamina("en", false, ingles, "1 Corinthians 13:4-5");
-        lamina("pt", true, portugues, "1 Coríntios 13:4-5");
-        lamina("it", false, italiano, "Romani 12:2");
-        lamina("fr", false, frances, "1 Corinthiens 13:4-5");
-        lamina("ht", true, criollo, "1 Korentyen 13:4-5");
-        lamina("de", false, aleman, "1. Korinther 13,4-5");
+        lamina("es", false, 1, espanol, "Romanos 12:2");
+        lamina("es", true, 1, espanol, "Romanos 12:2");
+        lamina("es", false, 1.3f, espanol, "Romanos 12:2"); // la letra más grande que deja poner Android hasta el 13
+        lamina("en", false, 1, ingles, "1 Corinthians 13:4-5");
+        lamina("pt", true, 1, portugues, "1 Coríntios 13:4-5");
+        lamina("it", false, 1, italiano, "Romani 12:2");
+        lamina("fr", false, 1, frances, "1 Corinthiens 13:4-5");
+        lamina("fr", true, 1.3f, frances, "1 Corinthiens 13:4-5");
+        lamina("ht", true, 1, criollo, "1 Korentyen 13:4-5");
+        lamina("de", false, 1, aleman, "1. Korinther 13,4-5");
+        lamina("de", true, 1.3f, aleman, "1. Korinther 13,4-5");
         try (FileOutputStream salida = new FileOutputStream(archivo("recortados.txt"))) {
             salida.write(String.join("\n", recortados).getBytes(StandardCharsets.UTF_8));
         }
@@ -86,10 +89,11 @@ public class GaleriaTest {
         return new JSONObject("{v:1,cuenta:{id:1},academia:" + academia + ",viene:" + viene + ",vivo:" + vivo + "}").put("lengua", lengua).put("versos", versos);
     }
 
-    private void lamina(String lengua, boolean oscuro, String verso, String cita) throws Exception {
+    private void lamina(String lengua, boolean oscuro, float letra, String verso, String cita) throws Exception {
         Configuration como = new Configuration(app.getResources().getConfiguration());
         como.uiMode = (como.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | (oscuro ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
         como.densityDpi = 320; // el teléfono simulado dibuja con pocos puntos: así las fotos salen nítidas
+        como.fontScale = letra;
         Context pantalla = new ContextThemeWrapper(app.createConfigurationContext(como), android.R.style.Theme_DeviceDefault);
         float dp = pantalla.getResources().getDisplayMetrics().density;
         List<Bitmap> fotos = new ArrayList<>();
@@ -113,7 +117,7 @@ public class GaleriaTest {
         fotos.add(juntas(foto(pantalla, new WidgetRadio(), CALLADA, 160, 160), foto(pantalla, new WidgetRadio(), CANCION, 160, 160), dp));
         // en vivo, y el locutor no escribió cuál es el programa
         Datos.guardar(app, datos(lengua, verso, cita, "null", "[]", "{que:'radio',titulo:'',con:'',desde:null,ir:'/radio'}"));
-        fotos.add(juntas(foto(pantalla, new WidgetRadio(), CALLADA, 160, 160), foto(pantalla, new WidgetRadio(), CALLADA, 190, 80), dp));
+        fotos.add(juntas(foto(pantalla, new WidgetRadio(), CALLADA, 130, 120), foto(pantalla, new WidgetRadio(), CALLADA, 190, 80), dp)); // en dos casillas no cabe el nombre
         // la academia
         for (String academia : new String[] {
             "null",
@@ -124,7 +128,8 @@ public class GaleriaTest {
             "{paso:'estudiar',materia:{titulo:'Homilética',nivel:0,hechas:10,lecciones:10},leccion:null,racha:{dias:128,ultima:'2027-01-07',hasta:'2027-01-08'},ir:'/academia/materia/x'}",
         }) {
             Datos.guardar(app, datos(lengua, verso, cita, academia, "[]", "null"));
-            fotos.add(foto(pantalla, new WidgetAcademia(), CALLADA, fotos.size() % 2 == 0 ? 276 : 328, fotos.size() % 2 == 0 ? 117 : 156));
+            boolean bajo = academia.contains("hechas:3") || academia.contains("paso:'i");
+            fotos.add(foto(pantalla, new WidgetAcademia(), CALLADA, bajo ? 276 : 328, bajo ? 117 : 156));
             if (academia.contains("leccion:{")) fotos.add(juntas(foto(pantalla, new WidgetAcademia(), CALLADA, 160, 160), foto(pantalla, new WidgetAcademia(), CALLADA, 130, 117), dp));
         }
         // el versículo y lo que viene
@@ -148,6 +153,10 @@ public class GaleriaTest {
         // los accesos
         fotos.add(foto(pantalla, new WidgetAccesos(), CALLADA, 328, 90));
         fotos.add(foto(pantalla, new WidgetAccesos(), CALLADA, 276, 57));
+        if (letra > 1) { // los ejemplos no dependen de la letra: el teléfono los enseña a escala
+            guardar(lengua + (oscuro ? "-oscuro" : "-claro") + "-letra-grande", fotos, dp, oscuro);
+            return;
+        }
         // los ejemplos de la lista de widgets del teléfono
         como.setLocale(Locale.forLanguageTag(lengua));
         Context enSuLengua = new ContextThemeWrapper(app.createConfigurationContext(como), android.R.style.Theme_DeviceDefault);
@@ -160,13 +169,15 @@ public class GaleriaTest {
             // las de Android 11 o menos son una foto (res/drawable-nodpi/w_muestra_*.webp)
             if (lengua.equals("es") && !oscuro) guardar("muestra-" + nombres[i], ejemplo);
         }
-
         guardar(lengua + (oscuro ? "-oscuro" : "-claro"), fotos, dp, oscuro);
     }
 
+    /** El widget en ese tamaño y, sin retratarlo, en el más justo de cada una de sus formas: ahí es donde algo no cabe. */
     private Bitmap foto(Context pantalla, BaseWidget widget, AvisoDeSonido sonido, int ancho, int alto) {
-        String cual = widget.getClass().getSimpleName() + " " + Datos.texto(Datos.leer(app), "lengua");
-        return retrato(pantalla, cual, ancho, alto, (marco) -> BaseWidget.laQueCabe(widget.formas(new Pintor(pantalla, sonido, ahora)), ancho, alto).dibujo.apply(pantalla, marco));
+        String cual = widget.getClass().getSimpleName() + " " + Datos.texto(Datos.leer(app), "lengua") + " ×" + pantalla.getResources().getConfiguration().fontScale;
+        BaseWidget.Forma[] formas = widget.formas(new Pintor(pantalla, sonido, ahora));
+        for (BaseWidget.Forma forma : formas) medir(pantalla, cual, forma.ancho, forma.alto, (marco) -> forma.dibujo.apply(pantalla, marco), null);
+        return retrato(pantalla, cual, ancho, alto, (marco) -> BaseWidget.laQueCabe(formas, ancho, alto).dibujo.apply(pantalla, marco));
     }
 
     private Bitmap ejemplo(Context pantalla, int cual, int ancho, int alto) {
@@ -176,9 +187,15 @@ public class GaleriaTest {
 
     private Bitmap retrato(Context pantalla, String cual, int ancho, int alto, Function<FrameLayout, View> dibujo) {
         float dp = pantalla.getResources().getDisplayMetrics().density;
+        Bitmap foto = Bitmap.createBitmap(Math.round(ancho * dp), Math.round(alto * dp), Bitmap.Config.ARGB_8888);
+        medir(pantalla, cual, ancho, alto, dibujo, foto);
+        return foto;
+    }
+
+    private void medir(Context pantalla, String cual, int ancho, int alto, Function<FrameLayout, View> dibujo, Bitmap foto) {
+        float dp = pantalla.getResources().getDisplayMetrics().density;
         int w = Math.round(ancho * dp);
         int h = Math.round(alto * dp);
-        Bitmap foto = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             FrameLayout marco = new FrameLayout(pantalla);
             View vista = dibujo.apply(marco);
@@ -188,18 +205,23 @@ public class GaleriaTest {
                 marco.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
                 marco.layout(0, 0, w, h);
             }
-            marco.draw(new Canvas(foto));
-            mirarTextos(vista, cual + " " + ancho + "×" + alto, h);
+            if (foto != null) marco.draw(new Canvas(foto));
+            mirar(vista, cual + " " + ancho + "×" + alto + (foto == null ? " justo" : ""), h, foto != null);
         });
-        return foto;
     }
 
-    /** Un texto que no cabe a lo alto, o que queda fuera del widget, es un error; y un título vacío, también. A lo ancho, los de una línea terminan en «…». */
-    private void mirarTextos(View vista, String donde, int alto) {
+    /** Lo que no cabe a lo alto, o se sale de donde está, es un error; y un título vacío, también. A lo ancho, los textos terminan en «…». */
+    private void mirar(View vista, String donde, int alto, boolean conFoto) {
         if (vista.getVisibility() != View.VISIBLE) return;
         if (vista instanceof ViewGroup) {
             ViewGroup grupo = (ViewGroup) vista;
-            for (int i = 0; i < grupo.getChildCount(); i++) mirarTextos(grupo.getChildAt(i), donde, alto);
+            for (int i = 0; i < grupo.getChildCount(); i++) {
+                View dentro = grupo.getChildAt(i);
+                if (dentro.getVisibility() == View.VISIBLE && (dentro.getTop() < -1 || dentro.getBottom() > grupo.getHeight() + 1)) {
+                    cortados.add(donde + ": " + dentro.getClass().getSimpleName() + " se sale (de " + dentro.getTop() + " a " + dentro.getBottom() + " en " + grupo.getHeight() + ")");
+                }
+                mirar(dentro, donde, alto, conFoto);
+            }
             return;
         }
         if (!(vista instanceof TextView)) return;
@@ -214,7 +236,7 @@ public class GaleriaTest {
         int abajo = texto.getHeight();
         for (View v = texto; v.getParent() instanceof View; v = (View) v.getParent()) abajo += v.getTop();
         int ultima = letras == null ? -1 : letras.getLineCount() - 1;
-        if (ultima >= 0 && letras.getEllipsisCount(ultima) > 0) recortados.add(donde + ": «" + texto.getText() + "»");
+        if (conFoto && ultima >= 0 && letras.getEllipsisCount(ultima) > 0) recortados.add(donde + ": «" + texto.getText() + "»");
         if (letras == null || letras.getHeight() > sitio + 1 || abajo > alto + 1) {
             cortados.add(donde + ": «" + texto.getText() + "» necesita " + (letras == null ? "?" : letras.getHeight()) + " y tiene " + sitio + " (termina en " + abajo + " de " + alto + ")");
         }

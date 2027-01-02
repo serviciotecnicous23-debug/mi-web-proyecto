@@ -16,6 +16,13 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Los widgets van en la lengua que la persona eligió en la página, que puede no ser la del teléfono: sin esto, Google Play solo
+    // le entrega los textos de las lenguas del teléfono y los demás saldrían en español.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

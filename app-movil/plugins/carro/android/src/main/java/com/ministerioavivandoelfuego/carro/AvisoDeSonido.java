@@ -40,6 +40,9 @@ public final class AvisoDeSonido {
         return !"paused".equals(estado) && !"idle".equals(estado);
     }
 
+    /** Lo último que contó esta vez que se abrió la app. No se guarda: si Android la cierra sonando, al volver hay que contarlo otra vez. */
+    private static volatile String ultimo = "";
+
     private static SharedPreferences caja(Context contexto) {
         return contexto.getSharedPreferences("carro.sonido", Context.MODE_PRIVATE);
     }
@@ -48,10 +51,10 @@ public final class AvisoDeSonido {
         SharedPreferences caja = caja(contexto);
         // La pausa de uno no apaga lo que está sonando en el otro.
         if (!quiereSonar(estado) && !quien.equals(caja.getString("quien", quien))) return;
-        String huella = TextUtils.join("\n", new String[] { quien, estado, titulo, artista, imagen, String.valueOf(enVivo) });
-        if (huella.equals(caja.getString("huella", ""))) return;
+        String esto = TextUtils.join("\n", new String[] { quien, estado, titulo, artista, imagen, String.valueOf(enVivo) });
+        if (esto.equals(ultimo)) return;
+        ultimo = esto;
         caja.edit()
-            .putString("huella", huella)
             .putString("quien", quien)
             .putString("estado", estado)
             .putString("titulo", titulo)

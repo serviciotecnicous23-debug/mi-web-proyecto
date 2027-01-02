@@ -12,4 +12,9 @@ public class WidgetAccesos extends BaseWidget {
             new Forma(110, 78, pintor.accesos(R.layout.widget_accesos)),
         };
     }
+
+    @Override
+    boolean conDatos() {
+        return false;
+    }
 }

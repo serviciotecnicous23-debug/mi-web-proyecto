@@ -16,22 +16,27 @@ import java.util.Map;
 /** Lo común de los cinco widgets: se dibujan con lo guardado y, si ya es viejo, mandan a pedirlo (Traer). */
 public abstract class BaseWidget extends AppWidgetProvider {
 
-    /** Un dibujo y el tamaño (en dp) desde el que cabe. */
+    /** Un dibujo y el tamaño (en dp) desde el que cabe. El alto sale de sumar lo fijo y los renglones, que crecen con la letra de la persona. */
     static final class Forma {
 
         final int ancho;
         final int alto;
         final RemoteViews dibujo;
 
-        Forma(int ancho, int alto, RemoteViews dibujo) {
+        Forma(int ancho, double alto, RemoteViews dibujo) {
             this.ancho = ancho;
-            this.alto = alto;
+            this.alto = (int) Math.ceil(alto);
             this.dibujo = dibujo;
         }
     }
 
     /** Del más pequeño al más grande. */
     abstract Forma[] formas(Pintor pintor);
+
+    /** ¿Enseña algo que solo sabe la web? Si no, no hay que despertar el teléfono para pedirlo. */
+    boolean conDatos() {
+        return true;
+    }
 
     /** Los cinco, con el nombre que les da la web (shared/app-widgets.ts). */
     static Map<String, Class<? extends BaseWidget>> todos() {
@@ -85,8 +90,10 @@ public abstract class BaseWidget extends AppWidgetProvider {
             for (Forma forma : formas) tamanos.put(new SizeF(forma.ancho, forma.alto), forma.dibujo);
             return new RemoteViews(tamanos);
         }
-        // con el teléfono de pie: el ancho menor y el alto mayor
-        return laQueCabe(formas, medidas.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), medidas.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)).dibujo;
+        // con el teléfono de pie, el ancho menor y el alto mayor; acostado, al revés
+        Forma dePie = laQueCabe(formas, medidas.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), medidas.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110));
+        Forma acostado = laQueCabe(formas, medidas.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250), medidas.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110));
+        return dePie == acostado ? dePie.dibujo : new RemoteViews(acostado.dibujo, dePie.dibujo);
     }
 
     /** La misma cuenta de Android 12: de las que caben, la de tamaño más parecido; si no cabe ninguna, la más pequeña. */
@@ -105,7 +112,7 @@ public abstract class BaseWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context contexto, AppWidgetManager manda, int[] ids) {
         pintar(contexto, manda, ids);
-        if (Datos.viejos(contexto)) Traer.pronto(contexto);
+        if (conDatos() && Datos.viejos(contexto)) Traer.pronto(contexto);
     }
 
     @Override

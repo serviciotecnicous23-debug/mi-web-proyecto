@@ -147,11 +147,13 @@ public class ServicioCarro extends MediaLibraryService {
     public int onStartCommand(@Nullable Intent intento, int banderas, int numero) {
         int sigue = super.onStartCommand(intento, banderas, numero);
         if (intento != null && ORDEN_RADIO.equals(intento.getAction())) {
+            boolean yaEstaba = quiereSonar();
             // Primero el aviso: Android lo espera enseguida, y desde Android 15 solo deja sonar a quien está en primer plano.
             ponerseDelante();
             SonidoWeb.pausarYa();
             if (fuente.actual().primeroEnVivo() != null) sonarLaRadio();
             else fuente.refrescar(true, this::sonarLaRadio); // recién instalada: todavía no tiene el catálogo
+            if (yaEstaba) triggerNotificationUpdate(); // nada cambió para Media3: sin esto se quedaría el primer aviso, que no tiene botones
         }
         return sigue;
     }

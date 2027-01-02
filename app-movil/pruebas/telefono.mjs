@@ -122,6 +122,10 @@ async function toca(selector, origen) {
 
 // ---------------------------------------------------------------- los pasos
 
+/** Cuántas veces Android cerró la app porque se reinició Google Play Services mientras le pedía algo. */
+const cerradaPorGoogle = () =>
+  tel("logcat -d -v brief ActivityManager:I *:S").split("\n").filter((l) => l.includes(`:${APP}/`) && l.includes("depends on provider com.google.android.gms")).length;
+
 const pasos = [];
 async function paso(nombre, hacer) {
   const empezo = Date.now();
@@ -131,8 +135,14 @@ async function paso(nombre, hacer) {
     console.log("✖ el teléfono simulado se cerró (no la app): no se puede seguir");
     process.exit(1);
   }
+  const cierres = cerradaPorGoogle();
   try {
-    const nota = await hacer();
+    const nota = await hacer().catch((e) => {
+      if (cerradaPorGoogle() === cierres) throw e;
+      // Un teléfono recién encendido reinicia esos servicios a los dos minutos: si coincide con abrir la app, no es culpa de ella.
+      console.log("  se reinició Google Play Services y Android cerró la app con él: el paso, otra vez");
+      return hacer();
+    });
     pasos.push({ bien: true, nombre });
     console.log(`✔ ${nombre} (${((Date.now() - empezo) / 1000).toFixed(1)} s)${nota ? ` · ${typeof nota === "string" ? nota : JSON.stringify(nota)}` : ""}`);
   } catch (e) {
@@ -153,6 +163,7 @@ console.log(`Android ${tel("getprop ro.build.version.release")} · WebView ${tel
 adb("install", "-r", APK);
 tel("settings put system show_touches 1");
 tel("settings put secure immersive_mode_confirmations confirmed"); // sin el cartel de «pantalla completa» de la primera vez
+tel("settings put global hide_error_dialogs 1"); // si otra app del teléfono simulado se atasca, que no tape la pantalla (vale desde el cambio de tamaño)
 tel("wm size 720x1600; wm density 280");
 try {
   tel(`cmd locale set-app-locales ${APP} --user 0 --locales es-US`); // la app en español, como en el teléfono de la mayoría
@@ -560,7 +571,9 @@ const suenaSola = () => {
   return t.split(/\n(?=\s{4,}\S.*\(userId=)/).some((s) => s.includes(APP) && !s.includes("sonido-web") && /state=(PLAYING|3)\b|state=PLAYING\(3\)/.test(s));
 };
 const sinQuejas = () => {
-  const quejas = tel("logcat -d -v brief ActivityManager:W AudioService:I MediaFocusControl:I *:E").split("\n").filter((l) => /DidNotStartInTime|ForegroundServiceStartNotAllowed|Focus request DENIED|FATAL EXCEPTION/.test(l));
+  const quejas = tel("logcat -d -v brief ActivityManager:W AudioService:I MediaFocusControl:I *:E")
+    .split("\n")
+    .filter((l) => /DidNotStartInTime|ForegroundServiceStartNotAllowed|Focus request DENIED/.test(l) || (/Process: |ANR in /.test(l) && l.includes(APP)));
   cierto(`Android se quejó: ${quejas[0]}`, !quejas.length);
 };
 /** Busca algo en la pantalla de inicio, también en las páginas de al lado: el teléfono pone cada widget donde le cabe. */
@@ -629,13 +642,16 @@ await paso("con la app cerrada, el botón del widget pone la radio y el mismo bo
     foto("23-widget-sonando");
     tocaEn(pausar);
     await hasta("la pausa", () => !suenaSola(), 10_000);
-    tocaEn(await enElInicio(/^Escuchar la radio$/));
-    await hasta("la radio otra vez", suenaSola, 45_000);
+    await enElInicio(/^Escuchar la radio$/);
+    foto("24-widget-en-pausa");
   });
   sinQuejas();
 });
 
 await paso("se abre la app con la radio sonando, la página pone y borra lo suyo, y nada se cierra ni se calla", async () => {
+  tecla("HOME");
+  tocaEn(await enElInicio(/^Escuchar la radio$/));
+  await hasta("la radio", suenaSola, 45_000);
   const proceso = tel(`pidof ${APP}`);
   tel(`am start -n ${APP}/.MainActivity`);
   await conectar();
@@ -650,8 +666,6 @@ await paso("se abre la app con la radio sonando, la página pone y borra lo suyo
   tecla("HOME");
   tocaEn(await enElInicio(/^Pausar$/));
   await hasta("la pausa", () => !suenaSola(), 10_000);
-  await enElInicio(/^Escuchar la radio$/);
-  foto("24-widget-en-pausa");
   sinQuejas();
 });
 

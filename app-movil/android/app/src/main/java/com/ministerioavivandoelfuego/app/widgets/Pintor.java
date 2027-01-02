@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.text.format.DateFormat;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.RemoteViews;
 import com.ministerioavivandoelfuego.app.MainActivity;
@@ -33,6 +34,15 @@ final class Pintor {
         R.drawable.w_fondo_nivel_3, R.drawable.w_fondo_nivel_4, R.drawable.w_fondo_nivel_5,
     };
 
+    /** Cuánto cabe en el de la radio: la portada y el botón, y además el título, lo que va encima y el detalle. */
+    static final int SIN_TEXTO = 0;
+    static final int SOLO_TITULO = 1;
+    static final int CON_SOBRE = 2;
+    static final int ENTERO = 3;
+
+    /** Cuánto agrandó la letra en su teléfono (1 si no la tocó): los renglones piden ese alto. */
+    final float letra;
+
     private final Context app;
     private final Context textos;
     private final Locale fechas;
@@ -53,6 +63,7 @@ final class Pintor {
         datos = Datos.leer(contexto);
         vivo = Datos.edad(contexto) < EN_VIVO_MS ? datos.optJSONObject("vivo") : null;
         Configuration como = new Configuration(contexto.getResources().getConfiguration());
+        letra = Math.max(1, como.fontScale);
         String lengua = Datos.texto(datos, "lengua");
         if (!lengua.isEmpty()) como.setLocale(Locale.forLanguageTag(lengua));
         textos = contexto.createConfigurationContext(como);
@@ -62,7 +73,7 @@ final class Pintor {
 
     // ---- la radio
 
-    RemoteViews radio(int pantalla, boolean conDetalle) {
+    RemoteViews radio(int pantalla, int cuanto) {
         RemoteViews vista = nueva(pantalla);
         // en la pantalla ya dice «Radio» encima: aquí basta el nombre, que así cabe
         String nombre = app.getString(R.string.app_name);
@@ -70,7 +81,8 @@ final class Pintor {
         boolean conPrograma = vivo != null && "radio".equals(Datos.texto(vivo, "que")) && (!suena || sonido.enVivo);
         String titulo;
         String detalle;
-        vista.setViewVisibility(R.id.vivo, conPrograma ? View.VISIBLE : View.GONE);
+        boolean chico = pantalla == R.layout.widget_radio_chico;
+        vista.setViewVisibility(R.id.vivo, conPrograma && cuanto >= CON_SOBRE ? View.VISIBLE : View.GONE);
         vista.setTextViewText(R.id.vivo, textos.getString(R.string.w_en_vivo));
         if (suena) {
             vista.setTextViewText(R.id.sobre, textos.getString(comoVa()));
@@ -84,8 +96,14 @@ final class Pintor {
         }
         vista.setTextViewText(R.id.titulo, titulo.isEmpty() ? nombre : titulo);
         vista.setTextViewText(R.id.detalle, detalle);
-        vista.setViewVisibility(R.id.detalle, conDetalle && !detalle.isEmpty() ? View.VISIBLE : View.GONE);
-        vista.setViewVisibility(R.id.sobre, conPrograma && pantalla == R.layout.widget_radio_chico ? View.GONE : View.VISIBLE);
+        vista.setViewVisibility(R.id.detalle, cuanto == ENTERO && !detalle.isEmpty() ? View.VISIBLE : View.GONE);
+        vista.setViewVisibility(R.id.sobre, cuanto >= CON_SOBRE && !(conPrograma && chico) ? View.VISIBLE : View.GONE);
+        if (chico && cuanto == CON_SOBRE) vista.setInt(R.id.titulo, "setMaxLines", 1);
+        if (cuanto == SIN_TEXTO) {
+            vista.setViewVisibility(R.id.textos, View.GONE);
+            vista.setInt(android.R.id.background, "setGravity", Gravity.CENTER);
+            vista.setViewPadding(R.id.portada, 0, 0, puntos(6), 0);
+        }
         Bitmap portada = suena ? Portada.ya(sonido.imagen) : null;
         if (portada != null) vista.setImageViewBitmap(R.id.portada, portada);
         else vista.setImageViewResource(R.id.portada, R.drawable.w_portada);
@@ -120,7 +138,8 @@ final class Pintor {
 
     // ---- la academia: el mismo siguiente paso del inicio de la web (client/src/components/home/MemberToday.tsx)
 
-    RemoteViews academia(int pantalla) {
+    /** `justa`: en poca altura va sin la barra y con menos margen, para que el título salga entero. */
+    RemoteViews academia(int pantalla, boolean justa) {
         RemoteViews vista = nueva(pantalla);
         JSONObject academia = datos.optJSONObject("academia");
         JSONObject materia = academia == null ? null : academia.optJSONObject("materia");
@@ -154,7 +173,7 @@ final class Pintor {
                 titulo = leccion == null ? textos.getString(R.string.w_examen) : textos.getString(R.string.w_leccion, leccion.optInt("n"), Datos.texto(leccion, "titulo"));
                 detalle = lecciones == 0 ? "" : pantalla == R.layout.widget_academia ? textos.getString(R.string.w_avance, hechas, lecciones) : hechas + "/" + lecciones;
                 boton = textos.getString(leccion == null ? R.string.w_ir_materia : hechas > 0 ? R.string.w_seguir : R.string.w_empezar);
-                conBarra = lecciones > 0;
+                conBarra = lecciones > 0 && !justa;
                 if (conBarra) vista.setProgressBar(R.id.barra, lecciones, hechas, false);
             }
         }
@@ -172,11 +191,13 @@ final class Pintor {
         vista.setViewVisibility(R.id.racha, viva ? View.VISIBLE : View.GONE);
         vista.setViewVisibility(R.id.barra, conBarra ? View.VISIBLE : View.GONE);
         vista.setInt(android.R.id.background, "setBackgroundResource", NIVELES[nivel]);
+        if (justa) vista.setViewPadding(android.R.id.background, puntos(grande ? 14 : 12), puntos(grande ? 10 : 8), puntos(grande ? 14 : 12), puntos(grande ? 10 : 8));
+        if (justa) vista.setInt(R.id.titulo, "setMaxLines", 2);
         vista.setTextViewText(R.id.sobre, sobre);
         vista.setTextViewText(R.id.titulo, titulo);
         vista.setTextViewText(R.id.detalle, detalle);
         if (grande) vista.setTextViewText(R.id.boton, boton);
-        else vista.setInt(R.id.detalle, "setMaxLines", conBarra ? 1 : 2); // sin racha ni barra hay sitio para la frase entera
+        else vista.setInt(R.id.detalle, "setMaxLines", viva || conBarra || justa ? 1 : 2); // sin racha ni barra hay sitio para la frase entera
         String ir = Datos.texto(academia, "ir");
         vista.setOnClickPendingIntent(android.R.id.background, abrir(ir.isEmpty() ? "/academia" : ir));
         return vista;
@@ -184,8 +205,9 @@ final class Pintor {
 
     // ---- el versículo del día: el mismo de la portada de la web (shared/verso-del-dia.ts)
 
-    RemoteViews versiculo(boolean conTitulo) {
+    RemoteViews versiculo(boolean conTitulo, int renglones) {
         RemoteViews vista = nueva(R.layout.widget_versiculo);
+        vista.setInt(R.id.titulo, "setMaxLines", renglones);
         vista.setViewVisibility(R.id.cabeza, conTitulo ? View.VISIBLE : View.GONE);
         JSONArray versos = datos.optJSONArray("versos");
         JSONObject verso = versos == null || versos.length() == 0 ? null : versos.optJSONObject(Datos.diaDelAno(ahora) % versos.length());
@@ -201,8 +223,7 @@ final class Pintor {
     /** `caben`: cuántas cosas. En una sola fila del teléfono no cabe el título y se le quita margen. */
     RemoteViews viene(int caben, boolean conTitulo) {
         RemoteViews vista = nueva(R.layout.widget_viene);
-        float dp = app.getResources().getDisplayMetrics().density;
-        if (!conTitulo) vista.setViewPadding(android.R.id.background, Math.round(12 * dp), Math.round(4 * dp), Math.round(12 * dp), Math.round(4 * dp));
+        if (!conTitulo) vista.setViewPadding(android.R.id.background, puntos(12), puntos(1), puntos(12), puntos(1));
         vista.setTextViewText(R.id.sobre, textos.getString(R.string.w_viene));
         vista.setViewVisibility(R.id.sobre, conTitulo ? View.VISIBLE : View.GONE);
         vista.setOnClickPendingIntent(android.R.id.background, abrir("/eventos"));
@@ -291,6 +312,10 @@ final class Pintor {
     }
 
     // ---- lo común
+
+    private int puntos(int dp) {
+        return Math.round(dp * app.getResources().getDisplayMetrics().density);
+    }
 
     private RemoteViews nueva(int pantalla) {
         return new RemoteViews(app.getPackageName(), pantalla);

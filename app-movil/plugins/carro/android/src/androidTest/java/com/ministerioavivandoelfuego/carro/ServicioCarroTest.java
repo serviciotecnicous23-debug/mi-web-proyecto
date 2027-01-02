@@ -6,11 +6,13 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
 import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
@@ -357,9 +359,21 @@ public class ServicioCarroTest {
         esperar(40, "el widget pone la radio",
             () -> navegador.isPlaying() && navegador.getCurrentMediaItem() != null && navegador.getCurrentMediaItem().mediaId.startsWith("radio:"));
         assertTrue("el widget tiene que enseñar que suena", sonidoParaLosWidgets().suena());
+        esperar(20, "el aviso con sus botones", ServicioCarroTest::avisoConBotones);
+        // otra vez «escuchar» cuando ya suena (otra app la calló un momento): el aviso no se queda sin el botón de pausa
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> ContextCompat.startForegroundService(contexto, AvisoDeSonido.ponerLaRadio(contexto)));
+        SystemClock.sleep(3000);
+        esperar(10, "el aviso sigue con sus botones", ServicioCarroTest::avisoConBotones);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(AvisoDeSonido::pausar);
         esperar(10, "el widget la calla", () -> !navegador.getPlayWhenReady());
         assertFalse("el widget tiene que enseñar la pausa", sonidoParaLosWidgets().suena());
+    }
+
+    private static boolean avisoConBotones() {
+        for (StatusBarNotification aviso : ApplicationProvider.getApplicationContext().getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if (aviso.getNotification().actions != null && aviso.getNotification().actions.length > 0) return true;
+        }
+        return false;
     }
 
     private static AvisoDeSonido sonidoParaLosWidgets() {
