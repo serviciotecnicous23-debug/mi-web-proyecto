@@ -147,7 +147,8 @@ public class ServicioCarro extends MediaLibraryService {
     public int onStartCommand(@Nullable Intent intento, int banderas, int numero) {
         int sigue = super.onStartCommand(intento, banderas, numero);
         if (intento != null && ORDEN_RADIO.equals(intento.getAction())) {
-            boolean yaEstaba = quiereSonar();
+            // Y con el aviso de Media3 ya puesto: pedirle que lo rehaga antes de que conecte (dos toques seguidos) lo quitaría.
+            boolean yaEstaba = quiereSonar() && isPlaybackOngoing();
             // Primero el aviso: Android lo espera enseguida, y desde Android 15 solo deja sonar a quien está en primer plano.
             ponerseDelante();
             SonidoWeb.pausarYa();
